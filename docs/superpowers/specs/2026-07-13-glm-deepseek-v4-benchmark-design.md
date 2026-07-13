@@ -61,8 +61,8 @@ baseline 分母。B200 与 B300 都必须独立运行 reference：B200 的 `.bas
 
 | 状态 | 含义 | Benchmark 行为 |
 | --- | --- | --- |
-| `replayable` | 输入、输出、调度符号和独立 SGLang 调用均已具备。 | 生成带完整源 shape sweep 的正常 harness task。 |
-| `blocked` | 有源码，但缺少独立回放所需的模型运行时状态。 | 记录精确缺失前提与未来集成边界；不产生伪造的时延结果。 |
+| `replayable` | 输入、输出、调度符号和独立 SGLang 调用已与生产约定对齐。 | 生成正常 harness task，并要求真实 SGLang 接入验证。 |
+| `unaligned` | 有真实 dispatch 和可构造 fixture，但 fixture 尚未覆盖生产运行时的全部状态/布局。 | 生成可优化 task；结果标注为 fixture-only，不能外推为生产收益。 |
 | `mapping_only` | 核心实现是 cubin，或没有兼容的 kernel image / 源码路径。 | 仅登记后端、硬件支持度和优化边界；不创建候选优化任务。 |
 
 Catalog 是状态和来源信息的语义所有者。生成出的 harness task 文件只能由 catalog
@@ -70,8 +70,8 @@ Catalog 是状态和来源信息的语义所有者。生成出的 harness task �
 
 ## 可运行任务契约
 
-每一个 `replayable` 项在
-`testbench/tasks/<model>/<operator>_<phase>/` 下拥有独立目录。`reference.py` 调用
+每一个 `replayable` 或 `unaligned` 项在对应模型的 `testbench/tasks/` 子目录下拥有
+独立算子/阶段目录。`reference.py` 调用
 真实 SGLang 符号；`solution.py` 初始与其相同；`workload.jsonl` 写入由源表导出的
 shape。只有当工作簿给出了一个算子的 token 族时，才采用通用 prefill/decode sweep；
 上下文敏感算子保留工作簿中的明确 context shape。容差继续遵循现有 family 级策略。
@@ -97,16 +97,22 @@ selftest 验证它们。
 3. 只有所有 shape 正确且均快于对应 reference 时，才允许运行 `integrate.py` 验证它
    真正能绑定进 SGLang dispatch。
 
-`blocked` 和 `mapping_only` 项没有 `solution.py`，也不会伪造空实现、fallback 或
-“未优化”任务；它们只保存在 catalog report 中。等到获得 interface-exact runtime
-fixture 或可修改源码后，才将对应 catalog 项升级为 `replayable` 并由生成器首次创建
-task 与初始 `solution.py`。
+`mapping_only` 项没有 `solution.py`，也不会伪造空实现、fallback 或“未优化”任务。
+`unaligned` 项允许创建 `solution.py` 并对构造 fixture 进行优化，但报告必须记录
+fixture 的 paged layout、metadata、原地写入和未覆盖的生产状态；它们只能在补齐
+真实运行时等价证据后升级为 `replayable`。
 
 `integrate.py` 当前只登记既有 family 的 integration recipe，尚未覆盖 DSV4 的新
 调度符号。本次会为每一个 `replayable` DSV4 task 追加最小的 operator-specific
-integration recipe，使其与现有 task 一样完成真实 SGLang 接入验证。若某项无法构造
-真实前向或无法证明绑定到正确 symbol，它不能标为 `replayable`，而应保留为
-`blocked`；benchmark 正确性绝不替代 drop-in 证明。
+integration recipe，使其与现有 task 一样完成真实 SGLang 接入验证。`unaligned`
+task 也必须绑定到真实 dispatch，但其测试输出只能是 `fixture_only`，不得替代
+生产 drop-in 证明。
+
+MTP 是首个 `unaligned` 例子：它读取 `req_to_token`，使用
+`decode_cuda_graph_metadata[bs].page_table_1.shape[1]` 约束 page-table 容量，并在
+decode/target-verify 两种 mode 下构造不同 metadata。fixture 必须复用 FlashMLA/DSA
+paged 约定构造这些张量，而不是以连续 KV 或任意随机 index 替代。Sparse Triton
+fallback 与 mHC/SWA 也先按相同标准标为 `unaligned`。
 
 ## 硬件兼容性与证据
 
@@ -133,12 +139,12 @@ SM100-only cubin 和 B300 不兼容的 kernel image 必须明确标为 `mapping_
    `evaluate.py --repeat 3` 建立权威的 B200 分 shape 基线。
 4. 在 B300 上，先做同样的环境预检与仅正确性检查，以建立兼容性证据。只有
    SFS 环境确认可用后，才为兼容且 `replayable` 的任务做完整时延测量。
-5. Catalog report 必须分别统计 `replayable`、`blocked` 和 `mapping_only`；它不能把
-   不可运行项目汇总为失败或胜利。
+5. Catalog report 必须分别统计 `replayable`、`unaligned` 和 `mapping_only`；它不能把
+   `unaligned` 的 fixture 收益汇总为生产胜利。
 
 ## 不在本次范围内
 
 本工作不修改 SGLang reference kernel、评估器的计时/正确性逻辑、workload 容差或
 已有 task solution。它不声称 catalog 中的项目已被优化、可部署或已完成端到端模型
-验证。Sparse Attention 与 MTP 在拥有 interface-exact runtime fixture 前保持
-`blocked` 或 `mapping_only`。
+验证。`unaligned` 项在拥有 production-equivalent runtime fixture 前不能作为生产
+接入或端到端收益结论。

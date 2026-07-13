@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 在不改变评估/计时/正确性框架的前提下，新增 GLM-5.2 与 DeepSeek-V4-Pro 的 47 项算子 catalog、74 个可回放 phase task，以及对应的真实 SGLang 接入验证。
+**Goal:** 在不改变评估/计时/正确性框架的前提下，新增 GLM-5.2 与 DeepSeek-V4-Pro 的 47 项算子 catalog、79 个 phase task，以及对应的真实 SGLang 接入/fixture 验证。
 
 **Architecture:** `testbench/operators/dsv4/` 是新增 operator extension 的唯一实现根：catalog 是 47 项来源/状态/shape 的单一事实来源，extension generator 从它生成新的 task artifact。既有 harness、evaluator 与 taskgen core 保持不变；唯一框架例外是在 `bin/integrate.py` 追加 DSV4 symbol 的接入 recipe，证明 replayable 候选可以进入真实 SGLang dispatch。
 
@@ -15,16 +15,16 @@
 - `solution.py` 生成时逐字复制 `reference.py`；后续优化每次只允许编辑一个新 task 的 `solution.py`。
 - B200 的 `verda` 是首要测量目标；B300 只做独立兼容性验证，且其 checkout、`.venv`、JIT cache、结果都只能写入 `/mnt/SFS-Shared/users/Agent-lsh/`。
 - B200/B300 的 `.baseline_cache.json` 绝不互用；每张卡均以当前 SGLang commit、reference hash 和 timing 参数重新度量 reference。
-- 不能构造真实 SGLang forward 或无法绑定/恢复正确 dispatch symbol 的项目必须是 `blocked`；cubin-only 或无兼容 image/源码的项目必须是 `mapping_only`。两者均不生成 task 或 `solution.py`。
+- 已与生产状态对齐的项目标为 `replayable`；有真实 dispatch 但只构造 paged fixture 的项目标为 `unaligned`，其结果只能标为 `fixture_only`；cubin-only 或无兼容 image/源码的项目标为 `mapping_only`，且不生成 task 或 `solution.py`。
 - 当前 `verda-b300` 没有 `uv`，其现有 SFS `.venv` 也不含 torch、SGLang、DeepGEMM、FlashInfer 或 CUPTI。因此 B300 不作为本轮建成的阻塞条件；先完成 B200，再在用户明确批准 SFS 上的环境 bootstrap 后运行 B300 兼容性复核。
 
 ---
 
 ## Catalog 覆盖表
 
-源工作簿的 47 行必须在 catalog 中各出现一次。期望状态为 38 个 `replayable`、5 个 `blocked` 和 4 个 `mapping_only`；38 个 replayable catalog 项按 phase 展开为 74 个 task（GLM 33 个、DeepSeek 41 个）。
+源工作簿的 47 行必须在 catalog 中各出现一次。期望状态为 38 个 `replayable`、5 个 `unaligned` 和 4 个 `mapping_only`；38 个 replayable catalog 项展开为 74 个 production-aligned task，5 个 unaligned 项各生成一个 fixture task，共 79 个 task（GLM 35 个、DeepSeek 44 个）。
 
-| 模型 | `replayable` | `blocked` | `mapping_only` |
+| 模型 | `replayable` | `unaligned` | `mapping_only` |
 | --- | --- | --- | --- |
 | GLM-5.2 | Token Embedding、RMSNorm、Residual Add + RMSNorm、Fused Q Norm + RoPE、Fused Q/K RoPE、FP8 Quant、Paged-MQA Metadata、Paged-MQA Index Score、Top-K Transform、Sparse Prefill Attention、Dense/Shared FP8 Linear、Router Top-K、MoE Route Align、Grouped Gate/Up、MoE Combine、LM Head、Logits Softcap | Sparse Attention Triton Fallback、MTP Speculative Backend | TRTLLM MoE Alternative、TRTLLM-Gen MoE Alternative |
 | DeepSeek-V4-Pro | Token Embedding、RMSNorm、Residual Add + RMSNorm、Fused Q Norm + RoPE、Fused Q/K RoPE、FP8 Quant、Paged-MQA Metadata、Paged-MQA Index Score、Top-K Transform、C4 Compressor、C128 Compressor、MLA Concat K、MLA Concat Absorb Q、Sparse Prefill Attention、Dense/Shared FP8 Linear、Router Top-K、MoE Route Align、Grouped Gate/Up、MoE Combine、LM Head、Logits Softcap | Sparse Attention Triton Fallback、MTP Speculative Backend、mHC / SWA Merge | TRTLLM MoE Alternative、TRTLLM-Gen MoE Alternative |
@@ -49,9 +49,9 @@ def test_catalog_covers_all_47_source_items_once():
     entries = load_catalog()
     assert len(entries) == 47
     assert len({entry.id for entry in entries}) == 47
-    assert {entry.status for entry in entries} == {"replayable", "blocked", "mapping_only"}
+    assert {entry.status for entry in entries} == {"replayable", "unaligned", "mapping_only"}
     assert sum(entry.status == "replayable" for entry in entries) == 38
-    assert sum(entry.status == "blocked" for entry in entries) == 5
+    assert sum(entry.status == "unaligned" for entry in entries) == 5
     assert sum(entry.status == "mapping_only" for entry in entries) == 4
 
 def test_sm100_only_sparse_prefill_is_not_scheduled_on_b300():
@@ -101,17 +101,17 @@ git add testbench/operators/dsv4/catalog.json testbench/operators/dsv4/catalog.p
 git commit -m "feat: add DSV4 operator catalog"
 ```
 
-## Task 2: 以测试驱动方式实现 operator extension generator 与 74 个 task artifact
+## Task 2: 以测试驱动方式实现 operator extension generator 与 79 个 task artifact
 
 **Files:**
 - Create: `testbench/operators/dsv4/generate.py`
 - Create: `testbench/operators/dsv4/recipes.py`
 - Create: `testbench/operators/dsv4/test_generate.py`
-- Create: 下面“精确生成目录”中的 74 个目录，每个目录均含 `{definition.json,reference.py,solution.py,workload.jsonl,task.json,run.sh}`。
+- Create: 下面“精确生成目录”中的 79 个目录，每个目录均含 `{definition.json,reference.py,solution.py,workload.jsonl,task.json,run.sh}`。
 
 **Interfaces:**
 - Consumes: `load_catalog()` 中全部 `replayable` 条目和 recipe source。
-- Produces: `emit_replayable_tasks(repo_root: Path) -> list[Path]`，精确返回 74 个 task 目录；每个 task 保持现有六文件契约。
+- Produces: `emit_tasks(repo_root: Path) -> list[Path]`，精确返回 79 个 task 目录；每个 task 保持现有六文件契约。
 
 **精确生成目录：**
 
@@ -149,6 +149,8 @@ testbench/tasks/glm_52/lm_head_prefill
 testbench/tasks/glm_52/lm_head_decode
 testbench/tasks/glm_52/logits_softcap_prefill
 testbench/tasks/glm_52/logits_softcap_decode
+testbench/tasks/glm_52/sparse_attention_triton_fallback_decode
+testbench/tasks/glm_52/mtp_speculative_backend_decode
 testbench/tasks/deepseek_v4_pro/token_embedding_prefill
 testbench/tasks/deepseek_v4_pro/token_embedding_decode
 testbench/tasks/deepseek_v4_pro/rmsnorm_prefill
@@ -190,20 +192,23 @@ testbench/tasks/deepseek_v4_pro/lm_head_prefill
 testbench/tasks/deepseek_v4_pro/lm_head_decode
 testbench/tasks/deepseek_v4_pro/logits_softcap_prefill
 testbench/tasks/deepseek_v4_pro/logits_softcap_decode
+testbench/tasks/deepseek_v4_pro/sparse_attention_triton_fallback_decode
+testbench/tasks/deepseek_v4_pro/mtp_speculative_backend_decode
+testbench/tasks/deepseek_v4_pro/mhc_swa_merge_decode
 ```
 
 - [ ] **Step 1: 写入失败测试，锁定多变量 workload 与 solution 初始语义**
 
 ```python
-def test_emit_replayable_tasks_preserves_all_variable_axes(tmp_path):
-    paths = emit_replayable_tasks(tmp_path)
-    assert len(paths) == 74
+def test_emit_tasks_preserves_all_variable_axes(tmp_path):
+    paths = emit_tasks(tmp_path)
+    assert len(paths) == 79
     topk = tmp_path / "testbench/tasks/glm_52/dsa_topk_transform_decode/workload.jsonl"
     first = json.loads(topk.read_text().splitlines()[0])
     assert first["axes"] == {"M": 16, "context": 4096}
 
 def test_initial_solution_is_exact_reference_copy(tmp_path):
-    task = next(p for p in emit_replayable_tasks(tmp_path) if p.name == "fused_q_norm_rope_prefill")
+    task = next(p for p in emit_tasks(tmp_path) if p.name == "fused_q_norm_rope_prefill")
     assert (task / "solution.py").read_bytes() == (task / "reference.py").read_bytes()
     assert json.loads((task / "definition.json").read_text())["reference"] == (task / "reference.py").read_text()
 ```
@@ -212,7 +217,7 @@ def test_initial_solution_is_exact_reference_copy(tmp_path):
 
 Run: `python3 -m unittest testbench/operators/dsv4/test_generate.py -v`
 
-Expected: FAIL，提示 `emit_replayable_tasks` 尚未定义。
+Expected: FAIL，提示 `emit_tasks` 尚未定义。
 
 - [ ] **Step 3: 实现 generator，且不触碰 `TaskSpec.write_task()`**
 
@@ -230,17 +235,17 @@ line = {
 
 `recipes.py` 必须仅定义真实 SGLang dispatch 的 `get_inputs()`/`run()` source：复用已有 embedding、rmsnorm、fused-add-rmsnorm、FP8 quant、router、route-align、grouped-MoE、moe-sum、LM head、softcap 的接口约定；新增 DSV4 recipe 覆盖 `fused_q_norm_rope`、`fused_rope_inplace`、`get_paged_mqa_logits_metadata`、`fp8_mqa_logits`、`topk_transform_512_v2`、`compress_forward`、`concat_mla_k`、`concat_mla_absorb_q` 和 B200 FlashMLA sparse prefill。所有 `run()` 必须调用 catalog 指定的 production symbol，不能以 PyTorch 参考实现替代。
 
-每个生成出的 `task.json` 必须把 catalog 的 `b200_support` 和 `b300_support` 透传为布尔 metadata，使 B300 调度器无需查看外部工作簿即可跳过不兼容 task。
+每个生成出的 `task.json` 必须把 catalog 的 `b200_support`、`b300_support` 和 `status`（写为 `alignment`）透传为 metadata，使 B300 调度器无需查看外部工作簿即可跳过不兼容 task，并使结果汇总可以区分 production-aligned 与 fixture-only 数据。
 
 - [ ] **Step 4: 运行 extension 单测与框架 structural selftest**
 
 Run: `python3 -m unittest testbench/operators/dsv4/test_catalog.py testbench/operators/dsv4/test_generate.py -v`
 
-Expected: PASS；74 个 task、reference/solution 字节相同、变量轴完整。
+Expected: PASS；79 个 task、reference/solution 字节相同、变量轴完整。
 
 Run: `python3 testbench/bin/selftest.py`
 
-Expected: PASS；既有 82 个 task 加新增 74 个 task 均为 `0 problems`。
+Expected: PASS；既有 82 个 task 加新增 79 个 task 均为 `0 problems`。
 
 - [ ] **Step 5: 提交生成器、recipe 与生成的 task artifact**
 
@@ -299,7 +304,7 @@ git add testbench/bin/integrate.py testbench/operators/dsv4/test_integration_con
 git commit -m "feat: integrate DSV4 operator tasks with SGLang"
 ```
 
-## Task 4: 验证 catalog 的不可运行项不伪装为 benchmark
+## Task 4: 验证 unaligned fixture 与 mapping-only 边界不被混淆
 
 **Files:**
 - Create: `testbench/operators/dsv4/test_nonreplayable.py`
@@ -307,33 +312,39 @@ git commit -m "feat: integrate DSV4 operator tasks with SGLang"
 
 **Interfaces:**
 - Consumes: 47 项 catalog。
-- Produces: 人和工具均可读的状态报告；只列出 38 个 replayable 项对应 task，5 个 blocked 的精确运行时前提，4 个 mapping-only 的二进制/兼容性限制。
+- Produces: 人和工具均可读的状态报告；列出 38 个 replayable、5 个 unaligned fixture 与 4 个 mapping-only 的精确边界。
 
-- [ ] **Step 1: 写入失败测试，禁止为非 replayable 项创建 task**
+- [ ] **Step 1: 写入失败测试，允许 unaligned task、禁止 mapping-only task**
 
 ```python
-def test_nonreplayable_entries_have_no_task_directory(tmp_path):
-    emit_replayable_tasks(tmp_path)
+def test_mapping_only_entries_have_no_task_directory(tmp_path):
+    emit_tasks(tmp_path)
     for entry in load_catalog():
-        if entry.status != "replayable":
+        if entry.status == "mapping_only":
             assert not task_path_for(entry, "decode", tmp_path).exists()
+
+def test_unaligned_mtp_uses_a_paged_metadata_fixture(tmp_path):
+    emit_tasks(tmp_path)
+    task = task_path_for_id("glm52-mtp-speculative-backend", tmp_path)
+    assert "req_to_token" in (task / "definition.json").read_text()
+    assert "decode_cuda_graph_metadata" in (task / "reference.py").read_text()
 ```
 
 - [ ] **Step 2: 运行测试并确认失败**
 
 Run: `python3 -m unittest testbench/operators/dsv4/test_nonreplayable.py -v`
 
-Expected: FAIL，`task_path_for` 或状态过滤尚未实现。
+Expected: FAIL，`task_path_for_id` 或 unaligned fixture 尚未实现。
 
 - [ ] **Step 3: 实现状态过滤与报告**
 
-报告必须逐项列出：两个模型的 Sparse Triton fallback 和 MTP 为 `blocked`；DeepSeek mHC/SWA 为 `blocked`；两模型各自的 TRTLLM/Gen alternative 为 `mapping_only`。B200 可回放、B300 无 kernel image 的 Sparse Prefill Attention 保持 `replayable`，并在兼容矩阵标记 `B300=false`。
+报告必须逐项列出：两个模型的 Sparse Triton fallback 和 MTP 为 `unaligned`；DeepSeek mHC/SWA 为 `unaligned`；两模型各自的 TRTLLM/Gen alternative 为 `mapping_only`。MTP fixture 必须使用实际的 `req_to_token`、batch page-table 容量、decode/target-verify metadata 约定；Sparse fixture 必须使用 FlashMLA/DSA 的 paged KV 和 index 布局。B200 可回放、B300 无 kernel image 的 Sparse Prefill Attention 保持 `replayable`，并在兼容矩阵标记 `B300=false`。
 
 - [ ] **Step 4: 运行测试和 structural selftest**
 
 Run: `python3 -m unittest testbench/operators/dsv4/test_nonreplayable.py -v && python3 testbench/bin/selftest.py`
 
-Expected: PASS；只存在 74 个新增 runnable task，全部 task `0 problems`。
+Expected: PASS；只存在 79 个新增 task，全部 task `0 problems`。
 
 - [ ] **Step 5: 提交不可运行项边界与报告**
 
@@ -351,7 +362,7 @@ git commit -m "docs: record DSV4 benchmark coverage boundaries"
 
 **Interfaces:**
 - Consumes: 已同步的 commit、B200、仓库本地 `.venv`、`SGLANG_DIR`。
-- Produces: 每个 runnable task 的实时 reference baseline cache、完整 `VERDICT_JSON`、integration 输出与硬件 metadata；不将结果提交进 task 目录的 source artifact。
+- Produces: 每个 task 的实时 reference baseline cache、完整 `VERDICT_JSON`、hardware metadata；replayable task 另有 production integration 输出，unaligned task 另有 fixture 约定输出；不将结果提交进 task 目录的 source artifact。
 
 - [ ] **Step 1: 执行 B200 环境预检**
 
@@ -377,20 +388,30 @@ find testbench/tasks/glm_52 testbench/tasks/deepseek_v4_pro -mindepth 1 -maxdept
 done
 ```
 
-Expected: 初始 solution 与 reference 相同，所有 task 正确；任何 import/symbol/shape 错误先修 task extension，不改 evaluator。
+Expected: 初始 solution 与 reference 相同，79 个 task 全部正确；任何 import/symbol/shape 错误先修 task extension，不改 evaluator。
 
 - [ ] **Step 3: 建立权威 B200 baseline 并验证真实接入**
 
-Run on `verda` for every generated task:
+Run on `verda` for every replayable task:
 
 ```bash
 find testbench/tasks/glm_52 testbench/tasks/deepseek_v4_pro -mindepth 1 -maxdepth 1 -type d -print0 | while IFS= read -r -d '' task_dir; do
+  grep -q '"alignment": "replayable"' "${task_dir}/task.json" || continue
   .venv/bin/python testbench/bin/evaluate.py "$task_dir" --repeat 3 --refresh-baseline || exit $?
   .venv/bin/python testbench/bin/integrate.py "$task_dir" || exit $?
 done
 ```
 
-Expected: baseline 来自 SGLang reference；初始 solution 正确但不要求比 baseline 快；integration 对每个 replayable task 通过。任何不能通过真实 forward 的 task 降级为 `blocked` 并更新 catalog/报告。
+Run on `verda` for every unaligned task:
+
+```bash
+find testbench/tasks/glm_52 testbench/tasks/deepseek_v4_pro -mindepth 1 -maxdepth 1 -type d -print0 | while IFS= read -r -d '' task_dir; do
+  grep -q '"alignment": "unaligned"' "${task_dir}/task.json" || continue
+  .venv/bin/python testbench/bin/evaluate.py "$task_dir" --repeat 3 --refresh-baseline || exit $?
+done
+```
+
+Expected: baseline 来自真实 SGLang fixture reference；初始 solution 正确但不要求比 baseline 快；replayable task 的 integration 全部通过，unaligned task 的报告固定标注 `fixture_only`，不能写入生产 speedup 汇总。
 
 - [ ] **Step 4: 保存可审计的 B200 结果索引**
 
@@ -457,6 +478,6 @@ Expected: 每个 B300 baseline 独立生成；SM100-only Sparse Prefill task 被
 
 ## 计划自检
 
-- 覆盖性：Task 1 的 47 项表、Task 2 的 74 个 runnable task、Task 4 的 5 个 blocked 与 4 个 mapping-only、Task 5/6 的 B200/B300 证据分别覆盖了所有设计要求。
+- 覆盖性：Task 1 的 47 项表、Task 2 的 79 个 task、Task 4 的 5 个 unaligned 与 4 个 mapping-only、Task 5/6 的 B200/B300 证据分别覆盖了所有设计要求。
 - 占位符：经扫描，计划不含未定义步骤。
 - 一致性：所有 task 的 source 只由 catalog/recipe 生成；reference 是唯一 baseline；solution 初始复制 reference；B200/B300 cache 隔离；integration 只为新增 DSV4 symbol 追加 recipe。
