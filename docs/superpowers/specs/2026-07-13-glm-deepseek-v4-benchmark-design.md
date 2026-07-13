@@ -18,6 +18,18 @@ benchmark 的比较分母。
 必须和 `definition.json` 内嵌的 reference 字节完全相同，并同时充当正确性 oracle
 和被测基线。
 
+## Baseline 策略
+
+Benchmark 的唯一 baseline 是目标机上实际安装的 SGLang production kernel：
+`reference.py` 必须以未改写的调用方式调用该 dispatch symbol，`evaluate.py` 用
+CUPTI 在同一批新鲜输入上测量它的每个 shape 时延。`solution.py` 与
+`reference.py` 的结果比较正确性，并只和本次实时测得的 reference 时延比较快慢。
+
+工作簿中的 B300 结果、`task.json` 中的历史说明数值和已有 cache 都不能充当
+baseline 分母。B200 与 B300 都必须独立运行 reference：B200 的 `.baseline_cache.json`
+只对同一 B200 环境有效，B300 也必须生成自己的 cache。若 SGLang commit、
+`reference.py` hash、GPU 或 timing 参数变化，旧 cache 必须失效并重测。
+
 ## Catalog 模型
 
 每个 catalog 行表示一个模型、算子和阶段族。每一个源项目只登记一次，并且恰有
@@ -44,6 +56,27 @@ shape。只有当工作簿给出了一个算子的 token 族时，才采用通�
 符号的 DSV4 专有接口才增加 recipe。生成器必须产出 `reference.py`、`solution.py`、
 `definition.json`、`workload.jsonl`、`task.json` 和 `run.sh`，以便已有 structural
 selftest 验证它们。
+
+## `solution.py` 生命周期
+
+`solution.py` 不是第二套 baseline，也不是 catalog 的事实来源。对于每个
+`replayable` task，生成时它与 `reference.py` 字节完全相同，因此“未优化”状态必然
+正确且不会伪造加速。每次优化只处理一个 task 的 `solution.py`：候选实现必须保留
+`reference.py` 的 `run(...)` 签名、输出和原地修改语义；输入构造、shape sweep、容差
+与计时器均不可修改。
+
+候选的验收顺序固定为：
+
+1. 先用 `evaluate.py --max-workloads 1 --no-baseline` 做一个 shape 的正确性检查。
+2. 再用完整 `evaluate.py --repeat 3` 对全部 shape 和实时 SGLang baseline 做
+   authoritative 比较。
+3. 只有所有 shape 正确且均快于对应 reference 时，才允许运行 `integrate.py` 验证它
+   真正能绑定进 SGLang dispatch。
+
+`blocked` 和 `mapping_only` 项没有 `solution.py`，也不会伪造空实现、fallback 或
+“未优化”任务；它们只保存在 catalog report 中。等到获得 interface-exact runtime
+fixture 或可修改源码后，才将对应 catalog 项升级为 `replayable` 并由生成器首次创建
+task 与初始 `solution.py`。
 
 ## 硬件兼容性与证据
 
