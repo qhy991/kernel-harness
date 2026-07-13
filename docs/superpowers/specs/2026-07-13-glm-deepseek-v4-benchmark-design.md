@@ -42,6 +42,54 @@ benchmark 的比较分母。
 必须和 `definition.json` 内嵌的 reference 字节完全相同，并同时充当正确性 oracle
 和被测基线。
 
+## Reference 实现计划
+
+`llm_flops` 是本次 fixture 语义的实现参考，而不是 oracle 或性能分母。catalog 将它
+固定到提交 `ff778438deef9c6302f7b11cf02019e37b50adeb`，并为每个采用其构造方式的项
+记录原始文件路径、构造函数和适用阶段。其已有的 GLM prefill/decode、DSA projection/
+indexer 和 MoE benchmark 会用于核对张量维度、随机数据分布、metadata 以及页式 KV
+布局；移植的最小构造代码放在本仓库的 `testbench/operators/dsv4/` 内，不在运行时
+import 外部 checkout。这样 benchmark 在 B200/B300 上只依赖已验证的 SGLang 环境，
+而 fixture 的来源仍可审计。
+
+每个 catalog 条目的 `reference` 字段是 reference 的唯一生成契约，至少包含：
+
+```json
+{
+  "kind": "direct | paged_fixture",
+  "sglang_owner": "python/sglang/.../module.py",
+  "sglang_symbol": "module.symbol",
+  "call_kind": "return | inplace",
+  "fixture_source": {
+    "repo": "lixiuhong/llm_flops",
+    "commit": "ff778438deef9c6302f7b11cf02019e37b50adeb",
+    "path": "source-file.py",
+    "adapter": "fixture function name"
+  },
+  "layout_contract": "ordinary | flashmla_paged",
+  "alignment": "replayable | unaligned"
+}
+```
+
+生成出的 `reference.py` 始终做两件独立的事：`get_inputs()` 按上述 fixture 契约产生
+新张量，`run()` 只调用 catalog 指定的未改写 SGLang production dispatch（若 SGLang
+直接绑定 `sgl_kernel`/DeepGEMM 叶子符号，则记录这条 SGLang 绑定路径）。因此，
+llm_flops 只能决定如何构造输入，不能决定输出、容差或时延 baseline。
+
+Reference 有两种构造路径：
+
+| 路径 | 适用项 | reference 行为 | 必要验证 |
+| --- | --- | --- | --- |
+| `direct` | embedding、norm、RoPE、量化、GEMM/MoE、compress、concat 等可独立调度项 | 用工作簿 shape 和固定 seed 直接构造参数/输入，调用真实 SGLang symbol。 | 符号 import、返回/原地写入契约、与 SGLang forward probe 一致。 |
+| `paged_fixture` | Paged-MQA、sparse prefill/fallback、MTP metadata 等依赖页表的项 | 复用 llm_flops 的数据语义，并按 FlashMLA/DSA 约定构造 `req_to_token`、页表、flat paged workspace、rebased index 和 `-1` padding，再调用真实 SGLang symbol。 | page-table 容量、index 范围、token→page 映射、128 对齐、原地 buffer 以及 dispatch probe。 |
+
+`unaligned` 的 MTP reference 只能构造真实 DSA/FlashMLA paged metadata，不伪造完整
+调度器、CUDA graph 或线上 KV 生命周期；它调用生产的 metadata dispatch，但报告会写
+明 `fixture_only`。Sparse fallback 和 mHC/SWA 同理。它们的 fixture probe 证明“调用到
+了真实符号”，但不能替代 production forward integration。相反，所有 `replayable`
+任务必须由 `integrate.py` 通过真实 SGLang forward 的替换/恢复 probe；这才是可声称
+drop-in 的接入证明。
+
 ## Baseline 策略
 
 Benchmark 的唯一 baseline 是目标机上实际安装的 SGLang production kernel：

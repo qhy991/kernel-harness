@@ -4,7 +4,7 @@
 
 **Goal:** 在不改变评估/计时/正确性框架的前提下，新增 GLM-5.2 与 DeepSeek-V4-Pro 的 47 项算子 catalog、79 个 phase task，以及对应的真实 SGLang 接入/fixture 验证。
 
-**Architecture:** `testbench/operators/dsv4/` 是新增 operator extension 的唯一实现根：catalog 是 47 项来源/状态/shape 的单一事实来源，extension generator 从它生成新的 task artifact。既有 harness、evaluator 与 taskgen core 保持不变；唯一框架例外是在 `bin/integrate.py` 追加 DSV4 symbol 的接入 recipe，证明 replayable 候选可以进入真实 SGLang dispatch。
+**Architecture:** `testbench/operators/dsv4/` 是新增 operator extension 的唯一实现根：catalog 是 47 项来源/状态/shape/**reference 契约**的单一事实来源，extension generator 从它生成新的 task artifact。`llm_flops@ff778438deef9c6302f7b11cf02019e37b50adeb` 只提供可审计的输入/页式 fixture 实现参考，移植后的最小 adapter 留在 extension 内；每个 `reference.py` 仍只调用真实 SGLang dispatch，因而是唯一 correctness oracle 和 latency baseline。既有 harness、evaluator 与 taskgen core 保持不变；唯一框架例外是在 `bin/integrate.py` 追加 DSV4 symbol 的接入 recipe，证明 replayable 候选可以进入真实 SGLang dispatch。
 
 **Tech Stack:** Python 3.12、JSON、PyTorch、SGLang、sgl-kernel、DeepGEMM、Triton、CUPTI、pytest/unittest、远端 `uv` 本地 `.venv`。
 
@@ -17,6 +17,23 @@
 - B200/B300 的 `.baseline_cache.json` 绝不互用；每张卡均以当前 SGLang commit、reference hash 和 timing 参数重新度量 reference。
 - 已与生产状态对齐的项目标为 `replayable`；有真实 dispatch 但只构造 paged fixture 的项目标为 `unaligned`，其结果只能标为 `fixture_only`；cubin-only 或无兼容 image/源码的项目标为 `mapping_only`，且不生成 task 或 `solution.py`。
 - 当前 `verda-b300` 没有 `uv`，其现有 SFS `.venv` 也不含 torch、SGLang、DeepGEMM、FlashInfer 或 CUPTI。因此 B300 不作为本轮建成的阻塞条件；先完成 B200，再在用户明确批准 SFS 上的环境 bootstrap 后运行 B300 兼容性复核。
+
+## Reference 的生成与验收契约
+
+每个可运行 catalog 项新增 `reference` 对象，包含 SGLang owner/symbol、调用方式
+(`return` 或 `inplace`)、fixture 来源（`llm_flops` 的固定 commit/path/adapter）、
+layout contract 和 alignment。generator 据此生成 `reference.py`：`get_inputs()` 用固定
+seed 创建新输入，`run()` 仅调用该 SGLang production symbol；随后把完全相同的源写入
+`definition.json.reference` 和初始 `solution.py`。外部 `llm_flops` 不会被 benchmark
+运行时 import，避免 remote checkout、版本漂移或 B300 文件系统状态影响 oracle。
+
+对于 `direct` reference，fixture adapter 构造普通 tensor/参数，并在单测中验证
+symbol import、输出结构和原地写入语义。对于 `paged_fixture`，adapter 必须以
+FlashMLA/DSA 的 flat paged workspace 为源模型，构造 `req_to_token`、page table、
+rebased compressed/SWA index 和 `-1` padding；测试必须验证 page 容量、index 范围、
+token→page 映射与 128 对齐，不能仅比对数值输出。`replayable` 再由 `integrate.py`
+通过真实 SGLang forward 的 binding/recovery probe 验收；`unaligned` 只运行真实
+dispatch 的 fixture probe 并标记 `fixture_only`，不能通过该 probe 获得 drop-in 结论。
 
 ---
 
@@ -38,7 +55,7 @@
 
 **Interfaces:**
 - Consumes: 源工作簿 `GLM5.2_DeepSeekV4_operators_shape_revised.xlsx` 的 47 项精简算子行。
-- Produces: `load_catalog() -> list[OperatorEntry]`；每项具有 `id`、`model`、`operator`、`phase_modes`、`dispatch`、`status`、`reason`、`b200_support`、`b300_support`、`shapes`、`family`。
+- Produces: `load_catalog() -> list[OperatorEntry]`；每项具有 `id`、`model`、`operator`、`phase_modes`、`dispatch`、`reference`、`status`、`reason`、`b200_support`、`b300_support`、`shapes`、`family`。
 
 - [ ] **Step 1: 写入失败测试，锁定全量覆盖、状态和 B300 限制**
 
@@ -79,6 +96,15 @@ Expected: FAIL，提示 `ModuleNotFoundError` 或缺少 `load_catalog`。
   "phase_modes": ["prefill", "decode"],
   "dispatch": "torch.nn.functional.embedding",
   "family": "embedding",
+  "reference": {
+    "kind": "direct",
+    "sglang_owner": "python/sglang/...",
+    "sglang_symbol": "torch.nn.functional.embedding",
+    "call_kind": "return",
+    "fixture_source": {"repo": "lixiuhong/llm_flops", "commit": "ff778438deef9c6302f7b11cf02019e37b50adeb", "path": "...", "adapter": "..."},
+    "layout_contract": "ordinary",
+    "alignment": "replayable"
+  },
   "status": "replayable",
   "b200_support": true,
   "b300_support": true,
@@ -86,7 +112,7 @@ Expected: FAIL，提示 `ModuleNotFoundError` 或缺少 `load_catalog`。
 }
 ```
 
-`catalog.py` 只读取 JSON、转换为不可变 dataclass，并在加载时拒绝重复 `id`、非法状态或 `replayable` 缺少 dispatch/family/shapes 的条目。
+`catalog.py` 只读取 JSON、转换为不可变 dataclass，并在加载时拒绝重复 `id`、非法状态或 `replayable` 缺少 dispatch/family/shapes/reference 的条目；它还拒绝没有 SGLang owner/symbol、无效 call kind、或 paged fixture 缺少 layout contract 的 reference。
 
 - [ ] **Step 4: 运行 catalog 测试并确认通过**
 
