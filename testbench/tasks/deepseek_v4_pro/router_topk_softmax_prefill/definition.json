@@ -1,0 +1,48 @@
+{
+  "name": "deepseek_v4_pro_router_topk_softmax_prefill",
+  "hf_id": "deepseek-ai/DeepSeek-V4-Pro",
+  "description": "Direct SGLang production baseline: sgl_kernel.topk_softmax.",
+  "axes": {
+    "M": {
+      "type": "var"
+    },
+    "E": {
+      "type": "const",
+      "value": 384
+    },
+    "top_k": {
+      "type": "const",
+      "value": 6
+    },
+    "index_heads": {
+      "type": "const",
+      "value": 64
+    },
+    "H": {
+      "type": "const",
+      "value": 7168
+    }
+  },
+  "custom_inputs_entrypoint": "get_inputs",
+  "inputs": {
+    "scores": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "weights": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "ids": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "outputs": {
+    "ids": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "reference": "import importlib.util\nimport os\nimport sys\nimport sysconfig\n\n_profile_path = os.path.join(sysconfig.get_path(\"stdlib\"), \"profile.py\")\n_profile_spec = importlib.util.spec_from_file_location(\"profile\", _profile_path)\n_profile_module = importlib.util.module_from_spec(_profile_spec)\n_profile_spec.loader.exec_module(_profile_module)\nsys.modules[\"profile\"] = _profile_module\n\nimport torch\nfrom sgl_kernel import topk_softmax\ndef get_inputs(a, device):\n    m=a[\"M\"]; k=a[\"top_k\"]; e=a[\"E\"]; return {\"scores\":torch.randn(m,e,device=device,dtype=torch.float32),\"weights\":torch.empty(m,k,device=device,dtype=torch.float32),\"ids\":torch.empty(m,k,device=device,dtype=torch.int32)}\n@torch.no_grad()\ndef run(scores,weights,ids): topk_softmax(weights,ids,scores,True); return ids\n"
+}

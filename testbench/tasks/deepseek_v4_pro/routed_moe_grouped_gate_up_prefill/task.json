@@ -1,0 +1,24 @@
+{
+  "name": "routed_moe_grouped_gate_up_prefill",
+  "model": "deepseek_v4_pro",
+  "op": "Routed MoE Grouped Gate/Up GEMM",
+  "phase": "prefill",
+  "family": "grouped_moe_contiguous",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    128
+  ],
+  "backend": "deep_gemm.m_grouped_fp8_gemm_nt_contiguous",
+  "tolerance": {
+    "max_atol": 0.1,
+    "max_rtol": 0.05,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

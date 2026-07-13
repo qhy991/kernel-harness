@@ -1,0 +1,49 @@
+{
+  "name": "deepseek_v4_pro_fp8_quant_decode",
+  "hf_id": "deepseek-ai/DeepSeek-V4-Pro",
+  "description": "SGLang production baseline: sglang.srt.layers.quantization.fp8_kernel.sglang_per_token_group_quant_fp8.",
+  "axes": {
+    "M": {
+      "type": "var"
+    },
+    "H": {
+      "type": "const",
+      "value": 7168
+    },
+    "K": {
+      "type": "const",
+      "value": 7168
+    },
+    "K_div_512": {
+      "type": "const",
+      "value": 14
+    }
+  },
+  "custom_inputs_entrypoint": "get_inputs",
+  "inputs": {
+    "x": {
+      "shape": [
+        "M",
+        "K"
+      ],
+      "dtype": "bfloat16"
+    }
+  },
+  "outputs": {
+    "q": {
+      "shape": [
+        "M",
+        "K"
+      ],
+      "dtype": "float8_e4m3fn"
+    },
+    "scale": {
+      "shape": [
+        "M",
+        "K_div_512"
+      ],
+      "dtype": "int32"
+    }
+  },
+  "reference": "import importlib.util\nimport os\nimport sys\nimport sysconfig\n\n_profile_path = os.path.join(sysconfig.get_path(\"stdlib\"), \"profile.py\")\n_profile_spec = importlib.util.spec_from_file_location(\"profile\", _profile_path)\n_profile_module = importlib.util.module_from_spec(_profile_spec)\n_profile_spec.loader.exec_module(_profile_module)\nsys.modules[\"profile\"] = _profile_module\n\n\"\"\"Per-token-group activation FP8 quant \u2014 sglang baseline (sglang_per_token_group_quant_fp8).\n\nThe activation quantization that precedes every block-FP8 GEMM on the MiniMax-M3-MXFP8\ncheckpoint / fp8 path (it is exactly what sglang's deepgemm_w8a8_block_fp8_linear runs\ninline before the matmul). Casts a bf16 activation to fp8_e4m3 with per-token 1x128-group\nscales in the deep_gemm ue8m0 / tma-aligned / column-major layout.\n\n  q_fp8[M, K] (fp8_e4m3), scale[M, K//512] (int32, ue8m0) = quant(x[M, K], group=128)\n\nMemory-bound. reference.py IS the correctness oracle AND the latency baseline; run()\nreturns (q_fp8, scale) and the harness scores both.\n\"\"\"\n\nimport torch\nfrom sglang.srt.layers.quantization.fp8_kernel import sglang_per_token_group_quant_fp8\n\nBLOCK = 128\n\n\ndef get_inputs(axes_and_scalars: dict, device: torch.device) -> dict:\n    M = axes_and_scalars[\"M\"]\n    K = axes_and_scalars[\"K\"]\n    x = torch.randn(M, K, device=device, dtype=torch.bfloat16)\n    return {\"x\": x}\n\n\n@torch.no_grad()\ndef run(x):\n    q, s = sglang_per_token_group_quant_fp8(\n        x, BLOCK, column_major_scales=True, scale_tma_aligned=True, scale_ue8m0=True\n    )\n    return q, s\n"
+}

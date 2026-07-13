@@ -1,0 +1,24 @@
+{
+  "name": "mhc_swa_merge_decode",
+  "model": "deepseek_v4_pro",
+  "op": "mHC / SWA Merge",
+  "phase": "decode",
+  "family": "mhc_swa",
+  "alignment": "unaligned",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    16
+  ],
+  "backend": "sglang.srt.layers.mhc.mhc_fused_post_pre",
+  "tolerance": {
+    "max_atol": 0.02,
+    "max_rtol": 0.01,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

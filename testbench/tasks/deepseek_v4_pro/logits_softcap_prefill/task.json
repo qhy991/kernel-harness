@@ -1,0 +1,28 @@
+{
+  "name": "logits_softcap_prefill",
+  "model": "deepseek_v4_pro",
+  "op": "Logits Softcap",
+  "phase": "prefill",
+  "family": "softcap",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    1,
+    128,
+    2048,
+    8192,
+    16384
+  ],
+  "backend": "sglang.srt.layers.triton_ops.softcap.softcap_inplace_logits",
+  "tolerance": {
+    "max_atol": 0.02,
+    "max_rtol": 0.01,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

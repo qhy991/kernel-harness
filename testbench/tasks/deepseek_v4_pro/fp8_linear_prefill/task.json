@@ -1,0 +1,24 @@
+{
+  "name": "fp8_linear_prefill",
+  "model": "deepseek_v4_pro",
+  "op": "Dense/Shared FP8 Linear",
+  "phase": "prefill",
+  "family": "fp8_linear",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    128
+  ],
+  "backend": "sglang.srt.layers.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+  "tolerance": {
+    "max_atol": 0.1,
+    "max_rtol": 0.05,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

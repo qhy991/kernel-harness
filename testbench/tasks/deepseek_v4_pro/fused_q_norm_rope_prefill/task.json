@@ -1,0 +1,28 @@
+{
+  "name": "fused_q_norm_rope_prefill",
+  "model": "deepseek_v4_pro",
+  "op": "Fused Q Norm + RoPE",
+  "phase": "prefill",
+  "family": "dsv4_qnorm_rope",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    1,
+    128,
+    2048,
+    8192,
+    16384
+  ],
+  "backend": "sglang.jit_kernel.dsv4.elementwise.fused_q_norm_rope",
+  "tolerance": {
+    "max_atol": 0.02,
+    "max_rtol": 0.01,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

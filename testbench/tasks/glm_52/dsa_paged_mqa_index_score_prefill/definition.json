@@ -1,0 +1,60 @@
+{
+  "name": "glm_52_dsa_paged_mqa_index_score_prefill",
+  "hf_id": "nvidia/GLM-5.2-NVFP4",
+  "description": "Direct SGLang production baseline: deep_gemm.fp8_mqa_logits.",
+  "axes": {
+    "M": {
+      "type": "var"
+    },
+    "E": {
+      "type": "const",
+      "value": 256
+    },
+    "top_k": {
+      "type": "const",
+      "value": 8
+    },
+    "index_heads": {
+      "type": "const",
+      "value": 32
+    },
+    "H": {
+      "type": "const",
+      "value": 6144
+    }
+  },
+  "custom_inputs_entrypoint": "get_inputs",
+  "inputs": {
+    "q": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "k": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "k_scale": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "weights": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "ks": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "ke": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "outputs": {
+    "output": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "reference": "import importlib.util\nimport os\nimport sys\nimport sysconfig\n\n_profile_path = os.path.join(sysconfig.get_path(\"stdlib\"), \"profile.py\")\n_profile_spec = importlib.util.spec_from_file_location(\"profile\", _profile_path)\n_profile_module = importlib.util.module_from_spec(_profile_spec)\n_profile_spec.loader.exec_module(_profile_module)\nsys.modules[\"profile\"] = _profile_module\n\nimport torch\nimport deep_gemm\ndef _fp8(x):\n    s=x.view(*x.shape[:-1],-1,128).abs().float().amax(-1).clamp_min(1e-6)/448\n    return (x.view(*x.shape[:-1],-1,128).float()/s.unsqueeze(-1)).to(torch.float8_e4m3fn).view_as(x),s\ndef get_inputs(a, device):\n    m=a[\"M\"]; h=a[\"index_heads\"]; q,qs=_fp8(torch.randn(m,h,128,device=device,dtype=torch.bfloat16)); k,ks=_fp8(torch.randn(256,128,device=device,dtype=torch.bfloat16))\n    return {\"q\":q,\"k\":k,\"k_scale\":ks.squeeze(-1),\"weights\":torch.ones(m,h,device=device),\"ks\":torch.zeros(m,device=device,dtype=torch.int32),\"ke\":torch.full((m,),256,device=device,dtype=torch.int32)}\n@torch.no_grad()\ndef run(q,k,k_scale,weights,ks,ke): return deep_gemm.fp8_mqa_logits(q,(k,k_scale),weights,ks,ke,clean_logits=False,max_seqlen_k=256)\n"
+}

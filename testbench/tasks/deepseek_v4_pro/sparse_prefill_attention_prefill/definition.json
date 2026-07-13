@@ -1,0 +1,48 @@
+{
+  "name": "deepseek_v4_pro_sparse_prefill_attention_prefill",
+  "hf_id": "deepseek-ai/DeepSeek-V4-Pro",
+  "description": "Direct SGLang production baseline: sgl_kernel.flash_mla.flash_mla_sparse_fwd.",
+  "axes": {
+    "M": {
+      "type": "var"
+    },
+    "E": {
+      "type": "const",
+      "value": 384
+    },
+    "top_k": {
+      "type": "const",
+      "value": 6
+    },
+    "index_heads": {
+      "type": "const",
+      "value": 64
+    },
+    "H": {
+      "type": "const",
+      "value": 7168
+    }
+  },
+  "custom_inputs_entrypoint": "get_inputs",
+  "inputs": {
+    "q": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "kv": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "indices": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "outputs": {
+    "output": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "reference": "import importlib.util\nimport os\nimport sys\nimport sysconfig\n\n_profile_path = os.path.join(sysconfig.get_path(\"stdlib\"), \"profile.py\")\n_profile_spec = importlib.util.spec_from_file_location(\"profile\", _profile_path)\n_profile_module = importlib.util.module_from_spec(_profile_spec)\n_profile_spec.loader.exec_module(_profile_module)\nsys.modules[\"profile\"] = _profile_module\n\nimport torch\nfrom sgl_kernel.flash_mla import flash_mla_sparse_fwd\ndef get_inputs(a, device):\n    m=a[\"M\"]; return {\"q\":torch.randn(m,128,512,device=device,dtype=torch.bfloat16),\"kv\":torch.randn(256,1,512,device=device,dtype=torch.bfloat16),\"indices\":torch.randint(0,256,(m,1,64),device=device,dtype=torch.int32)}\n@torch.no_grad()\ndef run(q,kv,indices): return flash_mla_sparse_fwd(q,kv,indices,512**-0.5)[0]\n"
+}

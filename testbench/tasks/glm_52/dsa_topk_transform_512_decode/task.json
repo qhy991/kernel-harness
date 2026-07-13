@@ -1,0 +1,24 @@
+{
+  "name": "dsa_topk_transform_512_decode",
+  "model": "glm_52",
+  "op": "DSA Top-K Transform 512 v2",
+  "phase": "decode",
+  "family": "dsv4_topk_transform",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    16
+  ],
+  "backend": "sglang.jit_kernel.dsv4.topk.topk_transform_512_v2",
+  "tolerance": {
+    "max_atol": 0.02,
+    "max_rtol": 0.01,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

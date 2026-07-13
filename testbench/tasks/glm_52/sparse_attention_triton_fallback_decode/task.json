@@ -1,0 +1,24 @@
+{
+  "name": "sparse_attention_triton_fallback_decode",
+  "model": "glm_52",
+  "op": "Sparse Attention Triton Fallback",
+  "phase": "decode",
+  "family": "dsv4_sparse_fallback",
+  "alignment": "unaligned",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    16
+  ],
+  "backend": "sglang.srt.layers.attention.dsa.triton_sparse_mla.triton_sparse_mla_fwd",
+  "tolerance": {
+    "max_atol": 0.02,
+    "max_rtol": 0.01,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

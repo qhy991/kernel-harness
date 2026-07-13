@@ -1,0 +1,52 @@
+{
+  "name": "glm_52_sparse_attention_triton_fallback_decode",
+  "hf_id": "nvidia/GLM-5.2-NVFP4",
+  "description": "Direct SGLang production baseline: sglang.srt.layers.attention.dsa.triton_sparse_mla.triton_sparse_mla_fwd.",
+  "axes": {
+    "M": {
+      "type": "var"
+    },
+    "E": {
+      "type": "const",
+      "value": 256
+    },
+    "top_k": {
+      "type": "const",
+      "value": 8
+    },
+    "index_heads": {
+      "type": "const",
+      "value": 32
+    },
+    "H": {
+      "type": "const",
+      "value": 6144
+    }
+  },
+  "custom_inputs_entrypoint": "get_inputs",
+  "inputs": {
+    "q_nope": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "q_rope": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "kv": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "indices": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "outputs": {
+    "output": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "reference": "import importlib.util\nimport os\nimport sys\nimport sysconfig\n\n_profile_path = os.path.join(sysconfig.get_path(\"stdlib\"), \"profile.py\")\n_profile_spec = importlib.util.spec_from_file_location(\"profile\", _profile_path)\n_profile_module = importlib.util.module_from_spec(_profile_spec)\n_profile_spec.loader.exec_module(_profile_module)\nsys.modules[\"profile\"] = _profile_module\n\nimport torch\nfrom sglang.srt.layers.attention.dsa.triton_sparse_mla import triton_sparse_mla_fwd\ndef get_inputs(a, device):\n    return {\"q_nope\":torch.randn(4,128,512,device=device).to(torch.float8_e4m3fn),\"q_rope\":torch.randn(4,128,64,device=device).to(torch.float8_e4m3fn),\"kv\":torch.randn(256,1,576,device=device).to(torch.float8_e4m3fn),\"indices\":torch.randint(0,256,(4,1,64),device=device,dtype=torch.int32)}\n@torch.no_grad()\ndef run(q_nope,q_rope,kv,indices): return triton_sparse_mla_fwd(q_nope,q_rope,kv,indices,576**-0.5)\n"
+}

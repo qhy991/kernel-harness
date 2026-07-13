@@ -1,0 +1,40 @@
+{
+  "name": "deepseek_v4_pro_logits_softcap_decode",
+  "hf_id": "deepseek-ai/DeepSeek-V4-Pro",
+  "description": "Direct SGLang production baseline: sglang.srt.layers.triton_ops.softcap.softcap_inplace_logits.",
+  "axes": {
+    "M": {
+      "type": "var"
+    },
+    "E": {
+      "type": "const",
+      "value": 384
+    },
+    "top_k": {
+      "type": "const",
+      "value": 6
+    },
+    "index_heads": {
+      "type": "const",
+      "value": 64
+    },
+    "H": {
+      "type": "const",
+      "value": 7168
+    }
+  },
+  "custom_inputs_entrypoint": "get_inputs",
+  "inputs": {
+    "logits": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "outputs": {
+    "logits": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "reference": "import importlib.util\nimport os\nimport sys\nimport sysconfig\n\n_profile_path = os.path.join(sysconfig.get_path(\"stdlib\"), \"profile.py\")\n_profile_spec = importlib.util.spec_from_file_location(\"profile\", _profile_path)\n_profile_module = importlib.util.module_from_spec(_profile_spec)\n_profile_spec.loader.exec_module(_profile_module)\nsys.modules[\"profile\"] = _profile_module\n\nimport torch\nfrom sglang.srt.layers.triton_ops.softcap import softcap_inplace_logits\ndef get_inputs(a, device): return {\"logits\":torch.randn(a[\"M\"],a[\"E\"],device=device,dtype=torch.bfloat16)}\n@torch.no_grad()\ndef run(logits): return softcap_inplace_logits(logits,30.0)\n"
+}

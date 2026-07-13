@@ -1,0 +1,24 @@
+{
+  "name": "lm_head_decode",
+  "model": "glm_52",
+  "op": "LM Head GEMM",
+  "phase": "decode",
+  "family": "lm_head",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    16
+  ],
+  "backend": "torch.mm",
+  "tolerance": {
+    "max_atol": 0.02,
+    "max_rtol": 0.01,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "dsa_paged_mqa_index_score_decode",
+  "model": "deepseek_v4_pro",
+  "op": "DSA Paged-MQA Index Score",
+  "phase": "decode",
+  "family": "dsv4_mqa_logits",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    16
+  ],
+  "backend": "deep_gemm.fp8_mqa_logits",
+  "tolerance": {
+    "max_atol": 0.02,
+    "max_rtol": 0.01,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

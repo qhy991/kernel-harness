@@ -1,0 +1,24 @@
+{
+  "name": "dsa_paged_mqa_metadata_prefill",
+  "model": "deepseek_v4_pro",
+  "op": "DSA Paged-MQA Metadata",
+  "phase": "prefill",
+  "family": "dsv4_paged_mqa_metadata",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    128
+  ],
+  "backend": "sglang.jit_kernel.dsv4.attn.get_paged_mqa_logits_metadata",
+  "tolerance": {
+    "max_atol": 0.02,
+    "max_rtol": 0.01,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

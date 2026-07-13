@@ -1,0 +1,52 @@
+{
+  "name": "deepseek_v4_pro_fused_qk_rope_inplace_decode",
+  "hf_id": "deepseek-ai/DeepSeek-V4-Pro",
+  "description": "Direct SGLang production baseline: sglang.jit_kernel.dsv4.elementwise.fused_rope_inplace.",
+  "axes": {
+    "M": {
+      "type": "var"
+    },
+    "E": {
+      "type": "const",
+      "value": 384
+    },
+    "top_k": {
+      "type": "const",
+      "value": 6
+    },
+    "index_heads": {
+      "type": "const",
+      "value": 64
+    },
+    "H": {
+      "type": "const",
+      "value": 7168
+    }
+  },
+  "custom_inputs_entrypoint": "get_inputs",
+  "inputs": {
+    "q": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "k": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "freqs_cis": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "positions": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "outputs": {
+    "q": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "reference": "import importlib.util\nimport os\nimport sys\nimport sysconfig\n\n_profile_path = os.path.join(sysconfig.get_path(\"stdlib\"), \"profile.py\")\n_profile_spec = importlib.util.spec_from_file_location(\"profile\", _profile_path)\n_profile_module = importlib.util.module_from_spec(_profile_spec)\n_profile_spec.loader.exec_module(_profile_module)\nsys.modules[\"profile\"] = _profile_module\n\nimport torch\nfrom sglang.jit_kernel.dsv4.elementwise import fused_rope_inplace\ndef get_inputs(a, device):\n    m=a[\"M\"]; freqs=torch.polar(torch.ones((32768,32),device=device), torch.randn((32768,32),device=device)).to(torch.complex64)\n    return {\"q\":torch.randn(m,8,64,device=device,dtype=torch.bfloat16),\"k\":torch.randn(m,1,64,device=device,dtype=torch.bfloat16),\"freqs_cis\":freqs,\"positions\":torch.randint(0,32768,(m,),device=device,dtype=torch.int32)}\n@torch.no_grad()\ndef run(q,k,freqs_cis,positions):\n    fused_rope_inplace(q,k,freqs_cis,positions); return q\n"
+}

@@ -1,0 +1,64 @@
+{
+  "name": "deepseek_v4_pro_mhc_swa_merge_decode",
+  "hf_id": "deepseek-ai/DeepSeek-V4-Pro",
+  "description": "Direct SGLang production baseline: sglang.srt.layers.mhc.mhc_fused_post_pre.",
+  "axes": {
+    "M": {
+      "type": "var"
+    },
+    "E": {
+      "type": "const",
+      "value": 384
+    },
+    "top_k": {
+      "type": "const",
+      "value": 6
+    },
+    "index_heads": {
+      "type": "const",
+      "value": 64
+    },
+    "H": {
+      "type": "const",
+      "value": 7168
+    }
+  },
+  "custom_inputs_entrypoint": "get_inputs",
+  "inputs": {
+    "x": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "residual": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "post_layer_mix": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "comb_res_mix": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "fn": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "hc_scale": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "hc_base": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "outputs": {
+    "output": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "reference": "import importlib.util\nimport os\nimport sys\nimport sysconfig\n\n_profile_path = os.path.join(sysconfig.get_path(\"stdlib\"), \"profile.py\")\n_profile_spec = importlib.util.spec_from_file_location(\"profile\", _profile_path)\n_profile_module = importlib.util.module_from_spec(_profile_spec)\n_profile_spec.loader.exec_module(_profile_module)\nsys.modules[\"profile\"] = _profile_module\n\nimport torch\nfrom sglang.srt.layers.mhc import mhc_fused_post_pre\ndef get_inputs(a, device):\n    m,h=a[\"M\"],a[\"H\"]; c=2; return {\"x\":torch.randn(m,h,device=device,dtype=torch.bfloat16),\"residual\":torch.randn(m,c,h,device=device,dtype=torch.bfloat16),\"post_layer_mix\":torch.randn(m,c,device=device),\"comb_res_mix\":torch.randn(m,c,c,device=device),\"fn\":torch.randn(c*2+c*c,c*h,device=device),\"hc_scale\":torch.ones(3,device=device),\"hc_base\":torch.ones(c*2+c*c,device=device)}\n@torch.no_grad()\ndef run(x,residual,post_layer_mix,comb_res_mix,fn,hc_scale,hc_base): return mhc_fused_post_pre(x,residual,post_layer_mix,comb_res_mix,fn,hc_scale,hc_base,1e-6,1e-6,1e-6,1.0,1)[-1]\n"
+}

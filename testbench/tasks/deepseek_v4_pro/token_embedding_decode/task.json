@@ -1,0 +1,29 @@
+{
+  "name": "token_embedding_decode",
+  "model": "deepseek_v4_pro",
+  "op": "Token Embedding",
+  "phase": "decode",
+  "family": "embedding",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    1,
+    4,
+    16,
+    32,
+    64,
+    128
+  ],
+  "backend": "torch.nn.functional.embedding",
+  "tolerance": {
+    "max_atol": 0.0,
+    "max_rtol": 0.0,
+    "required_matched_ratio": 1.0
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

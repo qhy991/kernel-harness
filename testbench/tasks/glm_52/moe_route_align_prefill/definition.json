@@ -1,0 +1,56 @@
+{
+  "name": "glm_52_moe_route_align_prefill",
+  "hf_id": "nvidia/GLM-5.2-NVFP4",
+  "description": "Direct SGLang production baseline: sgl_kernel.moe_align_block_size.",
+  "axes": {
+    "M": {
+      "type": "var"
+    },
+    "E": {
+      "type": "const",
+      "value": 256
+    },
+    "top_k": {
+      "type": "const",
+      "value": 8
+    },
+    "index_heads": {
+      "type": "const",
+      "value": 32
+    },
+    "H": {
+      "type": "const",
+      "value": 6144
+    }
+  },
+  "custom_inputs_entrypoint": "get_inputs",
+  "inputs": {
+    "topk_ids": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "sorted_token_ids": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "expert_ids": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "num_tokens_post_pad": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "cumsum": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "outputs": {
+    "cumsum": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "reference": "import importlib.util\nimport os\nimport sys\nimport sysconfig\n\n_profile_path = os.path.join(sysconfig.get_path(\"stdlib\"), \"profile.py\")\n_profile_spec = importlib.util.spec_from_file_location(\"profile\", _profile_path)\n_profile_module = importlib.util.module_from_spec(_profile_spec)\n_profile_spec.loader.exec_module(_profile_module)\nsys.modules[\"profile\"] = _profile_module\n\nimport torch\nfrom sgl_kernel import moe_align_block_size\ndef get_inputs(a, device):\n    m,e,k=a[\"M\"],a[\"E\"],a[\"top_k\"]; n=m*k; cap=((n+e*128+127)//128)*128\n    return {\"topk_ids\":torch.randint(0,e,(m,k),device=device,dtype=torch.int32),\"sorted_token_ids\":torch.full((cap,),-1,device=device,dtype=torch.int32),\"expert_ids\":torch.full((cap//128,),-1,device=device,dtype=torch.int32),\"num_tokens_post_pad\":torch.full((1,),-1,device=device,dtype=torch.int32),\"cumsum\":torch.full((e+1,),-1,device=device,dtype=torch.int32)}\n@torch.no_grad()\ndef run(topk_ids,sorted_token_ids,expert_ids,num_tokens_post_pad,cumsum):\n    moe_align_block_size(topk_ids,256,128,sorted_token_ids,expert_ids,num_tokens_post_pad,cumsum); return cumsum\n"
+}

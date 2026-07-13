@@ -1,0 +1,44 @@
+{
+  "name": "deepseek_v4_pro_token_embedding_decode",
+  "hf_id": "deepseek-ai/DeepSeek-V4-Pro",
+  "description": "Production SGLang embedding dispatch (F.embedding).",
+  "axes": {
+    "M": {
+      "type": "var"
+    },
+    "V": {
+      "type": "const",
+      "value": 163840
+    },
+    "H": {
+      "type": "const",
+      "value": 7168
+    }
+  },
+  "custom_inputs_entrypoint": "get_inputs",
+  "inputs": {
+    "input_ids": {
+      "shape": [
+        "M"
+      ],
+      "dtype": "int64"
+    },
+    "weight": {
+      "shape": [
+        "V",
+        "H"
+      ],
+      "dtype": "bfloat16"
+    }
+  },
+  "outputs": {
+    "output": {
+      "shape": [
+        "M",
+        "H"
+      ],
+      "dtype": "bfloat16"
+    }
+  },
+  "reference": "\"\"\"SGLang's production vocab embedding baseline.\"\"\"\n\nimport torch\nimport torch.nn.functional as F\n\n\ndef get_inputs(axes_and_scalars: dict, device: torch.device) -> dict:\n    m = axes_and_scalars[\"M\"]\n    vocab = axes_and_scalars[\"V\"]\n    hidden = axes_and_scalars[\"H\"]\n    return {\n        \"input_ids\": torch.randint(0, vocab, (m,), device=device, dtype=torch.long),\n        \"weight\": torch.randn(vocab, hidden, device=device, dtype=torch.bfloat16),\n    }\n\n\n@torch.no_grad()\ndef run(input_ids, weight):\n    return F.embedding(input_ids, weight)\n"
+}

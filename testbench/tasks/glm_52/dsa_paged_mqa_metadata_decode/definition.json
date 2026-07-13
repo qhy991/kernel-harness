@@ -1,0 +1,40 @@
+{
+  "name": "glm_52_dsa_paged_mqa_metadata_decode",
+  "hf_id": "nvidia/GLM-5.2-NVFP4",
+  "description": "Direct SGLang production baseline: sglang.jit_kernel.dsv4.attn.get_paged_mqa_logits_metadata.",
+  "axes": {
+    "M": {
+      "type": "var"
+    },
+    "E": {
+      "type": "const",
+      "value": 256
+    },
+    "top_k": {
+      "type": "const",
+      "value": 8
+    },
+    "index_heads": {
+      "type": "const",
+      "value": 32
+    },
+    "H": {
+      "type": "const",
+      "value": 6144
+    }
+  },
+  "custom_inputs_entrypoint": "get_inputs",
+  "inputs": {
+    "seq_lens": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "outputs": {
+    "metadata": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "reference": "import importlib.util\nimport os\nimport sys\nimport sysconfig\n\n_profile_path = os.path.join(sysconfig.get_path(\"stdlib\"), \"profile.py\")\n_profile_spec = importlib.util.spec_from_file_location(\"profile\", _profile_path)\n_profile_module = importlib.util.module_from_spec(_profile_spec)\n_profile_spec.loader.exec_module(_profile_module)\nsys.modules[\"profile\"] = _profile_module\n\nimport torch\nfrom sglang.jit_kernel.dsv4.attn import get_paged_mqa_logits_metadata\ndef get_inputs(a, device): return {\"seq_lens\":torch.full((a[\"M\"],),1024,device=device,dtype=torch.int32)}\n@torch.no_grad()\ndef run(seq_lens): return get_paged_mqa_logits_metadata(seq_lens,64,16)\n"
+}

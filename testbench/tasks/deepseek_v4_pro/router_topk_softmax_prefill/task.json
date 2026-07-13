@@ -1,0 +1,28 @@
+{
+  "name": "router_topk_softmax_prefill",
+  "model": "deepseek_v4_pro",
+  "op": "Router Top-K Softmax",
+  "phase": "prefill",
+  "family": "router",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    1,
+    128,
+    2048,
+    8192,
+    16384
+  ],
+  "backend": "sgl_kernel.topk_softmax",
+  "tolerance": {
+    "max_atol": 0.02,
+    "max_rtol": 0.01,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "moe_route_align_decode",
+  "model": "deepseek_v4_pro",
+  "op": "MoE Route Align",
+  "phase": "decode",
+  "family": "moe_route_align",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    16
+  ],
+  "backend": "sgl_kernel.moe_align_block_size",
+  "tolerance": {
+    "max_atol": 0.02,
+    "max_rtol": 0.01,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

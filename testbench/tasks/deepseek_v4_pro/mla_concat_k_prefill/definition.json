@@ -1,0 +1,48 @@
+{
+  "name": "deepseek_v4_pro_mla_concat_k_prefill",
+  "hf_id": "deepseek-ai/DeepSeek-V4-Pro",
+  "description": "Direct SGLang production baseline: sglang.jit_kernel.concat_mla.concat_mla_k.",
+  "axes": {
+    "M": {
+      "type": "var"
+    },
+    "E": {
+      "type": "const",
+      "value": 384
+    },
+    "top_k": {
+      "type": "const",
+      "value": 6
+    },
+    "index_heads": {
+      "type": "const",
+      "value": 64
+    },
+    "H": {
+      "type": "const",
+      "value": 7168
+    }
+  },
+  "custom_inputs_entrypoint": "get_inputs",
+  "inputs": {
+    "k": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "k_nope": {
+      "shape": [],
+      "dtype": "bfloat16"
+    },
+    "k_rope": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "outputs": {
+    "k": {
+      "shape": [],
+      "dtype": "bfloat16"
+    }
+  },
+  "reference": "import importlib.util\nimport os\nimport sys\nimport sysconfig\n\n_profile_path = os.path.join(sysconfig.get_path(\"stdlib\"), \"profile.py\")\n_profile_spec = importlib.util.spec_from_file_location(\"profile\", _profile_path)\n_profile_module = importlib.util.module_from_spec(_profile_spec)\n_profile_spec.loader.exec_module(_profile_module)\nsys.modules[\"profile\"] = _profile_module\n\nimport torch\nfrom sglang.jit_kernel.concat_mla import concat_mla_k\ndef get_inputs(a, device):\n    m=a[\"M\"]; return {\"k\":torch.empty(m,128,192,device=device,dtype=torch.bfloat16),\"k_nope\":torch.randn(m,128,128,device=device,dtype=torch.bfloat16),\"k_rope\":torch.randn(m,1,64,device=device,dtype=torch.bfloat16)}\n@torch.no_grad()\ndef run(k,k_nope,k_rope): concat_mla_k(k,k_nope,k_rope); return k\n"
+}

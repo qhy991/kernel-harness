@@ -1,0 +1,29 @@
+{
+  "name": "fused_add_rmsnorm_decode",
+  "model": "deepseek_v4_pro",
+  "op": "Residual Add + RMSNorm",
+  "phase": "decode",
+  "family": "fused_add_rmsnorm",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    1,
+    4,
+    16,
+    32,
+    64,
+    128
+  ],
+  "backend": "sgl_kernel.fused_add_rmsnorm",
+  "tolerance": {
+    "max_atol": 0.02,
+    "max_rtol": 0.01,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}

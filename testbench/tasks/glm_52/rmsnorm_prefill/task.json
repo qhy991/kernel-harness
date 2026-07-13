@@ -1,0 +1,28 @@
+{
+  "name": "rmsnorm_prefill",
+  "model": "glm_52",
+  "op": "RMSNorm",
+  "phase": "prefill",
+  "family": "rmsnorm",
+  "alignment": "replayable",
+  "b200_support": true,
+  "b300_support": true,
+  "sweep": [
+    1,
+    128,
+    2048,
+    8192,
+    16384
+  ],
+  "backend": "sgl_kernel.rmsnorm",
+  "tolerance": {
+    "max_atol": 0.02,
+    "max_rtol": 0.01,
+    "required_matched_ratio": 0.999
+  },
+  "baseline": {
+    "source": "live",
+    "measure": "reference.py timed by the harness CUPTI runtime (median device-kernel us)",
+    "denominator": "live SGLang reference"
+  }
+}
