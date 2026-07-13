@@ -7,6 +7,25 @@ benchmark catalog，同时诚实地区分可独立回放的内核、依赖运行
 二进制实现的路径。`verda` 上的 B200 是首要 benchmark 目标；`verda-b300` 上的
 B300 用于兼容性验证。
 
+## 框架边界
+
+本次只扩充 GLM-5.2 和 DeepSeek-V4-Pro 算子，不修改现有 benchmark 框架逻辑。
+下列文件和目录是冻结边界：`testbench/harness/`、`testbench/bin/evaluate.py`、
+`testbench/bin/selftest.py`、`testbench/bin/integrate.py`、`testbench/taskgen/spec.py`、
+`testbench/taskgen/registry.py` 以及所有已有 task。新增内容只能是这两个模型的
+operator catalog、operator 专属 recipe 和新 task 目录。
+
+现有 evaluator 不依赖单一 `M` 轴：它从每条 `workload.jsonl` 的 `axes` 读取完整
+变量集合，`harness.inputs.resolve_axes` 也能解析多个变量轴与表达式。因此 context、
+batch、专家数等 shape 可以作为新增 operator task 的数据直接写入，无需改 evaluator
+或计时/正确性逻辑。
+
+现有 `TaskSpec.write_task()` 只会写出 `{"M": m}` 的 workload，不能生成多变量的
+DSV4 shape。为保持框架冻结，新增算子不改变这个通用 writer；operator extension
+从 catalog 生成自身 task artifact，并写出符合既有 task contract 的
+`definition.json`、`workload.jsonl` 等文件。生成后的 task 仍由原封不动的
+`selftest.py`、`evaluate.py` 和 harness 执行。
+
 ## 单一事实来源
 
 shape 清单的唯一来源是
@@ -78,6 +97,13 @@ selftest 验证它们。
 fixture 或可修改源码后，才将对应 catalog 项升级为 `replayable` 并由生成器首次创建
 task 与初始 `solution.py`。
 
+`integrate.py` 当前只登记既有 family 的 integration recipe，尚未覆盖 DSV4 的新
+调度符号。因为本次不改该框架文件，新增 DSV4 task 的 integration 状态将明确记为
+`not_covered`，而不是把 benchmark 正确性误报为 drop-in 验证通过。已经被现有
+`integrate.py` 支持的通用 family 仍照常运行该检查。若未来需要对新增 DSV4 symbol
+给出自动化的 drop-in 证明，必须另行批准一次只新增 operator integration recipe 的
+框架扩展；在此之前，任何 `solution.py` 都不能宣称完成集成验证。
+
 ## 硬件兼容性与证据
 
 B200 与 B300 共享 shape 定义和正确性容差。时延缓存按硬件独立保存，并记录 GPU
@@ -95,7 +121,7 @@ SM100-only cubin 和 B300 不兼容的 kernel image 必须明确标为 `mapping_
 
 ## 验证
 
-1. 生成器测试验证 catalog 精确包含源清单项目，且每项都有一个合法状态。
+1. operator extension 的 catalog 测试验证精确包含源清单项目，且每项都有一个合法状态。
 2. `python3 testbench/bin/selftest.py` 在无 GPU 环境下验证全部生成的
    `replayable` task。
 3. 在 B200 上，先运行 `.venv/bin/python testbench/bin/check_env.py`，再对每个
