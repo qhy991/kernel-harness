@@ -1,97 +1,81 @@
-# GLM-5.2 and DeepSeek-V4-Pro Benchmark Design
+# GLM-5.2 与 DeepSeek-V4-Pro Benchmark 设计
 
-## Goal
+## 目标
 
-Add a complete, source-traceable benchmark catalog for every one of the 47
-GLM-5.2 and DeepSeek-V4-Pro B300 operator-list items while keeping an honest
-boundary between independently replayable kernels, runtime-bound paths, and
-binary-only implementations. B200 on `verda` is the primary benchmark target;
-B300 on `verda-b300` is a compatibility-validation target.
+为 B300 算子清单中的 47 个 GLM-5.2 / DeepSeek-V4-Pro 项目建立完整、可追溯的
+benchmark catalog，同时诚实地区分可独立回放的内核、依赖运行时状态的路径和仅有
+二进制实现的路径。`verda` 上的 B200 是首要 benchmark 目标；`verda-b300` 上的
+B300 用于兼容性验证。
 
-## Source of truth
+## 单一事实来源
 
-The source shape manifest is
-`/Users/lishuaiheng/Project/sglang/outputs/b300_operator_sweep/20260710-090329/GLM5.2_DeepSeekV4_operators_shape_revised.xlsx`, specifically its compact
-operator catalog and `GLM-5.2任务Shape` tab. The workbook's B300 timings are
-selection evidence only. They are never copied into benchmark denominator data.
+shape 清单的唯一来源是
+`/Users/lishuaiheng/Project/sglang/outputs/b300_operator_sweep/20260710-090329/GLM5.2_DeepSeekV4_operators_shape_revised.xlsx`，其中使用精简算子目录和
+`GLM-5.2任务Shape` 页。工作簿中的 B300 时延只用于选取 shape，绝不写入任何
+benchmark 的比较分母。
 
-The semantic oracle for every runnable task is the corresponding live SGLang
-dispatch symbol. `reference.py` remains byte-identical to the embedded
-definition reference and is both the correctness oracle and the measured
-baseline.
+每个可运行任务的语义 oracle 都是其对应的实时 SGLang 调度符号。`reference.py`
+必须和 `definition.json` 内嵌的 reference 字节完全相同，并同时充当正确性 oracle
+和被测基线。
 
-## Catalog model
+## Catalog 模型
 
-One generated catalog row represents one model, operator, and phase family.
-Every source item is recorded exactly once with one of these statuses:
+每个 catalog 行表示一个模型、算子和阶段族。每一个源项目只登记一次，并且恰有
+以下三种状态之一：
 
-| Status | Meaning | Benchmark behavior |
+| 状态 | 含义 | Benchmark 行为 |
 | --- | --- | --- |
-| `replayable` | Inputs, outputs, dispatch symbol, and isolated SGLang call are available. | A normal harness task with the full source-derived workload sweep. |
-| `blocked` | The path has source but cannot be replayed in isolation without model runtime state. | Records its exact missing prerequisite and expected future integration boundary; has no fabricated timing result. |
-| `mapping_only` | Core implementation is a cubin or has no compatible kernel image/source route. | Records backend, hardware support, and optimization boundary only; has no candidate task. |
+| `replayable` | 输入、输出、调度符号和独立 SGLang 调用均已具备。 | 生成带完整源 shape sweep 的正常 harness task。 |
+| `blocked` | 有源码，但缺少独立回放所需的模型运行时状态。 | 记录精确缺失前提与未来集成边界；不产生伪造的时延结果。 |
+| `mapping_only` | 核心实现是 cubin，或没有兼容的 kernel image / 源码路径。 | 仅登记后端、硬件支持度和优化边界；不创建候选优化任务。 |
 
-The catalog owns the status and source provenance. Generated harness task files
-are derived from catalog entries; task-local metadata does not become a second
-authority.
+Catalog 是状态和来源信息的语义所有者。生成出的 harness task 文件只能由 catalog
+推导，task 本地 metadata 不能成为第二个权威来源。
 
-## Runnable task contract
+## 可运行任务契约
 
-Each `replayable` entry has one directory under
-`testbench/tasks/<model>/<operator>_<phase>/`. Its `reference.py` invokes the
-actual SGLang symbol, `solution.py` begins as the same source, and
-`workload.jsonl` contains the source-derived shapes. General prefill/decode
-sweeps are used only when the workbook provides an operator's token family;
-context-sensitive operations retain the explicit context shapes from the
-workbook. Tolerances follow the existing family-level policy.
+每一个 `replayable` 项在
+`testbench/tasks/<model>/<operator>_<phase>/` 下拥有独立目录。`reference.py` 调用
+真实 SGLang 符号；`solution.py` 初始与其相同；`workload.jsonl` 写入由源表导出的
+shape。只有当工作簿给出了一个算子的 token 族时，才采用通用 prefill/decode sweep；
+上下文敏感算子保留工作簿中的明确 context shape。容差继续遵循现有 family 级策略。
 
-Task construction will reuse the current declarative `TaskSpec` writer and
-recipes where the SGLang contract already matches. New recipes are limited to
-the DSV4-specific interfaces that have a replayable dispatch symbol. The
-generator must emit `reference.py`, `solution.py`, `definition.json`,
-`workload.jsonl`, `task.json`, and `run.sh` so the existing structural selftest
-can validate them.
+任务构造优先复用现有声明式 `TaskSpec` writer 和已有 recipe。只有具备可回放调度
+符号的 DSV4 专有接口才增加 recipe。生成器必须产出 `reference.py`、`solution.py`、
+`definition.json`、`workload.jsonl`、`task.json` 和 `run.sh`，以便已有 structural
+selftest 验证它们。
 
-## Hardware portability and evidence
+## 硬件兼容性与证据
 
-Shape definitions and correctness tolerance are common to B200 and B300.
-Latency caches are hardware-local and are tagged with GPU name, compute
-capability, driver, CUDA/toolchain, SGLang commit, reference hash, and harness
-iteration settings. A B200 result is never compared against a B300 result or
-reused as that card's baseline.
+B200 与 B300 共享 shape 定义和正确性容差。时延缓存按硬件独立保存，并记录 GPU
+名称、计算能力、驱动、CUDA/toolchain、SGLang commit、reference hash 和 harness
+迭代参数。B200 结果绝不与 B300 结果比较，也绝不作为 B300 的基线复用。
 
-`verda` is the first and authoritative execution target. Its benchmark checkout
-will use the repository-local `.venv` and `check_env.py` before evaluation.
-`verda-b300` runs only compatibility checks and independently measures tasks
-that pass its environment preflight. Its root filesystem is full, so its source
-checkout, virtual environment, JIT caches, and results must live under
-`/mnt/SFS-Shared/users/Agent-lsh/`.
+`verda` 是第一且权威的执行目标。其 benchmark checkout 使用仓库本地 `.venv`，并在
+每次评估前运行 `check_env.py`。`verda-b300` 只运行兼容性检查，并且只在环境预检
+通过后独立测量任务。其根文件系统已满，源 checkout、虚拟环境、JIT cache 和结果都
+必须置于 `/mnt/SFS-Shared/users/Agent-lsh/`。
 
-SM100-only cubins and B300-incompatible images are explicitly represented as
-`mapping_only`; a B300 failure to load such an image is not a benchmark result.
-Architecture-specialized candidates may dispatch by detected compute
-capability, but both branches must implement the same SGLang I/O and mutation
-contract.
+SM100-only cubin 和 B300 不兼容的 kernel image 必须明确标为 `mapping_only`；B300
+无法加载这类 image 不属于 benchmark 结果。面向架构的候选实现可以按检测到的
+计算能力分派，但两条分支都必须遵守同一份 SGLang I/O 与原地修改契约。
 
-## Validation
+## 验证
 
-1. Generator tests assert the catalog has exactly the source items and every
-   item has one valid status.
-2. `python3 testbench/bin/selftest.py` validates every generated replayable
-   task without a GPU.
-3. On B200, `.venv/bin/python testbench/bin/check_env.py` precedes a
-   correctness-only one-shape check for every replayable task. Full
-   `evaluate.py --repeat 3` establishes authoritative per-shape B200 baselines.
-4. On B300, the same environment preflight and correctness-only checks establish
-   compatibility. Full timing is performed only for replayable, compatible
-   tasks after the SFS-backed environment is confirmed.
-5. A catalog report distinguishes `replayable`, `blocked`, and `mapping_only`
-   entries; it must not summarize non-runnable entries as failures or wins.
+1. 生成器测试验证 catalog 精确包含源清单项目，且每项都有一个合法状态。
+2. `python3 testbench/bin/selftest.py` 在无 GPU 环境下验证全部生成的
+   `replayable` task。
+3. 在 B200 上，先运行 `.venv/bin/python testbench/bin/check_env.py`，再对每个
+   `replayable` task 做一个 shape 的仅正确性检查；完整
+   `evaluate.py --repeat 3` 建立权威的 B200 分 shape 基线。
+4. 在 B300 上，先做同样的环境预检与仅正确性检查，以建立兼容性证据。只有
+   SFS 环境确认可用后，才为兼容且 `replayable` 的任务做完整时延测量。
+5. Catalog report 必须分别统计 `replayable`、`blocked` 和 `mapping_only`；它不能把
+   不可运行项目汇总为失败或胜利。
 
-## Out of scope
+## 不在本次范围内
 
-This work does not alter SGLang reference kernels, evaluator timing/correctness
-logic, workload tolerances, or task solutions. It does not claim that a catalog
-entry is optimized, deployable, or end-to-end model validated. Sparse attention
-and MTP paths remain blocked or mapping-only until an interface-exact runtime
-fixture exists.
+本工作不修改 SGLang reference kernel、评估器的计时/正确性逻辑、workload 容差或
+已有 task solution。它不声称 catalog 中的项目已被优化、可部署或已完成端到端模型
+验证。Sparse Attention 与 MTP 在拥有 interface-exact runtime fixture 前保持
+`blocked` 或 `mapping_only`。
