@@ -11,9 +11,14 @@ B300 用于兼容性验证。
 
 本次只扩充 GLM-5.2 和 DeepSeek-V4-Pro 算子，不修改现有 benchmark 框架逻辑。
 下列文件和目录是冻结边界：`testbench/harness/`、`testbench/bin/evaluate.py`、
-`testbench/bin/selftest.py`、`testbench/bin/integrate.py`、`testbench/taskgen/spec.py`、
-`testbench/taskgen/registry.py` 以及所有已有 task。新增内容只能是这两个模型的
-operator catalog、operator 专属 recipe 和新 task 目录。
+`testbench/bin/selftest.py`、`testbench/taskgen/spec.py`、`testbench/taskgen/registry.py`
+以及所有已有 task。新增内容只能是这两个模型的 operator catalog、operator 专属
+recipe 和新 task 目录。
+
+唯一的例外是 `testbench/bin/integrate.py`：允许为 GLM-5.2 / DeepSeek-V4-Pro 的
+新增 dispatch symbol 追加 operator-specific integration recipe 与注册项。该改动只可
+调用新增 task 的 `run(...)`，绑定并恢复对应 SGLang symbol，驱动真实 SGLang 前向；
+不得改变已有 family 的 recipe、通用验收流程、计时或正确性判断。
 
 现有 evaluator 不依赖单一 `M` 轴：它从每条 `workload.jsonl` 的 `axes` 读取完整
 变量集合，`harness.inputs.resolve_axes` 也能解析多个变量轴与表达式。因此 context、
@@ -98,11 +103,10 @@ fixture 或可修改源码后，才将对应 catalog 项升级为 `replayable` �
 task 与初始 `solution.py`。
 
 `integrate.py` 当前只登记既有 family 的 integration recipe，尚未覆盖 DSV4 的新
-调度符号。因为本次不改该框架文件，新增 DSV4 task 的 integration 状态将明确记为
-`not_covered`，而不是把 benchmark 正确性误报为 drop-in 验证通过。已经被现有
-`integrate.py` 支持的通用 family 仍照常运行该检查。若未来需要对新增 DSV4 symbol
-给出自动化的 drop-in 证明，必须另行批准一次只新增 operator integration recipe 的
-框架扩展；在此之前，任何 `solution.py` 都不能宣称完成集成验证。
+调度符号。本次会为每一个 `replayable` DSV4 task 追加最小的 operator-specific
+integration recipe，使其与现有 task 一样完成真实 SGLang 接入验证。若某项无法构造
+真实前向或无法证明绑定到正确 symbol，它不能标为 `replayable`，而应保留为
+`blocked`；benchmark 正确性绝不替代 drop-in 证明。
 
 ## 硬件兼容性与证据
 
