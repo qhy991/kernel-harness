@@ -261,148 +261,38 @@ if [[ "${KDA_BOOTSTRAP_DRAFT:-1}" != "0" ]]; then
   DRAFT_FILE=".humanize/kernel-agent/draft.md"
   if [[ ! -f "$DRAFT_FILE" ]]; then
     {
-      cat <<EOF
-# Humanize Gen-Plan Draft For ${TASK_SLUG}
-
-Use this draft to generate a Humanize RLCR implementation plan for the
-${MODEL_SLUG} Kernel-Harness o_proj campaign (KDA-Pilot-Exp). Preserve the source
-prompt's harness task path, frozen M sweep, evaluate/integrate gates, and
-prior knowledge constraints.
-
-## Source Prompt
-
-The task source is the local \`prompt.md\` below.
-
-\`\`\`markdown
-EOF
+      echo "# Humanize Gen-Plan Draft For ${TASK_SLUG}"
+      echo
+      echo "Use this draft to generate a Humanize RLCR plan for the"
+      echo "${MODEL_SLUG} Kernel-Harness o_proj campaign (KDA-Pilot-Exp)."
+      echo
+      echo "## Source Prompt"
+      echo
+      echo "The task source is the local \`prompt.md\` below."
+      echo
+      echo '```markdown'
       cat prompt.md
-      cat <<EOF
-\`\`\`
-
-## Mandatory Humanize/KDA-Pilot-Exp Constraints (Kernel-Harness bridge)
-
-- This campaign uses KDA-Pilot launchers + Humanize/RLCR, but the **code under test**
-  lives in the sibling Kernel-Harness checkout (symlinked at repo root as
-  `Kernel-Harness/`).
-- Keep `.humanize*` untracked in this experiment worktree.
-- Use official Humanize commands (`/humanize:gen-plan`, `/humanize:start-rlcr-loop`).
-  Do not use any vendored Humanize from KDA-Pilot.
-- **KERNEL-HARNESS BOUNDARY (not standalone KDA baseline/solution):**
-  - Edit ONLY: `Kernel-Harness/testbench/tasks/glm52/o_proj_decode/solution.py`
-    (resolve via `${KDA_HARNESS_ROOT:-$WORKTREE_ROOT/Kernel-Harness}` or the worktree symlink `Kernel-Harness/`).
-  - Do NOT invent a separate `baseline/` CUDA pair for this campaign unless the user
-    asks; `reference.py` in the harness task is already the oracle + latency baseline.
-  - Do NOT modify `reference.py`, `workload.jsonl`, `definition.json`, or harness
-    infrastructure (`testbench/bin/*`, `harness/*`) unless the user explicitly asks.
-  - Do NOT start `sglang serve` / multi-GPU e2e as part of the normal RLCR loop.
-- **Frozen workloads:** M sweep is already frozen in
-  `Kernel-Harness/testbench/tasks/glm52/o_proj_decode/workload.jsonl` (M=16,32).
-  Do not drop slow shapes after seeing results.
-- **Mandatory gate commands** (from Kernel-Harness repo root, using `.venv` only):
-  ```bash
-  HARNESS_ROOT="${KDA_HARNESS_ROOT:-$WORKTREE_ROOT/Kernel-Harness}"
-  cd "$HARNESS_ROOT"
-  .venv/bin/python testbench/bin/knowledge.py query --task glm52/o_proj_decode
-  .venv/bin/python testbench/bin/evaluate.py testbench/tasks/glm52/o_proj_decode --max-workloads 1 --no-baseline
-  .venv/bin/python testbench/bin/evaluate.py testbench/tasks/glm52/o_proj_decode --repeat 3
-  ```
-  Authoritative WIN = exit code 0 from `--repeat 3` (correct on every shape AND
-  faster on every shape). Advisory only: `python -m harness.profile ...`.
-- On WIN with drop-in contract:
-  ```bash
-  .venv/bin/python testbench/bin/integrate.py testbench/tasks/glm52/o_proj_decode
-  .venv/bin/python testbench/bin/agent_closeout.py glm52/o_proj_decode --repeat 3 --owner qinhaiyan
-  ```
-- **Read before implementing:**
-  - local `prompt.md` + `config.toml`
-  - `${WORKTREE_ROOT}/llm/docs/KERNEL_HARNESS_AGENTS.md`
-  - `${WORKTREE_ROOT}/llm/docs/AGENT_INTEGRATION.md`
-  - `${WORKTREE_ROOT}/llm/docs/HARNESS_DESIGN.md`
-  - existing knowledge entry for o_proj (memory-bound / prior no-win lessons)
-- **Evidence skills:** read `${WORKTREE_ROOT}/external/KernelWiki/SKILL.md` and
-  `${WORKTREE_ROOT}/external/ncu-report-skill/SKILL.md` when choosing the next edit.
-  For this small-M FP8 GEMM, interpret NCU as **memory-bound** (DRAM/L2, load/store)
-  first; do not chase Python-wrapper wins — CUPTI times device kernels.
-- Keep experiment notes / Humanize plans under this task folder
-  (`docs/results.md`, `docs/run_log.md`). Kernel code changes land in Kernel-Harness.
-- Do not fabricate evaluate/NCU/integrate evidence.
-- Prefer an evidence-backed **no-go** over reward hacking if DeepGEMM is already at
-  the bandwidth floor (see prior knowledge). A no-go still requires: baseline numbers,
-  ≥1 reasoned attempt, correctness status, and named bound.
-- Do not implement long runs before RLCR is active
-  (`/humanize:gen-plan` then `/humanize:start-rlcr-loop`).
-
-## Default Decision Policy
-
-The plan should minimize user-choice prompts during RLCR. Bake these defaults
-into the plan unless the source prompt explicitly says otherwise:
-
-- Single-GPU ${TARGET_GPU_LABEL} validation is a normal part of the loop. After
-  local scaffold, correctness, and implementation checks are ready, proceed to
-  one idle target GPU autonomously.
-- Use the matching target host (${REMOTE_HOST_HINT}) unless the source prompt
-  provides a stricter host choice, but use it only as a single-GPU standalone
-  runner. Do not start a live SGLang server or require TP/EP/multi-GPU setup for
-  this task.
-${GPU_SELECTION_POLICY}
-- Treat minimal, reversible, task-owned setup work as approved: creating remote
-  workspaces, checking out commits, building inside the task workspace,
-  installing local editable packages there, collecting standalone benchmark or
-  profiler evidence, and writing benchmark/NCU/timeline artifacts.
-- If the dependency stack cannot run the baseline, create a task-owned remote
-  workspace and pin/rebuild dependencies there. Ask only if the matching commit
-  cannot be inferred, the rebuild repeatedly fails, or a destructive change
-  outside the task workspace would be required.
-- Do not finalize an evidence-backed no-go just because the first candidate did
-  not win. A no-go needs correctness, baseline numbers, candidate attempts,
-  benchmark or NCU evidence, and a named active bound or blocker.
-
-## Expected Plan Shape
-
-- Recover the baseline source, exact Python-interface callsite, and captured
-  workload shape set.
-- Resolve upstream SGLang \`main\` to its latest commit, copy the matching
-  baseline source into \`baseline/\`, and record upstream URL, branch, commit,
-  resolution time, copied files, and local edits in
-  \`docs/baseline_source.md\`.
-- Define matching baseline and candidate entry points using the same ABI,
-  argument order, stream behavior, output allocation policy, and build path.
-- Fill \`bench/correctness.py\` before optimization, covering every retained
-  captured variant or an explicitly justified representative subset.
-- Establish \`bench/benchmark.py\`, frozen workloads, and immutable baseline
-  numbers.
-- Group the captured shapes into regimes, decide where one kernel suffices vs
-  where per-shape specialized kernels plus runtime dispatch are needed, and make
-  uncovered shapes fall back to the baseline.
-- Rank candidate directions by expected benefit and risk.
-- Implement bounded optimization attempts under RLCR.
-- At the start of every RLCR iteration, record the refreshed KernelWiki,
-  ncu-report-skill, and (for warp-specialized candidates)
-  warp-specialization-report-skill context that affects the next edit, or
-  explain why no new query/profile is needed for that iteration.
-- Include a single-GPU measurement phase that records selected host/GPU
-  id/model, before/after GPU idleness, exact commands, benchmark artifacts,
-  optional NCU artifacts, and any warp-specialization timelines.
-- Do not plan or require a live \`sglang serve\`, cookbook command replay,
-  \`run_capture\`, or multi-GPU e2e validation. If the source prompt mentions an
-  e2e scenario, treat it as provenance explaining why the kernel was selected;
-  validation for this RLCR task is the task-local standalone benchmark.
-- Use NCU/profile and warp-specialization-timeline evidence for non-obvious
-  bottlenecks.
-- Update \`docs/results.md\` (including the per-shape dispatch table and
-  per-regime baseline-vs-candidate numbers) and keep raw
-  benchmark/profiler/timeline artifacts in this kernel folder before final
-  completion.
-- Before committing or opening a PR, inspect the staged diff and exclude raw
-  NCU reports, Nsight traces, profiler directories, warp-timeline dumps,
-  temporary harness binaries, build outputs, scratch logs, failed experiment
-  dumps, and large intermediate benchmark files.
-EOF
-    } > "$DRAFT_FILE"
+      echo '```'
+      echo
+      if [[ -f docs/draft_constraints.md ]]; then
+        cat docs/draft_constraints.md
+      fi
+      echo
+      echo "## GPU Selection Policy"
+      echo
+      echo "$GPU_SELECTION_POLICY"
+      echo
+      echo "## Launcher Metadata"
+      echo
+      echo "- worktree: \`${WORKTREE_ROOT}\`"
+      echo "- harness: \`${KDA_HARNESS_ROOT}\`"
+      echo "- review base branch: \`${REVIEW_BASE}\`"
+      echo "- task branch: \`${BRANCH}\`"
+    } >"$DRAFT_FILE"
+    echo "Draft: $DRAFT_FILE"
   fi
 fi
 
-echo
 echo "== Claude project root =="
 echo "$PWD"
 echo
