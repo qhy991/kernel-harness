@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260715a",
+  "date": "2026-07-15",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "NCU on shipped Triton kernel (M=1024): achieved occupancy 9.64%, 255 registers/thread (register-bound), Compute-SM 48.6%, DRAM 15.5%. Baseline latency ~flat across M (83-92us) => launch/padding-bound; ~50% padded-FLOP waste at M=1024."
+  },
+  "approaches": [
+    {
+      "technique": "torch-dequant-bmm-oracle",
+      "summary": "Independent path: unpack_ue8m0_from_int scale recovery + fp32 dequant + torch.bmm over block-rounded rows + on-device block-write mask. Used as the in-process correctness oracle.",
+      "outcome": "slower",
+      "geomean_speedup": 0.066,
+      "why": "Materializes fp32 A/B and runs a cuBLAS bmm over full Mp; correct (max_abs 0.015625) but ~15x slower than DeepGEMM. Proves scale interpretation and the 128-row block write pattern."
+    },
+    {
+      "technique": "triton-blockscale-fp8-gemm-naive",
+      "summary": "Single-launch Triton block-scaled fp8 grouped-masked GEMM, grid (E, Mp/128, N/128), BLOCK_N=128 num_warps=4. Compiles to native Blackwell tcgen05.mma.kind::f8f6f4 (fp8 tensor cores).",
+      "outcome": "slower",
+      "geomean_speedup": 0.277,
+      "why": "Correct but ~0.28x: too few CTAs for the tiny masked problem and heavy tcgen05 fixed overhead per CTA => low occupancy."
+    },
+    {
+      "technique": "triton-blockscale-fp8-gemm-tuned",
+      "summary": "Same kernel with BLOCK_N=32, num_stages=3, num_warps specialized on Mp (2 if Mp<=128 else 4). At BLOCK_N=32 Triton lowers tl.dot(fp8,fp8) to mma.sync.m16n8k16 f16-upcast with fp32 accumulate. Shipped Phase-1 deliverable.",
+      "outcome": "slower",
+      "geomean_speedup": 0.519,
+      "why": "More N-blocks raise resident-CTA count on this launch/padding-bound problem; ~2x faster than the naive fp8 config and correct on all shapes, but still register-bound (255 regs/thread, 9.64% occupancy) vs the highly tuned DeepGEMM persistent kernel."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": 0.519,
+    "min_speedup_conservative": 0.4216,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "An independent single-launch Triton block-scaled FP8 grouped-masked GEMM matches DeepGEMM's masked output within one bf16 ULP (max_abs 0.015625, cosine 1.0 on M=1024/2048/4096) by recovering per-128-K UE8M0 scales with unpack_ue8m0_from_int (round-trip bit-exact) and reproducing the ceil(masked_m/128)*128 row-block write bound from masked_m read on-device (no host syncs, skipped blocks preserved). It is correct on every shape but ~0.5x DeepGEMM: register-bound at 255 regs/thread and 9.64% occupancy. At these tiny masked sizes Triton's f16-upcast mma.sync path (BLOCK_N=32) beats its own native tcgen05 fp8 path (BLOCK_N=128). To win, Phase-2 must cut register pressure and add persistent+TMA scheduling, or move to a CUTLASS/CuTe-DSL grouped FP8 GEMM.",
+  "transfers_to": [
+    "glm52 grouped-moe prefill independent grouped-GEMM reimplementation",
+    "any DeepGEMM masked fp8 grouped GEMM reimplemented from packed UE8M0 scales",
+    "Triton fp8 block-scale GEMM occupancy/register-pressure tuning on sm_100"
+  ],
+  "caveats": [
+    "Correctness-only Phase-1 deliverable; NOT a WIN (geomean 0.519x, min_speedup_conservative 0.4216x, repeat=3).",
+    "Shipped tuned config lowers tl.dot(fp8) to f16-upcast mma.sync (fp32 accumulate); native tcgen05 fp8 codegen verified viable at BLOCK_N=128 but slower here.",
+    "Scales are pre-decoded in two small elementwise launches before the GEMM; in-kernel UE8M0 decode is a Phase-2 lever.",
+    "integrate.py not run (only required on a WIN per the task guide)."
+  ],
+  "agent": "claude-opus48-rlcr"
+}
