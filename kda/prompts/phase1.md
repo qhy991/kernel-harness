@@ -28,7 +28,7 @@ Authoritative task directory in this worktree:
 | Axis | Role | Value |
 |------|------|-------|
 | `M` | variable (sweep) | prefill token/batch population (sweep) |
-| `E` | const | `32` — local experts (EP32 of 256) |
+| `E` | const | `8` — local experts (EP32 of 256) |
 | `K` | const | `6144`  |
 | `N` | const | `2048`  |
 | `layout` | const | `1` — 1=masked (llm_flops prefill+decode path) |
