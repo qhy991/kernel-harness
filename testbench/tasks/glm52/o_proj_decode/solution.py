@@ -16,12 +16,18 @@ exponent bytes, little-endian; the scale for K-block ``kb`` of a given row is
     scale = 2**(e - 127)
 
 The GEMM is done as a weight-streaming kernel: one Triton program owns a tile of
-output columns, streams the corresponding weight rows once, and accumulates the
-raw FP8 tensor-core dot per 128-wide K block, promoting each partial by the
-rank-1 outer product ``sx[:, kb] (x) sw[:, kb]`` into an fp32 accumulator before
-casting to bf16. This is an owned computation (no DeepGEMM / sglang GEMM entry on
-the compute path) that streams the weight once and can be tuned toward the HBM
-bandwidth roofline.
+output columns (and a slice of the K reduction), streams the corresponding weight
+rows once, and accumulates the raw FP8 tensor-core dot per 128-wide K block,
+promoting each partial by the rank-1 outer product ``sx[:, kb] (x) sw[:, kb]`` into
+an fp32 accumulator. This is an owned computation (no DeepGEMM / sglang GEMM entry
+on the compute path) that streams the weight once.
+
+N=6144 yields only 24-96 output-column tiles (BLOCK_N 256..64), far under the ~148
+SMs, so the kernel is occupancy-starved. A tunable split-K dimension partitions the
+K reduction across ``SPLIT_K`` programs per output tile (each reads a disjoint slice
+of the weight, so the weight is still streamed exactly once) and accumulates the
+per-slice fp32 partials into a scratch buffer via ``tl.atomic_add``; a final cast
+produces the bf16 output. Autotuning picks BLOCK_N / SPLIT_K / warps / stages.
 """
 
 import hashlib
@@ -50,22 +56,23 @@ import triton.language as tl
 
 def _autotune_configs():
     configs = []
-    # N=6144 only yields 24/48 column tiles at BLOCK_N=256/128, under-filling the
-    # ~148 SMs; smaller BLOCK_N trades tile size for more resident programs.
+    # BLOCK_N controls column tiles (N/BLOCK_N); SPLIT_K adds K-reduction programs.
+    # Together they fill the ~148 SMs: e.g. BLOCK_N=128 -> 48 tiles x SPLIT_K=4 = 192.
     for block_n in (64, 128, 256):
-        for num_warps in (2, 4, 8):
-            for num_stages in (2, 3, 4):
+        for split_k in (1, 2, 4, 8):
+            for num_warps in (4, 8):
                 configs.append(
                     triton.Config(
-                        {"BLOCK_N": block_n},
+                        {"BLOCK_N": block_n, "SPLIT_K": split_k},
                         num_warps=num_warps,
-                        num_stages=num_stages,
+                        num_stages=3,
                     )
                 )
     return configs
 
 
-@triton.autotune(configs=_autotune_configs(), key=["M", "N", "K"])
+@triton.autotune(configs=_autotune_configs(), key=["M", "N", "K"],
+                 reset_to_zero=["out_ptr"])
 @triton.jit
 def block_scaled_fp8_gemm_kernel(
     x_ptr, w_ptr, xs_ptr, ws_ptr, out_ptr,
@@ -78,9 +85,11 @@ def block_scaled_fp8_gemm_kernel(
     BLOCK_M: tl.constexpr,
     BLOCK_N: tl.constexpr,
     KB4: tl.constexpr,
+    SPLIT_K: tl.constexpr,
 ):
     pid_m = tl.program_id(0)
     pid_n = tl.program_id(1)
+    pid_k = tl.program_id(2)
 
     offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
     offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
@@ -96,7 +105,11 @@ def block_scaled_fp8_gemm_kernel(
 
     acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
 
-    for j in range(0, KB4):
+    # This program reduces a contiguous slice of the KB4 packed scale columns.
+    j_per: tl.constexpr = (KB4 + SPLIT_K - 1) // SPLIT_K
+    j0 = pid_k * j_per
+    j1 = tl.minimum(j0 + j_per, KB4)
+    for j in range(j0, j1):
         # One int32 scale column packs 4 K blocks; load once, reuse for 4 blocks.
         xs = tl.load(xs_ptr + offs_m * stride_xsm + j * stride_xsj,
                      mask=m_mask, other=0).to(tl.int32)   # [BLOCK_M]
@@ -117,9 +130,10 @@ def block_scaled_fp8_gemm_kernel(
             sw = tl.exp2(ew - 127.0)                        # [BLOCK_N]
             acc += partial * sx[:, None] * sw[None, :]
 
-    out = acc.to(tl.bfloat16)
+    # Accumulate this K-slice's fp32 partial into the shared scratch. With SPLIT_K==1
+    # there is exactly one writer per tile; with SPLIT_K>1 the atomic sums the slices.
     out_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
-    tl.store(out_ptrs, out, mask=m_mask[:, None] & n_mask[None, :])
+    tl.atomic_add(out_ptrs, acc, mask=m_mask[:, None] & n_mask[None, :])
 '''
 
 
@@ -194,20 +208,26 @@ def run(x_fp8, x_scale, w_fp8, w_scale):
     if not kernel_ok:
         return _torch_block_scaled_gemm(x_fp8, x_scale, w_fp8, w_scale, K)
 
-    out = torch.empty((M, N), device=x_fp8.device, dtype=torch.bfloat16)
+    # Split-K accumulates fp32 partials from multiple programs per output tile via
+    # atomic_add, so the destination must be a zeroed fp32 scratch; cast to bf16 after.
+    out_fp32 = torch.zeros((M, N), device=x_fp8.device, dtype=torch.float32)
     block_m = _block_m_for(M)
     kb4 = K // K_PER_PACK
 
-    grid = lambda meta: (triton.cdiv(M, block_m), triton.cdiv(N, meta["BLOCK_N"]))
+    grid = lambda meta: (
+        triton.cdiv(M, block_m),
+        triton.cdiv(N, meta["BLOCK_N"]),
+        meta["SPLIT_K"],
+    )
     _KERNEL[grid](
-        x_fp8, w_fp8, x_scale, w_scale, out,
+        x_fp8, w_fp8, x_scale, w_scale, out_fp32,
         M, N, K,
         x_fp8.stride(0), x_fp8.stride(1),
         w_fp8.stride(0), w_fp8.stride(1),
         x_scale.stride(0), x_scale.stride(1),
         w_scale.stride(0), w_scale.stride(1),
-        out.stride(0), out.stride(1),
+        out_fp32.stride(0), out_fp32.stride(1),
         BLOCK_M=block_m,
         KB4=kb4,
     )
-    return out
+    return out_fp32.to(torch.bfloat16)
