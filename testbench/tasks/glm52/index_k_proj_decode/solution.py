@@ -1,76 +1,193 @@
-"""FP8 blockwise GEMM — sglang production baseline (deep_gemm w8a8_block_fp8).
+"""Independent B200 FP8 block-scaled GEMM for GLM-5.2 index_k_proj (decode).
 
-Shared recipe for every Kimi-K2.7 dense FP8 linear projection (O_proj, Q_a/KV_a
-fused, Q_b, KV_b, Dense FFN GateUp/Down, MoE shared GateUp/Down). The op is fully
-described by the (M, K, N) axes in definition.json; this file reads them and calls
-the exact kernel sglang dispatches on B200. `reference.py` IS the correctness
-oracle AND the latency baseline: an optimized solution.py must match this output
-within the per-workload tolerance and run faster.
+Computes ``out[M, N] = x_fp8[M, K] @ w_fp8[N, K].T`` where the FP8 operands carry
+block-wise ue8m0 scales: a per-token 1x128 activation scale and a single 128x128
+weight scale (shared across all N rows). Both scales arrive as ue8m0-packed int32
+tensors in DeepGEMM's mn-major, TMA-aligned (column-major) layout; this module
+unpacks them with self-contained integer bit ops and never calls a DeepGEMM or
+SGLang GEMM kernel.
 
-  out[M, N] = (x_fp8 @ w_fp8.T), 1x128 activation scales + 128x128 weight scales,
-  dequantized/accumulated by deep_gemm. Weights are quantized offline (fp8 inputs);
-  only the GEMM is timed, matching the kernel-harness `bench_fp8_gemm` measurement.
+Two owned implementations live here:
+
+* ``block_fp8_gemm_triton`` — a single Triton kernel (one CTA computes the whole
+  ``[M, 128]`` output tile) that streams the FP8 weights, does an FP8 tensor-core
+  ``tl.dot`` per 128-wide K group, reconstructs each group's ue8m0 power-of-two
+  scale in-kernel, and accumulates in FP32. This is the kernel of record.
+* ``block_fp8_gemm_torch`` — a pure-torch blockwise dequant + matmul reference /
+  fallback kept for numerical cross-checking and robustness.
+
+Only ``run()`` is imported and timed by the harness. Because the harness loads this
+file by ``exec``-ing its source string (not as an on-disk module), a Triton kernel
+defined at top level here cannot be introspected by ``@triton.jit`` (it needs a real
+source file). The kernel source is therefore kept as a string and materialized into
+a genuine importable module on first use; ``run()`` consumes the exact pre-quantized
+layout the reference produces and returns a ``bfloat16 [M, N]`` CUDA tensor.
 """
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import os
+import sys
+import tempfile
 
 import torch
-from deep_gemm import ceil_div, get_tma_aligned_size
-from sglang.srt.layers.quantization.fp8_kernel import (
-    sglang_per_token_group_quant_fp8,
-    w8a8_block_fp8_matmul_deepgemm,
-)
-from sglang.srt.layers.quantization.fp8_utils import requant_weight_ue8m0
 
-BLOCK = 128
+_GROUP = 128  # FP8 block size along K (and the weight N-block size)
 
 
-def _per_block_cast_to_fp8(x: torch.Tensor):
-    m, n = x.shape
-    xp = torch.zeros(
-        (ceil_div(m, 128) * 128, ceil_div(n, 128) * 128), dtype=x.dtype, device=x.device
-    )
-    xp[:m, :n] = x
-    xv = xp.view(-1, 128, xp.size(1) // 128, 128)
-    xa = xv.abs().float().amax(dim=(1, 3), keepdim=True).clamp(1e-4)
-    xs = (xv * (448.0 / xa)).to(torch.float8_e4m3fn)
-    return xs.view_as(xp)[:m, :n].contiguous(), (xa / 448.0).view(
-        xv.size(0), xv.size(2)
-    )
+# --------------------------------------------------------------------------- #
+# Self-contained ue8m0 scale decode (torch path / cross-check)
+# --------------------------------------------------------------------------- #
+def unpack_ue8m0_scale(scale_i32: torch.Tensor, rows: int) -> torch.Tensor:
+    """Decode an ue8m0-packed int32 scale tensor to fp32 powers of two.
 
+    Each int32 word packs four little-endian e8m0 exponent bytes, one per 128-wide
+    K group; the scale is the exact power of two ``2^(e - 127)``, rebuilt by placing
+    the exponent byte into the fp32 exponent field via ``e << 23``. The incoming
+    tensor is column-major (mn-major TMA layout), so it is made contiguous before
+    the byte reinterpretation so the bytes are read in K-group order.
 
-def get_inputs(axes_and_scalars: dict, device: torch.device) -> dict:
-    """Generate pre-quantized FP8 inputs in the exact deep_gemm/sglang layout.
-
-    Weight quant + ue8m0/tma requant happen here (offline-equivalent, untimed);
-    run() only executes the GEMM, so the measured latency is the kernel alone.
+    Returns a ``[rows, K // 128]`` fp32 tensor.
     """
-    M = axes_and_scalars["M"]
-    K = axes_and_scalars["K"]
-    N = axes_and_scalars["N"]
+    words = scale_i32.shape[-1]
+    exps = scale_i32.contiguous().view(torch.uint8).view(rows, words * 4).to(torch.int32)
+    return (exps << 23).view(torch.float32)
 
-    # The ue8m0 activation scale is column-major with the token (M) dim padded to a
-    # TMA-aligned stride (deep_gemm asserts As.stride(-1) == get_tma_aligned_size(M, 4)).
-    # For M < 4 that padding is a non-contiguous "gap" the harness's per-iteration
-    # clone_args() strips, tripping deep_gemm at M=1,2. Padding M up to the aligned
-    # size makes the scale naturally contiguous (shape[0] == aligned stride), so it
-    # survives the clone. M >= 4 is already aligned -> unchanged. (Same convention the
-    # grouped-MoE recipes use, where M is padded to align(M, 128).)
-    M = get_tma_aligned_size(M, 4)
 
-    x = torch.randn(M, K, device=device, dtype=torch.bfloat16)
-    # 1/sqrt(K) weight init keeps output magnitude O(1) so tolerances are meaningful.
-    w = torch.randn(N, K, device=device, dtype=torch.bfloat16) * (K ** -0.5)
+def block_fp8_gemm_torch(x_fp8, x_scale, w_fp8, w_scale) -> torch.Tensor:
+    """Reference-independent fp32 block-scaled dequant + matmul.
 
-    w_fp8, w_scale = _per_block_cast_to_fp8(w)
-    x_fp8, x_scale = sglang_per_token_group_quant_fp8(
-        x, BLOCK, column_major_scales=True, scale_tma_aligned=True, scale_ue8m0=True
+    Applies each 128-wide K group's own activation/weight scale before a single
+    fp32-accumulating matmul, so the per-group granularity of the packed scales is
+    preserved exactly (a single global scale would be wrong).
+    """
+    M, K = x_fp8.shape
+    N = w_fp8.shape[0]
+    groups = K // _GROUP
+
+    sx = unpack_ue8m0_scale(x_scale, M)[:, :groups]          # [M, groups]
+    sw = unpack_ue8m0_scale(w_scale, N)[0, :groups]          # [groups] (rows identical)
+
+    x_deq = (x_fp8.to(torch.float32).view(M, groups, _GROUP)
+             * sx[:, :, None]).view(M, K)
+    w_deq = (w_fp8.to(torch.float32).view(N, groups, _GROUP)
+             * sw[None, :, None]).view(N, K)
+    return (x_deq @ w_deq.T).to(torch.bfloat16)
+
+
+# --------------------------------------------------------------------------- #
+# Single-kernel Triton FP8 block-scaled GEMM (kernel of record)
+# --------------------------------------------------------------------------- #
+# Kept as a source string and materialized into a real module (see module docstring):
+# one CTA computes the whole [BLOCK_M, N] output tile, streaming the FP8 weights and
+# reconstructing each K group's ue8m0 power-of-two scale in-kernel.
+_KERNEL_SRC = r'''
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def block_fp8_gemm_kernel(
+    x_ptr, w_ptr, sx_ptr, sw_ptr, out_ptr,
+    M, K,
+    stride_xm, stride_xk,
+    stride_wn, stride_wk,
+    stride_sxm, stride_sxj,
+    stride_swj,
+    stride_om, stride_on,
+    BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr, BLOCK_K: tl.constexpr,
+    K_GROUPS: tl.constexpr,
+):
+    offs_m = tl.arange(0, BLOCK_M)
+    offs_n = tl.arange(0, BLOCK_N)
+    offs_k = tl.arange(0, BLOCK_K)
+    m_mask = offs_m < M
+
+    # x tile [BLOCK_M, BLOCK_K]; w tile [BLOCK_K, BLOCK_N] via transposed strides so
+    # that tl.dot(x, w) yields x @ w.T (w is stored [N, K] row-major).
+    x_ptrs = x_ptr + offs_m[:, None] * stride_xm + offs_k[None, :] * stride_xk
+    w_ptrs = w_ptr + offs_k[:, None] * stride_wk + offs_n[None, :] * stride_wn
+
+    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+    for kb in tl.static_range(K_GROUPS):
+        k0 = kb * BLOCK_K
+        x = tl.load(x_ptrs + k0 * stride_xk, mask=m_mask[:, None], other=0.0)
+        w = tl.load(w_ptrs + k0 * stride_wk)
+        dot = tl.dot(x, w, out_dtype=tl.float32)
+
+        # Reconstruct this K-group's ue8m0 power-of-two scales in-kernel: extract the
+        # exponent byte from its packed int32 word and place it in the fp32 exponent
+        # field (2^(e-127) has bit pattern e << 23). sx varies per M-row; sw is one
+        # scalar shared across all N rows.
+        word_col = kb // 4
+        byte_shift = (kb % 4) * 8
+        sx_word = tl.load(sx_ptr + offs_m * stride_sxm + word_col * stride_sxj,
+                          mask=m_mask, other=0)
+        sx_e = (sx_word >> byte_shift) & 0xFF
+        sx_f = (sx_e.to(tl.uint32) << 23).to(tl.float32, bitcast=True)
+
+        sw_word = tl.load(sw_ptr + word_col * stride_swj)
+        sw_e = (sw_word >> byte_shift) & 0xFF
+        sw_f = (sw_e.to(tl.uint32) << 23).to(tl.float32, bitcast=True)
+
+        acc += dot * (sx_f[:, None] * sw_f)
+
+    out_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
+    tl.store(out_ptrs, acc.to(tl.bfloat16), mask=m_mask[:, None])
+'''
+
+
+def _load_kernel_module():
+    """Materialize the Triton kernel source into a genuine importable module.
+
+    The harness ``exec``-s this file's source rather than importing it, which strips
+    the on-disk provenance ``@triton.jit`` relies on. Writing the kernel to a real
+    file (keyed by a content hash so it is created once and reused) restores that
+    provenance without adding a second edited task file.
+    """
+    src = _KERNEL_SRC
+    digest = hashlib.sha1(src.encode()).hexdigest()[:16]
+    mod_name = f"_glm52_index_k_fp8_kernel_{digest}"
+    if mod_name in sys.modules:
+        return sys.modules[mod_name]
+    path = os.path.join(tempfile.gettempdir(), mod_name + ".py")
+    if not os.path.exists(path):
+        tmp = f"{path}.{os.getpid()}.tmp"
+        with open(tmp, "w") as f:
+            f.write(src)
+        os.replace(tmp, path)
+    spec = importlib.util.spec_from_file_location(mod_name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_KERNEL_MODULE = _load_kernel_module()
+import triton  # noqa: E402  (available in the harness venv; used for tile sizing)
+
+
+def block_fp8_gemm_triton(x_fp8, x_scale, w_fp8, w_scale) -> torch.Tensor:
+    M, K = x_fp8.shape
+    N = w_fp8.shape[0]
+    out = torch.empty((M, N), dtype=torch.bfloat16, device=x_fp8.device)
+
+    block_m = max(16, triton.next_power_of_2(M))
+    _KERNEL_MODULE.block_fp8_gemm_kernel[(1,)](
+        x_fp8, w_fp8, x_scale, w_scale, out,
+        M, K,
+        x_fp8.stride(0), x_fp8.stride(1),
+        w_fp8.stride(0), w_fp8.stride(1),
+        x_scale.stride(0), x_scale.stride(1),
+        w_scale.stride(1),
+        out.stride(0), out.stride(1),
+        BLOCK_M=block_m, BLOCK_N=N, BLOCK_K=_GROUP, K_GROUPS=K // _GROUP,
+        num_warps=16, num_stages=3,
     )
-    w_fp8, w_scale = requant_weight_ue8m0(w_fp8, w_scale, [BLOCK, BLOCK])
-
-    return {"x_fp8": x_fp8, "x_scale": x_scale, "w_fp8": w_fp8, "w_scale": w_scale}
+    return out
 
 
 @torch.no_grad()
 def run(x_fp8, x_scale, w_fp8, w_scale):
-    return w8a8_block_fp8_matmul_deepgemm(
-        x_fp8, w_fp8, x_scale, w_scale, [BLOCK, BLOCK], output_dtype=torch.bfloat16
-    )
+    return block_fp8_gemm_triton(x_fp8, x_scale, w_fp8, w_scale)
