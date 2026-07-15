@@ -1,158 +1,227 @@
-"""GLM-5.2 routed-expert grouped GEMM — DeepGEMM baseline with realistic routing.
+"""GLM-5.2 MoE Gate Projection (prefill) — independent masked FP8 grouped GEMM.
 
-Used by the llm_flops-aligned separate MoE projections:
-  moe_gate_proj_*: K=6144, N=2048
-  moe_up_proj_*:   K=6144, N=2048
-  moe_down_proj_*: K=2048, N=6144
+Computes, for each local expert ``e``::
 
-llm_flops (and these tasks) use masked for BOTH prefill and decode:
-  deep_gemm.fp8_m_grouped_gemm_nt_masked
+    out[e] = a[e] @ b[e].T                       # [Mp, N] = [Mp, K] @ [N, K].T
 
-Routing (fixed seed, EP-local filter):
-  For each of M tokens draw top-8 experts uniformly from 256 global experts, keep
-  only those belonging to this EP rank's 32 local experts. Local assignments then
-  ≈ M * (8/256)*32 = M on expectation, with natural empty experts and load jitter.
-  Quant + scale layout prep is OFFLINE in get_inputs.
+where ``a[e]`` is FP8 (e4m3) with per-token/1x128 UE8M0 scales and ``b[e]`` is
+FP8 (e4m3) with per-128x128-block UE8M0 scales that the input pipeline has
+already expanded to per-output-row scales. The scale factors arrive packed as
+int32 in an MN-major, TMA-aligned layout (four UE8M0 exponent bytes per int32).
 
-Axes:
-  M = prefill tokens OR decode batch (sweep)
-  E = local experts (32)
-  K, N = GEMM dims (Gate/Up: K=6144,N=2048; Down: K=2048,N=6144)
-  layout = 0 contiguous / 1 masked   (const per task; MoE projs use 1)
+The GEMM is produced by a single custom Triton kernel — it deliberately does NOT
+call DeepGEMM's grouped-GEMM entry point. Scales are reconstructed from the
+packed int32 (an exact power-of-two byte reinterpret) and applied per 128-element
+K block with FP32 accumulation, mirroring the reference's block-scaled math.
+
+The reference writes at 128-row block granularity: for expert ``e`` it overwrites
+exactly rows ``[0, ceil(masked_m[e] / 128) * 128)`` (clamped to ``Mp``) and leaves
+the rest of ``out`` untouched. This kernel reproduces that pattern by reading
+``masked_m`` on-device and skipping row-blocks that contain no valid token, so no
+per-call host<->device value sync occurs and skipped blocks stay byte-identical
+to the buffer that was passed in. Results are never cached across calls.
 """
 
+import os
+import linecache
+
 import torch
-import deep_gemm
-from deep_gemm.utils.math import align, per_block_cast_to_fp8, per_token_cast_to_fp8
+import triton
+import triton.language as tl
+from deep_gemm.utils.math import unpack_ue8m0_from_int
 
 
-def _sample_local_counts(M: int, E: int, n_global: int, topk: int,
-                         device: torch.device, seed: int) -> torch.Tensor:
-    """Return int32[E] local token counts from a top-k / n_global draw."""
-    g = torch.Generator(device="cpu")
-    g.manual_seed(seed)
-    # Global expert ids for this EP rank: [0, E) locally == global [rank*E, (rank+1)*E).
-    # We simulate rank 0 without loss of generality.
-    counts = torch.zeros(E, dtype=torch.int32)
-    # Vectorized: for each token, sample `topk` distinct global experts.
-    # Rejection via randperm rows kept small for harness sizes (M<=4096, topk=8).
-    for _ in range(M):
-        choice = torch.randperm(n_global, generator=g)[:topk]
-        local = choice[choice < E]
-        for e in local.tolist():
-            counts[e] += 1
-    return counts.to(device)
+def _prime_triton_source():
+    """Register this module's source in ``linecache`` for ``triton.jit``.
+
+    The evaluation harness loads this file by exec'ing its source string under the
+    bare filename ``solution.py`` instead of importing it, so ``triton.jit``'s
+    source lookup (``inspect.getsource``) otherwise fails with "@jit functions
+    should be defined in a Python file". Priming ``linecache`` under every filename
+    the compiled kernel might report makes the source resolvable in both cases
+    (harness exec and direct import).
+    """
+    here = globals().get("__file__")
+    known = os.path.join("testbench", "tasks", "glm52",
+                         "moe_gate_proj_prefill", "solution.py")
+    src = None
+    for path in (here, os.path.abspath(here) if here else None, known):
+        try:
+            if path and os.path.isfile(path):
+                with open(path, "r") as fh:
+                    src = fh.read()
+                break
+        except OSError:
+            continue
+    if src is None:
+        return
+    lines = src.splitlines(keepends=True)
+    keys = {"solution.py", known}
+    if here:
+        keys.add(here)
+        keys.add(os.path.abspath(here))
+    for key in filter(None, keys):
+        linecache.cache[key] = (len(src), None, lines, key)
 
 
-def _build_masked(axes, device):
-    E = axes["E"]
-    M = axes["M"]          # decode batch / token count (routing population)
-    K, N = axes["K"], axes["N"]
-    n_global = axes.get("n_global", 256)
-    topk = axes.get("topk", 8)
-    Ka, Na = align(K, 128), align(N, 128)
+_prime_triton_source()
 
-    counts = _sample_local_counts(M, E, n_global, topk, device,
-                                  seed=0x314159 + M * 17 + E)
-    # Pad capacity per expert = max(max_count, 1) aligned up to 128 (DeepGEMM).
-    max_c = int(counts.max().item()) if counts.numel() else 1
-    Mp = align(max(max_c, 1), 128)
-
-    a = torch.randn(E, Mp, Ka, device=device, dtype=torch.bfloat16)
-    b = torch.randn(E, Na, Ka, device=device, dtype=torch.bfloat16) * (Ka ** -0.5)
-    a_fp8, a_s = zip(*[per_token_cast_to_fp8(a[e], use_ue8m0=True) for e in range(E)])
-    b_fp8, b_s = zip(*[per_block_cast_to_fp8(b[e], use_ue8m0=True) for e in range(E)])
-    a_fp8, a_s = torch.stack(list(a_fp8)), torch.stack(list(a_s))
-    b_fp8, b_s = torch.stack(list(b_fp8)), torch.stack(list(b_s))
-    a_s = deep_gemm.transform_sf_into_required_layout(
-        a_s, mn=Mp, k=Ka, recipe=(1, 128, 128), num_groups=E, is_sfa=True)
-    b_s = deep_gemm.transform_sf_into_required_layout(
-        b_s, mn=Na, k=Ka, recipe=(1, 128, 128), num_groups=E, is_sfa=False)
-    out = torch.empty(E, Mp, Na, device=device, dtype=torch.bfloat16)
-    # expected_m ≈ mean local load (deep_gemm hint); use max for safety
-    expected_m = max(max_c, 1)
-    return {
-        "a_fp8": a_fp8, "a_s": a_s, "b_fp8": b_fp8, "b_s": b_s,
-        "out": out, "masked_m": counts, "expected_m": expected_m,
-        "m_indices": torch.empty(0, dtype=torch.int32, device=device),  # unused
-        "layout": 1,
-    }
+# K-granularity of the UE8M0 scales; also the reference's row-block granularity.
+# Kept equal to BLOCK_M so every 128-row block is written or skipped atomically.
+_SCALE_BLOCK_K = 128
+_ROW_BLOCK = 128
 
 
-def _build_contig(axes, device):
-    E = axes["E"]
-    M = axes["M"]
-    K, N = axes["K"], axes["N"]
-    n_global = axes.get("n_global", 256)
-    topk = axes.get("topk", 8)
-    Ka, Na = align(K, 128), align(N, 128)
+@triton.jit
+def _masked_grouped_gemm_kernel(
+    a_ptr, b_ptr, out_ptr,
+    a_scale_ptr, b_scale_ptr, masked_m_ptr,
+    Mp, N, K,
+    stride_ae, stride_am, stride_ak,
+    stride_be, stride_bn, stride_bk,
+    stride_oe, stride_om, stride_on,
+    stride_ase, stride_asm, stride_ask,
+    stride_bse, stride_bsn, stride_bsk,
+    BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr, BLOCK_K: tl.constexpr,
+):
+    pid_e = tl.program_id(0)
+    pid_m = tl.program_id(1)
+    pid_n = tl.program_id(2)
 
-    counts = _sample_local_counts(M, E, n_global, topk, device,
-                                  seed=0x271828 + M * 13 + E)
-    # Pin row count to exactly M so definition shapes stay stable while still
-    # reflecting EP-local top-k imbalance (clip or top-up the sampled counts).
-    total = int(counts.sum().item())
-    if total < M:
-        extra = M - total
-        # Sprinkle leftovers onto the least-loaded experts.
-        for i in range(extra):
-            e = int(torch.argmin(counts).item())
-            counts[e] += 1
-    elif total > M:
-        # Trim from the most-loaded experts.
-        over = total - M
-        for _ in range(over):
-            e = int(torch.argmax(counts).item())
-            if counts[e] > 0:
-                counts[e] -= 1
-    total = M
+    m_start = pid_m * BLOCK_M
+    # On-device write bound: ceil(masked_m / 128) * 128, clamped to Mp. Blocks with
+    # no valid token are skipped, leaving the incoming `out` rows untouched.
+    valid = tl.load(masked_m_ptr + pid_e).to(tl.int32)
+    # BLOCK_M == the reference's 128-row block granularity, so rounding the valid
+    # token count up to whole BLOCK_M blocks reproduces the reference write bound.
+    write_rows = ((valid + (BLOCK_M - 1)) // BLOCK_M) * BLOCK_M
+    write_rows = tl.minimum(write_rows, Mp)
+    if m_start >= write_rows:
+        return
 
-    a = torch.randn(total, Ka, device=device, dtype=torch.bfloat16)
-    b = torch.randn(E, Na, Ka, device=device, dtype=torch.bfloat16) * (Ka ** -0.5)
-    a_fp8, a_s = per_token_cast_to_fp8(a, use_ue8m0=True)
-    b_fp8, b_s = zip(*[per_block_cast_to_fp8(b[e], use_ue8m0=True) for e in range(E)])
-    b_fp8, b_s = torch.stack(list(b_fp8)), torch.stack(list(b_s))
-    out = torch.empty(total, Na, device=device, dtype=torch.bfloat16)
-    pieces = []
-    for e in range(E):
-        c = int(counts[e].item())
-        if c:
-            pieces.append(torch.full((c,), e, dtype=torch.int32, device=device))
-    m_indices = torch.cat(pieces) if pieces else torch.zeros(
-        M, dtype=torch.int32, device=device)
-    assert m_indices.numel() == M
-    return {
-        "a_fp8": a_fp8, "a_s": a_s, "b_fp8": b_fp8, "b_s": b_s,
-        "out": out,
-        "masked_m": torch.empty(0, dtype=torch.int32, device=device),
-        "expected_m": 0,
-        "m_indices": m_indices,
-        "layout": 0,
-    }
+    offs_m = m_start + tl.arange(0, BLOCK_M)
+    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
+    offs_k = tl.arange(0, BLOCK_K)
+
+    a_base = a_ptr + pid_e * stride_ae
+    b_base = b_ptr + pid_e * stride_be
+    as_base = a_scale_ptr + pid_e * stride_ase
+    bs_base = b_scale_ptr + pid_e * stride_bse
+
+    m_mask = offs_m < Mp
+    n_mask = offs_n < N
+
+    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+    # BLOCK_K == scale block, so each K-tile maps to exactly one scale per row/col.
+    num_k_tiles = K // BLOCK_K
+    for kt in range(0, num_k_tiles):
+        k0 = kt * BLOCK_K
+        a_ptrs = a_base + offs_m[:, None] * stride_am + (k0 + offs_k)[None, :] * stride_ak
+        # b is [N, K]; load a [BLOCK_K, BLOCK_N] tile (row=k contiguous) for tl.dot.
+        b_ptrs = b_base + (k0 + offs_k)[:, None] * stride_bk + offs_n[None, :] * stride_bn
+        a_tile = tl.load(a_ptrs, mask=m_mask[:, None], other=0.0)
+        b_tile = tl.load(b_ptrs, mask=n_mask[None, :], other=0.0)
+        prod = tl.dot(a_tile, b_tile, out_dtype=tl.float32)  # [BLOCK_M, BLOCK_N] fp32
+        a_sc = tl.load(as_base + offs_m * stride_asm + kt * stride_ask, mask=m_mask, other=0.0)
+        b_sc = tl.load(bs_base + offs_n * stride_bsn + kt * stride_bsk, mask=n_mask, other=0.0)
+        acc += prod * a_sc[:, None] * b_sc[None, :]
+
+    out_ptrs = out_ptr + pid_e * stride_oe + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
+    tl.store(out_ptrs, acc.to(out_ptr.dtype.element_ty), mask=m_mask[:, None] & n_mask[None, :])
 
 
-def get_inputs(axes_and_scalars: dict, device: torch.device) -> dict:
-    layout = int(axes_and_scalars.get("layout", 1))
-    if layout == 0:
-        d = _build_contig(axes_and_scalars, device)
-    else:
-        d = _build_masked(axes_and_scalars, device)
-    # Scalar layout as 0-dim tensor for clone_args friendliness.
-    d["layout"] = torch.tensor(layout, dtype=torch.int32, device=device)
-    d["expected_m"] = torch.tensor(int(d["expected_m"]), dtype=torch.int32,
-                                   device=device)
-    return d
+def _recover_k_block_scales(packed_sf: torch.Tensor, num_k_blocks: int) -> torch.Tensor:
+    """Reconstruct plain per-128-K FP32 scales from packed UE8M0 int32.
+
+    ``packed_sf`` carries ``ceil(num_k_blocks / 4)`` int32 lanes (four UE8M0
+    exponent bytes each) in an MN-major TMA-aligned layout, and may be
+    non-contiguous — materialize before the byte reinterpret. Each recovered
+    scale is an exact power of two, so the recovery is lossless.
+    """
+    unpacked = unpack_ue8m0_from_int(packed_sf.contiguous())  # trailing dim x4 (bytes)
+    return unpacked[..., :num_k_blocks].contiguous()
 
 
 @torch.no_grad()
 def run(a_fp8, a_s, b_fp8, b_s, out, masked_m, expected_m, m_indices, layout):
-    lay = int(layout.item() if isinstance(layout, torch.Tensor) else layout)
-    if lay == 0:
-        deep_gemm.m_grouped_fp8_gemm_nt_contiguous(
-            (a_fp8, a_s), (b_fp8, b_s), out, m_indices)
-    else:
-        em = int(expected_m.item() if isinstance(expected_m, torch.Tensor)
-                 else expected_m)
-        deep_gemm.fp8_m_grouped_gemm_nt_masked(
-            (a_fp8, a_s), (b_fp8, b_s), out, masked_m, em)
+    # Shapes inferred from tensors (robust to Mp in {128, 256}); this task always
+    # drives the masked path — `out` is the 3-D [E, Mp, N] grouped buffer.
+    num_experts, padded_rows, n_cols = out.shape
+    k_cols = a_fp8.shape[-1]
+    num_k_blocks = k_cols // _SCALE_BLOCK_K
+
+    a_scale = _recover_k_block_scales(a_s, num_k_blocks)  # [E, Mp, num_k_blocks] fp32
+    b_scale = _recover_k_block_scales(b_s, num_k_blocks)  # [E, N,  num_k_blocks] fp32
+
+    masked_m = masked_m.to(torch.int32)
+
+    # BLOCK_N=32 maximizes the number of N-blocks (and thus resident CTAs) on this
+    # small, launch/padding-bound problem. num_warps is specialized on Mp (free shape
+    # metadata, no value sync): a taller padded buffer benefits from more warps.
+    block_n = 32
+    num_warps = 2 if padded_rows <= 128 else 4
+    grid = (num_experts,
+            triton.cdiv(padded_rows, _ROW_BLOCK),
+            triton.cdiv(n_cols, block_n))
+    _masked_grouped_gemm_kernel[grid](
+        a_fp8, b_fp8, out,
+        a_scale, b_scale, masked_m,
+        padded_rows, n_cols, k_cols,
+        a_fp8.stride(0), a_fp8.stride(1), a_fp8.stride(2),
+        b_fp8.stride(0), b_fp8.stride(1), b_fp8.stride(2),
+        out.stride(0), out.stride(1), out.stride(2),
+        a_scale.stride(0), a_scale.stride(1), a_scale.stride(2),
+        b_scale.stride(0), b_scale.stride(1), b_scale.stride(2),
+        BLOCK_M=_ROW_BLOCK, BLOCK_N=block_n, BLOCK_K=_SCALE_BLOCK_K,
+        num_warps=num_warps, num_stages=3,
+    )
     return out
+
+
+# --- Development-only correctness oracle (never called by run()) ------------
+def _dequant_matmul_reference(a_fp8, a_s, b_fp8, b_s, out, masked_m):
+    """Independent FP32 dequant + bmm reference used to validate the kernel.
+
+    Kept out of the timed ``run()`` path; invoked only by the self-test below.
+    """
+    num_experts, padded_rows, n_cols = out.shape
+    k_cols = a_fp8.shape[-1]
+    kb = k_cols // _SCALE_BLOCK_K
+    a_scale = _recover_k_block_scales(a_s, kb)
+    b_scale = _recover_k_block_scales(b_s, kb)
+    a_deq = (a_fp8.to(torch.float32).view(num_experts, padded_rows, kb, _SCALE_BLOCK_K)
+             * a_scale.unsqueeze(-1)).view(num_experts, padded_rows, k_cols)
+    b_deq = (b_fp8.to(torch.float32).view(num_experts, n_cols, kb, _SCALE_BLOCK_K)
+             * b_scale.unsqueeze(-1)).view(num_experts, n_cols, k_cols)
+    product = torch.bmm(a_deq, b_deq.transpose(1, 2)).to(out.dtype)
+    blocks = (masked_m.to(torch.int64) + (_ROW_BLOCK - 1)) // _ROW_BLOCK
+    write_rows = torch.clamp(blocks * _ROW_BLOCK, max=padded_rows)
+    row_ids = torch.arange(padded_rows, device=out.device)
+    mask = (row_ids.unsqueeze(0) < write_rows.unsqueeze(1)).unsqueeze(-1)
+    return torch.where(mask, product, out)
+
+
+if __name__ == "__main__":
+    import json
+    from pathlib import Path
+    import sys as _sys
+
+    _sys.path.insert(0, "testbench")
+    from harness.inputs import resolve_axes
+
+    task = Path("testbench/tasks/glm52/moe_gate_proj_prefill")
+    defn = json.loads((task / "definition.json").read_text())
+    ns = {"__name__": "<ref>", "__file__": "reference.py"}
+    exec(compile(defn["reference"], "<ref>", "exec"), ns)
+    get_inputs = ns["get_inputs"]
+    order = list(defn["inputs"].keys())
+    dev = torch.device("cuda")
+    for M in (1024, 2048, 4096):
+        d = get_inputs(dict(resolve_axes(defn, {"M": M})), dev)
+        args = [d[k] for k in order]
+        oracle = _dequant_matmul_reference(
+            d["a_fp8"], d["a_s"], d["b_fp8"], d["b_s"], d["out"].clone(), d["masked_m"])
+        kernel_out = run(*[a.clone() if isinstance(a, torch.Tensor) else a for a in args])
+        diff = (kernel_out.float() - oracle.float()).abs()
+        print(f"M={M}: kernel-vs-oracle max_abs={diff.max().item():.6f} "
+              f"mean_abs={diff.mean().item():.3e} match={bool((diff == 0).all())}")
