@@ -83,6 +83,7 @@ def _masked_grouped_gemm_kernel(
     stride_ase, stride_asm, stride_ask,
     stride_bse, stride_bsn, stride_bsk,
     BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr, BLOCK_K: tl.constexpr,
+    ROW_ROUND: tl.constexpr,
 ):
     pid_e = tl.program_id(0)
     pid_m = tl.program_id(1)
@@ -92,9 +93,10 @@ def _masked_grouped_gemm_kernel(
     # On-device write bound: ceil(masked_m / 128) * 128, clamped to Mp. Blocks with
     # no valid token are skipped, leaving the incoming `out` rows untouched.
     valid = tl.load(masked_m_ptr + pid_e).to(tl.int32)
-    # BLOCK_M == the reference's 128-row block granularity, so rounding the valid
-    # token count up to whole BLOCK_M blocks reproduces the reference write bound.
-    write_rows = ((valid + (BLOCK_M - 1)) // BLOCK_M) * BLOCK_M
+    # ROW_ROUND (=128) is the reference's row-block granularity, kept independent of
+    # the tiling BLOCK_M so BLOCK_M may shrink for occupancy without changing which
+    # rows are written. A tile is written iff its first row is below the write bound.
+    write_rows = ((valid + (ROW_ROUND - 1)) // ROW_ROUND) * ROW_ROUND
     write_rows = tl.minimum(write_rows, Mp)
     if m_start >= write_rows:
         return
@@ -155,13 +157,14 @@ def run(a_fp8, a_s, b_fp8, b_s, out, masked_m, expected_m, m_indices, layout):
 
     masked_m = masked_m.to(torch.int32)
 
-    # BLOCK_N=32 maximizes the number of N-blocks (and thus resident CTAs) on this
-    # small, launch/padding-bound problem. num_warps is specialized on Mp (free shape
-    # metadata, no value sync): a taller padded buffer benefits from more warps.
-    block_n = 32
-    num_warps = 2 if padded_rows <= 128 else 4
+    # Tile config tuned for the fixed constants (E=8, K=6144, N=2048) on B200.
+    # BLOCK_M=64 (< the 128-row write granularity ROW_ROUND) keeps the FP32
+    # accumulator small enough to raise occupancy, while BLOCK_N=128 gives each CTA
+    # enough N work to amortize launch/scheduling overhead on this small problem.
+    block_m = 64
+    block_n = 128
     grid = (num_experts,
-            triton.cdiv(padded_rows, _ROW_BLOCK),
+            triton.cdiv(padded_rows, block_m),
             triton.cdiv(n_cols, block_n))
     _masked_grouped_gemm_kernel[grid](
         a_fp8, b_fp8, out,
@@ -172,8 +175,9 @@ def run(a_fp8, a_s, b_fp8, b_s, out, masked_m, expected_m, m_indices, layout):
         out.stride(0), out.stride(1), out.stride(2),
         a_scale.stride(0), a_scale.stride(1), a_scale.stride(2),
         b_scale.stride(0), b_scale.stride(1), b_scale.stride(2),
-        BLOCK_M=_ROW_BLOCK, BLOCK_N=block_n, BLOCK_K=_SCALE_BLOCK_K,
-        num_warps=num_warps, num_stages=3,
+        BLOCK_M=block_m, BLOCK_N=block_n, BLOCK_K=_SCALE_BLOCK_K,
+        ROW_ROUND=_ROW_BLOCK,
+        num_warps=4, num_stages=4,
     )
     return out
 

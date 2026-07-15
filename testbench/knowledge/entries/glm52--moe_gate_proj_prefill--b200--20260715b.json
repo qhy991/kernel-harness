@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260715b",
+  "date": "2026-07-15",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "NCU on tuned kernel (BLOCK_M=64, BLOCK_N=128, M=1024): 244 registers/thread, achieved occupancy 9.40% (register-bound), DRAM 25.9%, Compute-SM 21.2%. GEMM kernel alone ~85.9us (NCU, warm) ~= baseline; the full run() adds two UE8M0 scale-unpack launches and cold-L2 traffic, and M=4096 stays ~172us."
+  },
+  "approaches": [
+    {
+      "technique": "triton-blockscale-fp8-gemm-bn32",
+      "summary": "Single-launch Triton block-scaled fp8 grouped-masked GEMM, BLOCK_M=128 BLOCK_N=32, num_warps specialized on Mp. f16-upcast mma.sync, fp32 accumulate.",
+      "outcome": "slower",
+      "geomean_speedup": 0.519,
+      "why": "Small BLOCK_N raises CTA count but wastes memory locality; correct, ~0.5x baseline (superseded entry a)."
+    },
+    {
+      "technique": "triton-blockscale-fp8-gemm-bm64-bn128",
+      "summary": "Same kernel, BLOCK_M=64 BLOCK_N=128 num_warps=4 num_stages=4, with the 128-row write granularity (ROW_ROUND) decoupled from BLOCK_M so BLOCK_M can shrink for occupancy without changing which rows are written.",
+      "outcome": "slower",
+      "geomean_speedup": 0.6375,
+      "why": "Smaller BLOCK_M cuts the FP32 accumulator; larger BLOCK_N amortizes launch/scheduling and improves B reuse. ~23% faster than bn32 (M=1024 0.70x, M=2048 0.69x, M=4096 0.54x), correct on all shapes, but still register-bound (244 regs/thread, 9.4% occupancy) and slower than the DeepGEMM persistent kernel \u2014 especially at M=4096."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": 0.6375,
+    "min_speedup_conservative": 0.5256,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "Tuning the independent Triton masked fp8 grouped GEMM to BLOCK_M=64/BLOCK_N=128 (decoupling the 128-row write granularity from BLOCK_M) lifts geomean 0.519->0.6375 and brings M=1024/2048 to ~0.70x; the isolated GEMM kernel is ~86us (~= baseline), so the remaining gap is (1) two pre-GEMM UE8M0 scale-unpack launches + cold-L2 traffic and (2) M=4096 at ~172us. The kernel stays register-bound at 9.4% occupancy. A win over the DeepGEMM persistent kernel needs Phase-2 work: fuse UE8M0 decode into the kernel (single launch), cut register pressure / add persistent+TMA scheduling for B reuse, or a CUTLASS/CuTe-DSL grouped FP8 GEMM. Falling back to deep_gemm.fp8_m_grouped_gemm_nt_masked is disallowed (independence contract).",
+  "transfers_to": [
+    "glm52 grouped-moe prefill independent grouped-GEMM tiling",
+    "Triton fp8 block-scale GEMM: decouple write-mask granularity from BLOCK_M to tune occupancy",
+    "cold-L2 masked grouped GEMM where the weight matrix B dominates HBM traffic"
+  ],
+  "caveats": [
+    "Supersedes glm52--moe_gate_proj_prefill--b200--20260715a (same session; improved tiling and numbers).",
+    "Correctness-only Phase-1 deliverable; still NOT a WIN (geomean 0.6375, min_speedup_conservative 0.5256, repeat=3).",
+    "tl.dot(fp8) lowers to f16-upcast mma.sync with fp32 accumulate at this tiling; native tcgen05 fp8 verified viable at BLOCK_N=128/BLOCK_M=128 but slower.",
+    "integrate.py not run (only required on a WIN)."
+  ],
+  "agent": "claude-opus48-rlcr"
+}
