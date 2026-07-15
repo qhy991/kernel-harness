@@ -225,11 +225,15 @@ echo
 
 git -C "$REPO_ROOT" branch "$REVIEW_BASE" "$BASE_BRANCH"
 git -C "$REPO_ROOT" worktree add -b "$BRANCH" "$WORKTREE_ROOT" "$BASE_BRANCH"
-# Linked worktrees do not auto-checkout submodules. The external/ skill
-# submodules are required by the task draft; objects are cached in the main
-# repo's .git/modules, so this is offline + fast. Non-fatal on failure.
-git -C "$WORKTREE_ROOT" submodule update --init --recursive \
-  || echo "warning: submodule init failed; run 'git submodule update --init --recursive' in the worktree" >&2
+# KDA-Pilot-Exp usually vendors knowledge via a symlink to KDA-Pilot/external
+# (not git submodules). Only run submodule update when .gitmodules exists and
+# external is a real directory checkout, not a symlink.
+if [[ -f "$WORKTREE_ROOT/.gitmodules" && ! -L "$WORKTREE_ROOT/external" ]]; then
+  git -C "$WORKTREE_ROOT" submodule update --init --recursive \
+    || echo "warning: submodule init failed; run 'git submodule update --init --recursive' in the worktree" >&2
+else
+  echo "note: skipping submodule update (external is symlink or no .gitmodules)"
+fi
 
 cd "$WORKTREE_ROOT/$TASK_DIR"
 
