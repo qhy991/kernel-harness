@@ -103,6 +103,11 @@ def block_scaled_fp8_gemm_kernel(
     x_row = x_ptr + offs_m[:, None] * stride_xm          # [BLOCK_M, 1]
     w_col = w_ptr + offs_n[None, :] * stride_wn          # [1, BLOCK_N]
 
+    # The weight scale is identical for every row inside a 128-row N block (the packer
+    # broadcasts it), so read it at the group representative row: only ceil(BLOCK_N/128)
+    # distinct packed int32 values are fetched per column instead of one per lane.
+    ws_grp = (offs_n // 128) * 128                       # [BLOCK_N]
+
     acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
 
     # This program reduces a contiguous slice of the KB4 packed scale columns.
@@ -113,8 +118,8 @@ def block_scaled_fp8_gemm_kernel(
         # One int32 scale column packs 4 K blocks; load once, reuse for 4 blocks.
         xs = tl.load(xs_ptr + offs_m * stride_xsm + j * stride_xsj,
                      mask=m_mask, other=0).to(tl.int32)   # [BLOCK_M]
-        ws = tl.load(ws_ptr + offs_n * stride_wsn + j * stride_wsj,
-                     mask=n_mask, other=0).to(tl.int32)   # [BLOCK_N]
+        ws = tl.load(ws_ptr + ws_grp * stride_wsn + j * stride_wsj,
+                     mask=n_mask, other=0).to(tl.int32)   # [BLOCK_N] (128-row broadcast)
         for b in tl.static_range(4):
             k0 = (j * 4 + b) * 128
             kk = k0 + offs_k
@@ -134,6 +139,69 @@ def block_scaled_fp8_gemm_kernel(
     # there is exactly one writer per tile; with SPLIT_K>1 the atomic sums the slices.
     out_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
     tl.atomic_add(out_ptrs, acc, mask=m_mask[:, None] & n_mask[None, :])
+
+
+def _persistent_configs():
+    configs = []
+    # Grouped-N alternative: full-K per tile (no atomic/scratch epilogue). Programs
+    # grid-stride over N tiles; smaller BLOCK_N gives more tiles / higher per-SM occupancy.
+    for block_n in (32, 64, 128):
+        for num_warps in (4, 8):
+            configs.append(
+                triton.Config({"BLOCK_N": block_n}, num_warps=num_warps, num_stages=3)
+            )
+    return configs
+
+
+@triton.autotune(configs=_persistent_configs(), key=["M", "N", "K"])
+@triton.jit
+def block_scaled_fp8_gemm_persistent(
+    x_ptr, w_ptr, xs_ptr, ws_ptr, out_ptr,
+    M, N, K,
+    stride_xm, stride_xk,
+    stride_wn, stride_wk,
+    stride_xsm, stride_xsj,
+    stride_wsn, stride_wsj,
+    stride_om, stride_on,
+    BLOCK_M: tl.constexpr,
+    BLOCK_N: tl.constexpr,
+    KB4: tl.constexpr,
+):
+    pid = tl.program_id(0)
+    num_progs = tl.num_programs(0)
+    num_n = tl.cdiv(N, BLOCK_N)
+    offs_m = tl.arange(0, BLOCK_M)
+    offs_k = tl.arange(0, 128)
+    m_mask = offs_m < M
+    x_row = x_ptr + offs_m[:, None] * stride_xm
+
+    # Persistent grid-stride over output-column tiles; each tile does the full K
+    # reduction and stores bf16 directly (no split-K scratch/atomic/cast epilogue).
+    for tile in range(pid, num_n, num_progs):
+        offs_n = tile * BLOCK_N + tl.arange(0, BLOCK_N)
+        n_mask = offs_n < N
+        w_col = w_ptr + offs_n[None, :] * stride_wn
+        ws_grp = (offs_n // 128) * 128
+        acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+        for j in range(0, KB4):
+            xs = tl.load(xs_ptr + offs_m * stride_xsm + j * stride_xsj,
+                         mask=m_mask, other=0).to(tl.int32)
+            ws = tl.load(ws_ptr + ws_grp * stride_wsn + j * stride_wsj,
+                         mask=n_mask, other=0).to(tl.int32)
+            for b in tl.static_range(4):
+                k0 = (j * 4 + b) * 128
+                kk = k0 + offs_k
+                xk = tl.load(x_row + kk[None, :] * stride_xk,
+                             mask=m_mask[:, None], other=0.0)
+                wk = tl.load(w_col + kk[:, None] * stride_wk,
+                             mask=n_mask[None, :], other=0.0)
+                partial = tl.dot(xk, wk, out_dtype=tl.float32)
+                ex = ((xs >> (8 * b)) & 0xFF).to(tl.float32)
+                ew = ((ws >> (8 * b)) & 0xFF).to(tl.float32)
+                acc += partial * tl.exp2(ex - 127.0)[:, None] * tl.exp2(ew - 127.0)[None, :]
+        out_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
+        tl.store(out_ptrs, acc.to(tl.bfloat16),
+                 mask=m_mask[:, None] & n_mask[None, :])
 '''
 
 
@@ -155,7 +223,24 @@ def _load_kernel_module():
     return mod
 
 
-_KERNEL = _load_kernel_module().block_scaled_fp8_gemm_kernel
+_MODULE = _load_kernel_module()
+_KERNEL_SPLIT_K = _MODULE.block_scaled_fp8_gemm_kernel
+_KERNEL_PERSISTENT = _MODULE.block_scaled_fp8_gemm_persistent
+
+try:
+    _SM_COUNT = torch.cuda.get_device_properties(0).multi_processor_count
+except Exception:  # pragma: no cover - no CUDA device
+    _SM_COUNT = 148
+
+# Two owned occupancy strategies were implemented and measured for the tiny-M weight
+# stream (N=6144 gives only 24-96 column tiles vs ~148 SMs):
+#   * "split_k"     - partition the K reduction across programs, fp32 atomic accumulate
+#                     into a scratch, then cast. Fills the SMs; pays a small epilogue.
+#   * "persistent"  - one program per SM grid-striding over N tiles, full-K per tile,
+#                     direct bf16 store (no epilogue), but capped at the tile count.
+# split_k measured faster on both sweep shapes (see kda/profile/round1-ncu.md), so it is
+# the default. The choice is overridable via KDA_OPROJ_VARIANT for measurement/dispatch.
+_VARIANT = os.environ.get("KDA_OPROJ_VARIANT", "split_k")
 
 
 def _block_m_for(m: int) -> int:
@@ -190,6 +275,48 @@ def _torch_block_scaled_gemm(x_fp8, x_scale, w_fp8, w_scale, K):
     return (xq @ wq.t()).to(torch.bfloat16)
 
 
+def _run_split_k(x_fp8, x_scale, w_fp8, w_scale, M, N, K, block_m, kb4):
+    # Split-K accumulates fp32 partials from multiple programs per output tile via
+    # atomic_add, so the destination must be a zeroed fp32 scratch; cast to bf16 after.
+    out_fp32 = torch.zeros((M, N), device=x_fp8.device, dtype=torch.float32)
+    grid = lambda meta: (
+        triton.cdiv(M, block_m),
+        triton.cdiv(N, meta["BLOCK_N"]),
+        meta["SPLIT_K"],
+    )
+    _KERNEL_SPLIT_K[grid](
+        x_fp8, w_fp8, x_scale, w_scale, out_fp32,
+        M, N, K,
+        x_fp8.stride(0), x_fp8.stride(1),
+        w_fp8.stride(0), w_fp8.stride(1),
+        x_scale.stride(0), x_scale.stride(1),
+        w_scale.stride(0), w_scale.stride(1),
+        out_fp32.stride(0), out_fp32.stride(1),
+        BLOCK_M=block_m,
+        KB4=kb4,
+    )
+    return out_fp32.to(torch.bfloat16)
+
+
+def _run_persistent(x_fp8, x_scale, w_fp8, w_scale, M, N, K, block_m, kb4):
+    # Grouped-N persistent: full-K per tile with a direct bf16 store (no scratch/atomic
+    # /cast). One program per SM grid-strides over the output-column tiles.
+    out = torch.empty((M, N), device=x_fp8.device, dtype=torch.bfloat16)
+    grid = lambda meta: (min(triton.cdiv(N, meta["BLOCK_N"]), _SM_COUNT),)
+    _KERNEL_PERSISTENT[grid](
+        x_fp8, w_fp8, x_scale, w_scale, out,
+        M, N, K,
+        x_fp8.stride(0), x_fp8.stride(1),
+        w_fp8.stride(0), w_fp8.stride(1),
+        x_scale.stride(0), x_scale.stride(1),
+        w_scale.stride(0), w_scale.stride(1),
+        out.stride(0), out.stride(1),
+        BLOCK_M=block_m,
+        KB4=kb4,
+    )
+    return out
+
+
 @torch.no_grad()
 def run(x_fp8, x_scale, w_fp8, w_scale):
     M, K = x_fp8.shape
@@ -208,26 +335,7 @@ def run(x_fp8, x_scale, w_fp8, w_scale):
     if not kernel_ok:
         return _torch_block_scaled_gemm(x_fp8, x_scale, w_fp8, w_scale, K)
 
-    # Split-K accumulates fp32 partials from multiple programs per output tile via
-    # atomic_add, so the destination must be a zeroed fp32 scratch; cast to bf16 after.
-    out_fp32 = torch.zeros((M, N), device=x_fp8.device, dtype=torch.float32)
     block_m = _block_m_for(M)
     kb4 = K // K_PER_PACK
-
-    grid = lambda meta: (
-        triton.cdiv(M, block_m),
-        triton.cdiv(N, meta["BLOCK_N"]),
-        meta["SPLIT_K"],
-    )
-    _KERNEL[grid](
-        x_fp8, w_fp8, x_scale, w_scale, out_fp32,
-        M, N, K,
-        x_fp8.stride(0), x_fp8.stride(1),
-        w_fp8.stride(0), w_fp8.stride(1),
-        x_scale.stride(0), x_scale.stride(1),
-        w_scale.stride(0), w_scale.stride(1),
-        out_fp32.stride(0), out_fp32.stride(1),
-        BLOCK_M=block_m,
-        KB4=kb4,
-    )
-    return out_fp32.to(torch.bfloat16)
+    variant = _run_persistent if _VARIANT == "persistent" else _run_split_k
+    return variant(x_fp8, x_scale, w_fp8, w_scale, M, N, K, block_m, kb4)
