@@ -1,0 +1,32 @@
+[task]
+slug = "glm52_harness_o_proj_decode"
+arch = "b200"
+target_gpu = "NVIDIA B200"
+target_host = "local-b200-or-ion-b200"
+family = "fp8-linear-gemm"
+kernel_family = "o_proj_decode"
+model = "zai-org/GLM-5.2-FP8"
+model_slug = "glm52"
+campaign = "kernel-harness-bridge"
+harness_root_env = "KDA_HARNESS_ROOT"
+harness_task = "testbench/tasks/glm52/o_proj_decode"
+entry_points = [
+  "Kernel-Harness/testbench/tasks/glm52/o_proj_decode/solution.py::run",
+]
+oracle = "Kernel-Harness/testbench/tasks/glm52/o_proj_decode/reference.py::run"
+gate = "Kernel-Harness/testbench/bin/evaluate.py --repeat 3"
+
+[selection]
+method = "user-requested Kernel-Harness glm52 o_proj via KDA-Pilot launcher form"
+note = "Prior knowledge: no-win / memory-bound at M=16,32; treat as hard campaign"
+
+[build]
+language = "python/cuda-or-deepgemm"
+candidate_path = "Kernel-Harness/testbench/tasks/glm52/o_proj_decode/solution.py"
+baseline_path = "Kernel-Harness/testbench/tasks/glm52/o_proj_decode/reference.py"
+
+[benchmark]
+tool = "evaluate.py"
+warmup_note = "harness-owned CUPTI cold-L2 timing"
+repeat_authoritative = 3
+required_matched_ratio = 0.999
