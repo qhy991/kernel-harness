@@ -156,15 +156,15 @@ acceptable (exit 1). Bookkeeping entries recorded.
 ### Conceptual Approach
 Reproduce, in fp32:
 ```
-out[m,n] = Σ_{g=0..15}  s_a[m,g] · s_b[n,g] · ( Σ_{k∈group g} A_fp8[m,k] · B_fp8[n,k] )
-group g  = K-slice [128g, 128g+128)
+out[m,n] = Σ_{g=0..127}  s_a[m,g] · s_b[n,g] · ( Σ_{k∈group g} A_fp8[m,k] · B_fp8[n,k] )
+group g  = K-slice [128g, 128g+128)            # K=16384 ⇒ 128 groups
 s_a[m,g] = 2^( ((x_scale[m, g//4] >> (8·(g%4))) & 0xFF) − 127 )   # UE8M0, little-endian
 s_b[n,g] = 2^( ((w_scale[n, g//4] >> (8·(g%4))) & 0xFF) − 127 )   # full-N layout, per-row
 ```
 Triton sketch (module-level kernel, `BLOCK_K = 128`):
 ```
 acc = zeros([BLOCK_M, BLOCK_N], fp32)
-for g in range(K // 128):                      # 16 groups
+for g in range(K // 128):                      # 128 groups
     a = load A_fp8 tile [BLOCK_M, 128]          # float8e4nv (verify E4M3 semantics)
     b = load B_fp8 tile [BLOCK_N, 128]
     p = tl.dot(a, b.T)                          # fp32 partial (or upcast→bf16 fallback)
@@ -307,10 +307,10 @@ offline in `get_inputs` (untimed); `run()` executes only the GEMM.
 
 Numerically it computes, in fp32 with per-128-K-group rescaling:
 ```
-out[m,n] = Σ_{g=0..15}  s_a[m,g] · s_b[n,g] · ( Σ_{k∈group g} A_fp8[m,k] · B_fp8[n,k] )
+out[m,n] = Σ_{g=0..127}  s_a[m,g] · s_b[n,g] · ( Σ_{k∈group g} A_fp8[m,k] · B_fp8[n,k] )
 ```
-where `group g` is the 128-wide K-slice `[128g, 128g+128)`, and `s_a`, `s_b` are the
-per-group power-of-two dequant multipliers.
+where `group g` is the 128-wide K-slice `[128g, 128g+128)` (K=16384 ⇒ 128 groups), and
+`s_a`, `s_b` are the per-group power-of-two dequant multipliers.
 
 ### 1.2 Exact input contract (measured on-device, all shapes)
 `run()` is called **positionally** in `definition.json["inputs"]` order. Parameter
@@ -319,17 +319,17 @@ names should match the keys (harness alias-probe safety), so:
 
 | Tensor | Shape | Dtype | Layout / strides | Notes |
 |---|---|---|---|---|
-| `x_fp8` | `[M, 2048]` | `float8_e4m3fn` | row-major contiguous `(2048,1)` | activations |
-| `x_scale` | `[M, 4]` | `int32` | **column-major** `stride=(1, align(M,4))` (TMA-aligned) | ue8m0-packed activation scales |
-| `w_fp8` | `[6144, 2048]` | `float8_e4m3fn` | row-major contiguous `(2048,1)` | weights |
-| `w_scale` | `[6144, 4]` | `int32` | column-major `stride=(1, 6144)` (TMA-aligned) | ue8m0-packed weight scales, **repeated per row within each 128-row N-block** |
+| `x_fp8` | `[M, 16384]` | `float8_e4m3fn` | row-major contiguous `(16384,1)` | activations |
+| `x_scale` | `[M, 32]` | `int32` | **column-major** `stride=(1, align(M,4))` (TMA-aligned) | ue8m0-packed activation scales |
+| `w_fp8` | `[6144, 16384]` | `float8_e4m3fn` | row-major contiguous `(16384,1)` | weights |
+| `w_scale` | `[6144, 32]` | `int32` | column-major `stride=(1, 6144)` (TMA-aligned) | ue8m0-packed weight scales, **repeated per row within each 128-row N-block** |
 | **output** | `[M, 6144]` | `bfloat16` | fresh contiguous | `M = x_fp8.shape[0]` (already TMA-aligned; ∈{1024,2048,4096}) |
 
-`packed_K = ceil_div(ceil_div(K,128), 4) = ceil_div(16,4) = 4` int32 columns; each int32
-packs **4 consecutive K-groups**.
+`packed_K = ceil_div(ceil_div(K,128), 4) = ceil_div(128,4) = 32` int32 columns (`= K//512`); each int32
+packs **4 consecutive K-groups** (128 K-groups total).
 
 ### 1.3 UE8M0 scale decode (confirmed by probe + DeepGEMM source)
-Each int32 holds 4 little-endian e8m0 exponent bytes. For output K-group `g` (0..15):
+Each int32 holds 4 little-endian e8m0 exponent bytes. For output K-group `g` (0..127):
 ```
 byte  = (scale_int32[row, g // 4] >> (8 * (g % 4))) & 0xFF     # e in [1,254]
 mult  = 2.0 ** (byte - 127)                                     # pure power-of-2 dequant factor
