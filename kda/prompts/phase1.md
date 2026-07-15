@@ -28,7 +28,7 @@ Authoritative task directory in this worktree:
 | Axis | Role | Value |
 |------|------|-------|
 | `M` | variable (sweep) | prefill token/batch count (sweep) |
-| `K` | const | `2048` — local O_proj input = heads/TP * v_head |
+| `K` | const | `16384` — O_proj input = heads*TP1 * v_head = 64*256 |
 | `N` | const | `6144` — hidden size |
 | `K_scale_blocks` | const | `` — ue8m0-packed K scale blocks |
 
