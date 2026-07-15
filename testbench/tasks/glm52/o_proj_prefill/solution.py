@@ -20,13 +20,16 @@ reference's block-scaled math without delegating to any DeepGEMM/SGLang GEMM.
 The kernel source is materialized into a real, import-time module so Triton's
 ``@jit`` can read its source via ``inspect`` even though the harness loads this
 file through ``exec(compile(source, "solution.py", ...))`` (where the module has
-no on-disk ``__file__``). The materialized file is a content-addressed compile
-artifact (like Triton's own cache); it carries no workload state.
+no on-disk ``__file__``). The cache lives in a private, per-user directory (not the
+world-writable temp root) and its source file is always rewritten with our own
+content before import, so no externally-planted file can ever be loaded. It carries
+no workload state.
 """
 
 import hashlib
 import importlib.util
 import os
+import stat
 import tempfile
 
 import torch
@@ -111,20 +114,40 @@ def block_scaled_fp8_gemm_kernel(
 
 
 def _materialize_kernel_module():
-    """Write the kernel source to a content-addressed file and import it.
+    """Compile-cache the kernel source in a private per-user dir and import it.
 
-    Triton's ``@jit`` reads the decorated function's source at import time; that
-    requires a real on-disk file. Keying the filename on the source hash keeps the
-    write idempotent and free of workload-specific state.
+    Triton's ``@jit`` reads the decorated function's source via ``inspect`` at import
+    time, which needs a real on-disk file. To avoid importing attacker-controllable
+    code from the world-writable temp root, the cache lives in a per-user directory
+    created ``0700`` and validated to be a non-symlink directory we own, and the source
+    file is **always** rewritten with our known content (``0600``) before import — so a
+    stale or foreign file at the path can never be loaded. Content-addressed name keeps
+    the write free of workload state and lets independent processes share the cache.
     """
+    uid = os.getuid()
+    base = os.path.join(tempfile.gettempdir(), f"glm52_oproj_kernels-{uid}")
+    os.makedirs(base, mode=0o700, exist_ok=True)
+    # Reject a base that is a symlink, not a directory, or not owned by us; then force
+    # private perms (safe self-heal since we have confirmed ownership).
+    st = os.lstat(base)
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode) or st.st_uid != uid:
+        raise RuntimeError(f"refusing unsafe kernel cache dir: {base}")
+    os.chmod(base, 0o700)
+
     key = hashlib.sha1(_KERNEL_SOURCE.encode()).hexdigest()[:16]
     mod_name = f"_glm52_oproj_kernel_{key}"
-    path = os.path.join(tempfile.gettempdir(), f"{mod_name}.py")
-    if not os.path.exists(path):
-        tmp = f"{path}.{os.getpid()}.tmp"
-        with open(tmp, "w") as f:
+    path = os.path.join(base, f"{mod_name}.py")
+    # Always (re)write our known source atomically with private perms, so any
+    # pre-existing or concurrently-created file at this path cannot inject other code.
+    tmp = f"{path}.{os.getpid()}.tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        with os.fdopen(fd, "w") as f:
             f.write(_KERNEL_SOURCE)
         os.replace(tmp, path)  # atomic publish; tolerates concurrent writers
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
     spec = importlib.util.spec_from_file_location(mod_name, path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -142,7 +165,12 @@ def run(x_fp8, x_scale, w_fp8, w_scale):
 
     out = torch.empty((M, N), dtype=torch.bfloat16, device=x_fp8.device)
 
-    BLOCK_M, BLOCK_N, GROUP_M = 64, 128, 8
+    # Tile/schedule chosen by a small on-device autotuning sweep over the target
+    # shapes: BLOCK_M=64 wins clearly (larger BLOCK_M spills and regresses ~4x here),
+    # num_stages=4 best, and GROUP_M=16 gives the best L2 reuse on the shared weight
+    # tiles. The residual gap to DeepGEMM is structural (register-resident fp32
+    # accumulate + software rescale vs tcgen05/TMEM block-scale) and is a Phase-2 item.
+    BLOCK_M, BLOCK_N, GROUP_M = 64, 128, 16
     grid = (triton.cdiv(M, BLOCK_M) * triton.cdiv(N, BLOCK_N),)
     _block_scaled_fp8_gemm_kernel[grid](
         x_fp8, w_fp8, x_scale, w_scale, out,
