@@ -104,9 +104,14 @@ def block_scaled_fp8_gemm_kernel(
     w_col = w_ptr + offs_n[None, :] * stride_wn          # [1, BLOCK_N]
 
     # The weight scale is identical for every row inside a 128-row N block (the packer
-    # broadcasts it), so read it at the group representative row: only ceil(BLOCK_N/128)
-    # distinct packed int32 values are fetched per column instead of one per lane.
-    ws_grp = (offs_n // 128) * 128                       # [BLOCK_N]
+    # broadcasts it). Load only the G = ceil(BLOCK_N/128) distinct packed int32 values the
+    # tile touches (one per 128-row group) and expand them across lanes, rather than a
+    # BLOCK_N-wide load of repeated addresses.
+    N_GROUPS: tl.constexpr = (BLOCK_N + 127) // 128
+    grp_ids = tl.arange(0, N_GROUPS)                              # [N_GROUPS]
+    grp_row = ((pid_n * BLOCK_N) // 128 + grp_ids) * 128          # [N_GROUPS] group rows
+    grp_row_mask = grp_row < N
+    lane_grp = tl.arange(0, BLOCK_N) // 128                       # [BLOCK_N] -> group id
 
     acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
 
@@ -118,8 +123,8 @@ def block_scaled_fp8_gemm_kernel(
         # One int32 scale column packs 4 K blocks; load once, reuse for 4 blocks.
         xs = tl.load(xs_ptr + offs_m * stride_xsm + j * stride_xsj,
                      mask=m_mask, other=0).to(tl.int32)   # [BLOCK_M]
-        ws = tl.load(ws_ptr + ws_grp * stride_wsn + j * stride_wsj,
-                     mask=n_mask, other=0).to(tl.int32)   # [BLOCK_N] (128-row broadcast)
+        ws_g = tl.load(ws_ptr + grp_row * stride_wsn + j * stride_wsj,
+                       mask=grp_row_mask, other=0).to(tl.int32)   # [N_GROUPS]
         for b in tl.static_range(4):
             k0 = (j * 4 + b) * 128
             kk = k0 + offs_k
@@ -129,10 +134,16 @@ def block_scaled_fp8_gemm_kernel(
                          mask=n_mask[None, :], other=0.0)  # [128, BLOCK_N] fp8
             partial = tl.dot(xk, wk, out_dtype=tl.float32)  # [BLOCK_M, BLOCK_N]
             # Decode the biased exponent byte for this K block and promote.
-            ex = ((xs >> (8 * b)) & 0xFF).to(tl.float32)
-            ew = ((ws >> (8 * b)) & 0xFF).to(tl.float32)
-            sx = tl.exp2(ex - 127.0)                        # [BLOCK_M]
-            sw = tl.exp2(ew - 127.0)                        # [BLOCK_N]
+            ex = ((xs >> (8 * b)) & 0xFF).to(tl.float32)              # [BLOCK_M]
+            ew_g = ((ws_g >> (8 * b)) & 0xFF).to(tl.float32)          # [N_GROUPS]
+            sx = tl.exp2(ex - 127.0)                                  # [BLOCK_M]
+            sw_g = tl.exp2(ew_g - 127.0)                              # [N_GROUPS]
+            # Expand the per-128-row-group weight scale across the tile's lanes.
+            if N_GROUPS == 1:
+                sw = tl.broadcast_to(sw_g, (BLOCK_N,))               # [BLOCK_N]
+            else:
+                sw = tl.sum(tl.where(lane_grp[:, None] == grp_ids[None, :],
+                                     sw_g[None, :], 0.0), axis=1)     # [BLOCK_N]
             acc += partial * sx[:, None] * sw[None, :]
 
     # Accumulate this K-slice's fp32 partial into the shared scratch. With SPLIT_K==1
@@ -175,19 +186,26 @@ def block_scaled_fp8_gemm_persistent(
     m_mask = offs_m < M
     x_row = x_ptr + offs_m[:, None] * stride_xm
 
+    # Weight scale is shared within each 128-row N block; load G = ceil(BLOCK_N/128)
+    # distinct packed int32 values per column and expand across lanes (see split-K kernel).
+    N_GROUPS: tl.constexpr = (BLOCK_N + 127) // 128
+    grp_ids = tl.arange(0, N_GROUPS)                              # [N_GROUPS]
+    lane_grp = tl.arange(0, BLOCK_N) // 128                       # [BLOCK_N] -> group id
+
     # Persistent grid-stride over output-column tiles; each tile does the full K
     # reduction and stores bf16 directly (no split-K scratch/atomic/cast epilogue).
     for tile in range(pid, num_n, num_progs):
         offs_n = tile * BLOCK_N + tl.arange(0, BLOCK_N)
         n_mask = offs_n < N
         w_col = w_ptr + offs_n[None, :] * stride_wn
-        ws_grp = (offs_n // 128) * 128
+        grp_row = ((tile * BLOCK_N) // 128 + grp_ids) * 128       # [N_GROUPS] group rows
+        grp_row_mask = grp_row < N
         acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
         for j in range(0, KB4):
             xs = tl.load(xs_ptr + offs_m * stride_xsm + j * stride_xsj,
                          mask=m_mask, other=0).to(tl.int32)
-            ws = tl.load(ws_ptr + ws_grp * stride_wsn + j * stride_wsj,
-                         mask=n_mask, other=0).to(tl.int32)
+            ws_g = tl.load(ws_ptr + grp_row * stride_wsn + j * stride_wsj,
+                           mask=grp_row_mask, other=0).to(tl.int32)   # [N_GROUPS]
             for b in tl.static_range(4):
                 k0 = (j * 4 + b) * 128
                 kk = k0 + offs_k
@@ -196,9 +214,15 @@ def block_scaled_fp8_gemm_persistent(
                 wk = tl.load(w_col + kk[:, None] * stride_wk,
                              mask=n_mask[None, :], other=0.0)
                 partial = tl.dot(xk, wk, out_dtype=tl.float32)
-                ex = ((xs >> (8 * b)) & 0xFF).to(tl.float32)
-                ew = ((ws >> (8 * b)) & 0xFF).to(tl.float32)
-                acc += partial * tl.exp2(ex - 127.0)[:, None] * tl.exp2(ew - 127.0)[None, :]
+                ex = ((xs >> (8 * b)) & 0xFF).to(tl.float32)             # [BLOCK_M]
+                ew_g = ((ws_g >> (8 * b)) & 0xFF).to(tl.float32)         # [N_GROUPS]
+                sw_g = tl.exp2(ew_g - 127.0)                             # [N_GROUPS]
+                if N_GROUPS == 1:
+                    sw = tl.broadcast_to(sw_g, (BLOCK_N,))              # [BLOCK_N]
+                else:
+                    sw = tl.sum(tl.where(lane_grp[:, None] == grp_ids[None, :],
+                                         sw_g[None, :], 0.0), axis=1)    # [BLOCK_N]
+                acc += partial * tl.exp2(ex - 127.0)[:, None] * sw[None, :]
         out_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
         tl.store(out_ptrs, acc.to(tl.bfloat16),
                  mask=m_mask[:, None] & n_mask[None, :])
@@ -238,8 +262,8 @@ except Exception:  # pragma: no cover - no CUDA device
 #                     into a scratch, then cast. Fills the SMs; pays a small epilogue.
 #   * "persistent"  - one program per SM grid-striding over N tiles, full-K per tile,
 #                     direct bf16 store (no epilogue), but capped at the tile count.
-# split_k measured faster on both sweep shapes (see kda/profile/round1-ncu.md), so it is
-# the default. The choice is overridable via KDA_OPROJ_VARIANT for measurement/dispatch.
+# split_k measured faster on both sweep shapes (see kda/profile/round2-variants.md), so it
+# is the default. The choice is overridable via KDA_OPROJ_VARIANT for measurement/dispatch.
 _VARIANT = os.environ.get("KDA_OPROJ_VARIANT", "split_k")
 
 
