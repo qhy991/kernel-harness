@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "id": "glm52--index_k_proj_decode--b200--20260716b",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/index_k_proj_decode",
+  "op": "DSA Index K Projection",
+  "family": "fp8-linear-gemm",
+  "phase": "decode",
+  "shapes": {
+    "K": 6144,
+    "N": 128,
+    "M_sweep": [
+      16,
+      32
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm w8a8_block_fp8 (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "The output is a single [M<=32, 128] tile, so a one-CTA kernel runs on one SM and serializes the whole 128x6144 FP8 weight read (~13 GB/s, 0.2% HBM, 66-74us). The op is not bandwidth- or compute-bound in absolute terms (768KiB weight streams in ~0.1us at HBM peak) but occupancy/launch-bound: how many SMs stream in parallel, and how few launches, decide latency. Splitting K across 16 CTAs lifts achieved BW to ~45-49 GB/s and, with a fused fp16 reduction, beats the DeepGEMM baseline."
+  },
+  "approaches": [
+    {
+      "technique": "torch-blockwise-dequant-matmul",
+      "summary": "C0 safety net: self-contained ue8m0 unpack, per-128-K-block fp32 dequant, single fp32 matmul, bf16 cast.",
+      "outcome": "slower",
+      "geomean_speedup": 0.1,
+      "why": "Materializing full fp32 x and w across several torch kernels moves far more bytes than the FP8 baseline."
+    },
+    {
+      "technique": "triton-single-cta-fp8-blockgemm",
+      "summary": "C1: one Triton kernel, one CTA computes the whole [M,128] tile, FP8 tl.dot per 128-K group, in-kernel ue8m0 (e<<23) reconstruction, fp32 accumulate, bf16 store.",
+      "outcome": "slower",
+      "geomean_speedup": 0.19,
+      "why": "A single CTA on one SM serializes all weight streaming (13 GB/s), ~5x slower than baseline."
+    },
+    {
+      "technique": "triton-splitk-fp32-torchsum",
+      "summary": "Split-K (8..48) into a zero-init fp32 [split_k,M,N] scratch, reduced with torch.sum + cast.",
+      "outcome": "slower",
+      "geomean_speedup": 0.92,
+      "why": "8 SMs give 3.3x over single-CTA and split_k=24 reaches 0.92x, but the fp32 scratch round-trip plus the memset + separate torch.sum + cast launches keep it below baseline."
+    },
+    {
+      "technique": "triton-splitk16-fp16-fused-reduce",
+      "summary": "Split-K=16, each CTA accumulates its slab in fp32 and stores an fp16 partial into a torch.empty [16,M,N] scratch; a single fused Triton kernel sums the partials in fp32 and casts to bf16. Two launches, no memset, no atomics.",
+      "outcome": "win",
+      "geomean_speedup": 1.1688,
+      "why": "fp16 partials halve the reduction round-trip vs fp32 (the M32 bottleneck) while keeping max_rel_err ~1e-2 (<< 0.05 rtol), and fusing sum+cast + dropping the zero-init memset cuts launch/traffic overhead below the DeepGEMM baseline on both shapes."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.1688,
+    "min_speedup_conservative": 1.1318,
+    "repeat": 3,
+    "integrate": "pass"
+  },
+  "lesson": "For a skinny block-scaled FP8 decode GEMM with a single [M, N<=128] output tile, the limiter is SM occupancy + launch/traffic overhead, not arithmetic. The winning recipe is split-K across the K groups (more SMs stream disjoint weight slabs in parallel) PLUS a launch/traffic-lean reduction: store fp16 partials (half the round-trip of fp32, precision still well inside a 0.05 rtol), skip the zero-init by writing every partial element, and fuse the split-axis sum with the bf16 cast into one kernel. That combination took this op from 0.19x (single-CTA) -> 0.68x (split-K=8 fp32 + torch.sum) -> 1.17x (split-K=16 fp16 fused), beating a TMA-pipelined DeepGEMM baseline. Sweep split_k: the sweet spot balances GEMM parallelism against reduction cost (16 here, of 48 groups).",
+  "transfers_to": [
+    "fp8-linear-gemm decode tasks on sm_100 with a single small output tile (N<=128, small M) and block-scaled ue8m0 weights",
+    "skinny projection/index/gate GEMMs where output-tile count limits CTA/SM occupancy and a split-K + fused low-precision-partial reduction can beat the vendor kernel"
+  ],
+  "caveats": [
+    "Prefill (large M, many output tiles) already spreads across SMs; split-K there is unnecessary and the tradeoff differs",
+    "fp16 partials rely on the loose 0.05 rtol / 0.999 matched-ratio tolerance; a tighter tolerance would need fp32 partials (which here stay below baseline at ~0.92x)",
+    "On a shared GPU, a heavy neighbor job can spike one timed iteration and flake the conservative-speedup metric even though the median win is stable; verify on a quiet device",
+    "split_k must divide the K-group count (48)"
+  ],
+  "agent": "Claude"
+}
