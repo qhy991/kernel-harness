@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "id": "glm52--index_k_proj_decode--b200--20260716a",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/index_k_proj_decode",
+  "op": "DSA Index K Projection",
+  "family": "fp8-linear-gemm",
+  "phase": "decode",
+  "shapes": {
+    "K": 6144,
+    "N": 128,
+    "M_sweep": [
+      16,
+      32
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm w8a8_block_fp8 (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "The output is a single [M<=32, 128] tile, so a naive one-CTA Triton kernel runs on a single SM and serializes the whole 128x6144 FP8 weight read: evaluate.py reports ~13 GB/s (0.2% of B200 HBM peak) and 66-74us. The harness labels both shapes memory-bound, but achieved BW is far below the HBM roof, so the true limiter is SM occupancy (one output tile => one CTA), not raw bandwidth. Splitting K across 8 CTAs (8 SMs) lifts achieved BW to 45-49 GB/s and cuts latency ~3.3x, confirming the occupancy diagnosis."
+  },
+  "approaches": [
+    {
+      "technique": "torch-blockwise-dequant-matmul",
+      "summary": "C0 safety net: self-contained ue8m0 int32->fp32 unpack, per-128-K-block-scaled fp32 dequant of x_fp8/w_fp8, single fp32 matmul, bf16 cast. No DeepGEMM/SGLang GEMM call.",
+      "outcome": "slower",
+      "geomean_speedup": 0.1,
+      "why": "Materializing full fp32 x and w and running several separate torch kernels moves far more bytes than the FP8 baseline, so it is ~10x slower though provably correct."
+    },
+    {
+      "technique": "triton-single-cta-fp8-blockgemm",
+      "summary": "C1 kernel of record candidate: one Triton kernel, one CTA computes the whole [M,128] tile, FP8 tl.dot per 128-wide K group, in-kernel ue8m0 2^(e-127) reconstruction via (e<<23), fp32 accumulate, bf16 store; num_warps swept 1..32 (16 best). No split-K, no atomics.",
+      "outcome": "slower",
+      "geomean_speedup": 0.19,
+      "why": "A single CTA on one SM serializes all weight streaming (13 GB/s, 0.2% HBM), so it is ~5x slower than the DeepGEMM baseline despite native FP8 tensor-core dot."
+    },
+    {
+      "technique": "triton-splitk-4",
+      "summary": "Split-K=4: 4 CTAs each accumulate 12 of the 48 K groups into a deterministic zero-init [4,M,128] fp32 scratch, then a torch sum over the split axis (no atomics).",
+      "outcome": "slower",
+      "geomean_speedup": 0.48,
+      "why": "Four CTAs parallelize weight streaming across only 4 SMs, so it is 2.5x faster than single-CTA but still under-utilizes the GPU and stays below baseline."
+    },
+    {
+      "technique": "triton-splitk-8",
+      "summary": "Split-K=8 (promoted kernel of record / default run()): 8 CTAs each accumulate 6 of the 48 K groups into a deterministic zero-init [8,M,128] fp32 scratch, then a deterministic torch sum over the split axis (no atomics). Single-CTA C1 retained as a reference via KDA_INDEX_K_SPLIT_K=0.",
+      "outcome": "slower",
+      "geomean_speedup": 0.6828,
+      "why": "Eight CTAs stream disjoint weight slabs on 8 SMs (45-49 GB/s), 3.3x faster than single-CTA and the fastest correct independent variant, but DeepGEMM's TMA-pipelined blackwell kernel still moves the same bytes more efficiently, so it remains below baseline (0.67-0.69x)."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": 0.6828,
+    "min_speedup_conservative": 0.6719,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "For a skinny block-scaled FP8 decode GEMM whose output is a single [M, N<=128] tile, an independent one-CTA Triton kernel is occupancy-limited: one SM serializes the entire weight read. Split-K across the K groups (deterministic zero-init fp32 scratch + a no-atomics reduction) is the dominant lever and can be multiple-x faster than the single-CTA path; measure it rather than assuming split-K is weak for tiny shapes. It still may not beat a TMA-pipelined DeepGEMM baseline that already streams weights efficiently.",
+  "transfers_to": [
+    "fp8-linear-gemm decode tasks on sm_100 with a single small output tile (N<=128, small M) and block-scaled ue8m0 weights",
+    "skinny projection/index/gate GEMMs where the output tile count limits CTA/SM occupancy rather than arithmetic"
+  ],
+  "caveats": [
+    "Prefill (large M, more output tiles, compute-bound) is not covered and would already spread across SMs",
+    "Does not beat the production DeepGEMM w8a8_block_fp8 baseline; a WIN likely needs TMA/cp.async weight pipelining or a fused reduction, not just split-K",
+    "split_k must divide the K-group count (48); the first timed iteration can show a one-off warmup outlier, so trust the --repeat median"
+  ],
+  "agent": "Claude"
+}
