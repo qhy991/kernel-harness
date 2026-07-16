@@ -219,7 +219,7 @@ def fused_splitk_reduce_kernel(
     stride_om, stride_on,
     BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr, BLOCK_K: tl.constexpr,
     GROUPS_PER_SPLIT: tl.constexpr, SPLIT_K: tl.constexpr,
-    RESET_LOCK: tl.constexpr, HOIST_SCALE_PTR: tl.constexpr,
+    RESET_LOCK: tl.constexpr,
 ):
     # Single-launch split-K: the whole GEMM AND the cross-CTA reduction happen in one
     # grid launch, removing the second (reduction) kernel launch and the inter-launch
@@ -246,9 +246,6 @@ def fused_splitk_reduce_kernel(
 
     acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
     g0 = sid * GROUPS_PER_SPLIT
-    # Optional micro-opt: hoist the loop-invariant activation-scale row offset out of
-    # the K-group loop so only the per-group word column is added inside it.
-    sx_row = sx_ptr + offs_m * stride_sxm if HOIST_SCALE_PTR else sx_ptr
     for gg in tl.static_range(GROUPS_PER_SPLIT):
         kb = g0 + gg
         k0 = kb * BLOCK_K
@@ -258,11 +255,8 @@ def fused_splitk_reduce_kernel(
 
         word_col = kb // 4
         byte_shift = (kb % 4) * 8
-        if HOIST_SCALE_PTR:
-            sx_word = tl.load(sx_row + word_col * stride_sxj, mask=m_mask, other=0)
-        else:
-            sx_word = tl.load(sx_ptr + offs_m * stride_sxm + word_col * stride_sxj,
-                              mask=m_mask, other=0)
+        sx_word = tl.load(sx_ptr + offs_m * stride_sxm + word_col * stride_sxj,
+                          mask=m_mask, other=0)
         sx_e = (sx_word >> byte_shift) & 0xFF
         sx_f = (sx_e.to(tl.uint32) << 23).to(tl.float32, bitcast=True)
 
@@ -422,7 +416,6 @@ def block_fp8_gemm_triton_splitk(x_fp8, x_scale, w_fp8, w_scale, split_k: int = 
 def block_fp8_gemm_triton_fused(
     x_fp8, x_scale, w_fp8, w_scale, split_k: int = 24,
     num_warps: int = 16, num_stages: int = 2, fresh_lock: bool = False,
-    hoist_scale_ptr: bool = False,
 ) -> torch.Tensor:
     """Single-launch split-K FP8 block-scaled GEMM with in-kernel cross-CTA reduction.
 
@@ -467,7 +460,7 @@ def block_fp8_gemm_triton_fused(
         partial.stride(0), partial.stride(1), partial.stride(2),
         out.stride(0), out.stride(1),
         BLOCK_M=block_m, BLOCK_N=N, BLOCK_K=_GROUP, GROUPS_PER_SPLIT=groups // split_k,
-        SPLIT_K=split_k, RESET_LOCK=not fresh_lock, HOIST_SCALE_PTR=hoist_scale_ptr,
+        SPLIT_K=split_k, RESET_LOCK=not fresh_lock,
         num_warps=num_warps, num_stages=num_stages,
     )
     return out
@@ -486,7 +479,6 @@ _FUSED = os.environ.get("KDA_INDEX_K_FUSED", "1") != "0"
 _NUM_WARPS = int(os.environ.get("KDA_INDEX_K_NUM_WARPS", "16"))
 _NUM_STAGES = int(os.environ.get("KDA_INDEX_K_NUM_STAGES", "2"))
 _FRESH_LOCK = os.environ.get("KDA_INDEX_K_FRESH_LOCK", "0") != "0"
-_HOIST_SCALE_PTR = os.environ.get("KDA_INDEX_K_HOIST_SCALE_PTR", "0") != "0"
 
 # One-int32 split-K arrival semaphore, re-armed to 0 by the electing CTA at the end of
 # every launch (CUTLASS split-K barrier workspace). It holds no data across calls — it is
@@ -513,7 +505,7 @@ def run(x_fp8, x_scale, w_fp8, w_scale):
         if _FUSED:
             return block_fp8_gemm_triton_fused(
                 x_fp8, x_scale, w_fp8, w_scale, _SPLIT_K, _NUM_WARPS, _NUM_STAGES,
-                _FRESH_LOCK, _HOIST_SCALE_PTR,
+                _FRESH_LOCK,
             )
         return block_fp8_gemm_triton_splitk(x_fp8, x_scale, w_fp8, w_scale, _SPLIT_K)
     return block_fp8_gemm_triton(x_fp8, x_scale, w_fp8, w_scale)
