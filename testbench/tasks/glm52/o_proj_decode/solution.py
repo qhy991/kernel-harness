@@ -57,17 +57,19 @@ import triton.language as tl
 def _autotune_configs():
     configs = []
     # BLOCK_N controls column tiles (N/BLOCK_N); SPLIT_K adds K-reduction programs.
-    # Together they fill the ~148 SMs: e.g. BLOCK_N=128 -> 48 tiles x SPLIT_K=4 = 192.
+    # Together they fill the ~148 SMs and expose enough parallelism to hide the HBM
+    # latency of the weight stream (e.g. BLOCK_N=64 -> 96 tiles x SPLIT_K=8 = 768).
     for block_n in (64, 128, 256):
-        for split_k in (1, 2, 4, 8):
+        for split_k in (1, 2, 4, 8, 16):
             for num_warps in (4, 8):
-                configs.append(
-                    triton.Config(
-                        {"BLOCK_N": block_n, "SPLIT_K": split_k},
-                        num_warps=num_warps,
-                        num_stages=3,
+                for num_stages in (2, 3, 4):
+                    configs.append(
+                        triton.Config(
+                            {"BLOCK_N": block_n, "SPLIT_K": split_k},
+                            num_warps=num_warps,
+                            num_stages=num_stages,
+                        )
                     )
-                )
     return configs
 
 
