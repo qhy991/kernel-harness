@@ -37,3 +37,22 @@
 - `git -C /home/qinhaiyan/Kernel-Harness status --porcelain -- testbench/tasks/glm52/o_proj_decode/`
   → ` M testbench/tasks/glm52/o_proj_decode/solution.py` (only file changed; +11/-3). reference.py / workload.jsonl / definition.json / harness infra untouched. M sweep not edited.
 - No fabricated evidence; all numbers copied from live harness stdout (VERDICT_JSON / CLOSEOUT_JSON).
+
+## Round 1 (2026-07-16): num_sms sweep (task6) + final re-close
+
+GPU 0 idle rechecked (0% / 0 MiB) before the sweep. Sweep harness: temporarily made `run()` read a
+`DG_NUM_SMS` env var (set_num_sms(n) around the `compiled_dims="nk"` call), then reverted to the clean
+`nk` candidate (no env var) as the final artifact.
+
+Commands (env REMOTE_GPU_ID=0 CUDA_VISIBLE_DEVICES=0, .venv):
+- For n in {0,32,40,48,56,64,80,96,128,148}: `DG_NUM_SMS=$n .venv/bin/python testbench/bin/evaluate.py testbench/tasks/glm52/o_proj_decode --no-baseline` → per-shape correctness + candidate us (see docs/results.md sweep table).
+- Best candidate confirmation: `DG_NUM_SMS=64 ... evaluate.py ... --repeat 3` → win, sp_cons M16 1.075 / M32 1.066, min 1.0657 (within noise of plain nk; M16 marginally worse). Reverted to plain nk.
+- Final candidate (plain `compiled_dims="nk"`, DG_NUM_SMS unset):
+  - `evaluate.py ... --repeat 3` → exit 0 WIN, min_speedup_conservative 1.062, M16 30.51us/sp_cons 1.076/41.67% peak, M32 31.3us/sp_cons 1.062/40.73% peak.
+  - `integrate.py ...` → DROP-IN VERIFIED (invoked=1, match_ratio 1.0, shape_ok, restored, no nan/inf).
+  - `agent_closeout.py glm52/o_proj_decode --repeat 3 --owner qinhaiyan` → exit 0, win=true, drop_in_verified=true, min_speedup_conservative 1.057 (run-to-run noise; > 1.0 both shapes).
+
+Harness status at round-1 close:
+- Task-scoped: `git -C /home/qinhaiyan/Kernel-Harness status --porcelain -- testbench/tasks/glm52/o_proj_decode/` → only `solution.py` (M), diff +14/-3.
+- Global: also ` M testbench/tasks/glm52/dsa_prefill_attn/solution.py` — a DIFFERENT task's pre-existing, unrelated modification; not touched by this campaign. The AC-6 "only solution.py" claim is task-scoped, not a global-tree claim.
+

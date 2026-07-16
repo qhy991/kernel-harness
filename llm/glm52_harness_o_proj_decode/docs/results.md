@@ -50,8 +50,38 @@ So the DeepGEMM path is NOT at the true bandwidth floor, but the reachable-knob 
 
 | Attempt | Mechanism | Result |
 |---------|-----------|--------|
-| `compiled_dims="nk"` (this win) | direct `deep_gemm.fp8_gemm_nt` with N,K baked as template constants | **WIN**: sp_cons 1.069 (M=16) / 1.063 (M=32), correct, drop-in verified |
-| num_sms re-tune | not run this round | Not required — a gate-verified win was already achieved (DEC-3 early-stop). Analysis + prior K=2048 sweep indicate no stable dual-shape gain: grid is 48 tiles, so num_sms≥48 is neutral and <48 under-subscribes. |
+| `compiled_dims="nk"` (this win) | direct `deep_gemm.fp8_gemm_nt` with N,K baked as template constants | **WIN**: sp_cons 1.076 (M=16) / 1.062 (M=32), correct, drop-in verified |
+| `num_sms` re-tune | `deep_gemm.set_num_sms(n)` around the `nk` call, swept n∈{32,40,48,56,64,80,96,128,148} on both shapes | **No improvement** — reverted to plain `nk`. See sweep table below. |
+
+### num_sms sweep (measured, single-shot candidate us, both shapes correct)
+
+| num_sms | M=16 us | M=32 us | note |
+|---------|---------|---------|------|
+| default (`nk`, no override) | 30.4 | 31.26 | chosen candidate |
+| 32 | 40.96 | 40.56 | slower — fewer SMs than the 48-tile grid, serialization |
+| 40 | 37.87 | 37.66 | slower |
+| 48 | 30.58 | 31.04 | ties default |
+| 56 | 30.66 | 31.07 | ties default |
+| 64 | 30.43 | 31.02 | ties default (best-looking) |
+| 80 | 30.43 | 31.10 | ties default |
+| 96 | 30.58 | 31.34 | ties default |
+| 128 | 30.59 | 31.26 | ties default |
+| 148 | 30.56 | 31.25 | ties default |
+
+Conservative-gate confirmation of the best candidate (`num_sms=64`, `--repeat 3`): sp_cons M=16 1.075 /
+M=32 1.066, min 1.0657 — within run-to-run noise of the plain `nk` candidate (min 1.061-1.062), with
+M=16 marginally worse and M=32 marginally better. Not a robust both-shapes improvement, and it adds a
+global SM-count mutation, so the plain `compiled_dims="nk"` candidate was kept. The sweep exposed no
+bottleneck-sensitive setting (all n>=48 tie), so `pdl`/`tc_util` were not pursued. This confirms with
+measured K=16384 evidence what the prior K=2048 sweep found: num_sms is not a stable dual-shape lever here.
+
+## Scope note (task-scoped vs global harness status)
+
+The o_proj_decode task-scoped diff is clean: `git -C Kernel-Harness status -- testbench/tasks/glm52/o_proj_decode/`
+shows only `solution.py` changed (+14/-3). The GLOBAL harness working tree also contains an unrelated,
+pre-existing modification to `testbench/tasks/glm52/dsa_prefill_attn/solution.py` (a different task) — not
+touched by this campaign and left as-is. AC-6 "only solution.py changed" refers to the o_proj_decode task
+scope; it is NOT a claim that the entire harness working tree is otherwise pristine.
 
 ## Relationship to prior knowledge
 
