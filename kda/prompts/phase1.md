@@ -54,12 +54,13 @@ Authoritative WIN requires correct on every shape AND
 
 ## Validation Commands
 
-Fast advisory smoke (from this worktree root; use this worktree's `.venv` via the
-shared Kernel-Harness env if present, otherwise the main checkout `.venv`):
+Fast advisory smoke (run from the worktree root; uses the repo-local `.venv` — in
+this campaign a symlink to the shared Kernel-Harness venv — and `SGLANG_DIR` from
+`testbench/harness.env`):
 
 ```bash
-cd /home/qinhaiyan/KDA-Exp/worktrees/glm52-moe_gate_proj_prefill
-PY=/home/qinhaiyan/Kernel-Harness/.venv/bin/python
+cd "$(git rev-parse --show-toplevel)"
+PY=.venv/bin/python
 PYTHONPATH=testbench $PY -m harness.profile \
   testbench/tasks/glm52/moe_gate_proj_prefill --shape 1024
 ```
@@ -67,8 +68,8 @@ PYTHONPATH=testbench $PY -m harness.profile \
 Authoritative gate:
 
 ```bash
-cd /home/qinhaiyan/KDA-Exp/worktrees/glm52-moe_gate_proj_prefill
-PY=/home/qinhaiyan/Kernel-Harness/.venv/bin/python
+cd "$(git rev-parse --show-toplevel)"
+PY=.venv/bin/python
 $PY testbench/bin/evaluate.py testbench/tasks/glm52/moe_gate_proj_prefill --max-workloads 1
 $PY testbench/bin/evaluate.py testbench/tasks/glm52/moe_gate_proj_prefill
 ```
