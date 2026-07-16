@@ -75,13 +75,13 @@ _ROW_BLOCK = 128
 @triton.jit
 def _masked_grouped_gemm_kernel(
     a_ptr, b_ptr, out_ptr,
-    a_scale_ptr, b_scale_ptr, masked_m_ptr,
+    a_s_ptr, b_s_ptr, masked_m_ptr,
     Mp, N, K,
     stride_ae, stride_am, stride_ak,
     stride_be, stride_bn, stride_bk,
     stride_oe, stride_om, stride_on,
-    stride_ase, stride_asm, stride_ask,
-    stride_bse, stride_bsn, stride_bsk,
+    stride_ase, stride_asm, stride_asl,
+    stride_bse, stride_bsn, stride_bsl,
     BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr, BLOCK_K: tl.constexpr,
     ROW_ROUND: tl.constexpr,
 ):
@@ -107,25 +107,32 @@ def _masked_grouped_gemm_kernel(
 
     a_base = a_ptr + pid_e * stride_ae
     b_base = b_ptr + pid_e * stride_be
-    as_base = a_scale_ptr + pid_e * stride_ase
-    bs_base = b_scale_ptr + pid_e * stride_bse
+    as_base = a_s_ptr + pid_e * stride_ase
+    bs_base = b_s_ptr + pid_e * stride_bse
 
     m_mask = offs_m < Mp
     n_mask = offs_n < N
 
     acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
-    # BLOCK_K == scale block, so each K-tile maps to exactly one scale per row/col.
+    # BLOCK_K == scale block, so K-tile kt maps to exactly one UE8M0 scale per row/col.
+    # Scales are decoded in-kernel from the packed int32 (four exponent bytes per
+    # int32 lane, little-endian): scale = 2^(byte-127) = bitcast(byte << 23). This
+    # keeps the whole op to a single launch (no host-side unpack kernels).
     num_k_tiles = K // BLOCK_K
     for kt in range(0, num_k_tiles):
         k0 = kt * BLOCK_K
+        lane = kt // 4
+        shift = (kt % 4) * 8
         a_ptrs = a_base + offs_m[:, None] * stride_am + (k0 + offs_k)[None, :] * stride_ak
         # b is [N, K]; load a [BLOCK_K, BLOCK_N] tile (row=k contiguous) for tl.dot.
         b_ptrs = b_base + (k0 + offs_k)[:, None] * stride_bk + offs_n[None, :] * stride_bn
         a_tile = tl.load(a_ptrs, mask=m_mask[:, None], other=0.0)
         b_tile = tl.load(b_ptrs, mask=n_mask[None, :], other=0.0)
         prod = tl.dot(a_tile, b_tile, out_dtype=tl.float32)  # [BLOCK_M, BLOCK_N] fp32
-        a_sc = tl.load(as_base + offs_m * stride_asm + kt * stride_ask, mask=m_mask, other=0.0)
-        b_sc = tl.load(bs_base + offs_n * stride_bsn + kt * stride_bsk, mask=n_mask, other=0.0)
+        a_pk = tl.load(as_base + offs_m * stride_asm + lane * stride_asl, mask=m_mask, other=0)
+        b_pk = tl.load(bs_base + offs_n * stride_bsn + lane * stride_bsl, mask=n_mask, other=0)
+        a_sc = (((a_pk >> shift) & 0xFF) << 23).to(tl.float32, bitcast=True)
+        b_sc = (((b_pk >> shift) & 0xFF) << 23).to(tl.float32, bitcast=True)
         acc += prod * a_sc[:, None] * b_sc[None, :]
 
     out_ptrs = out_ptr + pid_e * stride_oe + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
@@ -150,14 +157,12 @@ def run(a_fp8, a_s, b_fp8, b_s, out, masked_m, expected_m, m_indices, layout):
     # drives the masked path — `out` is the 3-D [E, Mp, N] grouped buffer.
     num_experts, padded_rows, n_cols = out.shape
     k_cols = a_fp8.shape[-1]
-    num_k_blocks = k_cols // _SCALE_BLOCK_K
-
-    a_scale = _recover_k_block_scales(a_s, num_k_blocks)  # [E, Mp, num_k_blocks] fp32
-    b_scale = _recover_k_block_scales(b_s, num_k_blocks)  # [E, N,  num_k_blocks] fp32
 
     masked_m = masked_m.to(torch.int32)
 
-    # Tile config tuned for the fixed constants (E=8, K=6144, N=2048) on B200.
+    # The packed UE8M0 scales (a_s/b_s, int32) are passed straight to the kernel and
+    # decoded there, so the whole op is a single launch (no host-side unpack kernels).
+    # Tile config tuned for the fixed constants (E=8, K=6144, N=2048) on B200:
     # BLOCK_M=64 (< the 128-row write granularity ROW_ROUND) keeps the FP32
     # accumulator small enough to raise occupancy, while BLOCK_N=128 gives each CTA
     # enough N work to amortize launch/scheduling overhead on this small problem.
@@ -168,13 +173,13 @@ def run(a_fp8, a_s, b_fp8, b_s, out, masked_m, expected_m, m_indices, layout):
             triton.cdiv(n_cols, block_n))
     _masked_grouped_gemm_kernel[grid](
         a_fp8, b_fp8, out,
-        a_scale, b_scale, masked_m,
+        a_s, b_s, masked_m,
         padded_rows, n_cols, k_cols,
         a_fp8.stride(0), a_fp8.stride(1), a_fp8.stride(2),
         b_fp8.stride(0), b_fp8.stride(1), b_fp8.stride(2),
         out.stride(0), out.stride(1), out.stride(2),
-        a_scale.stride(0), a_scale.stride(1), a_scale.stride(2),
-        b_scale.stride(0), b_scale.stride(1), b_scale.stride(2),
+        a_s.stride(0), a_s.stride(1), a_s.stride(2),
+        b_s.stride(0), b_s.stride(1), b_s.stride(2),
         BLOCK_M=block_m, BLOCK_N=block_n, BLOCK_K=_SCALE_BLOCK_K,
         ROW_ROUND=_ROW_BLOCK,
         num_warps=4, num_stages=4,

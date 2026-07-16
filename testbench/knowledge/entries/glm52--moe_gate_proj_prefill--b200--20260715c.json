@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260715c",
+  "date": "2026-07-15",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "launch-overhead",
+    "evidence": "Pre-fusion the op ran 3 kernels (2 UE8M0 scale-unpack launches + GEMM) and the GEMM re-read materialized fp32 scale tensors ([E,N,48]); full run ~120us. Fusing UE8M0 decode into the GEMM (single launch, reading packed int32 scales inline, 4x less scale traffic) cut the M=1024 kernel to 42.1us (NCU) and the full run to 45.9us (CUPTI). Occupancy is still only 10.56% (244 regs/thread), so further headroom remains but the single-launch form already beats the baseline."
+  },
+  "approaches": [
+    {
+      "technique": "triton-blockscale-fp8-gemm-predecoded-scales",
+      "summary": "Single Triton GEMM launch but with two host-side UE8M0 unpack launches feeding pre-decoded fp32 scale tensors; BLOCK_M=64 BLOCK_N=128.",
+      "outcome": "slower",
+      "geomean_speedup": 0.6375,
+      "why": "Correct but ~0.64x: the 2 pre-unpack launches + cold-L2 traffic on the fp32 scale tensors dominate this tiny overhead-bound op."
+    },
+    {
+      "technique": "triton-fused-ue8m0-decode-single-launch",
+      "summary": "Decode the packed UE8M0 scales INSIDE the GEMM kernel from raw int32 a_s/b_s (K-scale kt -> lane kt//4, byte kt%4, scale = bitcast((byte<<23))), eliminating both host unpack launches. BLOCK_M=64 BLOCK_N=128 BLOCK_K=128, num_warps=4, num_stages=4, ROW_ROUND=128 decoupled from BLOCK_M. FP32 accumulate, BF16 store, on-device masked_m block-skip.",
+      "outcome": "win",
+      "geomean_speedup": 1.6235,
+      "why": "Single launch + 4x-smaller scale reads: M=1024 45.9us vs 84.0us (1.83x), M=2048 45.9us vs 84.2us (1.85x), M=4096 74.0us vs 92.5us (1.25x). Correct on all shapes (max_abs 0.015625), reproduced over independent repeat=3 runs."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6235,
+    "min_speedup_conservative": 1.2371,
+    "repeat": 3,
+    "integrate": "pass"
+  },
+  "lesson": "For a tiny, overhead-bound masked FP8 grouped GEMM, the decisive win over DeepGEMM is NOT the matmul tiling but collapsing to a single launch: decode the packed UE8M0 scales inside the kernel (K-scale kt -> int32 lane kt//4, byte kt%4, scale = bitcast((byte<<23)), matching unpack_ue8m0_from_int's little-endian order) instead of pre-unpacking to fp32 scale tensors in two extra kernels. That plus decoupling the 128-row write granularity (ROW_ROUND) from a smaller BLOCK_M (occupancy) and BLOCK_N=128 (B reuse) took an independent Triton kernel from 0.28x -> 0.64x -> 1.62x geomean, correct on all shapes, DROP-IN VERIFIED. No DeepGEMM GEMM call is used (independent deliverable).",
+  "transfers_to": [
+    "glm52 grouped-moe prefill/decode independent grouped-GEMM",
+    "any DeepGEMM masked fp8 grouped GEMM: fuse UE8M0 decode in-kernel to remove pre-unpack launches",
+    "small overhead-bound Triton GEMMs where launch count / scale-tensor traffic dominates"
+  ],
+  "caveats": [
+    "Supersedes glm52--moe_gate_proj_prefill--b200--20260715a and b (same session; this is the winning single-launch form).",
+    "Still register-bound (244 regs/thread, 10.56% occupancy) \u2014 more perf headroom via persistent/TMA scheduling remains for future work.",
+    "tl.dot(fp8) lowers to f16-upcast mma.sync with fp32 accumulate at this tiling; correctness verified (max_abs 0.015625, cosine ~1.0) and DROP-IN VERIFIED (integrate.py match_ratio 1.0)."
+  ],
+  "agent": "claude-opus48-rlcr"
+}
