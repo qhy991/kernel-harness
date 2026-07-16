@@ -40,10 +40,14 @@ else
     exit 1
 fi
 
-cat <<'EOF'
+# Print reproduction commands with the ALREADY-RESOLVED harness root expanded,
+# so custom-root users (KDA_HARNESS_ROOT=/path ./apply.sh) reproduce against the
+# exact checkout this script just modified — not the default. (Unquoted heredoc
+# expands $HARNESS_ROOT; there are no other shell metacharacters to guard.)
+cat <<EOF
 
-Reproduce the WIN (from the Kernel-Harness repo root, using its .venv, on an idle B200 GPU 0):
-  cd "${KDA_HARNESS_ROOT:-/home/qinhaiyan/Kernel-Harness}"
+Reproduce the WIN (harness .venv, idle B200 GPU 0) against the checkout just modified:
+  cd "$HARNESS_ROOT"
   export REMOTE_GPU_ID=0 CUDA_VISIBLE_DEVICES=0
   .venv/bin/python testbench/bin/evaluate.py testbench/tasks/glm52/o_proj_decode --repeat 3     # exit 0 = WIN
   .venv/bin/python testbench/bin/integrate.py testbench/tasks/glm52/o_proj_decode              # DROP-IN VERIFIED

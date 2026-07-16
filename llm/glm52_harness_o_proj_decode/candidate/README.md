@@ -29,8 +29,12 @@ int32 scales through unchanged. Everything else (imports, `get_inputs`) matches 
 ## Apply + reproduce
 
 ```bash
+# (custom checkout only) export the harness root FIRST so the same value governs
+# both apply.sh and the gate commands below. Default: /home/qinhaiyan/Kernel-Harness
+export KDA_HARNESS_ROOT=/path/to/Kernel-Harness
+
 # 1) place the candidate at the harness gate path
-./apply.sh                      # or: KDA_HARNESS_ROOT=/path ./apply.sh
+./apply.sh                      # apply.sh prints the resolved harness root + gate commands
 
 # 2) run the authoritative gate (idle B200 GPU 0, harness .venv)
 cd "${KDA_HARNESS_ROOT:-/home/qinhaiyan/Kernel-Harness}"
