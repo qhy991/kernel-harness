@@ -59,7 +59,7 @@ def _autotune_configs():
     # BLOCK_N controls column tiles (N/BLOCK_N); SPLIT_K adds K-reduction programs.
     # Together they fill the ~148 SMs and expose enough parallelism to hide the HBM
     # latency of the weight stream (e.g. BLOCK_N=64 -> 96 tiles x SPLIT_K=8 = 768).
-    for block_n in (64, 128, 256):
+    for block_n in (32, 64, 128, 256):
         for split_k in (1, 2, 4, 8, 16):
             for num_warps in (4, 8):
                 for num_stages in (2, 3, 4):
@@ -303,6 +303,96 @@ def block_scaled_fp8_gemm_direct(
 
     out_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
     tl.store(out_ptrs, acc.to(tl.bfloat16), mask=m_mask[:, None] & n_mask[None, :])
+
+
+@triton.autotune(configs=_autotune_configs(), key=["M", "N", "K"])
+@triton.jit
+def block_scaled_fp8_gemm_splitk_store(
+    x_ptr, w_ptr, xs_ptr, ws_ptr, part_ptr,
+    M, N, K,
+    stride_xm, stride_xk,
+    stride_wn, stride_wk,
+    stride_xsm, stride_xsj,
+    stride_wsn, stride_wsj,
+    stride_pk, stride_pm, stride_pn,
+    BLOCK_M: tl.constexpr,
+    BLOCK_N: tl.constexpr,
+    KB4: tl.constexpr,
+    SPLIT_K: tl.constexpr,
+):
+    # Same block-scaled FP8 GEMM as the atomic split-K kernel, but each K-slice writes
+    # its fp32 partial to a DISJOINT slice part[pid_k] with a plain store — no atomic
+    # contention and no zero-init of the destination (partials is torch.empty). A separate
+    # reduction sums the SPLIT_K slices into the bf16 output.
+    pid_m = tl.program_id(0)
+    pid_n = tl.program_id(1)
+    pid_k = tl.program_id(2)
+
+    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
+    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
+    offs_k = tl.arange(0, 128)
+    m_mask = offs_m < M
+    n_mask = offs_n < N
+    x_row = x_ptr + offs_m[:, None] * stride_xm
+    w_col = w_ptr + offs_n[None, :] * stride_wn
+
+    N_GROUPS: tl.constexpr = (BLOCK_N + 127) // 128
+    grp_ids = tl.arange(0, N_GROUPS)
+    grp_row = ((pid_n * BLOCK_N) // 128 + grp_ids) * 128
+    grp_row_mask = grp_row < N
+    lane_grp = tl.arange(0, BLOCK_N) // 128
+
+    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+    j_per: tl.constexpr = (KB4 + SPLIT_K - 1) // SPLIT_K
+    j0 = pid_k * j_per
+    j1 = tl.minimum(j0 + j_per, KB4)
+    for j in range(j0, j1):
+        xs = tl.load(xs_ptr + offs_m * stride_xsm + j * stride_xsj,
+                     mask=m_mask, other=0).to(tl.int32)
+        ws_g = tl.load(ws_ptr + grp_row * stride_wsn + j * stride_wsj,
+                       mask=grp_row_mask, other=0).to(tl.int32)
+        for b in tl.static_range(4):
+            k0 = (j * 4 + b) * 128
+            kk = k0 + offs_k
+            xk = tl.load(x_row + kk[None, :] * stride_xk,
+                         mask=m_mask[:, None], other=0.0)
+            wk = tl.load(w_col + kk[:, None] * stride_wk,
+                         mask=n_mask[None, :], other=0.0)
+            partial = tl.dot(xk, wk, out_dtype=tl.float32)
+            ex = ((xs >> (8 * b)) & 0xFF).to(tl.float32)
+            ew_g = ((ws_g >> (8 * b)) & 0xFF).to(tl.float32)
+            sw_g = tl.exp2(ew_g - 127.0)
+            if N_GROUPS == 1:
+                sw = tl.broadcast_to(sw_g, (BLOCK_N,))
+            else:
+                sw = tl.sum(tl.where(lane_grp[:, None] == grp_ids[None, :],
+                                     sw_g[None, :], 0.0), axis=1)
+            acc += partial * tl.exp2(ex - 127.0)[:, None] * sw[None, :]
+
+    p_ptrs = (part_ptr + pid_k * stride_pk
+              + offs_m[:, None] * stride_pm + offs_n[None, :] * stride_pn)
+    tl.store(p_ptrs, acc, mask=m_mask[:, None] & n_mask[None, :])
+
+
+@triton.jit
+def reduce_splitk_partials(
+    part_ptr, out_ptr, M, N,
+    stride_pk, stride_pm, stride_pn,
+    stride_om, stride_on,
+    SPLIT_K: tl.constexpr, BLOCK: tl.constexpr,
+):
+    # Sum the SPLIT_K fp32 partials per output element and store bf16.
+    pid = tl.program_id(0)
+    offs = pid * BLOCK + tl.arange(0, BLOCK)
+    mask = offs < M * N
+    m = offs // N
+    n = offs % N
+    acc = tl.zeros((BLOCK,), dtype=tl.float32)
+    for k in range(0, SPLIT_K):
+        p = tl.load(part_ptr + k * stride_pk + m * stride_pm + n * stride_pn,
+                    mask=mask, other=0.0)
+        acc += p
+    tl.store(out_ptr + m * stride_om + n * stride_on, acc.to(tl.bfloat16), mask=mask)
 '''
 
 
@@ -328,6 +418,9 @@ _MODULE = _load_kernel_module()
 _KERNEL_SPLIT_K = _MODULE.block_scaled_fp8_gemm_kernel
 _KERNEL_PERSISTENT = _MODULE.block_scaled_fp8_gemm_persistent
 _KERNEL_DIRECT = _MODULE.block_scaled_fp8_gemm_direct
+_KERNEL_SPLITK_STORE = _MODULE.block_scaled_fp8_gemm_splitk_store
+_KERNEL_REDUCE = _MODULE.reduce_splitk_partials
+_MAX_SPLIT_K = 16
 
 try:
     _SM_COUNT = torch.cuda.get_device_properties(0).multi_processor_count
@@ -439,7 +532,47 @@ def _run_direct(x_fp8, x_scale, w_fp8, w_scale, M, N, K, block_m, kb4):
     return out
 
 
-_VARIANTS = {"direct": _run_direct, "split_k": _run_split_k, "persistent": _run_persistent}
+def _run_splitk_reduce(x_fp8, x_scale, w_fp8, w_scale, M, N, K, block_m, kb4):
+    # Store-based split-K: each K-slice writes its fp32 partial to a disjoint slice of a
+    # torch.empty [MAX_SPLIT_K, M, N] buffer (no atomic, no zero-init), then a reduction
+    # sums the actually-used slices into the bf16 output. Removes the atomic contention and
+    # the zero-init MEMSET the atomic path pays.
+    part = torch.empty((_MAX_SPLIT_K, M, N), device=x_fp8.device, dtype=torch.float32)
+    grid = lambda meta: (
+        triton.cdiv(M, block_m),
+        triton.cdiv(N, meta["BLOCK_N"]),
+        meta["SPLIT_K"],
+    )
+    _KERNEL_SPLITK_STORE[grid](
+        x_fp8, w_fp8, x_scale, w_scale, part,
+        M, N, K,
+        x_fp8.stride(0), x_fp8.stride(1),
+        w_fp8.stride(0), w_fp8.stride(1),
+        x_scale.stride(0), x_scale.stride(1),
+        w_scale.stride(0), w_scale.stride(1),
+        part.stride(0), part.stride(1), part.stride(2),
+        BLOCK_M=block_m,
+        KB4=kb4,
+    )
+    split_k = _KERNEL_SPLITK_STORE.best_config.kwargs["SPLIT_K"]
+    out = torch.empty((M, N), device=x_fp8.device, dtype=torch.bfloat16)
+    BLOCK = 1024
+    reduce_grid = (triton.cdiv(M * N, BLOCK),)
+    _KERNEL_REDUCE[reduce_grid](
+        part, out, M, N,
+        part.stride(0), part.stride(1), part.stride(2),
+        out.stride(0), out.stride(1),
+        SPLIT_K=split_k, BLOCK=BLOCK,
+    )
+    return out
+
+
+_VARIANTS = {
+    "direct": _run_direct,
+    "split_k": _run_split_k,
+    "persistent": _run_persistent,
+    "splitk_reduce": _run_splitk_reduce,
+}
 
 
 @torch.no_grad()
