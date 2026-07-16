@@ -1,0 +1,74 @@
+# Results — glm52 / o_proj_decode (Kernel-Harness, B200)
+
+**Verdict: WIN (gate exit 0, drop-in verified).** GLM-5.2-FP8 Attention O-Projection decode
+FP8 blockwise GEMM, DeepGEMM `w8a8_block_fp8`, K=16384, N=6144, M∈{16,32}, on B200 GPU 0.
+
+## Outcome
+
+A single-line change to `solution.py`'s `run()` — dispatching `deep_gemm.fp8_gemm_nt`
+directly with **`compiled_dims="nk"`** (baking N=6144 and K=16384 as compile-time template
+constants; the production sglang wrapper leaves them dynamic, `compiled_dims=""`) — beats the
+SGLang production DeepGEMM baseline on **every** frozen shape while matching output exactly.
+
+Authoritative gate: `evaluate.py testbench/tasks/glm52/o_proj_decode --repeat 3` → **exit 0 (WIN)**.
+
+| Shape | baseline us | candidate us | speedup (median) | speedup_conservative (base_best/cand_worst) | achieved GB/s | % HBM peak | correctness |
+|-------|-------------|--------------|------------------|---------------------------------------------|---------------|------------|-------------|
+| M=16  | 32.83       | 30.53        | 1.077            | **1.069**                                   | 3332          | 41.7%      | rel_err 0, cosine 1.0 |
+| M=32  | 33.34       | 31.30        | 1.065            | **1.063**                                   | 3259          | 40.7%      | rel_err 0, cosine 1.0 |
+
+- geomean_speedup = 1.071, min_speedup_conservative = **1.063 (> 1.0 on both shapes)**.
+- Correctness: matched_ratio = 1.0000 on both shapes (tol atol=0.1/rtol=0.05/ratio>=0.999), no NaN/Inf.
+- Drop-in contract: `integrate.py` → **DROP-IN VERIFIED** (invoked=1, match_ratio=1.0, shape_ok, symbol restored).
+- `agent_closeout.py glm52/o_proj_decode --repeat 3 --owner qinhaiyan` → exit 0, `drop_in_verified=true`,
+  recommendation "WIN + drop-in verified. Record knowledge with integrate=pass."
+
+## Why it works (bound analysis)
+
+The op is memory-bandwidth bound: it streams a ~96 MiB FP8 weight (`bytes_moved`≈101.7 MB) to
+produce only 16–32 output rows. One-pass HBM floor ≈ 101.7 MB / ~8 TB/s ≈ 12.7 us.
+
+- Baseline (production wrapper, `compiled_dims=""`): ~32.9 us at M=16 → **38.7% of HBM peak** (≈2.6× the one-pass floor).
+- Candidate (`compiled_dims="nk"`): ~30.5 us at M=16 → **41.7% of HBM peak**.
+
+Baking N,K as compile-time constants lets the DeepGEMM scheduler/K-loop specialize (constant
+trip counts, fixed tile grid = 48 N-tiles × 1 M-tile), recovering ~6–8% of the wall-clock without
+touching the scale layout or adding device work. This is a genuine device-kernel win (CUPTI-timed),
+not a Python-wrapper bypass. `compiled_dims="nk"` keeps M dynamic, so the candidate is a valid
+drop-in across serving M values.
+
+## Named bound / headroom
+
+Even after the win, both shapes sit at ~40% of HBM peak — still ~2.4× above the one-pass floor.
+The residual gap is memory-level-parallelism / occupancy limited (only 48 CTAs on 148 SMs at these
+M), which the allowed device-side knobs (num_sms, pdl, tc_util) do not fundamentally close, and
+which split-K / a custom persistent kernel (out of scope per DEC-2) would be required to attack.
+So the DeepGEMM path is NOT at the true bandwidth floor, but the reachable-knob headroom beyond
+`compiled_dims="nk"` is small.
+
+## Attempts
+
+| Attempt | Mechanism | Result |
+|---------|-----------|--------|
+| `compiled_dims="nk"` (this win) | direct `deep_gemm.fp8_gemm_nt` with N,K baked as template constants | **WIN**: sp_cons 1.069 (M=16) / 1.063 (M=32), correct, drop-in verified |
+| num_sms re-tune | not run this round | Not required — a gate-verified win was already achieved (DEC-3 early-stop). Analysis + prior K=2048 sweep indicate no stable dual-shape gain: grid is 48 tiles, so num_sms≥48 is neutral and <48 under-subscribes. |
+
+## Relationship to prior knowledge
+
+Prior recorded entry `glm52--o_proj_decode--b200--20260714a.json` was a **no-win at K=2048** (8× smaller
+weight; achieved only ~18% of peak → under-occupied/launch-bound) and never tried `compiled_dims`.
+Re-baselining at the **current K=16384** (per DEC-4) exposed a real, previously-untried lever. The
+prior mechanism-level dead-ends still hold: wrapper-only bypass does not help CUPTI timing; raw
+`fp8_gemm_nt` needs the exact packed UE8M0 scale layout (which this candidate preserves); Triton and
+CUTLASS paths need float32 scales (unreachable via the fixed, untimed `get_inputs`).
+
+## Recommended follow-up (not done this round, to keep the harness diff = only solution.py)
+
+Record a knowledge entry with `knowledge.py add` capturing: win at K=16384 via `compiled_dims="nk"`,
+sp_cons≈1.06–1.07, integrate=pass, and the note that the prior no-win was K=2048.
+
+## Raw evidence
+
+`CLOSEOUT_JSON` (win=true, drop_in_verified=true) and per-shape `VERDICT_JSON` captured from the
+`--repeat 3` gate and closeout runs on GPU 0 (see docs/run_log.md for exact commands). Numbers above
+are from the closeout re-run; the standalone `--repeat 3` gate agreed (sp_cons 1.078 / 1.061).
