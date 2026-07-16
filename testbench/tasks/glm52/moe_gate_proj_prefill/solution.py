@@ -66,8 +66,10 @@ def _prime_triton_source():
 
 _prime_triton_source()
 
-# K-granularity of the UE8M0 scales; also the reference's row-block granularity.
-# Kept equal to BLOCK_M so every 128-row block is written or skipped atomically.
+# Both are 128 but semantically distinct: _SCALE_BLOCK_K is the K-granularity of the
+# UE8M0 scales (used as BLOCK_K), and _ROW_BLOCK is the reference's row-block write
+# granularity (passed as ROW_ROUND). Keeping them separate lets the tiling BLOCK_M
+# differ from the write granularity (see run() / the kernel's ROW_ROUND handling).
 _SCALE_BLOCK_K = 128
 _ROW_BLOCK = 128
 
