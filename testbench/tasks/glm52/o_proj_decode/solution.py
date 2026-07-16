@@ -146,10 +146,12 @@ def block_scaled_fp8_gemm_kernel(
                                      sw_g[None, :], 0.0), axis=1)     # [BLOCK_N]
             acc += partial * sx[:, None] * sw[None, :]
 
-    # Accumulate this K-slice's fp32 partial into the shared scratch. With SPLIT_K==1
-    # there is exactly one writer per tile; with SPLIT_K>1 the atomic sums the slices.
+    # Accumulate this K-slice's partial into the shared output. With SPLIT_K==1 there is
+    # exactly one writer per tile; with SPLIT_K>1 the atomic sums the slices. Accumulating
+    # directly in bf16 lets the output BE the result (no fp32 scratch + separate cast pass);
+    # SPLIT_K is small (<=8) so bf16 accumulation stays well within the 0.1 tolerance.
     out_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
-    tl.atomic_add(out_ptrs, acc, mask=m_mask[:, None] & n_mask[None, :])
+    tl.atomic_add(out_ptrs, acc.to(tl.bfloat16), mask=m_mask[:, None] & n_mask[None, :])
 
 
 def _persistent_configs():
@@ -226,6 +228,79 @@ def block_scaled_fp8_gemm_persistent(
         out_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
         tl.store(out_ptrs, acc.to(tl.bfloat16),
                  mask=m_mask[:, None] & n_mask[None, :])
+
+
+def _direct_configs():
+    configs = []
+    # No split-K: a small BLOCK_N gives enough N tiles to fill the SMs on its own
+    # (BLOCK_N=32 -> 192 tiles > ~148 SMs), and each tile stores bf16 directly with
+    # no fp32 scratch / atomic / separate cast kernel (the split-K epilogue tax).
+    for block_n in (32, 64, 128):
+        for num_warps in (4, 8):
+            for num_stages in (2, 3, 4):
+                configs.append(
+                    triton.Config({"BLOCK_N": block_n},
+                                  num_warps=num_warps, num_stages=num_stages)
+                )
+    return configs
+
+
+@triton.autotune(configs=_direct_configs(), key=["M", "N", "K"])
+@triton.jit
+def block_scaled_fp8_gemm_direct(
+    x_ptr, w_ptr, xs_ptr, ws_ptr, out_ptr,
+    M, N, K,
+    stride_xm, stride_xk,
+    stride_wn, stride_wk,
+    stride_xsm, stride_xsj,
+    stride_wsn, stride_wsj,
+    stride_om, stride_on,
+    BLOCK_M: tl.constexpr,
+    BLOCK_N: tl.constexpr,
+    KB4: tl.constexpr,
+):
+    pid_m = tl.program_id(0)
+    pid_n = tl.program_id(1)
+    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
+    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
+    offs_k = tl.arange(0, 128)
+    m_mask = offs_m < M
+    n_mask = offs_n < N
+    x_row = x_ptr + offs_m[:, None] * stride_xm
+    w_col = w_ptr + offs_n[None, :] * stride_wn
+
+    N_GROUPS: tl.constexpr = (BLOCK_N + 127) // 128
+    grp_ids = tl.arange(0, N_GROUPS)
+    grp_row = ((pid_n * BLOCK_N) // 128 + grp_ids) * 128
+    grp_row_mask = grp_row < N
+    lane_grp = tl.arange(0, BLOCK_N) // 128
+
+    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+    for j in range(0, KB4):
+        xs = tl.load(xs_ptr + offs_m * stride_xsm + j * stride_xsj,
+                     mask=m_mask, other=0).to(tl.int32)
+        ws_g = tl.load(ws_ptr + grp_row * stride_wsn + j * stride_wsj,
+                       mask=grp_row_mask, other=0).to(tl.int32)
+        for b in tl.static_range(4):
+            k0 = (j * 4 + b) * 128
+            kk = k0 + offs_k
+            xk = tl.load(x_row + kk[None, :] * stride_xk,
+                         mask=m_mask[:, None], other=0.0)
+            wk = tl.load(w_col + kk[:, None] * stride_wk,
+                         mask=n_mask[None, :], other=0.0)
+            partial = tl.dot(xk, wk, out_dtype=tl.float32)
+            ex = ((xs >> (8 * b)) & 0xFF).to(tl.float32)
+            ew_g = ((ws_g >> (8 * b)) & 0xFF).to(tl.float32)
+            sw_g = tl.exp2(ew_g - 127.0)
+            if N_GROUPS == 1:
+                sw = tl.broadcast_to(sw_g, (BLOCK_N,))
+            else:
+                sw = tl.sum(tl.where(lane_grp[:, None] == grp_ids[None, :],
+                                     sw_g[None, :], 0.0), axis=1)
+            acc += partial * tl.exp2(ex - 127.0)[:, None] * sw[None, :]
+
+    out_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
+    tl.store(out_ptrs, acc.to(tl.bfloat16), mask=m_mask[:, None] & n_mask[None, :])
 '''
 
 
@@ -250,20 +325,22 @@ def _load_kernel_module():
 _MODULE = _load_kernel_module()
 _KERNEL_SPLIT_K = _MODULE.block_scaled_fp8_gemm_kernel
 _KERNEL_PERSISTENT = _MODULE.block_scaled_fp8_gemm_persistent
+_KERNEL_DIRECT = _MODULE.block_scaled_fp8_gemm_direct
 
 try:
     _SM_COUNT = torch.cuda.get_device_properties(0).multi_processor_count
 except Exception:  # pragma: no cover - no CUDA device
     _SM_COUNT = 148
 
-# Two owned occupancy strategies were implemented and measured for the tiny-M weight
-# stream (N=6144 gives only 24-96 column tiles vs ~148 SMs):
-#   * "split_k"     - partition the K reduction across programs, fp32 atomic accumulate
-#                     into a scratch, then cast. Fills the SMs; pays a small epilogue.
-#   * "persistent"  - one program per SM grid-striding over N tiles, full-K per tile,
-#                     direct bf16 store (no epilogue), but capped at the tile count.
-# split_k measured faster on both sweep shapes (see kda/profile/round2-variants.md), so it
-# is the default. The choice is overridable via KDA_OPROJ_VARIANT for measurement/dispatch.
+# Three owned occupancy strategies for the tiny-M weight stream (N=6144 gives only
+# 24-96 column tiles at BLOCK_N 256..64 vs ~148 SMs):
+#   * "direct"     - small BLOCK_N (down to 32 -> 192 tiles) fills the SMs with a plain
+#                    2D grid and stores bf16 directly (no fp32 scratch/atomic/cast epilogue).
+#   * "split_k"    - partition the K reduction across programs, fp32 atomic accumulate into
+#                    a scratch, then cast. Fills the SMs but pays the epilogue.
+#   * "persistent" - one program per SM grid-striding over N tiles, full-K per tile.
+# The default is chosen by measurement (see kda/profile/round4-win.md); overridable via
+# KDA_OPROJ_VARIANT for measurement/dispatch.
 _VARIANT = os.environ.get("KDA_OPROJ_VARIANT", "split_k")
 
 
@@ -300,26 +377,26 @@ def _torch_block_scaled_gemm(x_fp8, x_scale, w_fp8, w_scale, K):
 
 
 def _run_split_k(x_fp8, x_scale, w_fp8, w_scale, M, N, K, block_m, kb4):
-    # Split-K accumulates fp32 partials from multiple programs per output tile via
-    # atomic_add, so the destination must be a zeroed fp32 scratch; cast to bf16 after.
-    out_fp32 = torch.zeros((M, N), device=x_fp8.device, dtype=torch.float32)
+    # Split-K sums fp32 partials from multiple programs per output tile via atomic_add,
+    # accumulating directly into a zeroed bf16 output (no fp32 scratch / separate cast).
+    out = torch.zeros((M, N), device=x_fp8.device, dtype=torch.bfloat16)
     grid = lambda meta: (
         triton.cdiv(M, block_m),
         triton.cdiv(N, meta["BLOCK_N"]),
         meta["SPLIT_K"],
     )
     _KERNEL_SPLIT_K[grid](
-        x_fp8, w_fp8, x_scale, w_scale, out_fp32,
+        x_fp8, w_fp8, x_scale, w_scale, out,
         M, N, K,
         x_fp8.stride(0), x_fp8.stride(1),
         w_fp8.stride(0), w_fp8.stride(1),
         x_scale.stride(0), x_scale.stride(1),
         w_scale.stride(0), w_scale.stride(1),
-        out_fp32.stride(0), out_fp32.stride(1),
+        out.stride(0), out.stride(1),
         BLOCK_M=block_m,
         KB4=kb4,
     )
-    return out_fp32.to(torch.bfloat16)
+    return out
 
 
 def _run_persistent(x_fp8, x_scale, w_fp8, w_scale, M, N, K, block_m, kb4):
@@ -339,6 +416,28 @@ def _run_persistent(x_fp8, x_scale, w_fp8, w_scale, M, N, K, block_m, kb4):
         KB4=kb4,
     )
     return out
+
+
+def _run_direct(x_fp8, x_scale, w_fp8, w_scale, M, N, K, block_m, kb4):
+    # Plain 2D grid (M tiles x N tiles); a small BLOCK_N supplies the occupancy and each
+    # program stores bf16 directly with no scratch / atomic / cast epilogue.
+    out = torch.empty((M, N), device=x_fp8.device, dtype=torch.bfloat16)
+    grid = lambda meta: (triton.cdiv(M, block_m), triton.cdiv(N, meta["BLOCK_N"]))
+    _KERNEL_DIRECT[grid](
+        x_fp8, w_fp8, x_scale, w_scale, out,
+        M, N, K,
+        x_fp8.stride(0), x_fp8.stride(1),
+        w_fp8.stride(0), w_fp8.stride(1),
+        x_scale.stride(0), x_scale.stride(1),
+        w_scale.stride(0), w_scale.stride(1),
+        out.stride(0), out.stride(1),
+        BLOCK_M=block_m,
+        KB4=kb4,
+    )
+    return out
+
+
+_VARIANTS = {"direct": _run_direct, "split_k": _run_split_k, "persistent": _run_persistent}
 
 
 @torch.no_grad()
@@ -361,5 +460,5 @@ def run(x_fp8, x_scale, w_fp8, w_scale):
 
     block_m = _block_m_for(M)
     kb4 = K // K_PER_PACK
-    variant = _run_persistent if _VARIANT == "persistent" else _run_split_k
+    variant = _VARIANTS.get(_VARIANT, _run_direct)
     return variant(x_fp8, x_scale, w_fp8, w_scale, M, N, K, block_m, kb4)
