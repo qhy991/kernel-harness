@@ -12,6 +12,14 @@ SGLang production DeepGEMM baseline on **every** frozen shape while matching out
 
 Authoritative gate: `evaluate.py testbench/tasks/glm52/o_proj_decode --repeat 3` → **exit 0 (WIN)**.
 
+**Committed executable artifact (reproducibility).** The optimized `solution.py` lives in the sibling
+Kernel-Harness checkout behind the untracked repo-root `Kernel-Harness/` symlink, so it is not carried by
+this repo's commits on its own. The exact winning file is therefore vendored at
+[`../candidate/solution.py`](../candidate/solution.py) (byte-identical; sha256 `f5e1c69d…`), with
+[`../candidate/apply.sh`](../candidate/apply.sh) to place it at the harness gate path and
+[`../candidate/README.md`](../candidate/README.md) for provenance + reproduction. Run `candidate/apply.sh`
+then the gate commands below to reproduce the WIN from the committed files.
+
 | Shape | baseline us | candidate us | speedup (median) | speedup_conservative (base_best/cand_worst) | achieved GB/s | % HBM peak | correctness |
 |-------|-------------|--------------|------------------|---------------------------------------------|---------------|------------|-------------|
 | M=16  | 32.83       | 30.53        | 1.077            | **1.069**                                   | 3332          | 41.7%      | rel_err 0, cosine 1.0 |
