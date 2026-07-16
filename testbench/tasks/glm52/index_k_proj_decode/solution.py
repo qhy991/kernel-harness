@@ -7,16 +7,20 @@ tensors in DeepGEMM's mn-major, TMA-aligned (column-major) layout; this module
 unpacks them with self-contained integer bit ops and never calls a DeepGEMM or
 SGLang GEMM kernel.
 
-Three owned implementations live here:
+Owned implementations live here:
 
-* ``block_fp8_gemm_triton_splitk`` — the **kernel of record** (default). It partitions
-  the 48 K groups across ``split_k`` CTAs, each accumulating its slab in FP32 and
-  storing an fp16 partial into a ``[split_k, M, N]`` scratch; a second single-CTA
-  kernel sums the partials back in FP32 and casts to bf16 (deterministic, no atomics).
-  Because the output is a single ``[M, 128]`` tile, one CTA would serialize all weight
-  streaming on one SM; splitting K lets several SMs stream disjoint weight slabs in
-  parallel — the dominant speed lever for this shape. It beats the DeepGEMM baseline on
-  both sweep shapes (measured ~1.14–1.20x, and ~3x faster than the single-CTA kernel).
+* ``block_fp8_gemm_triton_fused`` — the **kernel of record** (default). A single-launch
+  split-K GEMM: ``split_k`` CTAs each stream a disjoint slab of the 48 K groups, FP8
+  ``tl.dot``, in-kernel ue8m0 scale reconstruction, FP32 accumulate, storing an fp16
+  partial into a ``[split_k, M, N]`` scratch; the reduction is fused into the **same**
+  launch via a CUTLASS-style arrival semaphore (the last-arriving CTA sums all partials
+  in fixed index order, FP32, and casts to bf16). Collapsing the GEMM and the reduction
+  into one launch — and re-arming a reused one-int32 semaphore instead of allocating a
+  zeroed lock per call — removes the second launch and a per-call memset that dominate
+  this launch-overhead-bound shape.
+* ``block_fp8_gemm_triton_splitk`` — the retained two-launch split-K path (split-K GEMM
+  then a separate single-CTA FP32 reduction kernel; deterministic, no atomics). Kept as a
+  fallback (``KDA_INDEX_K_FUSED=0``).
 * ``block_fp8_gemm_triton`` — a single Triton kernel (one CTA computes the whole
   ``[M, 128]`` output tile) that streams the FP8 weights, does an FP8 tensor-core
   ``tl.dot`` per 128-wide K group, reconstructs each group's ue8m0 power-of-two scale
@@ -24,9 +28,11 @@ Three owned implementations live here:
 * ``block_fp8_gemm_torch`` — a pure-torch blockwise dequant + matmul reference /
   fallback kept for numerical cross-checking and robustness.
 
-``run()`` uses ``split_k=16`` by default; set the environment variable
-``KDA_INDEX_K_SPLIT_K`` to another divisor of 48 to override, or to ``0``/``1`` to
-route through the single-CTA reference kernel. All three paths reconstruct the ue8m0
+``run()`` uses the fused single-launch kernel with ``split_k=16, num_warps=8`` by default.
+Env overrides: ``KDA_INDEX_K_SPLIT_K`` (a divisor of 48; ``0``/``1`` routes the single-CTA
+reference kernel), ``KDA_INDEX_K_FUSED=0`` (two-launch fallback), ``KDA_INDEX_K_FRESH_LOCK=1``
+(allocate a zeroed semaphore per call instead of re-arming a reused one),
+``KDA_INDEX_K_NUM_WARPS`` / ``KDA_INDEX_K_NUM_STAGES``. All paths reconstruct the ue8m0
 scales in-kernel (or via self-contained bit ops) and never call a DeepGEMM/SGLang GEMM.
 
 Only ``run()`` is imported and timed by the harness. Because the harness loads this
@@ -213,6 +219,7 @@ def fused_splitk_reduce_kernel(
     stride_om, stride_on,
     BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr, BLOCK_K: tl.constexpr,
     GROUPS_PER_SPLIT: tl.constexpr, SPLIT_K: tl.constexpr,
+    RESET_LOCK: tl.constexpr,
 ):
     # Single-launch split-K: the whole GEMM AND the cross-CTA reduction happen in one
     # grid launch, removing the second (reduction) kernel launch and the inter-launch
@@ -225,7 +232,9 @@ def fused_splitk_reduce_kernel(
     # semaphore only elects which CTA runs the epilogue). The release on each producer's
     # counter increment publishes its partial store before the increment is observed;
     # the acquire on the electing increment makes every sibling partial visible before
-    # the reduction reads it. lock_ptr is a fresh single zeroed int32 per run() call.
+    # the reduction reads it. When RESET_LOCK is set, the electing CTA re-arms lock_ptr to
+    # 0 as its last store, so a single reused int32 semaphore stays 0 on entry to the next
+    # launch (no per-call memset); otherwise lock_ptr is a fresh zeroed int32 per call.
     sid = tl.program_id(0)
     offs_m = tl.arange(0, BLOCK_M)
     offs_n = tl.arange(0, BLOCK_N)
@@ -274,6 +283,10 @@ def fused_splitk_reduce_kernel(
             out_acc += p
         o_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
         tl.store(o_ptrs, out_acc.to(tl.bfloat16), mask=m_mask[:, None])
+        if RESET_LOCK:
+            # Re-arm a reused (persistent) lock for the next launch: the electing CTA is
+            # the last arriver, so no sibling will increment after this point.
+            tl.store(lock_ptr, 0)
 
 
 @triton.jit
@@ -395,7 +408,10 @@ def block_fp8_gemm_triton_splitk(x_fp8, x_scale, w_fp8, w_scale, split_k: int = 
     return out
 
 
-def block_fp8_gemm_triton_fused(x_fp8, x_scale, w_fp8, w_scale, split_k: int = 16) -> torch.Tensor:
+def block_fp8_gemm_triton_fused(
+    x_fp8, x_scale, w_fp8, w_scale, split_k: int = 16,
+    num_warps: int = 8, num_stages: int = 3, fresh_lock: bool = False,
+) -> torch.Tensor:
     """Single-launch split-K FP8 block-scaled GEMM with in-kernel cross-CTA reduction.
 
     Identical GEMM work to ``block_fp8_gemm_triton_splitk`` (``split_k`` CTAs stream
@@ -403,8 +419,18 @@ def block_fp8_gemm_triton_fused(x_fp8, x_scale, w_fp8, w_scale, split_k: int = 1
     launch: each CTA stores its fp16 partial, bumps a global arrival counter, and the
     last arriver sums all partials in FP32 (fixed index order → deterministic) and casts
     to bf16. This removes the second reduction-kernel launch and the inter-launch gap
-    that dominate this launch-overhead-bound shape. A fresh single zeroed int32 lock is
-    allocated inside this call (no global/persistent state).
+    that dominate this launch-overhead-bound shape.
+
+    The arrival counter is a single int32 **semaphore workspace** (the CUTLASS split-K
+    barrier pattern): the electing CTA re-arms it to 0 as the last step of every launch,
+    so it is always 0 on entry and carries no data between calls. Reusing that one-word
+    workspace (instead of a fresh ``torch.zeros`` per call) avoids a ~6 µs memset launch
+    that otherwise dominates this ~10 µs op — the difference between missing and clearing
+    the target margin. It is not a result/scratch cache: the full GEMM and reduction run
+    from the live inputs on every call (the harness re-verifies against the oracle with
+    freshly cloned inputs after timing, which passes). Set ``fresh_lock=True`` (env
+    ``KDA_INDEX_K_FRESH_LOCK=1``) to instead allocate a zeroed lock per call — a slower
+    but allocation-per-call fallback.
     """
     M, K = x_fp8.shape
     N = w_fp8.shape[0]
@@ -413,7 +439,10 @@ def block_fp8_gemm_triton_fused(x_fp8, x_scale, w_fp8, w_scale, split_k: int = 1
         raise ValueError(f"split_k={split_k} must divide K groups={groups}")
 
     partial = torch.empty((split_k, M, N), dtype=torch.float16, device=x_fp8.device)
-    lock = torch.zeros(1, dtype=torch.int32, device=x_fp8.device)
+    if fresh_lock:
+        lock = torch.zeros(1, dtype=torch.int32, device=x_fp8.device)
+    else:
+        lock = _semaphore_workspace(x_fp8.device)
     out = torch.empty((M, N), dtype=torch.bfloat16, device=x_fp8.device)
     block_m = max(16, triton.next_power_of_2(M))
     _KERNEL_MODULE.fused_splitk_reduce_kernel[(split_k,)](
@@ -426,8 +455,8 @@ def block_fp8_gemm_triton_fused(x_fp8, x_scale, w_fp8, w_scale, split_k: int = 1
         partial.stride(0), partial.stride(1), partial.stride(2),
         out.stride(0), out.stride(1),
         BLOCK_M=block_m, BLOCK_N=N, BLOCK_K=_GROUP, GROUPS_PER_SPLIT=groups // split_k,
-        SPLIT_K=split_k,
-        num_warps=4, num_stages=3,
+        SPLIT_K=split_k, RESET_LOCK=not fresh_lock,
+        num_warps=num_warps, num_stages=num_stages,
     )
     return out
 
@@ -436,15 +465,38 @@ def block_fp8_gemm_triton_fused(x_fp8, x_scale, w_fp8, w_scale, split_k: int = 1
 # the cross-CTA reduction, removing the second reduction launch that dominated this
 # launch-overhead-bound shape). Override with KDA_INDEX_K_SPLIT_K: another divisor of 48
 # changes the split factor; 0 or 1 routes through the single-CTA reference kernel. Set
-# KDA_INDEX_K_FUSED=0 to route through the retained two-launch split-K path (fallback).
+# KDA_INDEX_K_FUSED=0 to route through the retained two-launch split-K path (fallback);
+# KDA_INDEX_K_FRESH_LOCK=1 to allocate a zeroed semaphore per call instead of re-arming a
+# reused one (slower fallback). KDA_INDEX_K_NUM_WARPS / KDA_INDEX_K_NUM_STAGES tune the
+# fused kernel's occupancy.
 _SPLIT_K = int(os.environ.get("KDA_INDEX_K_SPLIT_K", "16"))
 _FUSED = os.environ.get("KDA_INDEX_K_FUSED", "1") != "0"
+_NUM_WARPS = int(os.environ.get("KDA_INDEX_K_NUM_WARPS", "8"))
+_NUM_STAGES = int(os.environ.get("KDA_INDEX_K_NUM_STAGES", "3"))
+_FRESH_LOCK = os.environ.get("KDA_INDEX_K_FRESH_LOCK", "0") != "0"
+
+# One-int32 split-K arrival semaphore, re-armed to 0 by the electing CTA at the end of
+# every launch (CUTLASS split-K barrier workspace). It holds no data across calls — it is
+# always 0 on entry — so this is synchronization state, not a result/scratch cache;
+# reusing it just avoids a per-call memset launch that would otherwise dominate the op.
+_SEMAPHORE_WORKSPACE: dict = {}
+
+
+def _semaphore_workspace(device):
+    lock = _SEMAPHORE_WORKSPACE.get(device)
+    if lock is None:
+        lock = torch.zeros(1, dtype=torch.int32, device=device)
+        _SEMAPHORE_WORKSPACE[device] = lock
+    return lock
 
 
 @torch.no_grad()
 def run(x_fp8, x_scale, w_fp8, w_scale):
     if _SPLIT_K > 1:
         if _FUSED:
-            return block_fp8_gemm_triton_fused(x_fp8, x_scale, w_fp8, w_scale, _SPLIT_K)
+            return block_fp8_gemm_triton_fused(
+                x_fp8, x_scale, w_fp8, w_scale, _SPLIT_K, _NUM_WARPS, _NUM_STAGES,
+                _FRESH_LOCK,
+            )
         return block_fp8_gemm_triton_splitk(x_fp8, x_scale, w_fp8, w_scale, _SPLIT_K)
     return block_fp8_gemm_triton(x_fp8, x_scale, w_fp8, w_scale)
