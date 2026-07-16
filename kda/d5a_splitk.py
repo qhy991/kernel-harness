@@ -1,11 +1,13 @@
-"""D5a probe: split-K partial kernel latency vs the shipped full-K kernel.
+"""D5a probe: split-K masked FP8 grouped GEMM (partial + reduction) vs shipped.
 
 Split-K's premise is "shorter per-CTA K-loop + more CTAs fill the machine". This
-probe measures ONLY the split-K partial GEMM (each CTA does K/SPLIT_K of the
-reduction and writes an FP32 partial to scratch) — no reduction kernel yet. If the
-partial alone is not faster than the shipped BF16 kernel, the full split-K pipeline
-(partial + reduction launch) cannot win, so this is a sufficient falsification.
-SPLIT_K=1 is the sanity row (full K, but FP32 scratch store).
+script measures BOTH (1) the split-K partial GEMM alone (each CTA does K/SPLIT_K of
+the reduction and writes an FP32 partial to scratch) and (2) the FULL two-launch
+pipeline (partial kernel + a reduction kernel that sums over SPLIT_K and casts to
+BF16 with the 128-row write mask), checking correctness of the full pipeline against
+the oracle. The partial-only rows are the falsification shortcut (partial >= shipped
+=> full pipeline cannot win); the full-pipeline rows are the authoritative in-process
+comparison. Ranking only — promotion needs evaluate.py.
 
 Run: CUDA_VISIBLE_DEVICES=3 <venv-python> kda/d5a_splitk.py
 """

@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716b",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "NCU on the shipped single-launch kernel: 244 regs/thread (fp32 [64,128] accumulator = 64 of them), block limit 2 by BOTH registers and shared memory, theoretical occupancy 12.5%, achieved 10.5-10.8%, ~65-67% scheduler No-Eligible, SM throughput ~28-34%, DRAM ~22-35%. Register-capped occupancy = latency-exposed ceiling; ~2.7x compute headroom unreachable in Triton. Rounds 0-1 falsified every Triton lever (52-config sweep, D4 persistent, D5a split-K)."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "The Phase-1 winning single-launch Triton masked FP8 grouped GEMM (in-kernel UE8M0 decode, BLOCK_M=64/BLOCK_N=128/BLOCK_K=128/nw4/ns4, ROW_ROUND=128 decoupled) is RETAINED unchanged; Phase-2 config + structural levers found nothing faster.",
+      "outcome": "win",
+      "geomean_speedup": 1.6164,
+      "why": "evaluate.py --repeat 3 (warm baseline cache, R2 stable): M=1024 1.823x, M=2048 1.850x, M=4096 1.252x; geomean 1.6164, min-conservative 1.2404, correct all shapes (max_abs 0.015625)."
+    },
+    {
+      "technique": "triton-config-sweep-52 + D4-persistent + D5a-splitK",
+      "summary": "52-config sweep (BLOCK_M/N x nw x ns 2..8), D4 persistent live-tile scheduling, and D5a 2-launch split-K (partial FP32 scratch + reduce). All correct on every shape.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "None beats the shipped config. num_stages=4 is the occupancy knee; nw8/smaller tiles slower. D4 removes dead-tile launches (waves 1.73->1.30) but occupancy is unchanged (register-capped) so latency is identical. D5a's reduction launch + FP32 scratch traffic dominates this tiny problem. All confirm the limiter is per-SM register-capped occupancy, not config/grid/K-split."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6164,
+    "min_speedup_conservative": 1.2404,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "For a tiny, latency-exposed masked FP8 grouped GEMM whose fp32 accumulator lives in registers, the Triton formulation is at its ceiling: ~12.5% occupancy is register+smem capped at 2 blocks/SM and NO Triton lever breaks it (config sweep, persistent scheduling, and split-K are all measured-negative because the limiter is per-SM occupancy, not config/grid/K-split). The only lever that moves the needle is a TMEM accumulator via CUTLASS/CuTe-DSL tcgen05 -- and that toolchain (CUTLASS 4.5.2 DSL) DOES compile and run in a standard torch venv, with all primitives (blockscaled MMA atom, SFA/SFB layouts, TMEM allocator, sm100 pipeline) provided; the hard part is composing the masked-grouped mainloop and mapping the UE8M0 128-K scale layout to CUTLASS SFA/SFB, and the win is only realized if the TMEM occupancy gain beats the vendor's own CUTLASS kernel.",
+  "transfers_to": [
+    "any small/latency-bound Triton FP8 masked or grouped GEMM with a register-resident fp32 accumulator",
+    "deciding when to stop Triton config/grid tuning and move to a CUTLASS/CuTe-DSL tcgen05+TMEM kernel",
+    "CuTe-DSL feasibility in a torch venv: @cute.jit/@cute.kernel + layout/copy-atom idiom works; naive scalar-index kernels segfault"
+  ],
+  "caveats": [
+    "Supersedes glm52--moe_gate_proj_prefill--b200--20260716a as the latest Phase-2 record: same retained WIN, result numbers refreshed to the R2 warm-cache VERDICT_JSON (1.6164/1.2404 vs a's R0-floor 1.6188/1.2427 -- identical within baseline noise).",
+    "D5b (CuTe-DSL tcgen05+TMEM) is IN PROGRESS, not a measured GEMM: R2 proved the toolchain compiles+runs in-env (kda/d5b_probe.py) and mapped the primitives; the full masked grouped block-scaled kernel is multi-round (roadmap kda/docs/d5b-feasibility.md). Not listed under approaches because it has no measured speedup yet.",
+    "MEASUREMENT GOTCHA: the first evaluate.py run after a cold/deleted .baseline_cache.json inflates the speedup (observed M=1024 2.7x-8.3x) because the DeepGEMM baseline denominator is measured cold; use warm-cache runs (stable ~1.62 geomean). Correctness (correct=true, max_abs 0.015625) is invariant across all runs.",
+    "solution.py is byte-functionally the Phase-1 single-launch kernel; Phase-2 made NO change to it, so integrate is 'not-run' this session (drop-in verified in the Phase-1 session)."
+  ],
+  "agent": "claude-opus48-rlcr"
+}
