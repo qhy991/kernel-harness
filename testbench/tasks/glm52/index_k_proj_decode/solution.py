@@ -325,26 +325,31 @@ def _load_kernel_module():
     """Materialize the Triton kernel source into a genuine importable module.
 
     The harness ``exec``-s this file's source rather than importing it, which strips
-    the on-disk provenance ``@triton.jit`` relies on. Writing the kernel to a real
-    file (keyed by a content hash so it is created once and reused) restores that
-    provenance without adding a second edited task file.
+    the on-disk provenance ``@triton.jit`` relies on. We write the kernel into a
+    private per-process directory created with ``tempfile.mkdtemp`` (mode 0700, owned by
+    this user) and always write our own source there, rather than importing a predictable
+    hash-named path in the shared temp root — on a multi-user host another user could
+    otherwise pre-plant code at that path and have it imported here.
     """
     src = _KERNEL_SRC
     digest = hashlib.sha1(src.encode()).hexdigest()[:16]
     mod_name = f"_glm52_index_k_fp8_kernel_{digest}"
     if mod_name in sys.modules:
         return sys.modules[mod_name]
-    path = os.path.join(tempfile.gettempdir(), mod_name + ".py")
-    if not os.path.exists(path):
-        tmp = f"{path}.{os.getpid()}.tmp"
-        with open(tmp, "w") as f:
-            f.write(src)
-        os.replace(tmp, path)
+    global _KERNEL_MODULE_DIR
+    if _KERNEL_MODULE_DIR is None:
+        _KERNEL_MODULE_DIR = tempfile.mkdtemp(prefix="glm52_index_k_kernel_")
+    path = os.path.join(_KERNEL_MODULE_DIR, mod_name + ".py")
+    with open(path, "w") as f:  # private dir; always write our own trusted source
+        f.write(src)
     spec = importlib.util.spec_from_file_location(mod_name, path)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[mod_name] = mod
     spec.loader.exec_module(mod)
     return mod
+
+
+_KERNEL_MODULE_DIR = None
 
 
 _KERNEL_MODULE = _load_kernel_module()
