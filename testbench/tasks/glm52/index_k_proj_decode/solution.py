@@ -202,6 +202,81 @@ def block_fp8_gemm_splitk_kernel(
 
 
 @triton.jit
+def fused_splitk_reduce_kernel(
+    x_ptr, w_ptr, sx_ptr, sw_ptr, partial_ptr, lock_ptr, out_ptr,
+    M, K,
+    stride_xm, stride_xk,
+    stride_wn, stride_wk,
+    stride_sxm, stride_sxj,
+    stride_swj,
+    stride_ps, stride_pm, stride_pn,
+    stride_om, stride_on,
+    BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr, BLOCK_K: tl.constexpr,
+    GROUPS_PER_SPLIT: tl.constexpr, SPLIT_K: tl.constexpr,
+):
+    # Single-launch split-K: the whole GEMM AND the cross-CTA reduction happen in one
+    # grid launch, removing the second (reduction) kernel launch and the inter-launch
+    # gap that dominate this launch-bound shape. Each CTA `sid` accumulates its own
+    # contiguous slab of K groups in FP32, stores an fp16 partial into partial[sid],
+    # then increments a global arrival counter with acquire/release ordering. The CTA
+    # that observes the final arrival (the last to increment) reads all SPLIT_K partials
+    # in FIXED index order, sums them in FP32, and casts to bf16 — so the result is
+    # deterministic (the summation order is fixed by index, not by finish order; the
+    # semaphore only elects which CTA runs the epilogue). The release on each producer's
+    # counter increment publishes its partial store before the increment is observed;
+    # the acquire on the electing increment makes every sibling partial visible before
+    # the reduction reads it. lock_ptr is a fresh single zeroed int32 per run() call.
+    sid = tl.program_id(0)
+    offs_m = tl.arange(0, BLOCK_M)
+    offs_n = tl.arange(0, BLOCK_N)
+    offs_k = tl.arange(0, BLOCK_K)
+    m_mask = offs_m < M
+
+    x_ptrs = x_ptr + offs_m[:, None] * stride_xm + offs_k[None, :] * stride_xk
+    w_ptrs = w_ptr + offs_k[:, None] * stride_wk + offs_n[None, :] * stride_wn
+
+    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+    g0 = sid * GROUPS_PER_SPLIT
+    for gg in tl.static_range(GROUPS_PER_SPLIT):
+        kb = g0 + gg
+        k0 = kb * BLOCK_K
+        x = tl.load(x_ptrs + k0 * stride_xk, mask=m_mask[:, None], other=0.0)
+        w = tl.load(w_ptrs + k0 * stride_wk)
+        dot = tl.dot(x, w, out_dtype=tl.float32)
+
+        word_col = kb // 4
+        byte_shift = (kb % 4) * 8
+        sx_word = tl.load(sx_ptr + offs_m * stride_sxm + word_col * stride_sxj,
+                          mask=m_mask, other=0)
+        sx_e = (sx_word >> byte_shift) & 0xFF
+        sx_f = (sx_e.to(tl.uint32) << 23).to(tl.float32, bitcast=True)
+
+        sw_word = tl.load(sw_ptr + word_col * stride_swj)
+        sw_e = (sw_word >> byte_shift) & 0xFF
+        sw_f = (sw_e.to(tl.uint32) << 23).to(tl.float32, bitcast=True)
+
+        acc += dot * (sx_f[:, None] * sw_f)
+
+    p_ptrs = partial_ptr + sid * stride_ps + offs_m[:, None] * stride_pm + offs_n[None, :] * stride_pn
+    tl.store(p_ptrs, acc.to(tl.float16), mask=m_mask[:, None])
+
+    # Publish this CTA's partial, then signal arrival. acq_rel + gpu scope: the release
+    # orders the fp16 store before the counter is bumped; the acquire on the electing
+    # bump makes all siblings' partials visible to the reducer below.
+    arrived = tl.atomic_add(lock_ptr, 1, sem="acq_rel", scope="gpu")
+    if arrived == SPLIT_K - 1:
+        out_acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+        for s in tl.static_range(SPLIT_K):
+            p = tl.load(
+                partial_ptr + s * stride_ps + offs_m[:, None] * stride_pm + offs_n[None, :] * stride_pn,
+                mask=m_mask[:, None], other=0.0,
+            )
+            out_acc += p
+        o_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
+        tl.store(o_ptrs, out_acc.to(tl.bfloat16), mask=m_mask[:, None])
+
+
+@triton.jit
 def reduce_partials_kernel(
     partial_ptr, out_ptr, M,
     stride_ps, stride_pm, stride_pn,
@@ -320,16 +395,56 @@ def block_fp8_gemm_triton_splitk(x_fp8, x_scale, w_fp8, w_scale, split_k: int = 
     return out
 
 
-# run() uses split-K by default (16 CTAs stream disjoint K-slices in parallel — the
-# dominant speed lever for this single-output-tile shape; swept 8/12/16/24/48, 16 is
-# the sweet spot balancing GEMM parallelism against the reduction cost). Override with
-# KDA_INDEX_K_SPLIT_K: another divisor of 48 changes the split factor; 0 or 1 routes
-# through the single-CTA reference kernel (block_fp8_gemm_triton).
+def block_fp8_gemm_triton_fused(x_fp8, x_scale, w_fp8, w_scale, split_k: int = 16) -> torch.Tensor:
+    """Single-launch split-K FP8 block-scaled GEMM with in-kernel cross-CTA reduction.
+
+    Identical GEMM work to ``block_fp8_gemm_triton_splitk`` (``split_k`` CTAs stream
+    disjoint K slabs in parallel), but the partial reduction is fused into the **same**
+    launch: each CTA stores its fp16 partial, bumps a global arrival counter, and the
+    last arriver sums all partials in FP32 (fixed index order → deterministic) and casts
+    to bf16. This removes the second reduction-kernel launch and the inter-launch gap
+    that dominate this launch-overhead-bound shape. A fresh single zeroed int32 lock is
+    allocated inside this call (no global/persistent state).
+    """
+    M, K = x_fp8.shape
+    N = w_fp8.shape[0]
+    groups = K // _GROUP
+    if groups % split_k != 0:
+        raise ValueError(f"split_k={split_k} must divide K groups={groups}")
+
+    partial = torch.empty((split_k, M, N), dtype=torch.float16, device=x_fp8.device)
+    lock = torch.zeros(1, dtype=torch.int32, device=x_fp8.device)
+    out = torch.empty((M, N), dtype=torch.bfloat16, device=x_fp8.device)
+    block_m = max(16, triton.next_power_of_2(M))
+    _KERNEL_MODULE.fused_splitk_reduce_kernel[(split_k,)](
+        x_fp8, w_fp8, x_scale, w_scale, partial, lock, out,
+        M, K,
+        x_fp8.stride(0), x_fp8.stride(1),
+        w_fp8.stride(0), w_fp8.stride(1),
+        x_scale.stride(0), x_scale.stride(1),
+        w_scale.stride(1),
+        partial.stride(0), partial.stride(1), partial.stride(2),
+        out.stride(0), out.stride(1),
+        BLOCK_M=block_m, BLOCK_N=N, BLOCK_K=_GROUP, GROUPS_PER_SPLIT=groups // split_k,
+        SPLIT_K=split_k,
+        num_warps=4, num_stages=3,
+    )
+    return out
+
+
+# run() defaults to the single-launch fused split-K kernel (one launch does the GEMM and
+# the cross-CTA reduction, removing the second reduction launch that dominated this
+# launch-overhead-bound shape). Override with KDA_INDEX_K_SPLIT_K: another divisor of 48
+# changes the split factor; 0 or 1 routes through the single-CTA reference kernel. Set
+# KDA_INDEX_K_FUSED=0 to route through the retained two-launch split-K path (fallback).
 _SPLIT_K = int(os.environ.get("KDA_INDEX_K_SPLIT_K", "16"))
+_FUSED = os.environ.get("KDA_INDEX_K_FUSED", "1") != "0"
 
 
 @torch.no_grad()
 def run(x_fp8, x_scale, w_fp8, w_scale):
     if _SPLIT_K > 1:
+        if _FUSED:
+            return block_fp8_gemm_triton_fused(x_fp8, x_scale, w_fp8, w_scale, _SPLIT_K)
         return block_fp8_gemm_triton_splitk(x_fp8, x_scale, w_fp8, w_scale, _SPLIT_K)
     return block_fp8_gemm_triton(x_fp8, x_scale, w_fp8, w_scale)
