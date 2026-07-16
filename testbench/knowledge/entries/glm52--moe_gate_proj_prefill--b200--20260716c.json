@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716c",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "NCU on the shipped kernel: 244 regs/thread (fp32 [64,128] accumulator = 64), block limit 2 by registers AND smem, theoretical occ 12.5% / achieved 10.5-10.8%, ~65-67% scheduler No-Eligible, SM throughput ~28-34%. Register-capped occupancy = latency-exposed ceiling; ~2.7x compute headroom unreachable in Triton. Rounds 0-1 falsified every Triton lever (52-config sweep, D4 persistent, D5a split-K)."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "Phase-1 winning single-launch Triton masked FP8 grouped GEMM (in-kernel UE8M0 decode, BLOCK_M=64/N=128/K=128/nw4/ns4, ROW_ROUND=128 decoupled) RETAINED unchanged.",
+      "outcome": "win",
+      "geomean_speedup": 1.6168,
+      "why": "evaluate.py --repeat 3 (warm cache, R3): M=1024 1.856x, M=2048 1.816x, M=4096 1.254x; geomean 1.6168, min-conservative 1.2425, correct all shapes (max_abs 0.015625)."
+    },
+    {
+      "technique": "triton-config-sweep-52 + D4-persistent + D5a-splitK",
+      "summary": "52-config sweep, D4 persistent live-tile scheduling, D5a 2-launch split-K. All correct on every shape.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "None beats the shipped config; the limiter is per-SM register-capped occupancy, not config/grid/K-split (D4 NCU: waves 1.73->1.30, occupancy unchanged; D5a full pipeline slower from reduction overhead)."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6168,
+    "min_speedup_conservative": 1.2425,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "For a tiny latency-exposed masked FP8 grouped GEMM whose fp32 accumulator is register-resident, the Triton formulation is at its ceiling (~12.5% occ, register+smem capped; no config/grid/split-K lever breaks it). The only lever is a TMEM accumulator via CUTLASS/CuTe-DSL tcgen05. PRECISE D5b status (executed, 11-iteration attempt in kda/d5b_gemm.py): the full tcgen05 API sequence CONSTRUCTS at the DSL front-end -- make_trivial_tiled_mma, cute.arch.alloc_tmem/retrieve_tmem_ptr, make_fragment_A/B/C, cute.gemm (the tcgen05 MMA), mbarrier_init/tcgen05.commit/mbarrier_wait, tcgen05.make_tmem_copy+get_tmem_load_op, partition_S. A LEGALIZING+RUNNING kernel additionally needs (a) swizzled MMA-partitioned smem operands via blackwell_helpers.make_smem_layout_a/b (hierarchical, e.g. ((128,16),1,4,1) with an S<3,4,3> swizzle; a plain [M,K] layout is rejected at backend legalization as 'make_umma_smem_desc marked illegal', and the swizzled tensor needs a TMA load, not a scalar copy) and (b) an epilogue register->gmem store with the epi-tile loop (get_tmem_load_op vectorizes (128,32); utils/gemm/sm100.py transform_partitioned_tensor_layout + CopyR2GOp). Net: a correct tcgen05+TMEM GEMM reconstructs the CUTLASS sm100 mainloop+epilogue -- a multi-round build, not a smoke test.",
+  "transfers_to": [
+    "any small/latency-bound Triton FP8 masked/grouped GEMM with a register-resident fp32 accumulator",
+    "deciding when to stop Triton tuning and reconstruct a CUTLASS sm100 tcgen05+TMEM GEMM",
+    "CuTe-DSL sm100 GEMM authoring: the tcgen05 MMA+TMEM front-end is drivable from Python (CUTLASS 4.5.2), but needs swizzled make_smem_layout_a/b + TMA loads + the epi-tile-loop epilogue to legalize"
+  ],
+  "caveats": [
+    "Supersedes glm52--moe_gate_proj_prefill--b200--20260716b, whose lesson OVERSTATED the D5b toolchain ('tcgen05 ... compiles and runs'). Corrected here: only a generic CuTe-DSL vector-add ran end-to-end (kda/d5b_probe.py); the tcgen05+TMEM kernel constructs at the front-end but does not yet legalize (needs swizzled smem + TMA + epilogue, see lesson).",
+    "solution.py is byte-functionally the Phase-1 kernel; Phase-2 made NO change to it, so integrate is 'not-run' this session (drop-in verified in Phase-1).",
+    "MEASUREMENT GOTCHA: the first evaluate.py run after a cold/deleted .baseline_cache.json inflates the speedup (optimistic field seen up to ~10x); use warm-cache runs (stable ~1.62 geomean). Correctness (correct=true, max_abs 0.015625) is invariant."
+  ],
+  "agent": "claude-opus48-rlcr"
+}

@@ -12,8 +12,13 @@ shipped kernel is register-capped at 12.5% occupancy (the [64,128] FP32 accumula
 64 of 244 regs/thread → 2 blocks/SM), which NCU shows as ~67% scheduler "No Eligible"
 stalls with SM throughput ~34% — i.e. ~2.7× compute headroom that Triton cannot reach
 because the accumulator lives in **registers**. The only lever that breaks the cap is a
-**TMEM accumulator** (tensor memory, not registers), which requires the Blackwell
-tcgen05 MMA path — available only via CUTLASS/CuTe-DSL, not Triton.
+**TMEM accumulator** (tensor memory, not registers), via the Blackwell tcgen05 MMA path.
+We pursue that path in CUTLASS/CuTe-DSL because — as a *measured* fact — Triton (3.6.0 in
+this venv) placed this kernel's accumulator in registers (NCU: 244 regs/thread), not
+TMEM. Triton 3.6+ does carry some Blackwell tcgen05/TMEM lowering infrastructure, but its
+`tl.dot` coverage is workload-dependent and it did not use a TMEM accumulator here; a
+future round could re-verify whether any Triton path exposes a TMEM accumulator for this
+shape before assuming CuTe-DSL is the only option.
 
 ## 2. Toolchain feasibility — PROVEN (Round 2)
 - `cutlass` **4.5.2** (CuTe-DSL) imports cleanly in the harness venv; `cutlass.cute`,
@@ -90,3 +95,28 @@ Recommendation: proceed with D5b step-by-step (toolchain is proven, primitives e
 **only if** the reviewer wants the higher ceiling and accepts the multi-round effort;
 otherwise Option B is a strong, defensible close. Either way, `solution.py` stays the
 correct WIN until D5b demonstrably beats it under `evaluate.py --repeat 3`.
+
+## 7. Round-3 execution findings (kda/d5b_gemm.py — 11 iterations, executed)
+A concrete single-tile BF16 tcgen05+TMEM GEMM was written and run, iterating past each
+real API error. **Constructs at the DSL front-end:** `make_trivial_tiled_mma` (tcgen05
+tiled MMA) → `cute.arch.alloc_tmem`/`retrieve_tmem_ptr` (TMEM accumulator) →
+`make_fragment_A/B/C` → `cute.gemm` (the tcgen05 MMA op, with the `ACCUMULATE` field) →
+`mbarrier_init`/`tcgen05.commit`/`mbarrier_wait` (async-MMA completion) →
+`tcgen05.make_tmem_copy`+`get_tmem_load_op` (TMEM→register load) → `partition_S`.
+
+**A legalizing + running kernel additionally requires (specific, named):**
+1. **Swizzled MMA-partitioned smem operands** via `blackwell_helpers.make_smem_layout_a/b`
+   — hierarchical (e.g. `((128,16),1,4,1)` with an `S<3,4,3>` swizzle), NOT a plain
+   `[M,K]`. A plain layout is rejected at backend legalization
+   (`make_umma_smem_desc ... marked illegal`), and the swizzled tensor cannot be filled
+   by a scalar copy — it needs a **TMA** load (`cp.async.bulk.tensor`) respecting the swizzle.
+2. **Epilogue register→gmem store**: `get_tmem_load_op` vectorizes the TMEM load as
+   `(128,32)` (≤32 f32/thread), so one copy can't cover a 128×128 tile; the production
+   epilogue (`utils/gemm/sm100.py`: `transform_partitioned_tensor_layout` + `CopyR2GOp`
+   with computed `num_bits_per_copy`, looping over epilogue sub-tiles) is required.
+
+**Conclusion (corrects the earlier "not Triton"/"toolchain proven" wording):** a correct
+tcgen05+TMEM GEMM essentially reconstructs the CUTLASS sm100 GEMM mainloop+epilogue (TMA
+pipeline in, tcgen05 MMA, TMEM epilogue out). That is a genuine multi-round build. The
+front-end API is fully drivable from Python here; the effort is in the swizzled-smem +
+TMA-load + TMEM-epilogue plumbing, not the environment.

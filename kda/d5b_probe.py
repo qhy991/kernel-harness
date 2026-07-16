@@ -1,6 +1,10 @@
-"""D5b feasibility probe: does the CuTe-DSL (CUTLASS 4.5.2) toolchain compile + run
-a kernel in THIS harness venv on device 3? Uses the proper layout/copy-atom idiom
-(the naive scalar-index version segfaults — CuTe-DSL is layout/atom based).
+"""D5b feasibility probe (STAGE 1 — generic CuTe-DSL smoke test only).
+
+Proves that a GENERIC CuTe-DSL kernel (a vector-add using @cute.jit/@cute.kernel +
+the layout/copy-atom idiom) compiles and runs in THIS harness venv on device 3. This
+does NOT exercise tcgen05 MMA or a TMEM accumulator — that is the separate crux
+milestone in kda/d5b_gemm.py. The naive scalar-index version segfaults; CuTe-DSL is
+layout/atom based.
 
 Run: CUDA_VISIBLE_DEVICES=3 <venv-python> kda/d5b_probe.py
 """
