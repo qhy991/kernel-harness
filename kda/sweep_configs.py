@@ -37,7 +37,6 @@ defn = json.loads((TASK / "definition.json").read_text())
 ns = {"__name__": "<ref>", "__file__": "reference.py"}
 exec(compile(defn["reference"], "<ref>", "exec"), ns)
 get_inputs = ns["get_inputs"]
-order = list(defn["inputs"].keys())
 DEV = torch.device("cuda")
 
 # L2 flush scratch (B200 L2 ~ tens of MB; 256 MB eviction is ample).
@@ -112,6 +111,13 @@ def main():
             for nw in (4, 8):
                 for ns in (4, 3, 2):
                     configs.append((bm, bn, nw, ns))
+    # Deep-pipeline extension: num_stages 5..8 on the BLOCK_N=128 tiles where a
+    # deeper software pipeline is plausible. This documents the ns>=5 cliff (smem
+    # per block exceeds the 2-block budget, dropping to 1 block/SM), so the
+    # "ns=4 is the knee" claim is reproducible from committed data.
+    for (bm, bn, nw) in ((64, 128, 4), (64, 128, 8), (32, 128, 4), (128, 128, 4)):
+        for ns in (5, 6, 7, 8):
+            configs.append((bm, bn, nw, ns))
     # dedup, keep shipped first
     seen = set()
     ordered = [shipped]
