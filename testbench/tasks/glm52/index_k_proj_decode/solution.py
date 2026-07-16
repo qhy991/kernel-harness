@@ -163,9 +163,9 @@ def block_fp8_gemm_splitk_kernel(
     GROUPS_PER_SPLIT: tl.constexpr,
 ):
     # Split-K partial: CTA `sid` accumulates its own contiguous slab of K groups
-    # (GROUPS_PER_SPLIT of them) into partial[sid], which is later summed over sid by
-    # a deterministic torch reduction. Same in-kernel ue8m0 scale reconstruction as
-    # the single-CTA kernel; no atomics.
+    # (GROUPS_PER_SPLIT of them) into partial[sid], which reduce_partials_kernel later
+    # sums over sid. Same in-kernel ue8m0 scale reconstruction as the single-CTA
+    # kernel; the partial is stored fp16 to halve the reduction round-trip; no atomics.
     sid = tl.program_id(0)
     offs_m = tl.arange(0, BLOCK_M)
     offs_n = tl.arange(0, BLOCK_N)
@@ -208,10 +208,10 @@ def reduce_partials_kernel(
     stride_om, stride_on,
     BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr, SPLIT_K: tl.constexpr,
 ):
-    # Deterministic reduction of the [SPLIT_K, M, N] fp32 partials over the split
-    # axis, fused with the bf16 cast, in a single CTA/launch (the output tile is
-    # tiny). Replaces a torch.sum + cast, and lets the partial scratch skip a
-    # zero-init memset because every partial element is written by the GEMM store.
+    # Deterministic reduction of the [SPLIT_K, M, N] fp16 partials over the split
+    # axis, accumulating in fp32 and fused with the bf16 cast, in a single CTA/launch
+    # (the output tile is tiny). Replaces a torch.sum + cast, and lets the partial
+    # scratch skip a zero-init memset because every element is written by the GEMM.
     offs_m = tl.arange(0, BLOCK_M)
     offs_n = tl.arange(0, BLOCK_N)
     m_mask = offs_m < M
