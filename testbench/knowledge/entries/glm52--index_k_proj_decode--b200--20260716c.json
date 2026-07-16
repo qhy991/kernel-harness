@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "id": "glm52--index_k_proj_decode--b200--20260716c",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/index_k_proj_decode",
+  "op": "DSA Index K Projection",
+  "family": "fp8-linear-gemm",
+  "phase": "decode",
+  "shapes": {
+    "K": 6144,
+    "N": 128,
+    "M_sweep": [
+      16,
+      32
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm w8a8_block_fp8 (blackwell)",
+  "bottleneck": {
+    "kind": "launch-overhead",
+    "evidence": "NCU on the fused single-launch leader shows ~1% of both rooflines (Memory 1.23%, DRAM 1.14%, Compute(SM) 0.82%), grid of 16-24 blocks on 148 SMs (Waves/SM 0.05, ~12% occupancy). The op is neither bandwidth- nor FLOP-bound; the ~8-10us span is per-launch fixed cost + cross-CTA reduction latency. A microbench showed a per-call torch.zeros(1,int32) semaphore memset costs ~6us (7.4us vs empty 1.4us) — itself an effective second launch."
+  },
+  "approaches": [
+    {
+      "technique": "two-launch-splitk16-fp16-fused-reduce",
+      "summary": "Phase-1 leader: split-K=16 GEMM writing fp16 partials + a SEPARATE single-CTA fp32 reduction kernel. Two launches, no atomics.",
+      "outcome": "win",
+      "geomean_speedup": 1.1667,
+      "why": "Parallelizes weight streaming across 16 SMs and fuses sum+cast, but two launches + inter-launch gap dominate this launch-bound op (min_speedup_conservative ~1.13; same-session re-measure ~1.09)."
+    },
+    {
+      "technique": "single-launch-fused-semaphore-percall-memset",
+      "summary": "Fuse GEMM + cross-CTA reduction into ONE launch via an acq_rel arrival semaphore (last arriver reduces in fixed index order, fp32->bf16). Counter zeroed by a per-call torch.zeros(1).",
+      "outcome": "win",
+      "geomean_speedup": 1.1653,
+      "why": "Removes the reduction launch but the per-call ~6us semaphore memset is itself a second launch, so it only ties the two-launch design (min_speedup_conservative ~1.11-1.15). At split_k=24 the per-call memset path is also contention-sensitive (flaked to 0.65)."
+    },
+    {
+      "technique": "single-launch-fused-semaphore-reused-workspace",
+      "summary": "Same single-launch fused split-K, but the one-int32 arrival semaphore is a reused workspace keyed per (device,stream), re-armed to 0 by the electing CTA each launch (CUTLASS split-K barrier pattern) — no per-call memset. Swept the full split_k x num_warps x num_stages matrix on the cold-L2 gate; best is split_k=24, num_warps=16, num_stages=2.",
+      "outcome": "win",
+      "geomean_speedup": 1.7426,
+      "why": "Eliminating the per-call memset AND collapsing to one launch removes both fixed-overhead sources; more split (24, shorter per-CTA GEMM chains) + more warps (16, faster 24-way epilogue) then win. Final evaluate.py --repeat 5: min_speedup_conservative 1.5216 (M16 7.04us/1.921, M32 8.64us/1.522), reproduced across independent gates (1.55, 1.56) and all 4 num_stages; 5/5 correct, deterministic, integrate DROP-IN match_ratio 1.0. The reused counter holds no data across calls (always 0 on entry) and caches no result/work."
+    },
+    {
+      "technique": "d4-hoist-scale-pointer",
+      "summary": "Hoist the loop-invariant activation-scale row pointer out of the K-group loop (bounded scale/FP8-load micro-opt).",
+      "outcome": "abandoned",
+      "geomean_speedup": 1.7415,
+      "why": "Neutral on the cold-L2 gate (min_speedup_conservative 1.5633 vs 1.55, within run-to-run noise): the compiler already performs LICM and the op is launch/latency-bound, so scale-load micro-opts are second-order. Not kept as default."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.7458,
+    "min_speedup_conservative": 1.5216,
+    "repeat": 5,
+    "integrate": "pass"
+  },
+  "lesson": "For a launch-overhead-bound skinny FP8 decode GEMM (single [M<=32, N<=128] output tile) that uses split-K with an in-kernel cross-CTA reduction, the two dominant levers are BOTH about launches, not arithmetic: (1) fuse the GEMM and the deterministic fixed-order fp32 reduction into ONE launch via an acq_rel arrival semaphore (last arriver reduces); (2) do NOT zero the semaphore counter with a per-call torch.zeros — that memset (~6us) is itself a second launch that negates the fusion. Instead reuse a one-int32 barrier workspace (keyed per device+stream, re-armed to 0 by the electing CTA each launch) — the standard CUTLASS split-K pattern; it caches no result and skips no work, so it stays correct (harness re-verifies vs the oracle with fresh inputs; integrate DROP-IN match_ratio 1.0). Once the memset is gone, RE-SWEEP: the optimum shifts to MORE split-K (24: shorter per-CTA chains) and MORE warps (16: faster wide epilogue), taking min_speedup_conservative 1.13 (two-launch) -> ~1.55 (fused memset-free sk24/nw16). Scale/FP8-load micro-opts are neutral in this launch-bound regime (compiler already LICMs).",
+  "transfers_to": [
+    "fp8-linear-gemm decode tasks on sm_100 with a single small output tile (N<=128, small M) and block-scaled ue8m0 weights",
+    "any launch/latency-bound split-K kernel where a per-call zeroed reduction counter/semaphore memset costs as much as the launch it was meant to save",
+    "skinny projection/index/gate GEMMs where fusing the reduction into one launch + reusing the barrier workspace beats the vendor kernel"
+  ],
+  "caveats": [
+    "The reused semaphore workspace is persistent module state (re-armed each call); it is a synchronization primitive, not a result/scratch cache, and is stream-keyed for reentrancy. Requires same-stream serialization (guaranteed by CUDA within a stream) — a per-call KDA_INDEX_K_FRESH_LOCK=1 memset fallback is retained but misses the target (~1.23) and is contention-sensitive.",
+    "On a shared GPU a heavy neighbor job can spike a single timed iteration; sk24's 24-way reduction is more contention-sensitive than sk16 — trust the --repeat 5 conservative and re-verify on a quiet device (round-0 saw one sk24 flake to 0.39 that did not reproduce across four later gates).",
+    "fp16 partials rely on the loose 0.05 rtol / 0.999 matched-ratio tolerance; a tighter tolerance would need fp32 partials",
+    "split_k must divide the K-group count (48); the fused reduction runs on one electing CTA so very large split_k grows its epilogue cost"
+  ],
+  "agent": "Claude"
+}

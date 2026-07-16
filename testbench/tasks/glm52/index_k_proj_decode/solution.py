@@ -28,7 +28,7 @@ Owned implementations live here:
 * ``block_fp8_gemm_torch`` — a pure-torch blockwise dequant + matmul reference /
   fallback kept for numerical cross-checking and robustness.
 
-``run()`` uses the fused single-launch kernel with ``split_k=16, num_warps=8`` by default.
+``run()`` uses the fused single-launch kernel with ``split_k=24, num_warps=16`` by default.
 Env overrides: ``KDA_INDEX_K_SPLIT_K`` (a divisor of 48; ``0``/``1`` routes the single-CTA
 reference kernel), ``KDA_INDEX_K_FUSED=0`` (two-launch fallback), ``KDA_INDEX_K_FRESH_LOCK=1``
 (allocate a zeroed semaphore per call instead of re-arming a reused one),
@@ -219,7 +219,7 @@ def fused_splitk_reduce_kernel(
     stride_om, stride_on,
     BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr, BLOCK_K: tl.constexpr,
     GROUPS_PER_SPLIT: tl.constexpr, SPLIT_K: tl.constexpr,
-    RESET_LOCK: tl.constexpr,
+    RESET_LOCK: tl.constexpr, HOIST_SCALE_PTR: tl.constexpr,
 ):
     # Single-launch split-K: the whole GEMM AND the cross-CTA reduction happen in one
     # grid launch, removing the second (reduction) kernel launch and the inter-launch
@@ -246,6 +246,9 @@ def fused_splitk_reduce_kernel(
 
     acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
     g0 = sid * GROUPS_PER_SPLIT
+    # Optional micro-opt: hoist the loop-invariant activation-scale row offset out of
+    # the K-group loop so only the per-group word column is added inside it.
+    sx_row = sx_ptr + offs_m * stride_sxm if HOIST_SCALE_PTR else sx_ptr
     for gg in tl.static_range(GROUPS_PER_SPLIT):
         kb = g0 + gg
         k0 = kb * BLOCK_K
@@ -255,8 +258,11 @@ def fused_splitk_reduce_kernel(
 
         word_col = kb // 4
         byte_shift = (kb % 4) * 8
-        sx_word = tl.load(sx_ptr + offs_m * stride_sxm + word_col * stride_sxj,
-                          mask=m_mask, other=0)
+        if HOIST_SCALE_PTR:
+            sx_word = tl.load(sx_row + word_col * stride_sxj, mask=m_mask, other=0)
+        else:
+            sx_word = tl.load(sx_ptr + offs_m * stride_sxm + word_col * stride_sxj,
+                              mask=m_mask, other=0)
         sx_e = (sx_word >> byte_shift) & 0xFF
         sx_f = (sx_e.to(tl.uint32) << 23).to(tl.float32, bitcast=True)
 
@@ -409,8 +415,9 @@ def block_fp8_gemm_triton_splitk(x_fp8, x_scale, w_fp8, w_scale, split_k: int = 
 
 
 def block_fp8_gemm_triton_fused(
-    x_fp8, x_scale, w_fp8, w_scale, split_k: int = 16,
-    num_warps: int = 8, num_stages: int = 3, fresh_lock: bool = False,
+    x_fp8, x_scale, w_fp8, w_scale, split_k: int = 24,
+    num_warps: int = 16, num_stages: int = 2, fresh_lock: bool = False,
+    hoist_scale_ptr: bool = False,
 ) -> torch.Tensor:
     """Single-launch split-K FP8 block-scaled GEMM with in-kernel cross-CTA reduction.
 
@@ -455,7 +462,7 @@ def block_fp8_gemm_triton_fused(
         partial.stride(0), partial.stride(1), partial.stride(2),
         out.stride(0), out.stride(1),
         BLOCK_M=block_m, BLOCK_N=N, BLOCK_K=_GROUP, GROUPS_PER_SPLIT=groups // split_k,
-        SPLIT_K=split_k, RESET_LOCK=not fresh_lock,
+        SPLIT_K=split_k, RESET_LOCK=not fresh_lock, HOIST_SCALE_PTR=hoist_scale_ptr,
         num_warps=num_warps, num_stages=num_stages,
     )
     return out
@@ -469,24 +476,29 @@ def block_fp8_gemm_triton_fused(
 # KDA_INDEX_K_FRESH_LOCK=1 to allocate a zeroed semaphore per call instead of re-arming a
 # reused one (slower fallback). KDA_INDEX_K_NUM_WARPS / KDA_INDEX_K_NUM_STAGES tune the
 # fused kernel's occupancy.
-_SPLIT_K = int(os.environ.get("KDA_INDEX_K_SPLIT_K", "16"))
+_SPLIT_K = int(os.environ.get("KDA_INDEX_K_SPLIT_K", "24"))
 _FUSED = os.environ.get("KDA_INDEX_K_FUSED", "1") != "0"
-_NUM_WARPS = int(os.environ.get("KDA_INDEX_K_NUM_WARPS", "8"))
-_NUM_STAGES = int(os.environ.get("KDA_INDEX_K_NUM_STAGES", "3"))
+_NUM_WARPS = int(os.environ.get("KDA_INDEX_K_NUM_WARPS", "16"))
+_NUM_STAGES = int(os.environ.get("KDA_INDEX_K_NUM_STAGES", "2"))
 _FRESH_LOCK = os.environ.get("KDA_INDEX_K_FRESH_LOCK", "0") != "0"
+_HOIST_SCALE_PTR = os.environ.get("KDA_INDEX_K_HOIST_SCALE_PTR", "0") != "0"
 
 # One-int32 split-K arrival semaphore, re-armed to 0 by the electing CTA at the end of
 # every launch (CUTLASS split-K barrier workspace). It holds no data across calls — it is
 # always 0 on entry — so this is synchronization state, not a result/scratch cache;
 # reusing it just avoids a per-call memset launch that would otherwise dominate the op.
+# Keyed by (device, stream): CUDA serializes launches within a stream, so a same-stream
+# caller can never overlap another use of its lock, and distinct streams get distinct
+# locks — making the reused workspace reentrant/stream-safe for a drop-in kernel.
 _SEMAPHORE_WORKSPACE: dict = {}
 
 
 def _semaphore_workspace(device):
-    lock = _SEMAPHORE_WORKSPACE.get(device)
+    key = (device, torch.cuda.current_stream(device).stream_id)
+    lock = _SEMAPHORE_WORKSPACE.get(key)
     if lock is None:
         lock = torch.zeros(1, dtype=torch.int32, device=device)
-        _SEMAPHORE_WORKSPACE[device] = lock
+        _SEMAPHORE_WORKSPACE[key] = lock
     return lock
 
 
@@ -496,7 +508,7 @@ def run(x_fp8, x_scale, w_fp8, w_scale):
         if _FUSED:
             return block_fp8_gemm_triton_fused(
                 x_fp8, x_scale, w_fp8, w_scale, _SPLIT_K, _NUM_WARPS, _NUM_STAGES,
-                _FRESH_LOCK,
+                _FRESH_LOCK, _HOIST_SCALE_PTR,
             )
         return block_fp8_gemm_triton_splitk(x_fp8, x_scale, w_fp8, w_scale, _SPLIT_K)
     return block_fp8_gemm_triton(x_fp8, x_scale, w_fp8, w_scale)
