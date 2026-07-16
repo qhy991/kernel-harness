@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716d",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Shipped kernel NCU: 244 regs/thread (fp32 [64,128] accumulator = 64), block limit 2 by registers AND smem, achieved occ 10.5-10.8%, ~65-67% scheduler No-Eligible, SM ~28-34%. Register-capped occupancy = latency-exposed ceiling. Rounds 0-1 falsified every Triton lever."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "Phase-1 winning single-launch Triton masked FP8 grouped GEMM, RETAINED unchanged.",
+      "outcome": "win",
+      "geomean_speedup": 1.6168,
+      "why": "evaluate.py --repeat 3 (warm cache): geomean 1.6168, min-conservative 1.2425, correct all shapes (max_abs 0.015625)."
+    },
+    {
+      "technique": "triton-config-sweep-52 + D4-persistent + D5a-splitK",
+      "summary": "52-config sweep, D4 persistent scheduling, D5a 2-launch split-K. All correct on every shape.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "None beats the shipped config; limiter is per-SM register-capped occupancy, not config/grid/K-split."
+    },
+    {
+      "technique": "d5b_dense_bf16_tcgen05_tmem_attempt",
+      "summary": "Executed CuTe-DSL (CUTLASS 4.5.2) attempt at a minimal single-tile dense BF16 tcgen05 MMA + TMEM-accumulator GEMM (kda/d5b_gemm.py), the crux prerequisite for the D5b masked grouped block-scaled kernel.",
+      "outcome": "error",
+      "geomean_speedup": null,
+      "why": "Does NOT compile to a running MMA/TMEM tile. Layered sm100 boundaries hit: (1) a plain [M,K] smem layout is rejected at backend legalization ('make_umma_smem_desc marked illegal'); (2) the required MMA-partitioned swizzled smem (make_smem_layout_a) can't be scalar-sliced/filled and needs a TMA load; (3) current boundary -- cpasync.make_tiled_tma_atom requires the smem layout's top-level shape to equal the CTA tiler (128,64), but make_smem_layout_a's is the MMA-partition shape ((128,16),1,...): 'expected top-level shape equivalence between the SMEM layout and the CTA V-map'. A correct tile must build a CTA-tile-shaped swizzled TMA smem layout aliased with the MMA-partition view, plus the epi-tile-loop epilogue -- i.e. reconstruct the CUTLASS sm100 GEMM mainloop+epilogue. Multi-day build."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6168,
+    "min_speedup_conservative": 1.2425,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "For a tiny latency-exposed masked FP8 grouped GEMM whose fp32 accumulator is register-resident, the Triton formulation is at its ceiling and the only lever is a TMEM accumulator via CUTLASS/CuTe-DSL tcgen05. IMPORTANT SCOPING LESSON: standing up even a minimal dense tcgen05+TMEM tile in CuTe-DSL is NOT a quick smoke test -- it requires the full CUTLASS sm100 GEMM machinery (a CTA-tile-shaped swizzled smem layout physically aliased with the MMA-partition view, a TMA cp.async.bulk.tensor load with mbarrier expect_tx, then the tcgen05 MMA into TMEM, then an epi-tile-loop TMEM->gmem epilogue). An executed attempt (kda/d5b_gemm.py) reached the make_tiled_tma_atom top-level-shape-equivalence boundary. Treat D5b as a multi-day reconstruction of the vendor's own kernel class, weighed against an already-shipped independent 1.62x WIN.",
+  "transfers_to": [
+    "any small/latency-bound Triton FP8 masked/grouped GEMM with a register-resident fp32 accumulator",
+    "estimating the true cost of a CuTe-DSL sm100 tcgen05+TMEM GEMM (multi-day; full mainloop+epilogue) before committing",
+    "CuTe-DSL sm100 GEMM authoring pitfalls: plain smem is illegal for UMMA; make_smem_layout_a is MMA-partition-shaped not CTA-tile-shaped for TMA"
+  ],
+  "caveats": [
+    "Supersedes ...20260716c. The R4 D5b mainline (dense tcgen05+TMEM tile) did NOT compile to a running MMA/TMEM kernel -- it fails at cpasync.make_tiled_tma_atom (smem/CTA top-level shape equivalence). The task result stays the RETAINED Phase-1 Triton WIN (unchanged solution.py); D5b is recorded honestly as outcome 'error' this session.",
+    "solution.py is byte-functionally the Phase-1 kernel; Phase-2 made NO change to it, so integrate is 'not-run' (drop-in verified in Phase-1).",
+    "MEASUREMENT GOTCHA: the first evaluate.py run after a cold/deleted .baseline_cache.json inflates the speedup; use warm-cache runs (stable ~1.62 geomean). Correctness (correct=true, max_abs 0.015625) is invariant."
+  ],
+  "agent": "claude-opus48-rlcr"
+}

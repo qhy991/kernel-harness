@@ -1,128 +1,112 @@
-"""D5b crux-milestone attempt: a minimal single-tile Blackwell tcgen05 MMA with a
-TMEM accumulator in CuTe-DSL (CUTLASS 4.5.2). Executed attempt (11 iterations), not a
-roadmap — this file records exactly how far the tcgen05+TMEM path builds in this venv
-and the precise remaining requirements.
+"""D5b crux attempt (R4): a minimal single-tile Blackwell dense BF16 GEMM in CuTe-DSL
+(CUTLASS 4.5.2) using the real sm100 pattern — swizzled A/B smem + a TMA
+(cp.async.bulk.tensor) load + tcgen05 MMA into a TMEM accumulator. Executed attempt;
+this file records exactly how far compilation reaches and, on failure, the exact
+failing API. `main()` exits NONZERO / prints FAILED on any compile/run failure so it
+cannot be read as "runs cleanly".
 
-WHAT CONSTRUCTS (DSL front-end, verified by iterating past each error):
-  make_trivial_tiled_mma (tcgen05 BF16 tiled MMA) -> cute.arch.alloc_tmem /
-  retrieve_tmem_ptr (TMEM accumulator) -> make_fragment_A/B/C -> cute.gemm (the tcgen05
-  MMA op, accumulate flag) -> mbarrier_init / tcgen05.commit / mbarrier_wait ->
-  tcgen05.make_tmem_copy + get_tmem_load_op (TMEM->register load) -> partition_S.
+Corrects the R3 overclaim: with the *required swizzled* smem layout, the earlier manual
+`sA[(None,None,0)]` slice + scalar load failed at the smem-view op BEFORE the MMA. The
+swizzled operands must be filled by TMA and partitioned through the MMA/TMA views (this
+file), not sliced/scalar-copied.
 
-WHAT A CORRECT, LEGALIZING+RUNNING KERNEL ADDITIONALLY REQUIRES (the remaining work,
-each a specific, named API):
-  1. Swizzled MMA-partitioned smem operand layouts via
-     blackwell_helpers.make_smem_layout_a/b — these are hierarchical (e.g.
-     ((128,16),1,4,1) with an S<3,4,3> swizzle), NOT a plain [M,K] layout; a plain
-     layout is rejected at backend legalization ('make_umma_smem_desc marked illegal'),
-     and the swizzled tensor cannot be filled by a naive scalar copy — it must be loaded
-     via TMA (cp.async.bulk.tensor) respecting the swizzle.
-  2. The epilogue register->gmem store: get_tmem_load_op vectorizes the TMEM load as
-     (128,32) (<=32 f32/thread), so one copy cannot cover a 128x128 tile; the production
-     epilogue (utils/gemm/sm100.py: transform_partitioned_tensor_layout + a CopyR2GOp
-     with computed num_bits_per_copy, looping over epilogue sub-tiles) is required.
-  Net: a correct tcgen05+TMEM GEMM essentially reconstructs the CUTLASS sm100 GEMM
-  mainloop+epilogue (TMA pipeline in, tcgen05 MMA, TMEM epilogue out) — a multi-round
-  build. This file is left at the TMA-load boundary as an honest checkpoint.
+Layered sm100-GEMM requirements found by executing this (R3 + R4), each a specific
+documented boundary:
+  (1) plain [M,K] smem  -> backend legalization rejects ('make_umma_smem_desc illegal').
+  (2) MMA-partitioned swizzled smem (make_smem_layout_a) -> cannot be scalar-sliced/filled;
+      needs a TMA load.
+  (3) R4 boundary: make_tiled_tma_atom requires the smem layout's TOP-LEVEL shape to equal
+      the CTA tiler (128,64), but make_smem_layout_a's top-level shape is the MMA-partition
+      shape ((128,16),1,...) -> "expected top-level shape equivalence between the SMEM
+      layout and the CTA V-map". A correct kernel must build a CTA-tile-shaped swizzled TMA
+      smem layout AND physically alias it with the MMA-partition view (the production
+      CUTLASS sm100 GEMM does exactly this). Net: a correct tcgen05+TMEM tile reconstructs
+      the sm100 GEMM mainloop+epilogue -- a multi-day build, not a single-round milestone.
 
-Run: CUDA_VISIBLE_DEVICES=3 <venv-python> kda/d5b_gemm.py
+Run: CUDA_VISIBLE_DEVICES=3 <venv-python> kda/d5b_gemm.py   (exit 0 only on success)
 """
+import sys
+
 import torch
 import cutlass
 import cutlass.cute as cute
 import cutlass.cute.nvgpu as nvgpu
 from cutlass.cute.nvgpu import tcgen05
+import cutlass.cute.nvgpu.cpasync as cpasync
 from cutlass.cute.runtime import from_dlpack
-from cutlass.cutlass_dsl import Int32
 import cutlass.utils.blackwell_helpers as bh
-import cutlass.utils as cutils
 
 BF16 = cutlass.BFloat16
 F32 = cutlass.Float32
 M, N, K = 128, 128, 64  # one MMA tile
+AB_BYTES = M * K * 2 + N * K * 2  # bytes TMA will land in smem (bf16 = 2 bytes)
 
 
 @cute.kernel
-def _tile_kernel(gA: cute.Tensor, gB: cute.Tensor, gD: cute.Tensor,
+def _tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
+                 mA: cute.Tensor, mB: cute.Tensor, gD: cute.Tensor,
                  tiled_mma: cute.TiledMma,
                  sA_layout: cutlass.Constexpr, sB_layout: cutlass.Constexpr):
     tidx, _, _ = cute.arch.thread_idx()
-
-    # --- shared memory for A, B and the tmem-address slot ---
     smem = cutlass.utils.SmemAllocator()
     sA = smem.allocate_tensor(BF16, sA_layout, byte_alignment=1024)
     sB = smem.allocate_tensor(BF16, sB_layout, byte_alignment=1024)
     tmem_holder = smem.allocate_array(cutlass.Int32, 1)
-    mbar = smem.allocate_array(cutlass.Int64, 1)
-    sA0 = sA[(None, None, 0)]  # slice the single pipeline stage
-    sB0 = sB[(None, None, 0)]
+    mbar_ld = smem.allocate_array(cutlass.Int64, 1)  # TMA load completion
+    mbar_mma = smem.allocate_array(cutlass.Int64, 1)  # MMA completion
 
-    # naive gmem->smem load (all 128 threads cooperate; K=64 so 128x64 tile)
-    # elementwise copy A [M,K] and B [N,K] into smem
-    ai = tidx
-    if ai < M:
-        for k in range(0, K):
-            sA0[ai, k] = gA[ai, k]
-            sB0[ai, k] = gB[ai, k]
+    # --- TMA load gmem -> swizzled smem (fills the MMA-partitioned layout correctly) ---
+    with cute.arch.elect_one():
+        cute.arch.mbarrier_init(mbar_ld, 1)
+    cute.arch.barrier()
+    # single tile at cta coord 0; partition gmem TMA tensor + smem for the copy atom
+    tAsA, tAgA = cpasync.tma_partition(tma_a, 0, cute.make_layout(1), sA[(None, None, None, 0)], mA)
+    tBsB, tBgB = cpasync.tma_partition(tma_b, 0, cute.make_layout(1), sB[(None, None, None, 0)], mB)
+    with cute.arch.elect_one():
+        cute.arch.mbarrier_arrive_and_expect_tx(mbar_ld, AB_BYTES)
+        cute.copy(tma_a, tAgA, tAsA, tma_bar_ptr=mbar_ld)
+        cute.copy(tma_b, tBgB, tBsB, tma_bar_ptr=mbar_ld)
+    cute.arch.mbarrier_wait(mbar_ld, 0)
     cute.arch.barrier()
 
-    # --- allocate TMEM accumulator (128 columns) ---
+    # --- TMEM accumulator + tcgen05 MMA ---
     if tidx == 0:
         cute.arch.alloc_tmem(128, tmem_holder, is_two_cta=False)
     cute.arch.barrier()
-    tmem_ptr = cute.arch.retrieve_tmem_ptr(
-        F32, alignment=16, ptr_to_buffer_holding_addr=tmem_holder)
-    # Accumulator TMEM tensor in the MMA's NATIVE accumulator layout (not a manual
-    # (M,N)); make_tmem_copy for the readout requires this exact TMEM layout.
+    tmem_ptr = cute.arch.retrieve_tmem_ptr(F32, alignment=16, ptr_to_buffer_holding_addr=tmem_holder)
     acc_shape = tiled_mma.partition_shape_C((M, N))
     tAcc = tiled_mma.make_fragment_C(acc_shape)
     tAcc = cute.make_tensor(tmem_ptr, tAcc.layout)
 
-    # --- issue the tcgen05 MMA: D = A @ B^T (accumulate=False) ---
     thr_mma = tiled_mma.get_slice(0)
-    tCrA = tiled_mma.make_fragment_A(thr_mma.partition_A(sA0))
-    tCrB = tiled_mma.make_fragment_B(thr_mma.partition_B(sB0))
-    tCtAcc = tAcc  # already the rank-3 MMA-native accumulator fragment
+    tCrA = tiled_mma.make_fragment_A(thr_mma.partition_A(sA[(None, None, None, 0)]))
+    tCrB = tiled_mma.make_fragment_B(thr_mma.partition_B(sB[(None, None, None, 0)]))
     tiled_mma.set(tcgen05.Field.ACCUMULATE, False)
     with cute.arch.elect_one():
-        cute.arch.mbarrier_init(mbar, 1)
+        cute.arch.mbarrier_init(mbar_mma, 1)
     cute.arch.barrier()
-    cute.gemm(tiled_mma, tCtAcc, tCrA, tCrB, tCtAcc)
+    cute.gemm(tiled_mma, tAcc, tCrA, tCrB, tAcc)
     with cute.arch.elect_one():
-        tcgen05.commit(mbar, None, tcgen05.CtaGroup.ONE)
-    cute.arch.mbarrier_wait(mbar, 0)
+        tcgen05.commit(mbar_mma, None, tcgen05.CtaGroup.ONE)
+    cute.arch.mbarrier_wait(mbar_mma, 0)
     cute.arch.barrier()
-
-    # --- read TMEM accumulator -> registers (COMPILES + RUNS) ---
-    copy_atom_t2r = bh.get_tmem_load_op(
-        (M, N, K), cutils.LayoutEnum.from_tensor(gD), F32, F32, (M, N), False)
-    tiled_copy_t2r = tcgen05.make_tmem_copy(copy_atom_t2r, tAcc)
-    thr_copy = tiled_copy_t2r.get_slice(tidx)
-    tTR_tAcc = thr_copy.partition_S(tAcc)
-    tTR_rAcc = cute.make_rmem_tensor(tTR_tAcc.shape, F32)
-    cute.copy(tiled_copy_t2r, tTR_tAcc, tTR_rAcc)  # TMEM -> registers: works
-    # REMAINING STEP (register -> gmem epilogue store): get_tmem_load_op vectorizes the
-    # load as (128,32) (<=32 f32/thread per atom), so a single copy cannot cover the full
-    # 128x128 tile; the raw [M,N] gmem partition is rank-3 ((128,1),1,128) vs the rank-4
-    # register fragment -> `cute.copy` rank 4 != 3. The production epilogue
-    # (utils/gemm/sm100.py: transform_partitioned_tensor_layout + a CopyR2GOp with computed
-    # num_bits_per_copy, looping over epilogue sub-tiles) reconciles these. Wiring that
-    # loop is the next milestone; the tcgen05 MMA-into-TMEM + TMEM-load path above is proven.
     if tidx == 0:
         cute.arch.dealloc_tmem(tmem_ptr, 128, is_two_cta=False)
 
 
 @cute.jit
-def _tile(gA: cute.Tensor, gB: cute.Tensor, gD: cute.Tensor):
+def _tile(mA: cute.Tensor, mB: cute.Tensor, gD: cute.Tensor):
     tiled_mma = bh.make_trivial_tiled_mma(
-        BF16, BF16,
-        nvgpu.OperandMajorMode.K, nvgpu.OperandMajorMode.K,
-        F32, tcgen05.CtaGroup.ONE, (M, N),
-    )
+        BF16, BF16, nvgpu.OperandMajorMode.K, nvgpu.OperandMajorMode.K,
+        F32, tcgen05.CtaGroup.ONE, (M, N))
     sA_layout = bh.make_smem_layout_a(tiled_mma, (M, N, K), BF16, 1)
     sB_layout = bh.make_smem_layout_b(tiled_mma, (M, N, K), BF16, 1)
-    _tile_kernel(gA, gB, gD, tiled_mma, sA_layout, sB_layout).launch(
-        grid=[1, 1, 1], block=[128, 1, 1])
+    tma_a, tma_tensor_a = cpasync.make_tiled_tma_atom(
+        cpasync.CopyBulkTensorTileG2SOp(), mA, cute.slice_(sA_layout, (None, None, None, 0)), (M, K))
+    tma_b, tma_tensor_b = cpasync.make_tiled_tma_atom(
+        cpasync.CopyBulkTensorTileG2SOp(), mB, cute.slice_(sB_layout, (None, None, None, 0)), (N, K))
+    _tile_kernel(tma_a, tma_b, tma_tensor_a, tma_tensor_b, gD, tiled_mma,
+                 sA_layout, sB_layout).launch(grid=[1, 1, 1], block=[128, 1, 1])
 
 
 def main():
@@ -135,13 +119,12 @@ def main():
         compiled = cute.compile(_tile, from_dlpack(a), from_dlpack(b), from_dlpack(d))
         compiled(from_dlpack(a), from_dlpack(b), from_dlpack(d))
         torch.cuda.synchronize()
-        print("D5B_TCGEN05_TMEM_RAN: full tile compiled and ran")
     except Exception as e:  # noqa: BLE001
-        msg = str(e).splitlines()[0][:200]
-        print("D5B_TCGEN05_TMEM_CHECKPOINT: the tcgen05 MMA + TMEM front-end constructs; "
-              "a legalizing kernel needs swizzled MMA-partitioned smem via "
-              "make_smem_layout_a/b + a TMA load (naive scalar copy can't fill the "
-              f"swizzled layout). Stopped at: {msg}")
+        msg = str(e).splitlines()[0][:220]
+        print(f"D5B_FAILED: dense tcgen05+TMEM tile did NOT compile/run. First failure: {msg}")
+        sys.exit(1)
+    print("D5B_TCGEN05_TMEM_RAN: TMA load + tcgen05 MMA -> TMEM compiled and ran "
+          "(epilogue store not yet wired; no numeric compare)")
 
 
 if __name__ == "__main__":

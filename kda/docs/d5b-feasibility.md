@@ -96,27 +96,31 @@ Recommendation: proceed with D5b step-by-step (toolchain is proven, primitives e
 otherwise Option B is a strong, defensible close. Either way, `solution.py` stays the
 correct WIN until D5b demonstrably beats it under `evaluate.py --repeat 3`.
 
-## 7. Round-3 execution findings (kda/d5b_gemm.py — 11 iterations, executed)
-A concrete single-tile BF16 tcgen05+TMEM GEMM was written and run, iterating past each
-real API error. **Constructs at the DSL front-end:** `make_trivial_tiled_mma` (tcgen05
-tiled MMA) → `cute.arch.alloc_tmem`/`retrieve_tmem_ptr` (TMEM accumulator) →
-`make_fragment_A/B/C` → `cute.gemm` (the tcgen05 MMA op, with the `ACCUMULATE` field) →
-`mbarrier_init`/`tcgen05.commit`/`mbarrier_wait` (async-MMA completion) →
-`tcgen05.make_tmem_copy`+`get_tmem_load_op` (TMEM→register load) → `partition_S`.
+## 7. Round-3/4 execution findings (kda/d5b_gemm.py — executed, honest)
+A concrete single-tile BF16 tcgen05+TMEM GEMM was written and run. **Correction to an
+earlier overclaim:** with a *plain* `[M,K]` smem layout, the front-end DID construct the
+MMA/TMEM call sequence (`make_trivial_tiled_mma`, `alloc_tmem`, `make_fragment_A/B/C`,
+`cute.gemm`, `make_tmem_copy`), but that layout is **rejected at backend legalization**
+(`make_umma_smem_desc ... marked illegal`) — so it was never a valid/running kernel. With
+the *required swizzled* smem layout (`make_smem_layout_a/b`), compilation stops **earlier**,
+before the MMA. So the tcgen05 MMA / TMEM sequence is **not** reached by a valid kernel yet.
 
-**A legalizing + running kernel additionally requires (specific, named):**
-1. **Swizzled MMA-partitioned smem operands** via `blackwell_helpers.make_smem_layout_a/b`
-   — hierarchical (e.g. `((128,16),1,4,1)` with an `S<3,4,3>` swizzle), NOT a plain
-   `[M,K]`. A plain layout is rejected at backend legalization
-   (`make_umma_smem_desc ... marked illegal`), and the swizzled tensor cannot be filled
-   by a scalar copy — it needs a **TMA** load (`cp.async.bulk.tensor`) respecting the swizzle.
-2. **Epilogue register→gmem store**: `get_tmem_load_op` vectorizes the TMEM load as
-   `(128,32)` (≤32 f32/thread), so one copy can't cover a 128×128 tile; the production
-   epilogue (`utils/gemm/sm100.py`: `transform_partitioned_tensor_layout` + `CopyR2GOp`
-   with computed `num_bits_per_copy`, looping over epilogue sub-tiles) is required.
+**Layered sm100-GEMM requirements, each a specific reproduced boundary:**
+1. Plain `[M,K]` smem → backend legalization rejects it (`make_umma_smem_desc illegal`).
+2. MMA-partitioned swizzled smem (`make_smem_layout_a`) → cannot be scalar-sliced/filled;
+   needs a **TMA** load.
+3. **R4 boundary:** `cpasync.make_tiled_tma_atom` requires the smem layout's TOP-LEVEL
+   shape to equal the CTA tiler `(128,64)`, but `make_smem_layout_a`'s top-level shape is
+   the MMA-partition shape `((128,16),1,...)` → *"expected top-level shape equivalence
+   between the SMEM layout and the CTA V-map"*. A correct kernel must build a
+   CTA-tile-shaped swizzled TMA smem layout AND physically alias it with the MMA-partition
+   view (the production CUTLASS sm100 GEMM does exactly this).
+4. **Later (not yet reached):** the epilogue register→gmem store also needs the epi-tile
+   loop (`get_tmem_load_op` vectorizes `(128,32)`; `utils/gemm/sm100.py`
+   `transform_partitioned_tensor_layout` + `CopyR2GOp`).
 
-**Conclusion (corrects the earlier "not Triton"/"toolchain proven" wording):** a correct
-tcgen05+TMEM GEMM essentially reconstructs the CUTLASS sm100 GEMM mainloop+epilogue (TMA
-pipeline in, tcgen05 MMA, TMEM epilogue out). That is a genuine multi-round build. The
-front-end API is fully drivable from Python here; the effort is in the swizzled-smem +
-TMA-load + TMEM-epilogue plumbing, not the environment.
+**Conclusion:** a correct tcgen05+TMEM tile requires reconstructing the CUTLASS sm100 GEMM
+mainloop (CTA-tile-shaped swizzled smem ⇄ MMA-partition alias, TMA load, mbarrier pipeline)
+and epilogue — a genuine multi-day build, not a single-round milestone. `kda/d5b_gemm.py`
+runs to a self-documenting `D5B_FAILED` (exit 1) at the current boundary (#3).
+
