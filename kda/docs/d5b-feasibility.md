@@ -124,3 +124,26 @@ mainloop (CTA-tile-shaped swizzled smem ⇄ MMA-partition alias, TMA load, mbarr
 and epilogue — a genuine multi-day build, not a single-round milestone. `kda/d5b_gemm.py`
 runs to a self-documenting `D5B_FAILED` (exit 1) at the current boundary (#3).
 
+
+## 8. Round-5 progress + strategy pivot (DEC-1 = continue D5b)
+The user chose Option A (continue the D5b build). R5 progress on `kda/d5b_gemm.py`:
+- **Passed the R4 boundary.** The host TMA atoms now build: use `cute.nvgpu.make_tiled_tma_atom_A/_B`
+  (MMA-aware; takes `mma_tiler` + `tiled_mma`) with the op from
+  `blackwell_helpers.cluster_shape_to_tma_atom_A/_B` — NOT the generic
+  `cpasync.make_tiled_tma_atom` (which wants a CTA-tile-shaped smem and fails on the
+  MMA-partitioned layout).
+- **New boundary (device TMA load):** raw `cpasync.tma_partition(atom, 0, make_layout(1),
+  sA_sliced, mA)` fails ("smem and gmem must match in the first rank: ((128,16),1,4) vs
+  (128,64)"). The GMEM tile must be partitioned through the MMA first
+  (`tCgA = thr_mma.partition_A(gA_mk)`) and loaded via the copy-fn helper.
+
+**Key strategic find:** the venv ships a **complete, working CuTe-DSL sm100 GEMM** —
+`quack/gemm_sm100.py` (+ `gemm_base.py`, `copy_utils.py`), which includes a **block-scaled
+path** (SFA/SFB) — plus a grouped-GEMM template at
+`torch/_inductor/kernel/vendored_templates/cutedsl_grouped_gemm.py`. These are the working
+reference kernels that were missing in R2–R4. **D5b strategy going forward:** adapt quack's
+mainloop (`tma_get_copy_fn` TMA load → mbarrier pipeline → tcgen05 MMA → TMEM epilogue) and
+its block-scaled SFA/SFB handling to this task's shape family + UE8M0 scale mapping + masked
+grouped write, rather than hand-crafting from primitives. Independence (AC-2) is preserved:
+`quack` is a general CuTe-DSL GEMM library, not DeepGEMM's `fp8_m_grouped_gemm_nt_masked`
+entry point. This substantially de-risks the multi-round build.

@@ -10,18 +10,26 @@ Corrects the R3 overclaim: with the *required swizzled* smem layout, the earlier
 swizzled operands must be filled by TMA and partitioned through the MMA/TMA views (this
 file), not sliced/scalar-copied.
 
-Layered sm100-GEMM requirements found by executing this (R3 + R4), each a specific
+Layered sm100-GEMM requirements found by executing this (R3 + R4 + R5), each a specific
 documented boundary:
   (1) plain [M,K] smem  -> backend legalization rejects ('make_umma_smem_desc illegal').
   (2) MMA-partitioned swizzled smem (make_smem_layout_a) -> cannot be scalar-sliced/filled;
       needs a TMA load.
-  (3) R4 boundary: make_tiled_tma_atom requires the smem layout's TOP-LEVEL shape to equal
-      the CTA tiler (128,64), but make_smem_layout_a's top-level shape is the MMA-partition
-      shape ((128,16),1,...) -> "expected top-level shape equivalence between the SMEM
-      layout and the CTA V-map". A correct kernel must build a CTA-tile-shaped swizzled TMA
-      smem layout AND physically alias it with the MMA-partition view (the production
-      CUTLASS sm100 GEMM does exactly this). Net: a correct tcgen05+TMEM tile reconstructs
-      the sm100 GEMM mainloop+epilogue -- a multi-day build, not a single-round milestone.
+  (3) R4 boundary: generic cpasync.make_tiled_tma_atom rejects the MMA-partitioned smem
+      (top-level shape != CTA tiler). FIXED in R5: use cute.nvgpu.make_tiled_tma_atom_A/_B
+      (MMA-aware; takes mma_tiler + tiled_mma) with the op from
+      blackwell_helpers.cluster_shape_to_tma_atom_A/_B -- the host TMA atoms now build.
+  (4) R5 boundary (current): the device-side TMA load. Raw cpasync.tma_partition(atom, 0,
+      make_layout(1), sA_sliced, mA) fails ('smem and gmem must have the same size in the
+      first rank: ((128,16),1,4) vs (128,64)'). The working reference `quack/gemm_sm100.py`
+      partitions the GMEM tile through the MMA (`tCgA = thr_mma.partition_A(gA_mk)`) and
+      issues the load via `copy_utils.tma_get_copy_fn(tma_atom, cta_coord, cta_layout,
+      src=tCgA, dst=sA, mcast_mask)` -- that is the next step.
+  (5) then: mbarrier pipeline, the tcgen05 MMA (front-end already exercised), TMEM epilogue.
+STRATEGY (R5): `quack` (installed) provides a COMPLETE working CuTe-DSL sm100 GEMM including
+a block-scaled path (quack/gemm_sm100.py, gemm_base.py) + a grouped-GEMM template
+(torch _inductor cutedsl_grouped_gemm.py). D5b should adapt quack's mainloop/epilogue rather
+than hand-craft; independence (AC-2) is preserved (quack != DeepGEMM's grouped-gemm entry).
 
 Run: CUDA_VISIBLE_DEVICES=3 <venv-python> kda/d5b_gemm.py   (exit 0 only on success)
 """
@@ -101,10 +109,16 @@ def _tile(mA: cute.Tensor, mB: cute.Tensor, gD: cute.Tensor):
         F32, tcgen05.CtaGroup.ONE, (M, N))
     sA_layout = bh.make_smem_layout_a(tiled_mma, (M, N, K), BF16, 1)
     sB_layout = bh.make_smem_layout_b(tiled_mma, (M, N, K), BF16, 1)
-    tma_a, tma_tensor_a = cpasync.make_tiled_tma_atom(
-        cpasync.CopyBulkTensorTileG2SOp(), mA, cute.slice_(sA_layout, (None, None, None, 0)), (M, K))
-    tma_b, tma_tensor_b = cpasync.make_tiled_tma_atom(
-        cpasync.CopyBulkTensorTileG2SOp(), mB, cute.slice_(sB_layout, (None, None, None, 0)), (N, K))
+    # MMA-aware TMA atoms (quack/gemm_sm100.py pattern): make_tiled_tma_atom_A/_B take the
+    # mma_tiler + tiled_mma so the MMA-partitioned swizzled smem layout is handled (the
+    # generic cpasync.make_tiled_tma_atom wants a CTA-tile-shaped smem and fails the
+    # top-level-shape-equivalence check — the R4 boundary).
+    a_op = bh.cluster_shape_to_tma_atom_A((1, 1, 1), tiled_mma.thr_id)
+    b_op = bh.cluster_shape_to_tma_atom_B((1, 1, 1), tiled_mma.thr_id)
+    sA_ns = cute.slice_(sA_layout, (None, None, None, 0))
+    sB_ns = cute.slice_(sB_layout, (None, None, None, 0))
+    tma_a, tma_tensor_a = cute.nvgpu.make_tiled_tma_atom_A(a_op, mA, sA_ns, (M, N, K), tiled_mma, None)
+    tma_b, tma_tensor_b = cute.nvgpu.make_tiled_tma_atom_B(b_op, mB, sB_ns, (M, N, K), tiled_mma, None)
     _tile_kernel(tma_a, tma_b, tma_tensor_a, tma_tensor_b, gD, tiled_mma,
                  sA_layout, sB_layout).launch(grid=[1, 1, 1], block=[128, 1, 1])
 
