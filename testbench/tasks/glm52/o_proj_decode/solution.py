@@ -393,6 +393,78 @@ def reduce_splitk_partials(
                     mask=mask, other=0.0)
         acc += p
     tl.store(out_ptr + m * stride_om + n * stride_on, acc.to(tl.bfloat16), mask=mask)
+
+
+@triton.autotune(configs=_autotune_configs(), key=["M", "N", "K"],
+                 reset_to_zero=["out_ptr"])
+@triton.jit
+def block_scaled_fp8_gemm_tma(
+    x_ptr, w_ptr, xs_ptr, ws_ptr, out_ptr,
+    M, N, K,
+    stride_xm, stride_xk,
+    stride_wn, stride_wk,
+    stride_xsm, stride_xsj,
+    stride_wsn, stride_wsj,
+    stride_om, stride_on,
+    BLOCK_M: tl.constexpr,
+    BLOCK_N: tl.constexpr,
+    KB4: tl.constexpr,
+    SPLIT_K: tl.constexpr,
+):
+    # Same block-scaled split-K math as block_scaled_fp8_gemm_kernel, but the x/w tiles are
+    # streamed through TMA block pointers (tl.make_block_ptr + tl.advance), which lower to
+    # bulk async copies and typically sustain higher HBM throughput than manual strided loads.
+    pid_m = tl.program_id(0)
+    pid_n = tl.program_id(1)
+    pid_k = tl.program_id(2)
+
+    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
+    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
+    m_mask = offs_m < M
+    n_mask = offs_n < N
+
+    N_GROUPS: tl.constexpr = (BLOCK_N + 127) // 128
+    grp_ids = tl.arange(0, N_GROUPS)
+    grp_row = ((pid_n * BLOCK_N) // 128 + grp_ids) * 128
+    grp_row_mask = grp_row < N
+    lane_grp = tl.arange(0, BLOCK_N) // 128
+
+    j_per: tl.constexpr = (KB4 + SPLIT_K - 1) // SPLIT_K
+    j0 = pid_k * j_per
+    j1 = tl.minimum(j0 + j_per, KB4)
+    k_start = j0 * 512
+
+    x_bp = tl.make_block_ptr(x_ptr, shape=(M, K), strides=(stride_xm, stride_xk),
+                             offsets=(pid_m * BLOCK_M, k_start),
+                             block_shape=(BLOCK_M, 128), order=(1, 0))
+    w_bp = tl.make_block_ptr(w_ptr, shape=(N, K), strides=(stride_wn, stride_wk),
+                             offsets=(pid_n * BLOCK_N, k_start),
+                             block_shape=(BLOCK_N, 128), order=(1, 0))
+
+    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+    for j in range(j0, j1):
+        xs = tl.load(xs_ptr + offs_m * stride_xsm + j * stride_xsj,
+                     mask=m_mask, other=0).to(tl.int32)
+        ws_g = tl.load(ws_ptr + grp_row * stride_wsn + j * stride_wsj,
+                       mask=grp_row_mask, other=0).to(tl.int32)
+        for b in tl.static_range(4):
+            xk = tl.load(x_bp, boundary_check=(0, 1))   # [BLOCK_M, 128] fp8
+            wk = tl.load(w_bp, boundary_check=(0, 1))   # [BLOCK_N, 128] fp8
+            partial = tl.dot(xk, tl.trans(wk), out_dtype=tl.float32)  # [BLOCK_M, BLOCK_N]
+            ex = ((xs >> (8 * b)) & 0xFF).to(tl.float32)
+            ew_g = ((ws_g >> (8 * b)) & 0xFF).to(tl.float32)
+            sw_g = tl.exp2(ew_g - 127.0)
+            if N_GROUPS == 1:
+                sw = tl.broadcast_to(sw_g, (BLOCK_N,))
+            else:
+                sw = tl.sum(tl.where(lane_grp[:, None] == grp_ids[None, :],
+                                     sw_g[None, :], 0.0), axis=1)
+            acc += partial * tl.exp2(ex - 127.0)[:, None] * sw[None, :]
+            x_bp = tl.advance(x_bp, (0, 128))
+            w_bp = tl.advance(w_bp, (0, 128))
+
+    out_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on
+    tl.atomic_add(out_ptrs, acc.to(tl.bfloat16), mask=m_mask[:, None] & n_mask[None, :])
 '''
 
 
@@ -422,6 +494,7 @@ _KERNEL_PERSISTENT = _MODULE.block_scaled_fp8_gemm_persistent
 _KERNEL_DIRECT = _MODULE.block_scaled_fp8_gemm_direct
 _KERNEL_SPLITK_STORE = _MODULE.block_scaled_fp8_gemm_splitk_store
 _KERNEL_REDUCE = _MODULE.reduce_splitk_partials
+_KERNEL_TMA = _MODULE.block_scaled_fp8_gemm_tma
 _MAX_SPLIT_K = 16
 
 try:
@@ -569,11 +642,34 @@ def _run_splitk_reduce(x_fp8, x_scale, w_fp8, w_scale, M, N, K, block_m, kb4):
     return out
 
 
+def _run_tma(x_fp8, x_scale, w_fp8, w_scale, M, N, K, block_m, kb4):
+    # Split-K with TMA block-pointer streaming of x/w; bf16 atomic accumulation (no cast).
+    out = torch.zeros((M, N), device=x_fp8.device, dtype=torch.bfloat16)
+    grid = lambda meta: (
+        triton.cdiv(M, block_m),
+        triton.cdiv(N, meta["BLOCK_N"]),
+        meta["SPLIT_K"],
+    )
+    _KERNEL_TMA[grid](
+        x_fp8, w_fp8, x_scale, w_scale, out,
+        M, N, K,
+        x_fp8.stride(0), x_fp8.stride(1),
+        w_fp8.stride(0), w_fp8.stride(1),
+        x_scale.stride(0), x_scale.stride(1),
+        w_scale.stride(0), w_scale.stride(1),
+        out.stride(0), out.stride(1),
+        BLOCK_M=block_m,
+        KB4=kb4,
+    )
+    return out
+
+
 _VARIANTS = {
     "direct": _run_direct,
     "split_k": _run_split_k,
     "persistent": _run_persistent,
     "splitk_reduce": _run_splitk_reduce,
+    "tma": _run_tma,
 }
 
 
