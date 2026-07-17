@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716e",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Shipped kernel NCU: 244 regs/thread (register-resident fp32 [64,128] accumulator), 2 blocks/SM, achieved occ ~10.6%, ~66% scheduler No-Eligible. Only a TMEM accumulator (tcgen05, CUTLASS/CuTe-DSL) breaks the cap. Rounds 0-1 falsified every Triton lever."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "Phase-1 winning single-launch Triton masked FP8 grouped GEMM, RETAINED unchanged.",
+      "outcome": "win",
+      "geomean_speedup": 1.6067,
+      "why": "evaluate.py --repeat 3 (warm cache): correct all shapes (max_abs 0.015625); geomean ~1.61, min-conservative ~1.21-1.24 (varies with baseline-denominator measurement)."
+    },
+    {
+      "technique": "triton-config-sweep-52 + D4-persistent + D5a-splitK",
+      "summary": "52-config sweep, D4 persistent scheduling, D5a 2-launch split-K. All correct; none beats shipped.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Limiter is per-SM register-capped occupancy, not config/grid/K-split."
+    },
+    {
+      "technique": "d5b_dense_bf16_tcgen05_tmem_attempt",
+      "summary": "Executed CuTe-DSL dense BF16 tcgen05 MMA + TMEM tile (kda/d5b_gemm.py), crux prerequisite for D5b.",
+      "outcome": "error",
+      "geomean_speedup": null,
+      "why": "Not yet a running tile. R4 boundary (generic cpasync.make_tiled_tma_atom rejects MMA-partitioned smem) was PASSED in R5 by switching to cute.nvgpu.make_tiled_tma_atom_A/_B (op from blackwell_helpers.cluster_shape_to_tma_atom_A/_B). Current boundary: device-side cpasync.tma_partition needs the GMEM tile partitioned through the MMA (thr_mma.partition_A) + a copy-fn load, not raw slicing. Remaining: mbarrier pipeline, MMA, TMEM epilogue, then FP8 block-scaling/grouping/masking."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6067,
+    "min_speedup_conservative": 1.2054,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "For a tiny latency-exposed masked FP8 grouped GEMM with a register-resident fp32 accumulator, Triton is at its ceiling; the only lever is a TMEM accumulator via CUTLASS/CuTe-DSL tcgen05. HIGH-VALUE TRANSFERABLE FIND: this venv ships COMPLETE working CuTe-DSL sm100 GEMM references -- quack/gemm_sm100.py (+ gemm_base.py, copy_utils.py) with a block-scaled SFA/SFB path, and a grouped-GEMM template at torch/_inductor/kernel/vendored_templates/cutedsl_grouped_gemm.py. Do NOT hand-craft an sm100 tcgen05+TMEM GEMM from primitives (many blind boundaries: plain smem is UMMA-illegal; make_smem_layout_a is MMA-partition-shaped so the generic cpasync.make_tiled_tma_atom fails and you need cute.nvgpu.make_tiled_tma_atom_A/_B; the device TMA load needs thr_mma.partition_A(gmem)+copy-fn). Adapt quack's mainloop/epilogue + block-scaling instead. Independence from DeepGEMM's grouped-gemm entry is still satisfied.",
+  "transfers_to": [
+    "any small/latency-bound Triton FP8 masked/grouped GEMM with a register-resident fp32 accumulator",
+    "authoring a CuTe-DSL sm100 tcgen05+TMEM GEMM: use quack/gemm_sm100.py + make_tiled_tma_atom_A/_B as the reference, not from-scratch primitives",
+    "estimating true D5b cost: multi-day; but a working sm100 GEMM reference (quack) exists in-venv to adapt"
+  ],
+  "caveats": [
+    "Supersedes ...20260716d. D5b is still outcome 'error' (not a running MMA/TMEM tile), but the exact boundary advanced in R5 from make_tiled_tma_atom to the device tma_partition/MMA-partition step. Task result remains the retained Phase-1 Triton WIN (unchanged solution.py).",
+    "User resolved DEC-1 -> continue the D5b build (Option A).",
+    "solution.py byte-functionally the Phase-1 kernel; integrate 'not-run' this session (drop-in verified in Phase-1). MEASUREMENT: first evaluate after a cold baseline cache inflates speedup; use warm-cache runs (~1.61 geomean); correctness is invariant."
+  ],
+  "agent": "claude-opus48-rlcr"
+}
