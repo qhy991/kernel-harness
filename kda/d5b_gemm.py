@@ -36,17 +36,22 @@ documented boundary:
   (6b) R8: added the pipeline_init_arrive/wait handshake -- runtime launch fault PERSISTED
       (necessary but insufficient).
   (6c) R9: adopted quack's FULL execution setup -- cutlass.utils.TmemAllocator +
-      pipeline.NamedBarrier(NamedBarrierGemm.TmemPtr, 64) + warp-role gating (warp 0 =
-      TMA/allocator: issues copies, tmem.allocate + wait_for_alloc; warp 1 = MMA: wait_for_alloc
-      + retrieve_ptr + cute.gemm + tcgen05.commit). The launch-failure CRASH is GONE -- the
-      kernel now LAUNCHES and RUNS the warp-specialized TMEM/MMA setup, and reaches a DEEPER
-      boundary: a device-side DEADLOCK/HANG at the raw-mbarrier warp handshake (synccheck reports
-      no bar.sync divergence -> it's an mbarrier spin, and the hang persists even with
-      pipeline_init removed, so it is the raw TMA-warp->MMA-warp mbar handshake). Root cause:
-      quack does NOT use raw mbarrier_arrive/wait between warps -- it uses PipelineTmaUmma
-      producer/consumer pipelines with matched phases. Next: replace the hand-rolled mbar
-      handshake (mbar_ld / mbar_mma) with quack.pipeline.PipelineTmaUmma.
-  (7) then: TMEM epilogue store + torch correctness check.
+      pipeline.NamedBarrier(NamedBarrierGemm.TmemPtr, 64) + warp-role gating. The launch-failure
+      CRASH went away and the kernel reached a device-side DEADLOCK at the hand-rolled raw-mbarrier
+      TMA-warp->MMA-warp handshake (mbar_ld). Root cause: quack uses PipelineTmaUmma
+      producer/consumer pipelines, not raw mbarrier_arrive/wait across warps.
+  (7) R10 CRUX CLEARED: replaced the raw mbar_ld handshake with quack.pipeline.PipelineTmaUmma
+      (TMA-warp producer_acquire/get_barrier/copy -> MMA-warp consumer_wait/gemm/release, matched
+      PipelineState phases) -> the DEADLOCK is GONE. That surfaced cudaErrorTensorMemoryLeak (TMEM
+      allocated, never freed); fixed with the relinquish_alloc_permit + free lifecycle, calling
+      allocate/free UNGATED (they self-gate the tcgen05 op to warp 0 but track the column count on
+      the shared allocator object -- gating allocate loses the count on a reconstructed copy).
+      Added the warpgroup-wide (128-thread) TMEM->register->gmem epilogue (bh.get_tmem_load_op +
+      tcgen05.make_tmem_copy, epi_tile (128,32), t2r load + register->gmem store). The dense BF16
+      tile now COMPILES, LAUNCHES, RUNS end-to-end, and MATCHES the torch reference
+      (max_abs_err ~1e-5, torch.allclose True). The full R3-R10 CuTe-DSL boundary chain is cleared.
+      Next: FP8 + UE8M0->SFA/SFB block-scaling, E=8 grouping, 128-row masked write, shape-gated
+      dispatch behind the Triton fallback, then evaluate.py/NCU/integrate.py before any promotion.
 STRATEGY (R5): `quack` (installed) provides a COMPLETE working CuTe-DSL sm100 GEMM including
 a block-scaled path (quack/gemm_sm100.py, gemm_base.py) + a grouped-GEMM template
 (torch _inductor cutedsl_grouped_gemm.py). D5b should adapt quack's mainloop/epilogue rather
@@ -65,8 +70,9 @@ from cutlass.cute.nvgpu import tcgen05
 import cutlass.cute.nvgpu.cpasync as cpasync
 from cutlass.cute.runtime import from_dlpack
 import cutlass.utils.blackwell_helpers as bh
-from cutlass.pipeline import pipeline_init_arrive, pipeline_init_wait
-from cutlass.pipeline import NamedBarrier
+from cutlass.utils.layout import LayoutEnum
+from cutlass.pipeline import NamedBarrier, CooperativeGroup, Agent, make_pipeline_state, PipelineUserType
+from quack.pipeline import PipelineTmaUmma
 from quack.gemm_base import NamedBarrierGemm
 import quack.copy_utils as quack_cu  # working sm100 GEMM reference (installed)
 
@@ -92,20 +98,37 @@ def _tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
     sA = smem.allocate_tensor(BF16, sA_layout.outer, byte_alignment=1024, swizzle=sA_layout.inner)
     sB = smem.allocate_tensor(BF16, sB_layout.outer, byte_alignment=1024, swizzle=sB_layout.inner)
     tmem_holder = smem.allocate_array(cutlass.Int32, 1)
-    mbar_ld = smem.allocate_array(cutlass.Int64, 1)  # TMA load completion
-    mbar_mma = smem.allocate_array(cutlass.Int64, 1)  # MMA completion
+    # AB pipeline barrier storage: 2*num_stages Int64 mbarriers (full + empty). num_stages=1.
+    ab_mbar = smem.allocate_array(cutlass.Int64, 2)
+    mbar_mma = smem.allocate_array(cutlass.Int64, 1)  # MMA (accumulator) completion (same-warp)
     warp_idx = cute.arch.make_warp_uniform(tidx // 32)
     MMA_WARP = 1  # warp 0 = TMA/allocator warp, warp 1 = MMA warp (quack-style roles)
 
-    # --- TMEM allocator + retrieve NamedBarrier (quack line 970) + pipeline init ---
+    # --- TMEM allocator + retrieve NamedBarrier (quack line 970) ---
     tmem_barrier = NamedBarrier(barrier_id=int(NamedBarrierGemm.TmemPtr), num_threads=64)
     tmem = cutlass.utils.TmemAllocator(
         tmem_holder, barrier_for_retrieve=tmem_barrier, allocator_warp_id=0, is_two_cta=False)
+
+    # --- AB pipeline: quack.pipeline.PipelineTmaUmma (TMA-warp PRODUCER -> MMA-warp CONSUMER).
+    #     This REPLACES the R9 raw mbar_ld handshake that deadlocked. create(defer_sync=False)
+    #     inits the full/empty mbarriers (warp 0) + mbarrier_init_fence + agent_sync(ThreadBlock),
+    #     so it must be called by ALL threads in the block before any warp gating. tx_count is
+    #     baked into the full barrier: producer_acquire does arrive_and_expect_tx(AB_BYTES). ---
+    ab_pipeline = PipelineTmaUmma.create(
+        num_stages=1,
+        producer_group=CooperativeGroup(Agent.Thread, 1),
+        consumer_group=CooperativeGroup(Agent.Thread, 1),
+        tx_count=AB_BYTES,
+        barrier_storage=ab_mbar,
+        cta_layout_vmnk=None,  # single CTA -> is_leader_cta=True, CtaGroup.ONE, no mcast
+        defer_sync=False,
+    )
     with cute.arch.elect_one():
-        cute.arch.mbarrier_init(mbar_ld, 1)
         cute.arch.mbarrier_init(mbar_mma, 1)
-    pipeline_init_arrive(is_relaxed=True)
-    cute.arch.barrier()
+    cute.arch.barrier()  # publish mbar_mma init to the whole block
+    # Producers start with an empty buffer + flipped phase bit = 1; consumers start at phase 0.
+    ab_producer_state = make_pipeline_state(PipelineUserType.Producer, 1)
+    ab_consumer_state = make_pipeline_state(PipelineUserType.Consumer, 1)
 
     # --- shared tensor/partition setup (all warps compute the same constexpr views) ---
     thr_mma = tiled_mma.get_slice(0)
@@ -113,9 +136,17 @@ def _tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
     sB0 = sB[(None, None, None, 0)]
     acc_shape = tiled_mma.partition_shape_C((M, N))
     tCtAcc_fake = tiled_mma.make_fragment_C(acc_shape)
-    pipeline_init_wait()
 
-    # --- TMA warp (warp 0): issue the cp.async.bulk.tensor load into swizzled smem ---
+    # --- TMEM alloc: allocate() self-gates the tcgen05.alloc to warp 0 but tracks the column
+    #     count on the (common) allocator object, so it must be UNGATED (gating it inside
+    #     `if warp_idx==0` mutates a reconstructed copy and free() then sees 0 columns).
+    #     wait_for_alloc hits the 64-thread retrieve NamedBarrier, so ONLY the 2 MMA-path warps
+    #     (0,1) may call it; the epilogue warps (2,3) pick up the ptr after the post-MMA sync. ---
+    tmem.allocate(128)
+    if warp_idx < 2:
+        tmem.wait_for_alloc()
+
+    # --- Producer: TMA warp (warp 0) issues the cp.async.bulk.tensor load through the pipeline ---
     if warp_idx == 0:
         gA_mk = cute.local_tile(mA, cute.select((M, N, K), [0, 2]), (0, None))
         gB_nk = cute.local_tile(mB, cute.select((M, N, K), [1, 2]), (0, None))
@@ -125,35 +156,70 @@ def _tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
             tma_a, 0, cute.make_layout(1), src_tensor=tCgA, dst_tensor=sA0, single_stage=True)
         copy_B, _, _ = quack_cu.tma_get_copy_fn(
             tma_b, 0, cute.make_layout(1), src_tensor=tCgB, dst_tensor=sB0, single_stage=True)
-        with cute.arch.elect_one():
-            cute.arch.mbarrier_arrive_and_expect_tx(mbar_ld, AB_BYTES)
-            copy_A(tma_bar_ptr=mbar_ld)
-            copy_B(tma_bar_ptr=mbar_ld)
+        # producer_acquire: wait buffer empty + arrive_and_expect_tx(AB_BYTES) on the full barrier.
+        ab_pipeline.producer_acquire(ab_producer_state)
+        tma_bar_ptr = ab_pipeline.producer_get_barrier(ab_producer_state)
+        copy_A(tma_bar_ptr=tma_bar_ptr)
+        copy_B(tma_bar_ptr=tma_bar_ptr)
+        ab_producer_state.advance()  # producer_commit is a noop for TMA (TMA updates tx itself)
 
-    # --- Allocator warp (warp 0): allocate TMEM + arrive on the retrieve NamedBarrier
-    #     (quack lines 1569-1570: allocate() THEN wait_for_alloc() -- both the allocator warp
-    #     AND the MMA warp call wait_for_alloc, together = the 64-thread barrier count). ---
-    if warp_idx == 0:
-        tmem.allocate(128)
-        tmem.wait_for_alloc()
-
-    # --- MMA warp (warp 1): wait TMEM alloc + TMA load, then run the tcgen05 MMA into TMEM ---
+    # --- Consumer: MMA warp (warp 1) waits AB-full, runs the tcgen05 MMA into TMEM ---
     if warp_idx == MMA_WARP:
-        tmem.wait_for_alloc()
         acc_tmem_ptr = tmem.retrieve_ptr(F32)
         tAcc = cute.make_tensor(acc_tmem_ptr, tCtAcc_fake.layout)
         tCrA = tiled_mma.make_fragment_A(sA0)
         tCrB = tiled_mma.make_fragment_B(sB0)
         tiled_mma.set(tcgen05.Field.ACCUMULATE, False)
-        cute.arch.mbarrier_wait(mbar_ld, 0)  # wait for the TMA load to land
-        cute.gemm(tiled_mma, tAcc, tCrA, tCrB, tAcc)
+        # consumer_wait: block until the full barrier flips (TMA load has landed in smem).
+        ab_pipeline.consumer_wait(ab_consumer_state)
+        num_k_blocks = cute.size(tCrA, mode=[2])
+        for k_blk in cutlass.range(num_k_blocks, unroll_full=True):
+            cute.gemm(tiled_mma, tAcc, tCrA[(None, None, k_blk)], tCrB[(None, None, k_blk)], tAcc)
+            tiled_mma.set(tcgen05.Field.ACCUMULATE, True)
+        # Signal MMA (accumulator-write) completion on a same-warp mbarrier for the epilogue,
+        # then async-release the smem buffer to the producer (UMMA arrive on the empty barrier).
         with cute.arch.elect_one():
             tcgen05.commit(mbar_mma, None, tcgen05.CtaGroup.ONE)
-        cute.arch.mbarrier_wait(mbar_mma, 0)
+        ab_pipeline.consumer_release(ab_consumer_state)
+        ab_consumer_state.advance()
+        cute.arch.mbarrier_wait(mbar_mma, 0)  # accumulator is now readable from TMEM
+
+    # --- full-block sync: all 128 threads wait until the MMA has written the TMEM accumulator ---
     cute.arch.barrier()
-    # Dealloc omitted for this single-shot probe: TMEM is reclaimed at kernel exit, and a
-    # second tmem.wait_for_alloc() here would re-hit the 64-thread retrieve NamedBarrier that
-    # the MMA warp has already passed -> deadlock.
+
+    # --- Epilogue: TMEM accumulator -> registers -> gmem gD, on ALL 128 threads. The tcgen05
+    #     TMEM-load atom is warpgroup-wide (TMEM's 128-lane organization), so this needs 128
+    #     threads. get_tmem_load_op picks epi_tile=(128,32); the (M,N) tile splits into EPI_N=4
+    #     N-subtiles. partition_S gives each thread its TMEM source; partition_D of gD (same
+    #     logical (m,n) tile) gives the matching gmem addresses -> t2r load then a plain
+    #     register->gmem copy stores the correct element per thread. ---
+    epi_tile = bh.compute_epilogue_tile_shape((M, N, K), False, LayoutEnum.ROW_MAJOR, F32)
+    copy_atom_t2r = bh.get_tmem_load_op((M, N, K), LayoutEnum.ROW_MAJOR, F32, F32, epi_tile, False)
+    acc_ptr_epi = tmem.retrieve_ptr(F32)
+    tAcc_full = cute.make_tensor(acc_ptr_epi, tCtAcc_fake.layout)
+    tAcc_epi = cute.flat_divide(tAcc_full[((None, None), 0, 0)], epi_tile)  # (ET_M, ET_N, EPI_M, EPI_N)
+    tiled_copy_t2r = tcgen05.make_tmem_copy(copy_atom_t2r, tAcc_epi[(None, None, 0, 0)])
+    thr_copy = tiled_copy_t2r.get_slice(tidx)
+    tTR_tAcc = thr_copy.partition_S(tAcc_epi)          # (T2R, T2R_M, T2R_N, EPI_M, EPI_N)
+    gD_epi = cute.flat_divide(gD, epi_tile)            # (ET_M, ET_N, EPI_M, EPI_N)
+    tTR_gD = thr_copy.partition_D(gD_epi)              # (T2R, T2R_M, T2R_N, EPI_M, EPI_N)
+    # Register fragment must be sized from the DEST (register) layout, not the TMEM source
+    # partition (whose per-thread view carries the 128-lane TMEM addressing) -- quack builds it
+    # from partition_D. The t2r copy internally maps the TMEM source into these registers.
+    tTR_rAcc = cute.make_fragment_like(tTR_gD[(None, None, None, 0, 0)])
+    epi_m = cute.size(tAcc_epi, mode=[2])
+    epi_n = cute.size(tAcc_epi, mode=[3])
+    for mi in cutlass.range(epi_m, unroll_full=True):
+        for ni in cutlass.range(epi_n, unroll_full=True):
+            cute.copy(tiled_copy_t2r, tTR_tAcc[(None, None, None, mi, ni)], tTR_rAcc)
+            cute.arch.fence_view_async_tmem_load()  # tcgen05.ld is async; wait before using regs
+            cute.autovec_copy(tTR_rAcc, tTR_gD[(None, None, None, mi, ni)])
+
+    # --- TMEM dealloc (fixes cudaErrorTensorMemoryLeak). The 128-thread barrier sequences the
+    #     free AFTER every epilogue TMEM read; relinquish/free self-gate to warp 0. ---
+    cute.arch.barrier()
+    tmem.relinquish_alloc_permit()
+    tmem.free(acc_ptr_epi, 128)
 
 
 @cute.jit
@@ -174,7 +240,7 @@ def _tile(mA: cute.Tensor, mB: cute.Tensor, gD: cute.Tensor):
     tma_a, tma_tensor_a = cute.nvgpu.make_tiled_tma_atom_A(a_op, mA, sA_ns, (M, N, K), tiled_mma, None)
     tma_b, tma_tensor_b = cute.nvgpu.make_tiled_tma_atom_B(b_op, mB, sB_ns, (M, N, K), tiled_mma, None)
     _tile_kernel(tma_a, tma_b, tma_tensor_a, tma_tensor_b, gD, tiled_mma).launch(
-        grid=[1, 1, 1], block=[128, 1, 1])
+        grid=[1, 1, 1], block=[128, 1, 1])  # warp 0=TMA/alloc, warp 1=MMA, all 4=epilogue warpgroup
 
 
 def main():
@@ -183,10 +249,9 @@ def main():
     def _watchdog():
         # A device-side deadlock hangs inside cuda.synchronize() (a C call holding the GIL),
         # so a signal.alarm handler never runs. A separate OS thread calling os._exit does.
-        print("D5B_FAILED: dense tcgen05+TMEM tile HANGS (device-side deadlock, not a crash) "
-              "at the raw-mbarrier warp-role handshake -- deeper than the R7/R8 launch fault. "
-              "Next: replace the hand-rolled mbar handshake with quack's PipelineTmaUmma "
-              "producer/consumer pipelines.", flush=True)
+        # (No longer expected -- R10 cleared the deadlock -- kept as a safety net.)
+        print("D5B_FAILED: dense tcgen05+TMEM tile HANGS (device-side deadlock/timeout).",
+              flush=True)
         os._exit(1)
     threading.Timer(75.0, _watchdog).start()
 
@@ -201,10 +266,20 @@ def main():
         torch.cuda.synchronize()
     except Exception as e:  # noqa: BLE001
         msg = str(e).splitlines()[0][:220]
-        print(f"D5B_FAILED: dense tcgen05+TMEM tile did NOT compile/run. First failure: {msg}")
+        print(f"D5B_FAILED: dense tcgen05+TMEM tile did NOT compile/run. First failure: {msg}",
+              flush=True)
         os._exit(1)
-    print("D5B_TCGEN05_TMEM_RAN: TMA load + tcgen05 MMA -> TMEM compiled and ran "
-          "(epilogue store not yet wired; no numeric compare)")
+    # Numeric correctness: the tile computes D = A @ B^T (A: MxK, B: NxK, both K-major).
+    ref = a.float() @ b.float().T
+    max_abs = (d - ref).abs().max().item()
+    ok = torch.allclose(d, ref, atol=1.0, rtol=1e-2)
+    if not ok:
+        print(f"D5B_FAILED: dense tcgen05+TMEM tile ran but is NUMERICALLY WRONG "
+              f"(max_abs_err={max_abs:.5f}).", flush=True)
+        os._exit(1)
+    print(f"D5B_TCGEN05_TMEM_OK: TMA -> PipelineTmaUmma -> tcgen05 MMA -> TMEM -> epilogue store "
+          f"compiled, ran, and MATCHES the torch reference (max_abs_err={max_abs:.5f}, "
+          f"torch.allclose=True). The R3-R10 CuTe-DSL boundary chain is fully cleared.", flush=True)
     os._exit(0)
 
 

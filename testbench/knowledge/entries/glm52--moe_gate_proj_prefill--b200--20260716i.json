@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716i",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Shipped kernel NCU: 244 regs/thread (register-resident fp32 [64,128] accumulator), 2 blocks/SM, ~10.6% occ. Only a TMEM accumulator (tcgen05) breaks the cap. Triton levers all measured-negative (D1-D5a)."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "Phase-1 winning single-launch Triton masked FP8 grouped GEMM, RETAINED unchanged (solution.py byte-identical).",
+      "outcome": "win",
+      "geomean_speedup": 1.7049,
+      "why": "evaluate.py --repeat 3 (R10 warm cache, final VERDICT): correct all shapes (max_abs 0.015625); geomean 1.7049, min_speedup 1.3132, min-conservative 1.3006. Geomean varies ~1.60-1.71 with baseline-denominator noise; correctness invariant. No regression from the D5b R&D (only kda/d5b_gemm.py changed)."
+    },
+    {
+      "technique": "triton-config-sweep-52 + D4-persistent + D5a-splitK",
+      "summary": "52-config sweep, D4 persistent scheduling, D5a split-K. All correct; none beats shipped.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Limiter is per-SM register-capped occupancy, not config/grid/K-split."
+    },
+    {
+      "technique": "d5b_dense_bf16_tcgen05_tmem_tile_WORKS",
+      "summary": "CuTe-DSL dense BF16 tcgen05 MMA + TMEM tile (kda/d5b_gemm.py, adapting the installed quack sm100 GEMM) now COMPILES, LAUNCHES, RUNS end-to-end and is NUMERICALLY CORRECT (torch.allclose vs a@b.T, max_abs_err ~1e-5). NOT yet a task-level solution (still dense BF16, single 128x128 tile), so no task speedup is claimed -- this is a verified building block, not a deployed kernel.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "R10 CRUX CLEARED. Replaced the R9 hand-rolled raw-mbarrier TMA->MMA handshake (which DEADLOCKED) with quack.pipeline.PipelineTmaUmma: TMA warp = producer (producer_acquire -> producer_get_barrier -> TMA copy into the full barrier -> advance), MMA warp = consumer (consumer_wait -> cute.gemm k-block loop -> tcgen05.commit + consumer_release -> advance), matched Producer/Consumer PipelineState phases. Deadlock GONE. That exposed cudaErrorTensorMemoryLeak (TMEM allocated, never freed) -> added the relinquish_alloc_permit + free lifecycle; allocate/free must be called UNGATED (they self-gate the tcgen05 op to warp 0 but track the column count on the shared allocator object; gating allocate inside `if warp_idx==0` mutates a reconstructed copy so free() sees 0 columns and asserts). Added the warpgroup-wide (128-thread) TMEM->register->gmem epilogue: bh.compute_epilogue_tile_shape -> (128,32), bh.get_tmem_load_op + tcgen05.make_tmem_copy, partition_S(TMEM)/partition_D(gmem), t2r load (with fence_view_async_tmem_load) then register->gmem store; the register fragment MUST be sized from partition_D (dest/register layout), not partition_S (TMEM source view carries the 128-lane addressing = 1024 elems/thread). Next: FP8 + UE8M0->SFA/SFB block-scaling, E=8 grouping, 128-row masked write, shape-gated dispatch behind the Triton fallback; then evaluate.py/NCU/integrate.py before any promotion."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.7049,
+    "min_speedup_conservative": 1.3006,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "For a tiny latency-exposed masked FP8 grouped GEMM with a register-resident fp32 accumulator, Triton is at its ceiling; the only lever is a TMEM accumulator via CUTLASS/CuTe-DSL tcgen05. Adapt the installed quack/gemm_sm100.py, not from-scratch primitives. The FULL boundary chain to a RUNNING, CORRECT dense BF16 tcgen05+TMEM tile (now reproduced end-to-end): (1) host TMA atoms need cute.nvgpu.make_tiled_tma_atom_A/_B (MMA-aware); (2) device load = partition GMEM through the MMA + quack.copy_utils.tma_get_copy_fn; (3) affine MMA operand = allocate smem .outer + swizzle=.inner, layouts built in-kernel; (4) execution setup = cutlass.utils.TmemAllocator + pipeline.NamedBarrier + warp-role gating (fixes the launch-failure crash); (5) the cross-warp TMA->MMA handoff MUST use quack.pipeline.PipelineTmaUmma producer/consumer pipelines with matched PipelineState phases -- a hand-rolled raw-mbarrier handshake DEADLOCKS; (6) TMEM must be explicitly freed (relinquish_alloc_permit + free) or cudaErrorTensorMemoryLeak; call allocate/free UNGATED so the column count tracks on the shared allocator object; (7) the epilogue is warpgroup-wide (128 threads) because the tcgen05 TMEM-load atom spans the 128 TMEM lanes -- size the register fragment from partition_D (dest), not partition_S. A device deadlock hangs inside cuda.synchronize (C call), so use a thread-based watchdog (os._exit), not signal.alarm, to self-report it. Independence from DeepGEMM's grouped-gemm entry preserved.",
+  "transfers_to": [
+    "any small/latency-bound Triton FP8 masked/grouped GEMM with a register-resident fp32 accumulator",
+    "authoring a CuTe-DSL sm100 tcgen05+TMEM GEMM: the boundary sequence (TMA atoms -> tma_get_copy_fn -> affine smem operand -> TmemAllocator+NamedBarrier+warp-roles -> PipelineTmaUmma -> TMEM free -> warpgroup TMEM->reg->gmem epilogue) is the end-to-end checklist; adapt quack",
+    "debugging CuTe-DSL device deadlocks: synccheck misses mbarrier spins; use a thread watchdog to self-report the hang"
+  ],
+  "caveats": [
+    "Supersedes ...20260716h; records the R10 evaluate final VERDICT (1.7049/1.3006) and the D5b crux milestone (working, correctness-verified dense BF16 tcgen05+TMEM tile).",
+    "D5b: the dense BF16 128x128 tile RUNS and is NUMERICALLY CORRECT (torch.allclose, max_abs_err ~1e-5), but is NOT a deployed task solution (no FP8/block-scaling/grouping/masking/dispatch yet). Its approach outcome is tagged 'slower' per this KB's convention for a not-yet-a-task-win approach (the isolated tile itself is correct and was NOT benchmarked as a full solution -- no task timing exists). Task result remains the retained Phase-1 Triton WIN (unchanged solution.py). integrate 'not-run' (drop-in verified in Phase-1).",
+    "User resolved DEC-1 -> continue the D5b build (Option A)."
+  ],
+  "agent": "claude-opus48-rlcr"
+}

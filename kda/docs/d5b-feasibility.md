@@ -166,3 +166,37 @@ entry point. This substantially de-risks the multi-round build.
   (only the TMA warp issues copies; only the MMA warp waits for TMEM alloc, builds the
   fragments, runs `cute.gemm`, and commits). Next step: adopt that pipeline/TMEM/warp-role
   structure, then add the TMEM→gmem epilogue + a torch correctness check.
+
+## 10. Round-9/10: CRUX CLEARED — working, correctness-verified tcgen05+TMEM tile
+- **R9: launch crash → device deadlock (progress).** Adopted quack's full execution setup
+  (`cutlass.utils.TmemAllocator` + `pipeline.NamedBarrier(NamedBarrierGemm.TmemPtr, 64)` +
+  warp-role gating). The R7/R8 `cudaErrorLaunchFailure` crash disappeared; the kernel launched
+  and ran the warp-specialized setup, then **deadlocked** at the hand-rolled raw-mbarrier
+  TMA-warp→MMA-warp handshake. Root cause: quack uses `PipelineTmaUmma` producer/consumer
+  pipelines with matched phases, not raw `mbarrier_arrive/wait` across warps.
+- **R10: deadlock cleared + leak fixed + epilogue + correctness — the D5b crux.**
+  1. Replaced the raw `mbar_ld` handshake with `quack.pipeline.PipelineTmaUmma`: TMA warp =
+     producer (`producer_acquire` → `producer_get_barrier` → TMA copy into the full barrier →
+     `advance`), MMA warp = consumer (`consumer_wait` → `cute.gemm` k-block loop →
+     `tcgen05.commit` + `consumer_release` → `advance`), matched `PipelineState` phases. The
+     **deadlock is gone.**
+  2. That exposed `cudaErrorTensorMemoryLeak` (TMEM allocated, never freed). Fixed with the
+     `relinquish_alloc_permit` + `free` lifecycle. `allocate`/`free` must be called **UNGATED**:
+     they self-gate the tcgen05 op to warp 0 but track the column count on the shared allocator
+     object, so gating `allocate` inside `if warp_idx==0` mutates a reconstructed copy and
+     `free()` then asserts `num_columns > 0-allocated`.
+  3. Added the **warpgroup-wide (128-thread) TMEM→register→gmem epilogue**:
+     `compute_epilogue_tile_shape` → `(128,32)`, `get_tmem_load_op` + `tcgen05.make_tmem_copy`,
+     `partition_S(TMEM)` / `partition_D(gmem)`, a `t2r` load (with
+     `fence_view_async_tmem_load`) then a register→gmem store. The register fragment MUST be
+     sized from `partition_D` (dest/register layout), NOT `partition_S` (the TMEM source view
+     carries the 128-lane addressing = 1024 elems/thread). The epilogue is 128-thread because
+     the tcgen05 TMEM-load atom spans the 128 TMEM lanes.
+  - **Result:** `kda/d5b_gemm.py` now **compiles, launches, runs end-to-end, and matches the
+    torch reference** (`torch.allclose`, `max_abs_err ~1e-5`) → prints `D5B_TCGEN05_TMEM_OK`,
+    exit 0. The full R3–R10 CuTe-DSL boundary chain is cleared.
+
+**Next (beyond R10):** FP8 inputs + UE8M0→SFA/SFB block-scaling (quack's block-scaled path),
+E=8 grouping, 128-row block-granular masked write, shape-gated dispatch behind the Triton
+fallback; then `evaluate.py --repeat 3` + NCU + `integrate.py` — promote `solution.py` only on
+a reproduced win with no shape regressed. `solution.py` stays the untouched Triton WIN until then.
