@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716j",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Shipped kernel NCU: 244 regs/thread (register-resident fp32 [64,128] accumulator), 2 blocks/SM, ~10.6% occ. Only a TMEM accumulator (tcgen05) breaks the cap. Triton levers all measured-negative (D1-D5a)."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "Phase-1 winning single-launch Triton masked FP8 grouped GEMM, RETAINED unchanged (solution.py byte-identical through R11).",
+      "outcome": "win",
+      "geomean_speedup": 1.6,
+      "why": "evaluate.py --repeat 3 (R11 warm cache, final VERDICT): correct all shapes (max_abs 0.015625); geomean 1.60, min_speedup 1.2369, min-conservative 1.2198. Kernel's own latency unchanged (sol_us 45.9/46.0/74.2us, same as every prior round); the geomean varies ~1.60-1.71 across rounds purely with baseline-denominator measurement noise. solution.py byte-identical => no regression by construction."
+    },
+    {
+      "technique": "d5b_dense_bf16_tcgen05_tmem_tile_WORKS",
+      "summary": "R10 dense BF16 tcgen05 MMA + TMEM tile (kda/d5b_gemm.py _tile) COMPILES, LAUNCHES, RUNS end-to-end and is NUMERICALLY CORRECT (torch.allclose vs a@b.T). Verified building block (dense, no scaling), not a deployed task solution.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "R10 crux: PipelineTmaUmma (cleared the R9 deadlock) + TMEM free lifecycle + 128-thread TMEM->reg->gmem epilogue. `kda/d5b_gemm.py dense` -> D5B_TCGEN05_TMEM_OK (max_abs_err ~1e-5). Outcome tagged 'slower' per KB convention for a not-yet-a-task-win building block (no task timing); the isolated tile itself is correct."
+    },
+    {
+      "technique": "d5b_fp8_e4m3_blockscaled_tcgen05_tmem_WIRED_HANGS",
+      "summary": "R11: extended the dense tile to an e4m3 block-scaled tcgen05+TMEM tile (kda/d5b_gemm.py _fp8_tile). All block-scaled machinery wired; COMPILES + LAUNCHES; but a fresh (cache-cleared) run HANGS at runtime -- a deeper boundary, not yet a correct tile.",
+      "outcome": "error",
+      "geomean_speedup": null,
+      "why": "Wired make_blockscaled_trivial_tiled_mma(a=b=e4m3, sf=e8m0, sf_vec_size=32); SFA/SFB in smem (make_smem_layout_sfa/sfb) + TMEM (make_tmem_layout_sfa/sfb at column offsets after the accumulator, allocate get_max_tmem_alloc_cols); A/B/SFA/SFB all TMA-loaded through one PipelineTmaUmma (tx_count verified = 33792 bytes via cute.size_in_bytes); SFA/SFB copied smem->TMEM via quack.copy_utils.s2t_get_copy_fn; tcgen05.Field.SFA/SFB set per K sub-block. UE8M0 128-K -> hardware sf_vec_size=32 by replicating each 128-K exponent across the 4 constituent 32-element sub-blocks (KF=128). Boundaries cleared: SF TMA tensor is a rank-3 (MN,K,L) atom layout -> slice L before local_tile; TMEM must hold acc+SFA+SFB. REMAINING BOUNDARY: fresh compile HANGS at runtime (SF s2t-copy / Field.SFA/SFB / block-scaled-MMA synchronization; tx_count is correct so not byte-accounting), deeper than the R9 dense deadlock. CRITICAL: cute.compile caches kernels under /tmp/<user>/cutlass_python_cache; after k-loop edits+revert the cache served STALE kernels, so intermediate 'max_abs_err=0.00000' (correct) and '31.79' (wrong) readings were BOTH cache artifacts -- only a cache-cleared compile is trustworthy, and it hangs."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6,
+    "min_speedup_conservative": 1.2198,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "Building a CuTe-DSL sm100 tcgen05 GEMM is a long boundary chain. Dense BF16 (R3-R10) reached a correct tile. Adding FP8 block-scaling (R11) requires: make_blockscaled_trivial_tiled_mma(sf_vec_size=32, sf=e8m0), SFA/SFB in smem (make_smem_layout_sfa/sfb) + TMEM (make_tmem_layout_sfa/sfb at col offsets after the accumulator), TMA-loading A/B/SFA/SFB through one PipelineTmaUmma (tx_count = sum of cute.size_in_bytes), smem->TMEM SF copy (s2t_get_copy_fn), and Field.SFA/SFB per K sub-block; DeepGEMM's 128-K UE8M0 maps to sf_vec_size=32 by replicating each 128-K exponent across 4 sub-blocks. Cleared boundaries: the SF TMA tensor is rank-3 (MN,K,L) -> slice L before local_tile; TMEM must hold acc+SFA+SFB. It COMPILES + LAUNCHES but a fresh run HANGS in the SF handshake (tx_count verified correct) -- a deeper boundary, not yet a correct tile. TESTING LESSON (burned a round): cute.compile caches under /tmp/<user>/cutlass_python_cache and can serve a STALE kernel after edits, giving false correctness -- ALWAYS clear the cache before trusting numbers from a freshly edited CuTe-DSL kernel. The block-scaled MLIR compile is ~3-4 min (high variance): self-check one tile per invocation with a >=600s timeout. Independence from DeepGEMM's grouped-gemm entry preserved.",
+  "transfers_to": [
+    "any small/latency-bound Triton FP8 masked/grouped GEMM with a register-resident fp32 accumulator",
+    "authoring a CuTe-DSL sm100 FP8 block-scaled tcgen05+TMEM GEMM: the checklist (block-scaled MMA + SFA/SFB smem+TMEM + 4-way TMA + s2t copy + Field.SFA/SFB + 128-K->32 replication + rank-3 SF-tensor L-slice) plus the open SF-handshake-hang boundary; adapt quack",
+    "validating freshly edited CuTe-DSL kernels: clear /tmp/<user>/cutlass_python_cache first or the compile cache serves stale kernels and reports false-correct/false-wrong numbers"
+  ],
+  "caveats": [
+    "Supersedes ...20260716i; records the R11 evaluate final VERDICT (geo 1.60 / min-cons 1.2198) and the R11 FP8 block-scaled attempt (wired + compiles/launches, runtime hang).",
+    "The FP8 block-scaled tile (d5b_fp8_e4m3_blockscaled...) is outcome 'error': it COMPILES and LAUNCHES but HANGS at runtime on a fresh compile; NOT a correct tile. The R10 dense tile remains correct. Task result remains the retained Phase-1 Triton WIN (unchanged solution.py). integrate 'not-run' (drop-in verified in Phase-1).",
+    "R11 evaluate geomean 1.60/min-cons 1.2198 dipped below the recorded floor (1.6188/1.2427) purely as baseline-denominator measurement noise on a BYTE-IDENTICAL solution.py (kernel latency unchanged); prior rounds ranged 1.5988-1.7049 on the same kernel. No regression.",
+    "User resolved DEC-1 -> continue the D5b build (Option A)."
+  ],
+  "agent": "claude-opus48-rlcr"
+}

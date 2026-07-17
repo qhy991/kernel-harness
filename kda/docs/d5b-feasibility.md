@@ -200,3 +200,44 @@ entry point. This substantially de-risks the multi-round build.
 E=8 grouping, 128-row block-granular masked write, shape-gated dispatch behind the Triton
 fallback; then `evaluate.py --repeat 3` + NCU + `integrate.py` — promote `solution.py` only on
 a reproduced win with no shape regressed. `solution.py` stays the untouched Triton WIN until then.
+
+## 11. Round-11: FP8 (e4m3) block-scaled tcgen05+TMEM tile — WIRED + COMPILES/LAUNCHES; runtime HANG (deeper boundary)
+Extended the R10 dense BF16 tile to an FP8 block-scaled tile (`_fp8_tile` / `_fp8_tile_kernel`
+in `kda/d5b_gemm.py`), the next building block toward the D5b task path. All the block-scaled
+machinery is wired and the full path COMPILES and LAUNCHES, but a fresh (cache-cleared) run
+**HANGS at runtime** — a deeper boundary, not yet a correct tile.
+
+- **Block-scaled MMA:** `make_blockscaled_trivial_tiled_mma(a=e4m3, b=e4m3, sf=e8m0,
+  sf_vec_size=32, CtaGroup.ONE, (128,128))`.
+- **SFA/SFB scale operands:** smem via `blockscaled_layout.make_smem_layout_sfa/sfb`; TMEM via
+  `make_tmem_layout_sfa/sfb`, placed at column offsets *after* the accumulator
+  (`recast_ptr(acc_ptr + find_tmem_tensor_col_offset(...))`); the TMEM allocation uses
+  `get_max_tmem_alloc_cols` so acc+SFA+SFB fit.
+- **Loads:** A, B, SFA, SFB are ALL TMA-loaded through ONE `PipelineTmaUmma`
+  (`tx_count = A+B+SFA+SFB`; verified = 33792 bytes via `cute.size_in_bytes`). SFA/SFB are then
+  copied smem→TMEM with `quack.copy_utils.s2t_get_copy_fn` and set as `tcgen05.Field.SFA/SFB`
+  before each K sub-block's `cute.gemm`.
+- **UE8M0 128-K → SF_VEC=32 mapping (Codex R10 step 3):** the hardware block-scaled MMA scale
+  granularity is `sf_vec_size=32`, while the task uses DeepGEMM 128-K UE8M0 blocks. Reproduce
+  128-K scaling by replicating each 128-K exponent across the 4 constituent 32-element sub-blocks
+  (KF=128 → KF/SF_VEC=4 scale slots, all filled with the same exponent). Math unchanged.
+- **Boundaries cleared this round:** (a) the SF TMA tensor is a rank-3 `(MN, K, L=1)` atom layout
+  (`(((32,4),1),((32,4),1),(1,1))`), unlike the flat `(M,K)` A tensor — slice the L mode before
+  `local_tile`; (b) TMEM must hold acc + SFA + SFB together (allocate `get_max_tmem_alloc_cols`).
+- **REMAINING BOUNDARY (honest):** a fresh (cache-cleared) run **HANGS** at runtime — the
+  SF-augmented pipeline/MMA handshake does not complete. `tx_count` is verified correct (33792),
+  so the hang is in the SF `s2t`-copy / `Field.SFA/SFB` / block-scaled-MMA synchronization
+  (deeper than the R9 dense deadlock). The self-check reports `D5B_FAILED` via the watchdog.
+- **CACHE PITFALL (critical testing lesson):** `cute.compile` caches kernels under
+  `/tmp/<user>/cutlass_python_cache`. After editing the kernel (e.g. the k-loop) and reverting,
+  the cache can serve a STALE kernel, so earlier "`max_abs_err=0.00000`" (correct) and "`31.79`"
+  (wrong) numbers were BOTH stale-cache artifacts from intermediate builds. Only a
+  cache-cleared compile is trustworthy — and that HANGS. Always `rm -rf
+  /tmp/<user>/cutlass_python_cache` before validating a freshly edited CuTe-DSL kernel.
+
+**Next (beyond R11):** first resolve the SF-handshake hang (compare quack's `mma()` SF-copy
+ordering + any `tcgen05` fences / SF-copy completion sync); then map DeepGEMM's exact packed
+`transform_sf_into_required_layout` SF tensor onto SFA/SFB; E=8 expert grouping; 128-row
+block-granular masked write (AC-1.1); shape-gated dispatch behind the Triton fallback in
+`solution.py`; then `evaluate.py --repeat 3` + NCU + `integrate.py` — promote `solution.py` only
+on a reproduced win with no shape regressed. `solution.py` stays the untouched Triton WIN until then.

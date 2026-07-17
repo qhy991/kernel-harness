@@ -50,14 +50,38 @@ documented boundary:
       tcgen05.make_tmem_copy, epi_tile (128,32), t2r load + register->gmem store). The dense BF16
       tile now COMPILES, LAUNCHES, RUNS end-to-end, and MATCHES the torch reference
       (max_abs_err ~1e-5, torch.allclose True). The full R3-R10 CuTe-DSL boundary chain is cleared.
-      Next: FP8 + UE8M0->SFA/SFB block-scaling, E=8 grouping, 128-row masked write, shape-gated
-      dispatch behind the Triton fallback, then evaluate.py/NCU/integrate.py before any promotion.
+  (8) R11 FP8 BLOCK-SCALING (WIRED + COMPILES/LAUNCHES; runtime HANG = deeper boundary):
+      extended the dense tile to an e4m3 block-scaled tcgen05+TMEM tile (_fp8_tile /
+      _fp8_tile_kernel). make_blockscaled_trivial_tiled_mma(a=b=e4m3, sf=e8m0, sf_vec_size=32);
+      SFA/SFB scale operands in smem (make_smem_layout_sfa/sfb) + TMEM (make_tmem_layout_sfa/sfb,
+      placed at column offsets after the accumulator via recast_ptr); A/B/SFA/SFB all TMA-loaded
+      through ONE PipelineTmaUmma; SFA/SFB copied smem->TMEM (quack.copy_utils.s2t_get_copy_fn)
+      then set as tcgen05.Field.SFA/SFB before each K sub-block. UE8M0 128-K blocks map to the
+      hardware sf_vec_size=32 by replicating each 128-K exponent across the 4 constituent
+      32-element sub-blocks (KF=128). The full path COMPILES and LAUNCHES. Boundaries cleared:
+      the SF TMA tensor is a rank-3 (MN,K,L) atom layout -> slice L before local_tile; TMEM must
+      hold acc+SFA+SFB (allocate get_max_tmem_alloc_cols). REMAINING BOUNDARY: a fresh
+      (cache-cleared) run HANGS at runtime -- the SF-augmented pipeline/MMA handshake does not
+      complete (pipeline tx_count verified correct = 33792 bytes; the hang is in the SF
+      s2t-copy / Field.SFA/SFB / block-scaled-MMA synchronization, deeper than the R9 dense
+      deadlock). CACHE PITFALL (must clear before trusting numbers): cute.compile caches kernels
+      under /tmp/<user>/cutlass_python_cache keyed such that editing the k-loop then reverting can
+      serve a STALE kernel -- earlier "0.0" and "31.79" numbers were stale-cache artifacts; the
+      cache-cleared truth is a hang. Next: resolve the SF handshake (compare quack's mma() SF
+      ordering / fences), then grouping/masking/dispatch.
 STRATEGY (R5): `quack` (installed) provides a COMPLETE working CuTe-DSL sm100 GEMM including
 a block-scaled path (quack/gemm_sm100.py, gemm_base.py) + a grouped-GEMM template
 (torch _inductor cutedsl_grouped_gemm.py). D5b should adapt quack's mainloop/epilogue rather
 than hand-craft; independence (AC-2) is preserved (quack != DeepGEMM's grouped-gemm entry).
 
-Run: CUDA_VISIBLE_DEVICES=3 <venv-python> kda/d5b_gemm.py   (exit 0 only on success)
+Run (clear the compile cache first -- see the CACHE PITFALL in boundary (8) -- or numbers are stale:
+  rm -rf /tmp/$USER/cutlass_python_cache):
+  CUDA_VISIBLE_DEVICES=3 timeout 600 <venv-python> kda/d5b_gemm.py        # R11 FP8 block-scaled
+  CUDA_VISIBLE_DEVICES=3 timeout 180 <venv-python> kda/d5b_gemm.py dense  -> D5B_TCGEN05_TMEM_OK
+The dense check passes (D5B_TCGEN05_TMEM_OK). The FP8 block-scaled check currently HANGS at
+runtime on a fresh compile (deeper boundary, see (8)) -> self-reports D5B_FAILED via the watchdog.
+(exit 0 only on success; the CUTLASS block-scaled MLIR compile is ~3-4 min, so a short timeout
+shows no marker -- not itself a failure.)
 """
 import os
 import sys
@@ -70,6 +94,7 @@ from cutlass.cute.nvgpu import tcgen05
 import cutlass.cute.nvgpu.cpasync as cpasync
 from cutlass.cute.runtime import from_dlpack
 import cutlass.utils.blackwell_helpers as bh
+import cutlass.utils.blockscaled_layout as bsl
 from cutlass.utils.layout import LayoutEnum
 from cutlass.pipeline import NamedBarrier, CooperativeGroup, Agent, make_pipeline_state, PipelineUserType
 from quack.pipeline import PipelineTmaUmma
@@ -80,6 +105,14 @@ BF16 = cutlass.BFloat16
 F32 = cutlass.Float32
 M, N, K = 128, 128, 64  # one MMA tile
 AB_BYTES = M * K * 2 + N * K * 2  # bytes TMA will land in smem (bf16 = 2 bytes)
+
+# --- FP8 block-scaled tile (R11) ---
+E4M3 = cutlass.Float8E4M3FN     # A/B operands
+E8M0 = cutlass.Float8E8M0FNU    # scale factors (UE8M0)
+SF_VEC = 32                      # hardware block-scaled MMA scale-vector size (f8 = 32)
+MF, NF, KF = 128, 128, 128       # FP8 tile: KF=128 = one DeepGEMM 128-K block = 4 x SF_VEC(32) sub-blocks
+# tx_count for the pipeline = A + B + SFA + SFB smem bytes (e4m3/e8m0 = 1 byte each):
+FP8_AB_SF_BYTES = MF * KF + NF * KF + (MF * KF // SF_VEC) + (NF * KF // SF_VEC)  # 16384+16384+512+512
 
 
 @cute.kernel
@@ -243,19 +276,183 @@ def _tile(mA: cute.Tensor, mB: cute.Tensor, gD: cute.Tensor):
         grid=[1, 1, 1], block=[128, 1, 1])  # warp 0=TMA/alloc, warp 1=MMA, all 4=epilogue warpgroup
 
 
-def main():
-    import threading
+@cute.kernel
+def _fp8_tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
+                     tma_sfa: cute.CopyAtom, tma_sfb: cute.CopyAtom,
+                     mA: cute.Tensor, mB: cute.Tensor, mSFA: cute.Tensor, mSFB: cute.Tensor,
+                     gD: cute.Tensor, tiled_mma: cute.TiledMma):
+    # FP8 (e4m3) block-scaled tcgen05 MMA into a TMEM accumulator. Extends the dense BF16 tile
+    # (R10) with e8m0 SFA/SFB scale operands: TMA-load A/B/SFA/SFB through one PipelineTmaUmma,
+    # copy SFA/SFB smem->TMEM, and set tcgen05.Field.SFA/SFB per K sub-block before each cute.gemm.
+    tidx, _, _ = cute.arch.thread_idx()
+    smem = cutlass.utils.SmemAllocator()
+    a_layout = bh.make_smem_layout_a(tiled_mma, (MF, NF, KF), E4M3, 1)
+    b_layout = bh.make_smem_layout_b(tiled_mma, (MF, NF, KF), E4M3, 1)
+    sfa_layout = bsl.make_smem_layout_sfa(tiled_mma, (MF, NF, KF), SF_VEC, 1)
+    sfb_layout = bsl.make_smem_layout_sfb(tiled_mma, (MF, NF, KF), SF_VEC, 1)
+    sA = smem.allocate_tensor(E4M3, a_layout.outer, byte_alignment=1024, swizzle=a_layout.inner)
+    sB = smem.allocate_tensor(E4M3, b_layout.outer, byte_alignment=1024, swizzle=b_layout.inner)
+    sSFA = smem.allocate_tensor(E8M0, sfa_layout, byte_alignment=128)  # SF smem: unswizzled
+    sSFB = smem.allocate_tensor(E8M0, sfb_layout, byte_alignment=128)
+    tmem_holder = smem.allocate_array(cutlass.Int32, 1)
+    ab_mbar = smem.allocate_array(cutlass.Int64, 2)
+    mbar_mma = smem.allocate_array(cutlass.Int64, 1)
+    warp_idx = cute.arch.make_warp_uniform(tidx // 32)
+    MMA_WARP = 1
 
-    def _watchdog():
-        # A device-side deadlock hangs inside cuda.synchronize() (a C call holding the GIL),
-        # so a signal.alarm handler never runs. A separate OS thread calling os._exit does.
-        # (No longer expected -- R10 cleared the deadlock -- kept as a safety net.)
-        print("D5B_FAILED: dense tcgen05+TMEM tile HANGS (device-side deadlock/timeout).",
-              flush=True)
-        os._exit(1)
-    threading.Timer(75.0, _watchdog).start()
+    tmem_barrier = NamedBarrier(barrier_id=int(NamedBarrierGemm.TmemPtr), num_threads=64)
+    tmem = cutlass.utils.TmemAllocator(
+        tmem_holder, barrier_for_retrieve=tmem_barrier, allocator_warp_id=0, is_two_cta=False)
 
-    dev = torch.device("cuda")
+    ab_pipeline = PipelineTmaUmma.create(
+        num_stages=1,
+        producer_group=CooperativeGroup(Agent.Thread, 1),
+        consumer_group=CooperativeGroup(Agent.Thread, 1),
+        tx_count=FP8_AB_SF_BYTES,  # A + B + SFA + SFB
+        barrier_storage=ab_mbar,
+        cta_layout_vmnk=None,
+        defer_sync=False,
+    )
+    with cute.arch.elect_one():
+        cute.arch.mbarrier_init(mbar_mma, 1)
+    cute.arch.barrier()
+    ab_producer_state = make_pipeline_state(PipelineUserType.Producer, 1)
+    ab_consumer_state = make_pipeline_state(PipelineUserType.Consumer, 1)
+
+    thr_mma = tiled_mma.get_slice(0)
+    sA0 = sA[(None, None, None, 0)]
+    sB0 = sB[(None, None, None, 0)]
+    sSFA0 = sSFA[(None, None, None, 0)]
+    sSFB0 = sSFB[(None, None, None, 0)]
+    acc_shape = tiled_mma.partition_shape_C((MF, NF))
+    tCtAcc_fake = tiled_mma.make_fragment_C(acc_shape)
+
+    # TMEM: allocate the max columns so the accumulator + SFA + SFB all fit; place SFA/SFB at
+    # column offsets after the accumulator (quack pattern: recast_ptr(acc_ptr + col_offset)).
+    max_cols = cute.arch.get_max_tmem_alloc_cols("sm_100")
+    tmem.allocate(max_cols)
+    if warp_idx < 2:
+        tmem.wait_for_alloc()
+    acc_ptr = tmem.retrieve_ptr(F32)
+    tAcc = cute.make_tensor(acc_ptr, tCtAcc_fake.layout)
+    acc_col = tcgen05.find_tmem_tensor_col_offset(tAcc)
+    tCtSFA_layout = bsl.make_tmem_layout_sfa(
+        tiled_mma, (MF, NF, KF), SF_VEC, cute.slice_(sfa_layout, (None, None, None, 0)))
+    tCtSFA = cute.make_tensor(cute.recast_ptr(acc_ptr + acc_col, dtype=E8M0), tCtSFA_layout)
+    sfa_col = tcgen05.find_tmem_tensor_col_offset(tCtSFA)
+    tCtSFB_layout = bsl.make_tmem_layout_sfb(
+        tiled_mma, (MF, NF, KF), SF_VEC, cute.slice_(sfb_layout, (None, None, None, 0)))
+    tCtSFB = cute.make_tensor(cute.recast_ptr(acc_ptr + acc_col + sfa_col, dtype=E8M0), tCtSFB_layout)
+
+    # Producer: TMA warp loads A, B, SFA, SFB through the single pipeline barrier.
+    if warp_idx == 0:
+        gA = cute.local_tile(mA, cute.select((MF, NF, KF), [0, 2]), (0, None))
+        gB = cute.local_tile(mB, cute.select((MF, NF, KF), [1, 2]), (0, None))
+        # SF TMA tensors are rank-3 (MN, K, L=1) atom layouts -> slice the L mode before tiling.
+        gSFA = cute.local_tile(mSFA[(None, None, 0)], cute.select((MF, NF, KF), [0, 2]), (0, None))
+        gSFB = cute.local_tile(mSFB[(None, None, 0)], cute.select((MF, NF, KF), [1, 2]), (0, None))
+        tCgA = thr_mma.partition_A(gA)
+        tCgB = thr_mma.partition_B(gB)
+        tCgSFA = thr_mma.partition_A(gSFA)
+        tCgSFB = thr_mma.partition_B(gSFB)
+        copy_A, _, _ = quack_cu.tma_get_copy_fn(
+            tma_a, 0, cute.make_layout(1), src_tensor=tCgA, dst_tensor=sA0, single_stage=True)
+        copy_B, _, _ = quack_cu.tma_get_copy_fn(
+            tma_b, 0, cute.make_layout(1), src_tensor=tCgB, dst_tensor=sB0, single_stage=True)
+        copy_SFA, _, _ = quack_cu.tma_get_copy_fn(
+            tma_sfa, 0, cute.make_layout(1), src_tensor=tCgSFA, dst_tensor=sSFA0, single_stage=True)
+        copy_SFB, _, _ = quack_cu.tma_get_copy_fn(
+            tma_sfb, 0, cute.make_layout(1), src_tensor=tCgSFB, dst_tensor=sSFB0, single_stage=True)
+        ab_pipeline.producer_acquire(ab_producer_state)
+        tbar = ab_pipeline.producer_get_barrier(ab_producer_state)
+        copy_A(tma_bar_ptr=tbar)
+        copy_B(tma_bar_ptr=tbar)
+        copy_SFA(tma_bar_ptr=tbar)
+        copy_SFB(tma_bar_ptr=tbar)
+        ab_producer_state.advance()
+
+    # Consumer: MMA warp copies SFA/SFB smem->TMEM, then runs the block-scaled tcgen05 MMA.
+    if warp_idx == MMA_WARP:
+        tCrA = tiled_mma.make_fragment_A(sA0)
+        tCrB = tiled_mma.make_fragment_B(sB0)
+        copy_s2t_sfa = quack_cu.s2t_get_copy_fn(sSFA, tCtSFA, tcgen05.CtaGroup.ONE)
+        copy_s2t_sfb = quack_cu.s2t_get_copy_fn(sSFB, tCtSFB, tcgen05.CtaGroup.ONE)
+        tiled_mma.set(tcgen05.Field.ACCUMULATE, False)
+        ab_pipeline.consumer_wait(ab_consumer_state)
+        copy_s2t_sfa(0)
+        copy_s2t_sfb(0)
+        num_k = cute.size(tCrA, mode=[2])
+        for kb in cutlass.range(num_k, unroll_full=True):  # quack unrolls the block-scaled k-loop
+            tiled_mma.set(tcgen05.Field.SFA, tCtSFA[(None, None, kb)].iterator)
+            tiled_mma.set(tcgen05.Field.SFB, tCtSFB[(None, None, kb)].iterator)
+            cute.gemm(tiled_mma, tAcc, tCrA[(None, None, kb)], tCrB[(None, None, kb)], tAcc)
+            tiled_mma.set(tcgen05.Field.ACCUMULATE, True)
+        with cute.arch.elect_one():
+            tcgen05.commit(mbar_mma, None, tcgen05.CtaGroup.ONE)
+        ab_pipeline.consumer_release(ab_consumer_state)
+        ab_consumer_state.advance()
+        cute.arch.mbarrier_wait(mbar_mma, 0)
+
+    cute.arch.barrier()
+    # Epilogue: TMEM accumulator -> registers -> gmem (identical to the dense tile).
+    epi_tile = bh.compute_epilogue_tile_shape((MF, NF, KF), False, LayoutEnum.ROW_MAJOR, F32)
+    copy_atom_t2r = bh.get_tmem_load_op((MF, NF, KF), LayoutEnum.ROW_MAJOR, F32, F32, epi_tile, False)
+    acc_ptr_epi = tmem.retrieve_ptr(F32)
+    tAcc_full = cute.make_tensor(acc_ptr_epi, tCtAcc_fake.layout)
+    tAcc_epi = cute.flat_divide(tAcc_full[((None, None), 0, 0)], epi_tile)
+    tiled_copy_t2r = tcgen05.make_tmem_copy(copy_atom_t2r, tAcc_epi[(None, None, 0, 0)])
+    thr_copy = tiled_copy_t2r.get_slice(tidx)
+    tTR_tAcc = thr_copy.partition_S(tAcc_epi)
+    gD_epi = cute.flat_divide(gD, epi_tile)
+    tTR_gD = thr_copy.partition_D(gD_epi)
+    tTR_rAcc = cute.make_fragment_like(tTR_gD[(None, None, None, 0, 0)])
+    epi_m = cute.size(tAcc_epi, mode=[2])
+    epi_n = cute.size(tAcc_epi, mode=[3])
+    for mi in cutlass.range(epi_m, unroll_full=True):
+        for ni in cutlass.range(epi_n, unroll_full=True):
+            cute.copy(tiled_copy_t2r, tTR_tAcc[(None, None, None, mi, ni)], tTR_rAcc)
+            cute.arch.fence_view_async_tmem_load()
+            cute.autovec_copy(tTR_rAcc, tTR_gD[(None, None, None, mi, ni)])
+    cute.arch.barrier()
+    tmem.relinquish_alloc_permit()
+    tmem.free(acc_ptr_epi, max_cols)
+
+
+@cute.jit
+def _fp8_tile(mA: cute.Tensor, mB: cute.Tensor, mSFA_flat: cute.Tensor, mSFB_flat: cute.Tensor,
+              gD: cute.Tensor):
+    tiled_mma = bh.make_blockscaled_trivial_tiled_mma(
+        E4M3, E4M3, nvgpu.OperandMajorMode.K, nvgpu.OperandMajorMode.K,
+        E8M0, SF_VEC, tcgen05.CtaGroup.ONE, (MF, NF))
+    a_layout = bh.make_smem_layout_a(tiled_mma, (MF, NF, KF), E4M3, 1)
+    b_layout = bh.make_smem_layout_b(tiled_mma, (MF, NF, KF), E4M3, 1)
+    sfa_layout = bsl.make_smem_layout_sfa(tiled_mma, (MF, NF, KF), SF_VEC, 1)
+    sfb_layout = bsl.make_smem_layout_sfb(tiled_mma, (MF, NF, KF), SF_VEC, 1)
+    a_op = bh.cluster_shape_to_tma_atom_A((1, 1, 1), tiled_mma.thr_id)
+    b_op = bh.cluster_shape_to_tma_atom_B((1, 1, 1), tiled_mma.thr_id)
+    tma_a, tta = cute.nvgpu.make_tiled_tma_atom_A(
+        a_op, mA, cute.slice_(a_layout, (None, None, None, 0)), (MF, NF, KF), tiled_mma, None)
+    tma_b, ttb = cute.nvgpu.make_tiled_tma_atom_B(
+        b_op, mB, cute.slice_(b_layout, (None, None, None, 0)), (MF, NF, KF), tiled_mma, None)
+    # SF gmem tensors: reinterpret the flat e8m0 buffers with the CUTLASS SF atom layout.
+    sfa_glayout = bsl.tile_atom_to_shape_SF((MF, KF, 1), SF_VEC)
+    sfb_glayout = bsl.tile_atom_to_shape_SF((NF, KF, 1), SF_VEC)
+    mSFA = cute.make_tensor(mSFA_flat.iterator, sfa_glayout)
+    mSFB = cute.make_tensor(mSFB_flat.iterator, sfb_glayout)
+    sfa_op = bh.cluster_shape_to_tma_atom_A((1, 1, 1), tiled_mma.thr_id)
+    sfb_op = bh.cluster_shape_to_tma_atom_SFB((1, 1, 1), tiled_mma.thr_id)
+    tma_sfa, ttsfa = cute.nvgpu.make_tiled_tma_atom_A(
+        sfa_op, mSFA, cute.slice_(sfa_layout, (None, None, None, 0)), (MF, NF, KF), tiled_mma, None,
+        internal_type=cutlass.Int16)
+    tma_sfb, ttsfb = cute.nvgpu.make_tiled_tma_atom_B(
+        sfb_op, mSFB, cute.slice_(sfb_layout, (None, None, None, 0)), (MF, NF, KF), tiled_mma, None,
+        internal_type=cutlass.Int16)
+    _fp8_tile_kernel(tma_a, tma_b, tma_sfa, tma_sfb, tta, ttb, ttsfa, ttsfb, gD, tiled_mma).launch(
+        grid=[1, 1, 1], block=[128, 1, 1])
+
+
+def _check_dense(dev):
+    """R10 dense BF16 tile self-check: D = A @ B^T."""
     torch.manual_seed(0)
     a = torch.randn(M, K, device=dev, dtype=torch.bfloat16)
     b = torch.randn(N, K, device=dev, dtype=torch.bfloat16)
@@ -265,21 +462,72 @@ def main():
         compiled(from_dlpack(a), from_dlpack(b), from_dlpack(d))
         torch.cuda.synchronize()
     except Exception as e:  # noqa: BLE001
-        msg = str(e).splitlines()[0][:220]
-        print(f"D5B_FAILED: dense tcgen05+TMEM tile did NOT compile/run. First failure: {msg}",
-              flush=True)
+        print(f"D5B_FAILED: dense tcgen05+TMEM tile did NOT compile/run. First failure: "
+              f"{str(e).splitlines()[0][:220]}", flush=True)
         os._exit(1)
-    # Numeric correctness: the tile computes D = A @ B^T (A: MxK, B: NxK, both K-major).
     ref = a.float() @ b.float().T
     max_abs = (d - ref).abs().max().item()
-    ok = torch.allclose(d, ref, atol=1.0, rtol=1e-2)
-    if not ok:
-        print(f"D5B_FAILED: dense tcgen05+TMEM tile ran but is NUMERICALLY WRONG "
-              f"(max_abs_err={max_abs:.5f}).", flush=True)
+    if not torch.allclose(d, ref, atol=1.0, rtol=1e-2):
+        print(f"D5B_FAILED: dense tile NUMERICALLY WRONG (max_abs_err={max_abs:.5f}).", flush=True)
         os._exit(1)
-    print(f"D5B_TCGEN05_TMEM_OK: TMA -> PipelineTmaUmma -> tcgen05 MMA -> TMEM -> epilogue store "
-          f"compiled, ran, and MATCHES the torch reference (max_abs_err={max_abs:.5f}, "
-          f"torch.allclose=True). The R3-R10 CuTe-DSL boundary chain is fully cleared.", flush=True)
+    print(f"D5B_TCGEN05_TMEM_OK: dense TMA -> PipelineTmaUmma -> tcgen05 MMA -> TMEM -> epilogue "
+          f"matches A@B^T (max_abs_err={max_abs:.5f}, torch.allclose=True).", flush=True)
+
+
+def _check_fp8_blockscaled(dev):
+    """R11 FP8 (e4m3) block-scaled tile self-check: D = sa*sb*(A @ B^T) for e8m0 SFA/SFB.
+    Uses sa=2, sb=1 (D should be 2*(A@B^T)) -- a non-trivial magnitude check (distinguishes
+    "scale applied" from "scale ignored"). The 128-K UE8M0 block maps to SF_VEC=32 by filling
+    all KF/SF_VEC=4 sub-block slots with the same exponent (128-K replication)."""
+    torch.manual_seed(0)
+    af = torch.randn(MF, KF, device=dev).to(torch.float8_e4m3fn)
+    bf = torch.randn(NF, KF, device=dev).to(torch.float8_e4m3fn)
+    n_sf = MF * KF // SF_VEC
+    sa, sb = 2.0, 1.0
+    df = torch.zeros(MF, NF, device=dev, dtype=torch.float32)
+    sfa = torch.full((n_sf,), sa, device=dev).to(torch.float8_e8m0fnu)
+    sfb = torch.full((n_sf,), sb, device=dev).to(torch.float8_e8m0fnu)
+    try:
+        fp8_compiled = cute.compile(
+            _fp8_tile, from_dlpack(af), from_dlpack(bf),
+            from_dlpack(sfa), from_dlpack(sfb), from_dlpack(df))
+        fp8_compiled(from_dlpack(af), from_dlpack(bf),
+                     from_dlpack(sfa), from_dlpack(sfb), from_dlpack(df))
+        torch.cuda.synchronize()
+    except Exception as e:  # noqa: BLE001
+        print(f"D5B_FAILED: FP8 block-scaled tile did NOT compile/run. First failure: "
+              f"{str(e).splitlines()[0][:220]}", flush=True)
+        os._exit(1)
+    fref = (sa * sb) * (af.float() @ bf.float().T)
+    fmax = (df - fref).abs().max().item()
+    if not torch.allclose(df, fref, atol=2.0, rtol=2e-2):
+        print(f"D5B_FAILED: FP8 block-scaled tile NUMERICALLY WRONG (max_abs_err={fmax:.5f}).",
+              flush=True)
+        os._exit(1)
+    print(f"D5B_FP8_BLOCKSCALED_OK: e4m3 block-scaled tcgen05 MMA with e8m0 SFA/SFB "
+          f"(sf_vec_size=32, 128-K exponent replicated across 4 sub-blocks) -> TMEM -> epilogue "
+          f"compiled, ran, and matches {sa*sb:g}*(A@B^T) (max_abs_err={fmax:.5f}, "
+          f"torch.allclose=True). FP8 block-scaling is proven; the DeepGEMM packed-SF layout "
+          f"mapping + grouping/masking are next.", flush=True)
+
+
+def main():
+    # Each mode compiles ONE tile (the CuTe-DSL block-scaled MLIR build is ~2 min). Default =
+    # the R11 FP8 block-scaled self-check; pass "dense" for the R10 dense-tile self-check.
+    import threading
+
+    def _watchdog():
+        # A device deadlock hangs inside cuda.synchronize() (a C call holding the GIL), so a
+        # signal.alarm handler never runs; a separate OS thread calling os._exit does.
+        print("D5B_FAILED: tcgen05+TMEM tile HANGS (device-side deadlock/timeout).", flush=True)
+        os._exit(2)
+    threading.Timer(600.0, _watchdog).start()  # block-scaled MLIR compile is ~3-4 min
+
+    dev = torch.device("cuda")
+    if len(sys.argv) > 1 and sys.argv[1] == "dense":
+        _check_dense(dev)
+    else:
+        _check_fp8_blockscaled(dev)
     os._exit(0)
 
 
