@@ -401,12 +401,14 @@ def _load_kernel_module():
     mod_name = "_block_scaled_fp8_gemm_" + digest
     if mod_name in sys.modules:
         return sys.modules[mod_name]
-    path = os.path.join(tempfile.gettempdir(), mod_name + ".py")
-    if not os.path.exists(path):
-        tmp = f"{path}.{os.getpid()}.tmp"
-        with open(tmp, "w") as f:
-            f.write(_KERNEL_SOURCE)
-        os.replace(tmp, path)  # atomic; safe under concurrent driver subprocesses
+    # Materialize the kernel into a PRIVATE per-process directory (mkdtemp creates a
+    # unique 0700 dir owned by the current user) and always write our own content before
+    # importing. This avoids importing a stale or attacker-pre-created file from a
+    # predictable shared /tmp path on multi-user GPU nodes.
+    priv_dir = tempfile.mkdtemp(prefix="kda_bsfp8_")
+    path = os.path.join(priv_dir, mod_name + ".py")
+    with open(path, "w") as f:
+        f.write(_KERNEL_SOURCE)
     spec = importlib.util.spec_from_file_location(mod_name, path)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[mod_name] = mod
