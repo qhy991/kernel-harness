@@ -405,3 +405,36 @@ No regression: `solution.py` byte-identical; `evaluate.py --repeat 3` WIN (geo 1
 skipped blocks byte-identical; Mp=256 for M=4096; then a shape-gated D5b dispatch behind the Triton
 fallback in `solution.py`; then `evaluate.py --repeat 3` + NCU + `integrate.py` — promote only on a
 reproduced win with no shape regressed. `solution.py` stays the untouched Triton WIN until then.
+
+## 17. Round-17: device masked_m 128-row block-granular write + Mp=256 (AC-1.1) — verified
+Added the task's exact masked write contract and Mp=256 to the grouped D5b kernel.
+
+- **M-tile grid + Mp=256:** grid is now `(NNT, M_TILES, E)` with `M_TILES = Mp//128` (Mp in
+  {128,256}). Each CTA computes one (128,128) tile at `(m_tile, n_tile)` for expert `e`; A/SFA/gD are
+  sliced by `m_tile`. The host derives `M_TILES = Mp//MF` from `cute.size(gD, mode=[0])`.
+- **Device masked_m 128-row block-granular write (AC-1.1):** each CTA reads `masked_m[e]` from a
+  device int32[E] tensor, computes `row_limit = ceil(masked_m[e]/128)*128`, and STORES its 128-row
+  block only if `m_tile*128 < row_limit`. Skipped blocks are left byte-identical to the incoming
+  `out`. **CuTe-DSL forbids an early kernel `return`** ("Early exit (return) is not allowed"), so the
+  skip is done by gating the epilogue `autovec_copy` with a `do_write` flag (skipped CTAs run the
+  harmless compute + TMEM alloc/free but never touch gmem; skipping the dead-block compute is a later
+  perf lever). The `masked_m` value is read on device (AC-3-compliant, no host `.item()`).
+- **General SFA index map (Mp rows):** `SFA[e,r,kb,j] = (Mp//128)*24576*e + 16*(r%32) +
+  4*((r//32)%4) + 24576*(r//128) + 512*kb + j` (reduces to the Mp=128 map). SFB unchanged.
+- **Tightened gate (Codex R16 finding #2):** `_task_gate(out, ref)` enforces `max_abs_err <=
+  0.015625` AND matched_ratio (atol=0.1, rtol=0.05) `>= 0.999`; both `_check_fp8_grouped` and
+  `_check_fp8_masked` use it (replacing the loose `atol=0.2` allclose).
+- **Result:** `_check_fp8_masked` (Mp=256, `masked_m=[120,200,128,256,64,130,255,100]` →
+  `row_limit=[128,256,128,256,128,256,256,128]`, mixing 1-block and 2-block experts, sentinel-init
+  `out`) verifies WRITTEN blocks match the BF16-rounded reference (worst max_abs_err 0.01562, worst
+  matched_ratio 1.0) AND SKIPPED blocks are bitwise-identical to the sentinel → `D5B_FP8_MASKED_OK`.
+  Full default self-check (`BLOCKSCALED` + `TASKSCALE` + `GROUPED` + `MASKED`) passes in ~44s.
+
+No regression: `solution.py` byte-identical; `evaluate.py --repeat 3` WIN (geo 1.6121, min-cons
+1.2343; baseline-denominator noise on the unchanged kernel).
+
+**Next (beyond R17):** a shape-gated D5b dispatch behind the Triton fallback in `solution.py`
+(narrowly gated to E=8, K=6144, N=2048, layout=1, Mp in {128,256}; every unsupported shape keeps the
+Triton kernel; no host tensor-value syncs); then `evaluate.py --repeat 3` + NCU + `integrate.py` --
+promote only on a reproduced win with no shape regressed. `solution.py` stays the untouched Triton
+WIN until then. (A perf lever for later: skip the dead-block compute, not just the store.)

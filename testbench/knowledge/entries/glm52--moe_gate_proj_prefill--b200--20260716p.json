@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716p",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Shipped kernel NCU: 244 regs/thread (register-resident fp32 [64,128] accumulator), 2 blocks/SM, ~10.6% occ. Only a TMEM accumulator (tcgen05) breaks the cap. Triton levers all measured-negative (D1-D5a)."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "Phase-1 winning single-launch Triton masked FP8 grouped GEMM, RETAINED unchanged (solution.py byte-identical through R17).",
+      "outcome": "win",
+      "geomean_speedup": 1.6121,
+      "why": "evaluate.py --repeat 3 (R17 warm cache, final VERDICT): correct all shapes (max_abs 0.015625); geomean 1.6121, min_speedup 1.2386, min-conservative 1.2343. Kernel latency unchanged every round; geomean varies ~1.60-1.71 with baseline-denominator noise (byte-identical solution.py => no regression)."
+    },
+    {
+      "technique": "d5b_dense_bf16_tcgen05_tmem_tile_WORKS",
+      "summary": "R10 dense BF16 tcgen05 MMA + TMEM tile (kda/d5b_gemm.py `dense`). Correct dense building block.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "R10 crux: PipelineTmaUmma + TMEM free lifecycle + 128-thread epilogue. -> D5B_TCGEN05_TMEM_OK. Tagged 'slower' per KB convention for a correct-but-not-task-win building block."
+    },
+    {
+      "technique": "d5b_fp8_tile_taskscale_grouped_bf16_WORKS",
+      "summary": "R11-R16 FP8 e4m3 block-scaled tcgen05+TMEM: single tile (R13, filter_zeros fix), task-scale mapping (R14), K=6144 mainloop (R15), E=8 grouped BF16 (R16). All correctness-verified building blocks.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "R13 hang fix = filter_zeros=True on SFA/SFB tma_get_copy_fn. R14 mapped the task's packed UE8M0 int32 scales into CUTLASS SFA/SFB. R15 multi-stage (NSTAGE=3) K-mainloop over 48 128-K tiles. R16 E=8 grouping ((M/N,K,L=E) tensors, grid.y=expert) + BF16 output (t2r F32 load -> TensorSSA.to(BF16) -> store). -> D5B_FP8_BLOCKSCALED_OK/TASKSCALE_OK/GROUPED_OK."
+    },
+    {
+      "technique": "d5b_fp8_grouped_MASKED_Mp256_WORKS",
+      "summary": "R17: E=8 grouped MASKED block-scaled GEMM, Mp in {128,256}, with the task's device masked_m 128-row block-granular write (AC-1.1) and BF16 output. Verified: written blocks match the BF16-rounded reference; skipped blocks bitwise-identical. This completes the D5b task correctness building blocks (no dispatch yet).",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "grid (NNT, M_TILES, E), M_TILES=Mp//128. Each CTA reads masked_m[e] on device, row_limit=ceil(masked_m[e]/128)*128, STORES its 128-row block only if m_tile*128<row_limit (epilogue autovec_copy gated by do_write; CuTe-DSL forbids an early kernel return, so skipped CTAs run harmless compute but never write gmem -> skipped bytes stay byte-identical, AC-1.1). General SFA index map: SFA[e,r,kb,j]=(Mp//128)*24576*e+16*(r%32)+4*((r//32)%4)+24576*(r//128)+512*kb+j. Tightened gate _task_gate (max_abs_err<=0.015625 AND matched_ratio>=0.999) used by both grouped+masked checks. _check_fp8_masked (Mp=256, masked_m=[120,200,128,256,64,130,255,100], sentinel-init out): WRITTEN blocks worst max_abs_err 0.01562 / matched 1.0, SKIPPED blocks bitwise-equal to the sentinel -> D5B_FP8_MASKED_OK. Tagged 'slower' per KB convention: correct task-shaped building block, not yet deployed (no solution.py dispatch; no task timing)."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6121,
+    "min_speedup_conservative": 1.2343,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "CuTe-DSL sm100 tcgen05 D5b task-correctness is now COMPLETE across building blocks: dense BF16 (R10), FP8 block-scaled tile (R13, filter_zeros=True on SF copies), task-scale mapping (R14), K=6144 mainloop (R15), E=8 grouped BF16 (R16), and R17 the device masked_m 128-row block-granular write + Mp=256. R17 recipe: grid (NNT, Mp//128, E); read masked_m[e] on device, row_limit=ceil(masked_m[e]/128)*128, gate the epilogue store with do_write=(m_tile*128<row_limit). CRITICAL: CuTe-DSL forbids an early kernel `return` ('Early exit (return) is not allowed'), so implement the masked skip by gating the gmem store (autovec_copy), not by returning -- skipped CTAs run harmless compute but leave out byte-identical (AC-1.1). General SFA index map for Mp rows adds the r//128 block term: (Mp//128)*24576*e + 16*(r%32)+4*((r//32)%4)+24576*(r//128)+512*kb+j. Use a strict task gate (max_abs_err<=0.015625 AND matched_ratio>=0.999 under atol=0.1/rtol=0.05), not a loose allclose. Next: a narrowly shape-gated solution.py dispatch behind the Triton fallback (E=8/K=6144/N=2048/layout=1/Mp in {128,256}; no host tensor-value syncs), then evaluate/NCU/integrate; promote only on a reproduced win. Always clear /tmp/<user>/cutlass_python_cache before validating. Independence preserved (DeepGEMM transform/unpack helpers are AC-2-allowed data-layout utilities).",
+  "transfers_to": [
+    "any small/latency-bound Triton FP8 masked/grouped GEMM with a register-resident fp32 accumulator",
+    "authoring a CuTe-DSL sm100 grouped masked FP8 block-scaled tcgen05+TMEM GEMM: device masked_m 128-row block-granular write via a do_write-gated epilogue store (CuTe-DSL forbids early return), M-tile grid for Mp>128, general (Mp//128)-aware SFA index map",
+    "verifying a masked write contract: sentinel-init out, check WRITTEN blocks vs reference AND SKIPPED blocks bitwise-identical to the sentinel"
+  ],
+  "caveats": [
+    "Supersedes ...20260716o; records the R17 evaluate VERDICT (geo 1.6121 / min-cons 1.2343) and the E=8 grouped MASKED (Mp=256, device masked_m block-granular write) BF16 GEMM, verified with the task's real packed scales.",
+    "The grouped masked BF16 GEMM is a CORRECT, task-shaped building block (all D5b correctness pieces now verified) but NOT yet deployed (no shape-gated solution.py dispatch, no D5b task timing). Task result remains the retained Phase-1 Triton WIN (unchanged solution.py). integrate 'not-run'. Perf lever for later: skip the dead-block compute, not just the store.",
+    "R17 geo 1.6121/min-cons 1.2343 on a byte-identical solution.py; prior rounds 1.5988-1.7049 (baseline-denominator noise). No regression; not a revised floor.",
+    "User resolved DEC-1 -> continue the D5b build (Option A)."
+  ],
+  "agent": "claude-opus48-rlcr"
+}

@@ -110,6 +110,18 @@ documented boundary:
       granularity) -> D5B_FP8_GROUPED_OK. Next: device masked_m 128-row block-granular write
       (AC-1.1) + Mp=256 + shape-gated solution.py dispatch behind the Triton fallback; then
       evaluate/NCU/integrate.
+  (12) R17 DEVICE masked_m 128-ROW BLOCK-GRANULAR WRITE + Mp=256 (AC-1.1): grid is now
+      (NNT, M_TILES, E) with M_TILES=Mp//128 (Mp in {128,256}); each CTA reads masked_m[e] on device
+      and computes row_limit=ceil(masked_m[e]/128)*128. The 128-row output block is STORED only if
+      m_tile*128 < row_limit; skipped blocks are left byte-identical to the incoming out (the
+      epilogue autovec_copy is gated by do_write -- CuTe-DSL forbids an early kernel return, so
+      skipped CTAs run harmless compute but never write gmem). General SFA index map for Mp rows:
+      SFA[e,r,kb,j]=(Mp//128)*24576*e + 16*(r%32)+4*((r//32)%4)+24576*(r//128) + 512*kb + j.
+      _check_fp8_masked (Mp=256, mixed per-expert row limits, sentinel-init out) verifies WRITTEN
+      blocks match the BF16-rounded reference (task gate max_abs_err<=0.015625 / matched_ratio>=0.999
+      via _task_gate) AND SKIPPED blocks are bitwise-identical to the sentinel -> D5B_FP8_MASKED_OK.
+      The R16 grouped check now uses the same tightened _task_gate. Next: shape-gated solution.py
+      dispatch behind the Triton fallback; then evaluate/NCU/integrate.
 STRATEGY (R5): `quack` (installed) provides a COMPLETE working CuTe-DSL sm100 GEMM including
 a block-scaled path (quack/gemm_sm100.py, gemm_base.py) + a grouped-GEMM template
 (torch _inductor cutedsl_grouped_gemm.py). D5b should adapt quack's mainloop/epilogue rather
@@ -117,12 +129,13 @@ than hand-craft; independence (AC-2) is preserved (quack != DeepGEMM's grouped-g
 
 Run (clear the compile cache first -- see the CACHE PITFALL in boundary (8) -- or numbers are stale:
   rm -rf /tmp/$USER/cutlass_python_cache):
-  CUDA_VISIBLE_DEVICES=3 timeout 300 <venv-python> kda/d5b_gemm.py         -> D5B_FP8_BLOCKSCALED_OK + D5B_FP8_TASKSCALE_OK + D5B_FP8_GROUPED_OK
+  CUDA_VISIBLE_DEVICES=3 timeout 300 <venv-python> kda/d5b_gemm.py         -> D5B_FP8_BLOCKSCALED_OK + D5B_FP8_TASKSCALE_OK + D5B_FP8_GROUPED_OK + D5B_FP8_MASKED_OK
   CUDA_VISIBLE_DEVICES=3 timeout 180 <venv-python> kda/d5b_gemm.py dense   -> D5B_TCGEN05_TMEM_OK
-  CUDA_VISIBLE_DEVICES=3 timeout 180 <venv-python> kda/d5b_gemm.py grouped -> D5B_FP8_GROUPED_OK (E=8, K=6144, N=2048, BF16 out)
-All checks PASS: dense BF16 tile, FP8 block-scaled tile (synthetic + real task scales), and the
-E=8 grouped K=6144xN=2048 block-scaled GEMM with BF16 output all match their torch references.
-(exit 0 only on success.)
+  CUDA_VISIBLE_DEVICES=3 timeout 180 <venv-python> kda/d5b_gemm.py grouped -> D5B_FP8_GROUPED_OK (E=8, Mp=128, no mask)
+  CUDA_VISIBLE_DEVICES=3 timeout 180 <venv-python> kda/d5b_gemm.py masked  -> D5B_FP8_MASKED_OK (E=8, Mp=256, device masked_m block-granular write)
+All checks PASS: dense BF16 tile, FP8 block-scaled tile (synthetic + real task scales), the E=8
+grouped BF16 GEMM, and the E=8 grouped MASKED GEMM (Mp=256, block-granular write) all match their
+torch references. (exit 0 only on success.)
 """
 import os
 import sys
@@ -528,13 +541,21 @@ def _fp8_tile(mA: cute.Tensor, mB: cute.Tensor, mSFA_flat: cute.Tensor, mSFB_fla
 def _fp8_expert_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
                        tma_sfa: cute.CopyAtom, tma_sfb: cute.CopyAtom,
                        mA: cute.Tensor, mB: cute.Tensor, mSFA: cute.Tensor, mSFB: cute.Tensor,
-                       gD: cute.Tensor, tiled_mma: cute.TiledMma):
-    # Single-expert full-shape block-scaled GEMM (Mp=128 x N=2048 x K=6144). grid.x = NNT n-tiles;
-    # each CTA accumulates one (128,128) output tile over the 48 128-K tiles through a multi-stage
-    # PipelineTmaUmma K-mainloop with per-128-K SFA/SFB, then stores BF16 to gD[e][:, n_tile].
-    # R16: grid.y = expert; each batched tensor is (M/N, K, L=E) (SF is (MN, K, L=E)) -> slice L=e.
+                       gD: cute.Tensor, mMask: cute.Tensor, tiled_mma: cute.TiledMma):
+    # E=8 grouped masked block-scaled GEMM (Mp x N=2048 x K=6144), Mp in {128,256}. grid
+    # (NNT, M_TILES, E): each CTA computes one (128,128) output tile at (m_tile, n_tile) for expert e
+    # over the 48 128-K tiles (multi-stage K-mainloop, per-128-K SFA/SFB), storing BF16.
+    # R17: device masked_m 128-row block-granular write -- skip (leave out untouched) any 128-row
+    # block at/after row_limit = ceil(masked_m[e]/128)*128 (AC-1.1).
     tidx, _, _ = cute.arch.thread_idx()
-    n_tile, e, _ = cute.arch.block_idx()
+    n_tile, m_tile, e = cute.arch.block_idx()
+    valid = mMask[e]
+    row_limit = ((valid + 127) // 128) * 128     # ceil(masked_m[e]/128)*128
+    # AC-1.1: only STORE this 128-row block if it is within row_limit; blocks at/after row_limit are
+    # left byte-identical to the incoming out (the epilogue store is gated by do_write). CuTe-DSL
+    # forbids an early kernel return, so skipped CTAs still run the (harmless) compute + TMEM
+    # alloc/free but never write gmem. (Skipping the dead-block compute is a later perf lever.)
+    do_write = m_tile * MF < row_limit
     mA = mA[(None, None, e)]     # (Mp, K)
     mB = mB[(None, None, e)]     # (N, K)
     mSFA = mSFA[(None, None, e)]  # (Mp-SF, K-SF)
@@ -584,9 +605,9 @@ def _fp8_expert_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
 
     # Producer: TMA warp loads A/B/SFA/SFB for each of the 48 K-tiles into the rotating stages.
     if warp_idx == 0:
-        gA = cute.local_tile(mA, cute.select((MF, NF, KF), [0, 2]), (0, None))       # (M,128,NKT)
+        gA = cute.local_tile(mA, cute.select((MF, NF, KF), [0, 2]), (m_tile, None))   # (M-tile,128,NKT)
         gB = cute.local_tile(mB, cute.select((MF, NF, KF), [1, 2]), (n_tile, None))  # (N-tile,128,NKT)
-        gSFA = cute.local_tile(mSFA, cute.select((MF, NF, KF), [0, 2]), (0, None))
+        gSFA = cute.local_tile(mSFA, cute.select((MF, NF, KF), [0, 2]), (m_tile, None))
         gSFB = cute.local_tile(mSFB, cute.select((MF, NF, KF), [1, 2]), (n_tile, None))
         tCgA = thr_mma.partition_A(gA)
         tCgB = thr_mma.partition_B(gB)
@@ -656,7 +677,7 @@ def _fp8_expert_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
     tiled_copy_t2r = tcgen05.make_tmem_copy(copy_atom_t2r, tAcc_epi[(None, None, 0, 0)])
     thr_copy = tiled_copy_t2r.get_slice(tidx)
     tTR_tAcc = thr_copy.partition_S(tAcc_epi)
-    gD_nt = cute.local_tile(gD, cute.select((MF, NF, KF), [0, 1]), (0, n_tile))  # this CTA's (128,128) tile
+    gD_nt = cute.local_tile(gD, cute.select((MF, NF, KF), [0, 1]), (m_tile, n_tile))  # this CTA's (128,128) tile
     gD_epi = cute.flat_divide(gD_nt, epi_tile)
     tTR_gD = thr_copy.partition_D(gD_epi)                                   # BF16 gmem addressing
     tTR_rAcc = cute.make_fragment_like(tTR_gD[(None, None, None, 0, 0)], F32)  # F32 t2r dest
@@ -668,7 +689,8 @@ def _fp8_expert_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
             cute.copy(tiled_copy_t2r, tTR_tAcc[(None, None, None, mi, ni)], tTR_rAcc)
             cute.arch.fence_view_async_tmem_load()
             tTR_rD.store(tTR_rAcc.load().to(BF16))                         # F32 -> BF16 convert
-            cute.autovec_copy(tTR_rD, tTR_gD[(None, None, None, mi, ni)])
+            if do_write:                                                   # AC-1.1 block-granular gate
+                cute.autovec_copy(tTR_rD, tTR_gD[(None, None, None, mi, ni)])
     cute.arch.barrier()
     tmem.relinquish_alloc_permit()
     tmem.free(acc_ptr_epi, max_cols)
@@ -676,7 +698,7 @@ def _fp8_expert_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
 
 @cute.jit
 def _fp8_expert(mA: cute.Tensor, mB: cute.Tensor, mSFA_flat: cute.Tensor, mSFB_flat: cute.Tensor,
-                gD: cute.Tensor):
+                gD: cute.Tensor, mMask: cute.Tensor):
     tiled_mma = bh.make_blockscaled_trivial_tiled_mma(
         E4M3, E4M3, nvgpu.OperandMajorMode.K, nvgpu.OperandMajorMode.K,
         E8M0, SF_VEC, tcgen05.CtaGroup.ONE, (MF, NF))
@@ -690,7 +712,8 @@ def _fp8_expert(mA: cute.Tensor, mB: cute.Tensor, mSFA_flat: cute.Tensor, mSFB_f
         a_op, mA, cute.slice_(a_layout, (None, None, None, 0)), (MF, NF, KF), tiled_mma, None)
     tma_b, ttb = cute.nvgpu.make_tiled_tma_atom_B(
         b_op, mB, cute.slice_(b_layout, (None, None, None, 0)), (MF, NF, KF), tiled_mma, None)
-    sfa_glayout = bsl.tile_atom_to_shape_SF((MF, K_FULL, E_EXP), SF_VEC)
+    mp = cute.size(gD, mode=[0])   # Mp (128 or 256) -> M-tile grid extent
+    sfa_glayout = bsl.tile_atom_to_shape_SF((mp, K_FULL, E_EXP), SF_VEC)
     sfb_glayout = bsl.tile_atom_to_shape_SF((N_FULL, K_FULL, E_EXP), SF_VEC)
     mSFA = cute.make_tensor(mSFA_flat.iterator, sfa_glayout)
     mSFB = cute.make_tensor(mSFB_flat.iterator, sfb_glayout)
@@ -702,8 +725,8 @@ def _fp8_expert(mA: cute.Tensor, mB: cute.Tensor, mSFA_flat: cute.Tensor, mSFB_f
     tma_sfb, ttsfb = cute.nvgpu.make_tiled_tma_atom_B(
         sfb_op, mSFB, cute.slice_(sfb_layout, (None, None, None, 0)), (MF, NF, KF), tiled_mma, None,
         internal_type=cutlass.Int16)
-    _fp8_expert_kernel(tma_a, tma_b, tma_sfa, tma_sfb, tta, ttb, ttsfa, ttsfb, gD, tiled_mma).launch(
-        grid=[NNT, E_EXP, 1], block=[128, 1, 1])
+    _fp8_expert_kernel(tma_a, tma_b, tma_sfa, tma_sfb, tta, ttb, ttsfa, ttsfb, gD, mMask,
+                       tiled_mma).launch(grid=[NNT, mp // MF, E_EXP], block=[128, 1, 1])
 
 
 def _check_dense(dev):
@@ -792,6 +815,16 @@ def _decode_packed_ue8m0(packed, mn, n_kb, dev):
         byte = (packed[0, :, lane].to(torch.int64) >> shift) & 0xFF
         out[:, kb] = (byte << 23).to(torch.int32).view(torch.float32)
     return out
+
+
+def _task_gate(out_f32, ref_f32):
+    """Task-style correctness gate: max_abs_err <= 0.015625 AND matched_ratio >= 0.999 under the
+    task comparator (atol=0.1, rtol=0.05). Returns (max_abs_err, matched_ratio, ok)."""
+    diff = (out_f32 - ref_f32).abs()
+    fmax = diff.max().item()
+    matched = (diff <= (0.1 + 0.05 * ref_f32.abs())).float().mean().item()
+    ok = (fmax <= 0.015625 * 1.0001) and (matched >= 0.999)
+    return fmax, matched, ok
 
 
 def _check_fp8_taskscale(dev):
@@ -909,11 +942,12 @@ def _check_fp8_grouped(dev):
     mA = a_fp8.permute(1, 2, 0)      # (Mp, K, E) view: strides (K, 1, Mp*K)
     mB = b_fp8.permute(1, 2, 0)      # (N, K, E) view
     mOut = out.permute(1, 2, 0)      # (Mp, N, E) BF16 view
+    mMask = torch.full((E_EXP,), MF, device=dev, dtype=torch.int32)  # all Mp=128 rows valid (no skip)
     try:
         comp = cute.compile(_fp8_expert, from_dlpack(mA), from_dlpack(mB),
-                            from_dlpack(sfa), from_dlpack(sfb), from_dlpack(mOut))
+                            from_dlpack(sfa), from_dlpack(sfb), from_dlpack(mOut), from_dlpack(mMask))
         comp(from_dlpack(mA), from_dlpack(mB),
-             from_dlpack(sfa), from_dlpack(sfb), from_dlpack(mOut))
+             from_dlpack(sfa), from_dlpack(sfb), from_dlpack(mOut), from_dlpack(mMask))
         torch.cuda.synchronize()
     except Exception as ex:  # noqa: BLE001
         print(f"D5B_FAILED: grouped GEMM did NOT compile/run. First failure: "
@@ -927,19 +961,112 @@ def _check_fp8_grouped(dev):
         for kb in range(n_kb):
             ref[e] += sa[e, :, kb:kb + 1] * (ab[e, :, kb, :] @ bb[e, :, kb, :].T) * sb[e, :, kb][None, :]
     ref_bf16 = ref.to(torch.bfloat16)
-    fmax = (out.float() - ref_bf16.float()).abs().max().item()
-    rel = fmax / (ref_bf16.float().abs().max().item() + 1e-9)
-    # Task tolerance is max_abs_err <= 0.015625; BF16 rounding of ~O(10) values -> ~0.06 ulp, so
-    # allow a small BF16-granularity slack while still being a strict match.
-    if not torch.allclose(out.float(), ref_bf16.float(), atol=0.2, rtol=2e-2):
-        print(f"D5B_FAILED: grouped GEMM NUMERICALLY WRONG (max_abs_err={fmax:.5f}, rel={rel:.5f}). "
-              f"E=8 grouping / BF16 store / grouped SF mapping is off.", flush=True)
+    fmax, matched, ok = _task_gate(out.float(), ref_bf16.float())
+    if not ok:
+        print(f"D5B_FAILED: grouped GEMM NUMERICALLY WRONG (max_abs_err={fmax:.5f}, "
+              f"matched_ratio={matched:.5f}). E=8 grouping / BF16 store / grouped SF mapping is off.",
+              flush=True)
         os._exit(1)
     print(f"D5B_FP8_GROUPED_OK: E={E_EXP} grouped block-scaled GEMM (Mp=128, K=6144 pipelined "
           f"mainloop, N=2048, grid ({NNT},{E_EXP}), per-128-K SFA/SFB from the task's real packed "
           f"UE8M0 scales, BF16 output) matches the BF16-rounded block-scaled reference "
-          f"(max_abs_err={fmax:.5f}, rel={rel:.5f}, torch.allclose=True). Next: device masked_m "
+          f"(max_abs_err={fmax:.5f}, matched_ratio={matched:.5f}). Next: device masked_m "
           f"128-row block-granular write + Mp=256 + shape-gated solution.py dispatch.", flush=True)
+
+
+def _check_fp8_masked(dev):
+    """R17: E=8 grouped MASKED block-scaled GEMM, Mp=256, with the device masked_m 128-row
+    block-granular write (AC-1.1). masked_m mixes experts writing 128 vs 256 rows. `out` is
+    sentinel-initialized; verify (a) WRITTEN 128-row blocks match the BF16-rounded per-128-K-block
+    reference (task gate) and (b) SKIPPED blocks stay bitwise-identical to the sentinel.
+    General SFA index map (Mp rows, from tile_atom_to_shape_SF; per-expert size (Mp//128)*24576):
+      SFA[e,r,kb,j] = (Mp//128)*24576*e + 16*(r%32) + 4*((r//32)%4) + 24576*(r//128) + 512*kb + j."""
+    import deep_gemm
+    from deep_gemm.utils.math import align, per_token_cast_to_fp8, per_block_cast_to_fp8
+    torch.manual_seed(1)
+    Mp, Ka = 256, align(K_FULL, 128)
+    # Mix: experts writing 1 block (row_limit=128) and 2 blocks (row_limit=256); all <= Mp.
+    masked_m = torch.tensor([120, 200, 128, 256, 64, 130, 255, 100],
+                            device=dev, dtype=torch.int32)[:E_EXP]
+    row_limit = ((masked_m + 127) // 128) * 128
+    a = torch.randn(E_EXP, Mp, Ka, device=dev, dtype=torch.bfloat16)
+    b = torch.randn(E_EXP, N_FULL, Ka, device=dev, dtype=torch.bfloat16) * (Ka ** -0.5)
+    a_fp8, a_s_raw = zip(*[per_token_cast_to_fp8(a[e], use_ue8m0=True) for e in range(E_EXP)])
+    b_fp8, b_s_raw = zip(*[per_block_cast_to_fp8(b[e], use_ue8m0=True) for e in range(E_EXP)])
+    a_fp8 = torch.stack(list(a_fp8)); b_fp8 = torch.stack(list(b_fp8))
+    a_s = deep_gemm.transform_sf_into_required_layout(
+        torch.stack(list(a_s_raw)), mn=Mp, k=Ka, recipe=(1, 128, 128), num_groups=E_EXP, is_sfa=True)
+    b_s = deep_gemm.transform_sf_into_required_layout(
+        torch.stack(list(b_s_raw)), mn=N_FULL, k=Ka, recipe=(1, 128, 128), num_groups=E_EXP, is_sfa=False)
+    n_kb = K_FULL // 128
+    subs = 128 // SF_VEC
+    sa = torch.stack([_decode_packed_ue8m0(a_s[e:e + 1], Mp, n_kb, dev) for e in range(E_EXP)])
+    sb = torch.stack([_decode_packed_ue8m0(b_s[e:e + 1], N_FULL, n_kb, dev) for e in range(E_EXP)])
+    ev = torch.arange(E_EXP, device=dev); kbv = torch.arange(n_kb, device=dev)
+    jv = torch.arange(subs, device=dev)
+    perE_a = (Mp // 128) * 24576
+    r = torch.arange(Mp, device=dev)
+    ia = (perE_a * ev[:, None, None, None]
+          + (16 * (r % 32) + 4 * ((r // 32) % 4) + 24576 * (r // 128))[None, :, None, None]
+          + 512 * kbv[None, None, :, None] + jv[None, None, None, :])
+    sfa_vals = torch.zeros(E_EXP * Mp * K_FULL // SF_VEC, device=dev)
+    sfa_vals[ia.reshape(-1)] = sa[:, :, :, None].expand(E_EXP, Mp, n_kb, subs).reshape(-1)
+    n = torch.arange(N_FULL, device=dev)
+    ib = (393216 * ev[:, None, None, None]
+          + (16 * (n % 32) + 4 * ((n // 32) % 4) + 24576 * (n // 128))[None, :, None, None]
+          + 512 * kbv[None, None, :, None] + jv[None, None, None, :])
+    sfb_vals = torch.zeros(E_EXP * N_FULL * K_FULL // SF_VEC, device=dev)
+    sfb_vals[ib.reshape(-1)] = sb[:, :, :, None].expand(E_EXP, N_FULL, n_kb, subs).reshape(-1)
+    sfa = sfa_vals.to(torch.float8_e8m0fnu)
+    sfb = sfb_vals.to(torch.float8_e8m0fnu)
+    SENTINEL = 7.75  # BF16-exact; skipped blocks must stay bit-identical to this
+    out = torch.full((E_EXP, Mp, N_FULL), SENTINEL, device=dev, dtype=torch.bfloat16)
+    mA = a_fp8.permute(1, 2, 0)      # (Mp, K, E)
+    mB = b_fp8.permute(1, 2, 0)      # (N, K, E)
+    mOut = out.permute(1, 2, 0)      # (Mp, N, E)
+    try:
+        comp = cute.compile(_fp8_expert, from_dlpack(mA), from_dlpack(mB),
+                            from_dlpack(sfa), from_dlpack(sfb), from_dlpack(mOut), from_dlpack(masked_m))
+        comp(from_dlpack(mA), from_dlpack(mB),
+             from_dlpack(sfa), from_dlpack(sfb), from_dlpack(mOut), from_dlpack(masked_m))
+        torch.cuda.synchronize()
+    except Exception as ex:  # noqa: BLE001
+        print(f"D5B_FAILED: masked grouped GEMM did NOT compile/run. First failure: "
+              f"{str(ex).splitlines()[0][:220]}", flush=True)
+        os._exit(1)
+    # Reference: full per-expert per-128-K-block-scaled GEMM (all Mp rows), BF16-rounded.
+    ab = a_fp8.float().view(E_EXP, Mp, n_kb, 128)
+    bb = b_fp8.float().view(E_EXP, N_FULL, n_kb, 128)
+    ref = torch.zeros(E_EXP, Mp, N_FULL, device=dev, dtype=torch.float32)
+    for e in range(E_EXP):
+        for kb in range(n_kb):
+            ref[e] += sa[e, :, kb:kb + 1] * (ab[e, :, kb, :] @ bb[e, :, kb, :].T) * sb[e, :, kb][None, :]
+    ref_bf16 = ref.to(torch.bfloat16)
+    rl = row_limit.tolist()
+    worst_fmax, worst_matched = 0.0, 1.0
+    for e in range(E_EXP):
+        for mb in range(Mp // 128):
+            blk = slice(mb * 128, (mb + 1) * 128)
+            if mb * 128 < rl[e]:  # WRITTEN block -> must match the reference
+                fmax, matched, ok = _task_gate(out[e, blk].float(), ref_bf16[e, blk].float())
+                worst_fmax = max(worst_fmax, fmax); worst_matched = min(worst_matched, matched)
+                if not ok:
+                    print(f"D5B_FAILED: masked GEMM written block (e={e}, mblk={mb}) WRONG "
+                          f"(max_abs_err={fmax:.5f}, matched_ratio={matched:.5f}).", flush=True)
+                    os._exit(1)
+            else:                 # SKIPPED block -> must be bit-identical to the sentinel
+                if not bool((out[e, blk].float() == SENTINEL).all()):
+                    ndiff = int((out[e, blk].float() != SENTINEL).sum().item())
+                    print(f"D5B_FAILED: masked GEMM SKIPPED block (e={e}, mblk={mb}, "
+                          f"masked_m={int(masked_m[e])}) was TOUCHED ({ndiff} rows != sentinel) -- "
+                          f"AC-1.1 byte-identity violated.", flush=True)
+                    os._exit(1)
+    print(f"D5B_FP8_MASKED_OK: E={E_EXP} grouped MASKED block-scaled GEMM (Mp={Mp}, K=6144, N=2048, "
+          f"device masked_m 128-row block-granular write, BF16 out) -- WRITTEN blocks match the "
+          f"BF16-rounded reference (worst max_abs_err={worst_fmax:.5f}, worst matched_ratio="
+          f"{worst_matched:.5f}) AND SKIPPED blocks are bitwise-identical to the sentinel (AC-1.1). "
+          f"masked_m={masked_m.tolist()} row_limit={rl}. Next: shape-gated solution.py dispatch.",
+          flush=True)
 
 
 def main():
@@ -959,11 +1086,14 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == "dense":
         _check_dense(dev)
     elif len(sys.argv) > 1 and sys.argv[1] == "grouped":
-        _check_fp8_grouped(dev)       # R16 E=8 grouped BF16 GEMM only
+        _check_fp8_grouped(dev)       # R16 E=8 grouped BF16 GEMM (Mp=128, no mask) only
+    elif len(sys.argv) > 1 and sys.argv[1] == "masked":
+        _check_fp8_masked(dev)        # R17 E=8 grouped MASKED GEMM (Mp=256, device masked_m) only
     else:
         _check_fp8_blockscaled(dev)   # synthetic non-uniform scales
         _check_fp8_taskscale(dev)     # the task's REAL packed UE8M0 scales (shares the compiled tile)
-        _check_fp8_grouped(dev)       # R16 E=8 grouped K=6144 x N=2048 BF16 GEMM
+        _check_fp8_grouped(dev)       # R16 E=8 grouped Mp=128 BF16 GEMM (no mask)
+        _check_fp8_masked(dev)        # R17 E=8 grouped Mp=256 GEMM with device masked_m write
     os._exit(0)
 
 
