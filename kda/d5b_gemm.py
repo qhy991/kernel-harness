@@ -30,13 +30,16 @@ documented boundary:
       swizzle (.inner) separately -- smem.allocate_tensor(BF16, layout.outer, swizzle=layout.inner)
       (quack line 983). Build the layouts INSIDE the kernel from tiled_mma (passing them as
       constexpr args triggers cute.crd2idx/composed_get_inner region-isolation errors).
-  (6) R7 MILESTONE: the dense tile now COMPILES and LAUNCHES -- past all the layout/IR/affine/
-      region boundaries. New boundary is a RUNTIME fault: cudaErrorLaunchFailure (719,
-      "unspecified launch failure"); compute-sanitizer shows an "Unknown Error" inside
-      _tile_kernel at thread 64 (not a simple OOB). Likely a tcgen05/TMEM/mbarrier
-      execution-setup detail vs quack (e.g. cluster/CTA init, the TMEM alloc barrier + proper
-      warp roles, MMA-commit fencing, or the accumulator TMEM layout). Debug next round by
-      matching more of quack's kernel setup (pipeline_init, tmem alloc barrier, mma warp).
+  (6) R7 MILESTONE: the dense tile COMPILES and LAUNCHES -- past all layout/IR/affine/region
+      boundaries. New boundary: a RUNTIME fault cudaErrorLaunchFailure (719); compute-sanitizer
+      shows an "Unknown Error" inside _tile_kernel at thread 64 (not a simple OOB).
+  (6b) R8: added the pipeline_init_arrive/wait handshake (quack lines 979/1042) around the
+      mbarrier init + TMEM alloc. Still compiles + launches; the runtime fault PERSISTS -->
+      pipeline_init is necessary but NOT sufficient. Narrowed remaining cause to: the raw
+      alloc_tmem/retrieve_tmem_ptr handshake needs the cutlass.utils.TmemAllocator + a
+      pipeline.NamedBarrier, and/or warp-role specialization (only the MMA warp does the
+      TMEM alloc + cute.gemm + tcgen05.commit; only the TMA warp issues copies). Next round:
+      adopt TmemAllocator + warp roles from quack (lines ~965-1440).
   (7) then: TMEM epilogue store + torch correctness check.
 STRATEGY (R5): `quack` (installed) provides a COMPLETE working CuTe-DSL sm100 GEMM including
 a block-scaled path (quack/gemm_sm100.py, gemm_base.py) + a grouped-GEMM template
@@ -55,6 +58,7 @@ from cutlass.cute.nvgpu import tcgen05
 import cutlass.cute.nvgpu.cpasync as cpasync
 from cutlass.cute.runtime import from_dlpack
 import cutlass.utils.blackwell_helpers as bh
+from cutlass.pipeline import pipeline_init_arrive, pipeline_init_wait
 import quack.copy_utils as quack_cu  # working sm100 GEMM reference (installed)
 
 BF16 = cutlass.BFloat16
@@ -82,11 +86,17 @@ def _tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
     mbar_ld = smem.allocate_array(cutlass.Int64, 1)  # TMA load completion
     mbar_mma = smem.allocate_array(cutlass.Int64, 1)  # MMA completion
 
-    # --- TMA load gmem -> swizzled smem (quack pattern: partition GMEM through the MMA,
-    #     then tma_get_copy_fn issues the cp.async.bulk.tensor load) ---
+    # --- init BOTH mbarriers, then the pipeline arrive/wait handshake (quack lines 979/1042)
+    #     -- mbarriers must be initialized + the cluster/pipeline init completed before use,
+    #     else the tcgen05/TMA mbarrier ops are undefined -> runtime launch failure. ---
     with cute.arch.elect_one():
         cute.arch.mbarrier_init(mbar_ld, 1)
+        cute.arch.mbarrier_init(mbar_mma, 1)
+    pipeline_init_arrive(is_relaxed=True)
     cute.arch.barrier()
+
+    # --- TMA load gmem -> swizzled smem (quack pattern: partition GMEM through the MMA,
+    #     then tma_get_copy_fn issues the cp.async.bulk.tensor load) ---
     thr_mma = tiled_mma.get_slice(0)
     gA_mk = cute.local_tile(mA, cute.select((M, N, K), [0, 2]), (0, None))
     gB_nk = cute.local_tile(mB, cute.select((M, N, K), [1, 2]), (0, None))
@@ -106,6 +116,7 @@ def _tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
     cute.arch.barrier()
 
     # --- TMEM accumulator + tcgen05 MMA ---
+    pipeline_init_wait()  # complete the pipeline/cluster init before TMEM alloc (quack line 1042)
     if tidx == 0:
         cute.arch.alloc_tmem(128, tmem_holder, is_two_cta=False)
     cute.arch.barrier()
@@ -117,8 +128,6 @@ def _tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
     tCrA = tiled_mma.make_fragment_A(sA0)
     tCrB = tiled_mma.make_fragment_B(sB0)
     tiled_mma.set(tcgen05.Field.ACCUMULATE, False)
-    with cute.arch.elect_one():
-        cute.arch.mbarrier_init(mbar_mma, 1)
     cute.arch.barrier()
     cute.gemm(tiled_mma, tAcc, tCrA, tCrB, tAcc)
     with cute.arch.elect_one():
