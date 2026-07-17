@@ -241,3 +241,35 @@ ordering + any `tcgen05` fences / SF-copy completion sync); then map DeepGEMM's 
 block-granular masked write (AC-1.1); shape-gated dispatch behind the Triton fallback in
 `solution.py`; then `evaluate.py --repeat 3` + NCU + `integrate.py` — promote `solution.py` only
 on a reproduced win with no shape regressed. `solution.py` stays the untouched Triton WIN until then.
+
+## 12. Round-12: FP8 block-scaled hang PINNED to the SF-augmented consumer_wait (bisected)
+Applied Codex R11's suggested fix and then bisected the residual hang.
+
+- **Ordering fix (Codex R11 blocking #1), applied:** moved `retrieve_ptr` + `tAcc`/`tCtSFA`/`tCtSFB`
+  construction INSIDE the MMA-warp gate (after `wait_for_alloc()`), matching quack (previously they
+  ran ungated, so warps 2/3 retrieved before the barrier). Correct hygiene — but the hang PERSISTED
+  (fresh, cache-cleared run still hangs to the 600s watchdog).
+- **Bisection (env-gated diagnostics `FP8_SKIP_S2T`, `FP8_SKIP_SF_LOAD`; each run cache-cleared):**
+  - Skip the SFA/SFB smem→TMEM `s2t` copies + `Field.SFA/SFB` sets (SF still TMA-loaded,
+    `tx_count=33792`): **still HANGS** → the hang is NOT the s2t/Field application path.
+  - Also skip the SFA/SFB TMA loads and drop `tx_count` to A+B (32768): **RUNS** (numerically wrong
+    from the missing scales, but completes in ~50s, no hang).
+- **PINNED ROOT CAUSE:** the hang is in the **SF-augmented `consumer_wait`** — the SFA/SFB TMA
+  copies do NOT satisfy the pipeline's `expect_tx=33792`. With the SF loads issued and
+  `tx_count=33792`, `consumer_wait` blocks forever waiting for SF bytes that never complete the
+  full mbarrier; with the SF loads dropped and `tx_count=32768`, the barrier is satisfied by A+B and
+  the tile runs. (Consistent secondary signal: the full block-scaled path compiles in ~230s vs
+  ~50s without the SF machinery, so the SF handling is both the slow-compile and the hang source.)
+- **Likely fixes for next round:** align `tx_count` with the ACTUAL SF TMA transfer bytes (the
+  hardcoded `size_in_bytes(SF smem)=512` per operand may not match what the SF atom transfers,
+  possibly due to the rank-3 (MN,K,L) atom footprint or the L-slice changing the copy shape); OR
+  load SFA/SFB on a SEPARATE mbarrier with their own `expect_tx`; OR reproduce quack's exact SF
+  TMA partition/atom setup (it loads SF through the pipeline successfully). Then run the NON-uniform
+  per-row/per-block 128-K-replicated correctness test (Codex R11 mainline #2): SF gmem buffer index
+  for (row m, K-subblock q) = `16*(m%32) + 4*(m//32) + q` (decoded from the SF atom layout
+  `(((32,4),1),((32,4),1),(1,1)):(((16,4),0),((0,1),0),(0,0))`), replicate each 128-K exponent
+  across q∈0..3, reference `D = sa[:,None]*(A@B^T)*sb[None,:]`.
+
+No regression: `solution.py` byte-identical; `evaluate.py --repeat 3` WIN (geo 1.6415/1.6588,
+min-cons 1.2616/1.2686, above floor). The diagnostic env-flags default OFF (the committed kernel is
+the full block-scaled path, which hangs — the honest current state).

@@ -113,6 +113,13 @@ SF_VEC = 32                      # hardware block-scaled MMA scale-vector size (
 MF, NF, KF = 128, 128, 128       # FP8 tile: KF=128 = one DeepGEMM 128-K block = 4 x SF_VEC(32) sub-blocks
 # tx_count for the pipeline = A + B + SFA + SFB smem bytes (e4m3/e8m0 = 1 byte each):
 FP8_AB_SF_BYTES = MF * KF + NF * KF + (MF * KF // SF_VEC) + (NF * KF // SF_VEC)  # 16384+16384+512+512
+# Diagnostic toggle (R12): when set, skip the SFA/SFB smem->TMEM s2t copies + Field.SFA/SFB sets
+# in the MMA warp to isolate whether the runtime hang is in the SF-copy/Field path.
+_FP8_SKIP_S2T = os.environ.get("FP8_SKIP_S2T") == "1"
+# Diagnostic toggle (R12): when set, skip the SFA/SFB TMA loads in the producer and drop tx_count
+# to A+B only, to isolate whether the hang is in the SF-augmented consumer_wait (pipeline barrier).
+_FP8_SKIP_SF_LOAD = os.environ.get("FP8_SKIP_SF_LOAD") == "1"
+_FP8_TX_BYTES = (MF * KF + NF * KF) if _FP8_SKIP_SF_LOAD else FP8_AB_SF_BYTES
 
 
 @cute.kernel
@@ -308,7 +315,7 @@ def _fp8_tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
         num_stages=1,
         producer_group=CooperativeGroup(Agent.Thread, 1),
         consumer_group=CooperativeGroup(Agent.Thread, 1),
-        tx_count=FP8_AB_SF_BYTES,  # A + B + SFA + SFB
+        tx_count=_FP8_TX_BYTES,  # A + B [+ SFA + SFB unless diagnostic skip]
         barrier_storage=ab_mbar,
         cta_layout_vmnk=None,
         defer_sync=False,
@@ -327,22 +334,16 @@ def _fp8_tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
     acc_shape = tiled_mma.partition_shape_C((MF, NF))
     tCtAcc_fake = tiled_mma.make_fragment_C(acc_shape)
 
-    # TMEM: allocate the max columns so the accumulator + SFA + SFB all fit; place SFA/SFB at
-    # column offsets after the accumulator (quack pattern: recast_ptr(acc_ptr + col_offset)).
+    # TMEM: allocate the max columns so the accumulator + SFA + SFB all fit. allocate() is ungated
+    # (self-gates the tcgen05 op to warp 0 but tracks the column count on the shared object); only
+    # the participating warps (0 = TMA/allocator, 1 = MMA) wait on the retrieve barrier. The
+    # retrieve_ptr + acc/SFA/SFB TMEM-tensor construction happen INSIDE the MMA-warp gate below
+    # (after wait_for_alloc), matching quack -- doing them ungated lets warps 2/3 read the alloc
+    # result before the barrier and deadlocks.
     max_cols = cute.arch.get_max_tmem_alloc_cols("sm_100")
     tmem.allocate(max_cols)
     if warp_idx < 2:
         tmem.wait_for_alloc()
-    acc_ptr = tmem.retrieve_ptr(F32)
-    tAcc = cute.make_tensor(acc_ptr, tCtAcc_fake.layout)
-    acc_col = tcgen05.find_tmem_tensor_col_offset(tAcc)
-    tCtSFA_layout = bsl.make_tmem_layout_sfa(
-        tiled_mma, (MF, NF, KF), SF_VEC, cute.slice_(sfa_layout, (None, None, None, 0)))
-    tCtSFA = cute.make_tensor(cute.recast_ptr(acc_ptr + acc_col, dtype=E8M0), tCtSFA_layout)
-    sfa_col = tcgen05.find_tmem_tensor_col_offset(tCtSFA)
-    tCtSFB_layout = bsl.make_tmem_layout_sfb(
-        tiled_mma, (MF, NF, KF), SF_VEC, cute.slice_(sfb_layout, (None, None, None, 0)))
-    tCtSFB = cute.make_tensor(cute.recast_ptr(acc_ptr + acc_col + sfa_col, dtype=E8M0), tCtSFB_layout)
 
     # Producer: TMA warp loads A, B, SFA, SFB through the single pipeline barrier.
     if warp_idx == 0:
@@ -367,24 +368,40 @@ def _fp8_tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
         tbar = ab_pipeline.producer_get_barrier(ab_producer_state)
         copy_A(tma_bar_ptr=tbar)
         copy_B(tma_bar_ptr=tbar)
-        copy_SFA(tma_bar_ptr=tbar)
-        copy_SFB(tma_bar_ptr=tbar)
+        if cutlass.const_expr(not _FP8_SKIP_SF_LOAD):
+            copy_SFA(tma_bar_ptr=tbar)
+            copy_SFB(tma_bar_ptr=tbar)
         ab_producer_state.advance()
 
     # Consumer: MMA warp copies SFA/SFB smem->TMEM, then runs the block-scaled tcgen05 MMA.
     if warp_idx == MMA_WARP:
+        # Retrieve the TMEM ptr + build acc/SFA/SFB tensors HERE (after wait_for_alloc), per quack.
+        # SFA/SFB share the TMEM allocation at column offsets after the accumulator.
+        acc_ptr = tmem.retrieve_ptr(F32)
+        tAcc = cute.make_tensor(acc_ptr, tCtAcc_fake.layout)
+        acc_col = tcgen05.find_tmem_tensor_col_offset(tAcc)
+        tCtSFA_layout = bsl.make_tmem_layout_sfa(
+            tiled_mma, (MF, NF, KF), SF_VEC, cute.slice_(sfa_layout, (None, None, None, 0)))
+        tCtSFA = cute.make_tensor(cute.recast_ptr(acc_ptr + acc_col, dtype=E8M0), tCtSFA_layout)
+        sfa_col = tcgen05.find_tmem_tensor_col_offset(tCtSFA)
+        tCtSFB_layout = bsl.make_tmem_layout_sfb(
+            tiled_mma, (MF, NF, KF), SF_VEC, cute.slice_(sfb_layout, (None, None, None, 0)))
+        tCtSFB = cute.make_tensor(
+            cute.recast_ptr(acc_ptr + acc_col + sfa_col, dtype=E8M0), tCtSFB_layout)
         tCrA = tiled_mma.make_fragment_A(sA0)
         tCrB = tiled_mma.make_fragment_B(sB0)
         copy_s2t_sfa = quack_cu.s2t_get_copy_fn(sSFA, tCtSFA, tcgen05.CtaGroup.ONE)
         copy_s2t_sfb = quack_cu.s2t_get_copy_fn(sSFB, tCtSFB, tcgen05.CtaGroup.ONE)
         tiled_mma.set(tcgen05.Field.ACCUMULATE, False)
         ab_pipeline.consumer_wait(ab_consumer_state)
-        copy_s2t_sfa(0)
-        copy_s2t_sfb(0)
+        if cutlass.const_expr(not _FP8_SKIP_S2T):
+            copy_s2t_sfa(0)
+            copy_s2t_sfb(0)
         num_k = cute.size(tCrA, mode=[2])
         for kb in cutlass.range(num_k, unroll_full=True):  # quack unrolls the block-scaled k-loop
-            tiled_mma.set(tcgen05.Field.SFA, tCtSFA[(None, None, kb)].iterator)
-            tiled_mma.set(tcgen05.Field.SFB, tCtSFB[(None, None, kb)].iterator)
+            if cutlass.const_expr(not _FP8_SKIP_S2T):
+                tiled_mma.set(tcgen05.Field.SFA, tCtSFA[(None, None, kb)].iterator)
+                tiled_mma.set(tcgen05.Field.SFB, tCtSFB[(None, None, kb)].iterator)
             cute.gemm(tiled_mma, tAcc, tCrA[(None, None, kb)], tCrB[(None, None, kb)], tAcc)
             tiled_mma.set(tcgen05.Field.ACCUMULATE, True)
         with cute.arch.elect_one():
