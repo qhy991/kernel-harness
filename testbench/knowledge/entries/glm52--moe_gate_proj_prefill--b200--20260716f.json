@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716f",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Shipped kernel NCU: 244 regs/thread (register-resident fp32 [64,128] accumulator), 2 blocks/SM, ~10.6% occ, ~66% scheduler No-Eligible. Only a TMEM accumulator (tcgen05) breaks the cap. Triton levers all measured-negative (R0-R1)."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "Phase-1 winning single-launch Triton masked FP8 grouped GEMM, RETAINED unchanged.",
+      "outcome": "win",
+      "geomean_speedup": 1.5988,
+      "why": "evaluate.py --repeat 3 (R6 warm cache, this session's final VERDICT_JSON): correct all shapes (max_abs 0.015625); geomean 1.5988, min_speedup 1.2509, min-conservative 1.212. Geomean varies ~1.60-1.64 run-to-run with the baseline-denominator measurement; correctness is invariant."
+    },
+    {
+      "technique": "triton-config-sweep-52 + D4-persistent + D5a-splitK",
+      "summary": "52-config sweep, D4 persistent scheduling, D5a split-K. All correct; none beats shipped.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Limiter is per-SM register-capped occupancy, not config/grid/K-split."
+    },
+    {
+      "technique": "d5b_dense_bf16_tcgen05_tmem_attempt",
+      "summary": "Executed CuTe-DSL dense BF16 tcgen05 MMA + TMEM tile (kda/d5b_gemm.py), adapting the installed quack sm100 GEMM pattern.",
+      "outcome": "error",
+      "geomean_speedup": null,
+      "why": "Not yet a running tile, but advanced two boundaries in R5/R6: (R5) host TMA atoms build via cute.nvgpu.make_tiled_tma_atom_A/_B; (R6) the device TMA load compiles via quack's tma_get_copy_fn (partition GMEM through the MMA + single-stage copy). Current boundary: the tcgen05 MMA rejects operand A as 'Expected affine layout ... got composed layout S<3,4,3>' -- the swizzled smem must be fed to the MMA via quack's exact sm100_utils smem-layout/tiled-MMA construction (make_fragment_A(sA_mma) yields an affine-compatible operand there). Remaining: MMA -> TMEM epilogue -> torch check, then FP8 block-scaling/grouping/masking/dispatch."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.5988,
+    "min_speedup_conservative": 1.212,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "For a tiny latency-exposed masked FP8 grouped GEMM with a register-resident fp32 accumulator, Triton is at its ceiling; the only lever is a TMEM accumulator via CUTLASS/CuTe-DSL tcgen05. Do NOT hand-craft the sm100 GEMM: adapt the installed working reference quack/gemm_sm100.py (+ copy_utils.tma_get_copy_fn, blockscaled_gemm_utils). Executed-boundary map to reach a running dense tcgen05+TMEM tile: host TMA atoms need cute.nvgpu.make_tiled_tma_atom_A/_B (not generic cpasync.make_tiled_tma_atom); the device load needs GMEM partitioned through the MMA + tma_get_copy_fn; the MMA operand needs quack's exact swizzled-smem/tiled-MMA construction to be affine-compatible; then TMEM epilogue. Independence from DeepGEMM's grouped-gemm entry is preserved.",
+  "transfers_to": [
+    "any small/latency-bound Triton FP8 masked/grouped GEMM with a register-resident fp32 accumulator",
+    "authoring a CuTe-DSL sm100 tcgen05+TMEM GEMM: adapt quack/gemm_sm100.py; the boundary sequence (make_tiled_tma_atom_A/_B -> tma_get_copy_fn -> affine MMA operand -> TMEM epilogue) is the checklist",
+    "deciding CUTLASS-vs-Triton for tiny FP8 grouped GEMMs on Blackwell"
+  ],
+  "caveats": [
+    "Supersedes ...20260716e and FIXES its result-number provenance: e recorded R4 values (1.6067/1.2054) while the R5 summary cited a different run; THIS entry (f) records the R6 evaluate final VERDICT_JSON (1.5988/1.212) that the R6 summary also cites. Geomean varies ~1.60-1.64 with baseline noise; correctness invariant.",
+    "D5b is still outcome 'error' (not a running MMA/TMEM tile); task result remains the retained Phase-1 Triton WIN (unchanged solution.py). integrate 'not-run' this session (drop-in verified in Phase-1).",
+    "User resolved DEC-1 -> continue the D5b build (Option A)."
+  ],
+  "agent": "claude-opus48-rlcr"
+}

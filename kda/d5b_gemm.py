@@ -19,13 +19,18 @@ documented boundary:
       (top-level shape != CTA tiler). FIXED in R5: use cute.nvgpu.make_tiled_tma_atom_A/_B
       (MMA-aware; takes mma_tiler + tiled_mma) with the op from
       blackwell_helpers.cluster_shape_to_tma_atom_A/_B -- the host TMA atoms now build.
-  (4) R5 boundary (current): the device-side TMA load. Raw cpasync.tma_partition(atom, 0,
-      make_layout(1), sA_sliced, mA) fails ('smem and gmem must have the same size in the
-      first rank: ((128,16),1,4) vs (128,64)'). The working reference `quack/gemm_sm100.py`
-      partitions the GMEM tile through the MMA (`tCgA = thr_mma.partition_A(gA_mk)`) and
-      issues the load via `copy_utils.tma_get_copy_fn(tma_atom, cta_coord, cta_layout,
-      src=tCgA, dst=sA, mcast_mask)` -- that is the next step.
-  (5) then: mbarrier pipeline, the tcgen05 MMA (front-end already exercised), TMEM epilogue.
+  (4) R5 boundary: raw cpasync.tma_partition(atom, 0, make_layout(1), sA_sliced, mA) fails
+      ('smem and gmem must have the same size in the first rank'). FIXED in R6: use quack's
+      device-load pattern -- partition the GMEM TMA tensor through the MMA
+      (`gA_mk = cute.local_tile(mA, select(MNK,[0,2]), (0,None)); tCgA = thr_mma.partition_A(gA_mk)`)
+      and issue the load via `quack.copy_utils.tma_get_copy_fn(tma_atom, 0, make_layout(1),
+      src=tCgA, dst=sA0, single_stage=True)`. The device TMA load now compiles.
+  (5) R6 boundary (current): the tcgen05 MMA operand. `cute.gemm` rejects the A operand with
+      "Expected affine layout ... got composed layout instead: S<3,4,3> o 0 o ((128,16),1,4)"
+      -- the swizzled smem must be fed to the MMA the way quack does (make_fragment_A(sA_mma)
+      with quack's own sm100_utils smem-layout/tiled-MMA construction, which yields an
+      affine-compatible operand). Matching quack's exact smem-layout + tiled-MMA setup is next.
+  (6) then: mbarrier MMA-commit/wait, TMEM epilogue store, torch correctness check.
 STRATEGY (R5): `quack` (installed) provides a COMPLETE working CuTe-DSL sm100 GEMM including
 a block-scaled path (quack/gemm_sm100.py, gemm_base.py) + a grouped-GEMM template
 (torch _inductor cutedsl_grouped_gemm.py). D5b should adapt quack's mainloop/epilogue rather
@@ -43,6 +48,7 @@ from cutlass.cute.nvgpu import tcgen05
 import cutlass.cute.nvgpu.cpasync as cpasync
 from cutlass.cute.runtime import from_dlpack
 import cutlass.utils.blackwell_helpers as bh
+import quack.copy_utils as quack_cu  # working sm100 GEMM reference (installed)
 
 BF16 = cutlass.BFloat16
 F32 = cutlass.Float32
@@ -63,17 +69,26 @@ def _tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
     mbar_ld = smem.allocate_array(cutlass.Int64, 1)  # TMA load completion
     mbar_mma = smem.allocate_array(cutlass.Int64, 1)  # MMA completion
 
-    # --- TMA load gmem -> swizzled smem (fills the MMA-partitioned layout correctly) ---
+    # --- TMA load gmem -> swizzled smem (quack pattern: partition GMEM through the MMA,
+    #     then tma_get_copy_fn issues the cp.async.bulk.tensor load) ---
     with cute.arch.elect_one():
         cute.arch.mbarrier_init(mbar_ld, 1)
     cute.arch.barrier()
-    # single tile at cta coord 0; partition gmem TMA tensor + smem for the copy atom
-    tAsA, tAgA = cpasync.tma_partition(tma_a, 0, cute.make_layout(1), sA[(None, None, None, 0)], mA)
-    tBsB, tBgB = cpasync.tma_partition(tma_b, 0, cute.make_layout(1), sB[(None, None, None, 0)], mB)
+    thr_mma = tiled_mma.get_slice(0)
+    gA_mk = cute.local_tile(mA, cute.select((M, N, K), [0, 2]), (0, None))
+    gB_nk = cute.local_tile(mB, cute.select((M, N, K), [1, 2]), (0, None))
+    tCgA = thr_mma.partition_A(gA_mk)
+    tCgB = thr_mma.partition_B(gB_nk)
+    sA0 = sA[(None, None, None, 0)]
+    sB0 = sB[(None, None, None, 0)]
+    copy_A, _, _ = quack_cu.tma_get_copy_fn(
+        tma_a, 0, cute.make_layout(1), src_tensor=tCgA, dst_tensor=sA0, single_stage=True)
+    copy_B, _, _ = quack_cu.tma_get_copy_fn(
+        tma_b, 0, cute.make_layout(1), src_tensor=tCgB, dst_tensor=sB0, single_stage=True)
     with cute.arch.elect_one():
         cute.arch.mbarrier_arrive_and_expect_tx(mbar_ld, AB_BYTES)
-        cute.copy(tma_a, tAgA, tAsA, tma_bar_ptr=mbar_ld)
-        cute.copy(tma_b, tBgB, tBsB, tma_bar_ptr=mbar_ld)
+        copy_A(tma_bar_ptr=mbar_ld)
+        copy_B(tma_bar_ptr=mbar_ld)
     cute.arch.mbarrier_wait(mbar_ld, 0)
     cute.arch.barrier()
 
@@ -86,9 +101,8 @@ def _tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
     tAcc = tiled_mma.make_fragment_C(acc_shape)
     tAcc = cute.make_tensor(tmem_ptr, tAcc.layout)
 
-    thr_mma = tiled_mma.get_slice(0)
-    tCrA = tiled_mma.make_fragment_A(thr_mma.partition_A(sA[(None, None, None, 0)]))
-    tCrB = tiled_mma.make_fragment_B(thr_mma.partition_B(sB[(None, None, None, 0)]))
+    tCrA = tiled_mma.make_fragment_A(sA0)
+    tCrB = tiled_mma.make_fragment_B(sB0)
     tiled_mma.set(tcgen05.Field.ACCUMULATE, False)
     with cute.arch.elect_one():
         cute.arch.mbarrier_init(mbar_mma, 1)
