@@ -273,3 +273,39 @@ Applied Codex R11's suggested fix and then bisected the residual hang.
 No regression: `solution.py` byte-identical; `evaluate.py --repeat 3` WIN (geo 1.6415/1.6588,
 min-cons 1.2616/1.2686, above floor). The diagnostic env-flags default OFF (the committed kernel is
 the full block-scaled path, which hangs — the honest current state).
+
+## 13. Round-13: FP8 block-scaled hang FIXED (filter_zeros) — tile RUNS & is CORRECTNESS-VERIFIED
+The R12-pinned SF-`consumer_wait` hang is resolved, and the FP8 e4m3 block-scaled tile is now a
+working, non-uniform-scale-verified building block.
+
+- **Root fix — `filter_zeros=True` on the SFA/SFB `tma_get_copy_fn`** (quack does this): the SF
+  layout carries a stride-0 (broadcast) `sf_vec` dimension; without `filter_zeros` the SF TMA copy
+  is malformed and never delivers its `expect_tx` bytes → the pipeline `consumer_wait` hangs
+  forever (the exact R12 diagnosis). Adding `filter_zeros=True` (matching quack) clears the hang;
+  as a bonus the compile dropped from ~230s to ~40-60s (the malformed SF copy was also inflating
+  compile time). `tx_count` was NOT the problem and was left at 33792.
+- **Codex R12 blocking (separate `tiled_mma_sfb`) — N/A for this shape:** for MF=NF=128 and
+  `CtaGroup.ONE`, quack's `mma_inst_shape_mnk_sfb[1] = round_up(128,128) = 128`, so `tiled_mma_sfb`
+  and `mma_tiler_sfb` are IDENTICAL to the primary; a separate SFB tiled MMA changes nothing here.
+  (It only differs for N>128 or 2-CTA.) So the real fix was `filter_zeros`, not a separate SFB MMA.
+- **Retrieve-ordering fix (R12, kept):** `retrieve_ptr` + acc/SFA/SFB TMEM tensors are built inside
+  the MMA-warp gate after `wait_for_alloc` (quack ordering) — correct hygiene, retained.
+- **NON-uniform correctness (Codex R11/R12 mainline gap) — DONE:** `_check_fp8_blockscaled` now
+  uses distinct per-row A exponents ({0.5,1,2,4}) and per-row B exponents ({0.5,1,2}), each 128-K
+  logical exponent replicated across the 4 hardware SF_VEC(32) sub-blocks. SF gmem buffer index for
+  (row r, K-subblock q) = `16*(r%32) + 4*(r//32) + q` (decoded from the SF atom layout, now
+  empirically confirmed). Reference `D[m,n] = sa[m]*sb[n]*(A[m,:]@B[n,:])`. Result: `torch.allclose`,
+  `max_abs_err ~0` → the UE8M0 128-K→4×32 SFA/SFB mapping is numerically verified (a uniform-scale
+  pass could not prove this).
+
+**Result:** `kda/d5b_gemm.py` → `D5B_FP8_BLOCKSCALED_OK` (non-uniform verified); `dense` mode →
+`D5B_TCGEN05_TMEM_OK`. Diagnostic env-flags (`FP8_SKIP_S2T`, `FP8_SKIP_SF_LOAD`) retained (default
+OFF) as R12-R13 bisection scaffolding. No regression: `solution.py` byte-identical; `evaluate.py
+--repeat 3` WIN (geo 1.6366, min-cons 1.2568, above floor).
+
+**Next (beyond R13):** map DeepGEMM's exact packed `transform_sf_into_required_layout` SF tensor
+onto SFA/SFB (this round used self-constructed e8m0 scales in the CUTLASS atom layout); E=8 expert
+grouping; 128-row block-granular masked write (AC-1.1); shape-gated dispatch behind the Triton
+fallback in `solution.py`; then `evaluate.py --repeat 3` + NCU + `integrate.py` — promote
+`solution.py` only on a reproduced win with no shape regressed. `solution.py` stays the untouched
+Triton WIN until then.

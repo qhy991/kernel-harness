@@ -58,17 +58,23 @@ documented boundary:
       through ONE PipelineTmaUmma; SFA/SFB copied smem->TMEM (quack.copy_utils.s2t_get_copy_fn)
       then set as tcgen05.Field.SFA/SFB before each K sub-block. UE8M0 128-K blocks map to the
       hardware sf_vec_size=32 by replicating each 128-K exponent across the 4 constituent
-      32-element sub-blocks (KF=128). The full path COMPILES and LAUNCHES. Boundaries cleared:
-      the SF TMA tensor is a rank-3 (MN,K,L) atom layout -> slice L before local_tile; TMEM must
-      hold acc+SFA+SFB (allocate get_max_tmem_alloc_cols). REMAINING BOUNDARY: a fresh
-      (cache-cleared) run HANGS at runtime -- the SF-augmented pipeline/MMA handshake does not
-      complete (pipeline tx_count verified correct = 33792 bytes; the hang is in the SF
-      s2t-copy / Field.SFA/SFB / block-scaled-MMA synchronization, deeper than the R9 dense
-      deadlock). CACHE PITFALL (must clear before trusting numbers): cute.compile caches kernels
-      under /tmp/<user>/cutlass_python_cache keyed such that editing the k-loop then reverting can
-      serve a STALE kernel -- earlier "0.0" and "31.79" numbers were stale-cache artifacts; the
-      cache-cleared truth is a hang. Next: resolve the SF handshake (compare quack's mma() SF
-      ordering / fences), then grouping/masking/dispatch.
+      32-element sub-blocks (KF=128). Boundaries cleared: the SF TMA tensor is a rank-3 (MN,K,L)
+      atom layout -> slice L before local_tile; TMEM must hold acc+SFA+SFB (allocate
+      get_max_tmem_alloc_cols); retrieve_ptr + acc/SFA/SFB TMEM tensors built inside the MMA-warp
+      gate after wait_for_alloc (quack ordering). R11/R12 the tile HUNG at runtime; R12 bisected it
+      to the SF-augmented consumer_wait (SF TMA loads not satisfying expect_tx). R13 FIX: pass
+      filter_zeros=True on the SFA/SFB tma_get_copy_fn (quack does) -- the SF layout has a stride-0
+      (broadcast) sf_vec dimension, and without filtering it the SF TMA copy is malformed and never
+      delivers its expect_tx bytes (that was the whole hang; it also made the compile ~4x slower).
+      With the fix the tile RUNS and is CORRECTNESS-VERIFIED against a NON-uniform per-row/per-block
+      reference D[m,n]=sa[m]*sb[n]*(A@B^T) (torch.allclose, max_abs_err ~0), proving the UE8M0
+      128-K->4x32 SFA/SFB mapping (SF gmem buffer index for (row r, K-subblock q) =
+      16*(r%32)+4*(r//32)+q). Note: for MF=NF=128/CtaGroup.ONE, round_up(128,128)=128 so quack's
+      separate tiled_mma_sfb equals the primary -> no separate SFB tiled MMA needed for this shape.
+      CACHE PITFALL (must clear before trusting numbers): cute.compile caches kernels under
+      /tmp/<user>/cutlass_python_cache and can serve a STALE kernel after edits -- always
+      `rm -rf /tmp/<user>/cutlass_python_cache` before validating. Next: map DeepGEMM's packed SF
+      layout, E=8 grouping, 128-row masked write, shape-gated dispatch behind the Triton fallback.
 STRATEGY (R5): `quack` (installed) provides a COMPLETE working CuTe-DSL sm100 GEMM including
 a block-scaled path (quack/gemm_sm100.py, gemm_base.py) + a grouped-GEMM template
 (torch _inductor cutedsl_grouped_gemm.py). D5b should adapt quack's mainloop/epilogue rather
@@ -76,12 +82,10 @@ than hand-craft; independence (AC-2) is preserved (quack != DeepGEMM's grouped-g
 
 Run (clear the compile cache first -- see the CACHE PITFALL in boundary (8) -- or numbers are stale:
   rm -rf /tmp/$USER/cutlass_python_cache):
-  CUDA_VISIBLE_DEVICES=3 timeout 600 <venv-python> kda/d5b_gemm.py        # R11 FP8 block-scaled
+  CUDA_VISIBLE_DEVICES=3 timeout 300 <venv-python> kda/d5b_gemm.py        -> D5B_FP8_BLOCKSCALED_OK
   CUDA_VISIBLE_DEVICES=3 timeout 180 <venv-python> kda/d5b_gemm.py dense  -> D5B_TCGEN05_TMEM_OK
-The dense check passes (D5B_TCGEN05_TMEM_OK). The FP8 block-scaled check currently HANGS at
-runtime on a fresh compile (deeper boundary, see (8)) -> self-reports D5B_FAILED via the watchdog.
-(exit 0 only on success; the CUTLASS block-scaled MLIR compile is ~3-4 min, so a short timeout
-shows no marker -- not itself a failure.)
+Both checks PASS: the dense BF16 tile and the FP8 e4m3 block-scaled tile (non-uniform-scale verified)
+both compile, run, and match their torch references. (exit 0 only on success.)
 """
 import os
 import sys
@@ -360,10 +364,16 @@ def _fp8_tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
             tma_a, 0, cute.make_layout(1), src_tensor=tCgA, dst_tensor=sA0, single_stage=True)
         copy_B, _, _ = quack_cu.tma_get_copy_fn(
             tma_b, 0, cute.make_layout(1), src_tensor=tCgB, dst_tensor=sB0, single_stage=True)
+        # filter_zeros=True (as quack does for SF): the SF layout carries a stride-0 (broadcast)
+        # sf_vec dimension; without filtering it the TMA copy is malformed and never delivers its
+        # expect_tx bytes -> the R12 consumer_wait hang. (For MF=NF=128, CtaGroup.ONE the SFB tiled
+        # MMA equals the primary since round_up(128,128)=128, so no separate tiled_mma_sfb needed.)
         copy_SFA, _, _ = quack_cu.tma_get_copy_fn(
-            tma_sfa, 0, cute.make_layout(1), src_tensor=tCgSFA, dst_tensor=sSFA0, single_stage=True)
+            tma_sfa, 0, cute.make_layout(1), src_tensor=tCgSFA, dst_tensor=sSFA0,
+            filter_zeros=True, single_stage=True)
         copy_SFB, _, _ = quack_cu.tma_get_copy_fn(
-            tma_sfb, 0, cute.make_layout(1), src_tensor=tCgSFB, dst_tensor=sSFB0, single_stage=True)
+            tma_sfb, 0, cute.make_layout(1), src_tensor=tCgSFB, dst_tensor=sSFB0,
+            filter_zeros=True, single_stage=True)
         ab_pipeline.producer_acquire(ab_producer_state)
         tbar = ab_pipeline.producer_get_barrier(ab_producer_state)
         copy_A(tma_bar_ptr=tbar)
@@ -492,18 +502,30 @@ def _check_dense(dev):
 
 
 def _check_fp8_blockscaled(dev):
-    """R11 FP8 (e4m3) block-scaled tile self-check: D = sa*sb*(A @ B^T) for e8m0 SFA/SFB.
-    Uses sa=2, sb=1 (D should be 2*(A@B^T)) -- a non-trivial magnitude check (distinguishes
-    "scale applied" from "scale ignored"). The 128-K UE8M0 block maps to SF_VEC=32 by filling
-    all KF/SF_VEC=4 sub-block slots with the same exponent (128-K replication)."""
+    """R13 FP8 (e4m3) block-scaled tile self-check with NON-uniform e8m0 scales.
+    Distinct per-row A exponents and per-row B exponents (different patterns), each 128-K logical
+    exponent replicated across the 4 hardware SF_VEC(=32) sub-blocks. This proves the UE8M0
+    128-K -> 4x32 SFA/SFB layout mapping (a uniform-scale pass could not). The SF gmem atom layout
+    `(((32,4),1),((32,4),1),(1,1)):(((16,4),0),((0,1),0),(0,0))` decodes to a flat buffer index for
+    (row r, K-subblock q) = 16*(r%32) + 4*(r//32) + q. Reference: D[m,n] = sa[m]*sb[n]*(A[m,:]@B[n,:])."""
     torch.manual_seed(0)
     af = torch.randn(MF, KF, device=dev).to(torch.float8_e4m3fn)
     bf = torch.randn(NF, KF, device=dev).to(torch.float8_e4m3fn)
-    n_sf = MF * KF // SF_VEC
-    sa, sb = 2.0, 1.0
+    n_ksub = KF // SF_VEC          # 4 hardware SF slots per row (the 128-K block -> 4x32)
+    n_sf = MF * KF // SF_VEC       # 512 e8m0 slots per operand
+    # Per-row exponents (powers of two so e8m0 is exact); distinct A vs B patterns.
+    sa = torch.tensor([2.0 ** ((m % 4) - 1) for m in range(MF)], device=dev)          # {0.5,1,2,4}
+    sb = torch.tensor([2.0 ** (((n // 5) % 3) - 1) for n in range(NF)], device=dev)   # {0.5,1,2}
+    sfa_vals = torch.zeros(n_sf, device=dev)
+    sfb_vals = torch.zeros(n_sf, device=dev)
+    for r in range(MF):  # MF == NF, same SF atom layout for SFA and SFB
+        base = 16 * (r % 32) + 4 * (r // 32)
+        for q in range(n_ksub):
+            sfa_vals[base + q] = sa[r]
+            sfb_vals[base + q] = sb[r]
+    sfa = sfa_vals.to(torch.float8_e8m0fnu)
+    sfb = sfb_vals.to(torch.float8_e8m0fnu)
     df = torch.zeros(MF, NF, device=dev, dtype=torch.float32)
-    sfa = torch.full((n_sf,), sa, device=dev).to(torch.float8_e8m0fnu)
-    sfb = torch.full((n_sf,), sb, device=dev).to(torch.float8_e8m0fnu)
     try:
         fp8_compiled = cute.compile(
             _fp8_tile, from_dlpack(af), from_dlpack(bf),
@@ -515,17 +537,19 @@ def _check_fp8_blockscaled(dev):
         print(f"D5B_FAILED: FP8 block-scaled tile did NOT compile/run. First failure: "
               f"{str(e).splitlines()[0][:220]}", flush=True)
         os._exit(1)
-    fref = (sa * sb) * (af.float() @ bf.float().T)
+    fref = sa[:, None] * (af.float() @ bf.float().T) * sb[None, :]
     fmax = (df - fref).abs().max().item()
+    rel = fmax / (fref.abs().max().item() + 1e-9)
     if not torch.allclose(df, fref, atol=2.0, rtol=2e-2):
-        print(f"D5B_FAILED: FP8 block-scaled tile NUMERICALLY WRONG (max_abs_err={fmax:.5f}).",
-              flush=True)
+        print(f"D5B_FAILED: FP8 block-scaled tile NUMERICALLY WRONG on the NON-uniform scale test "
+              f"(max_abs_err={fmax:.5f}, rel={rel:.5f}). The SF layout / 128-K replication mapping "
+              f"is off (uniform scales pass but per-row/per-block placement is wrong).", flush=True)
         os._exit(1)
-    print(f"D5B_FP8_BLOCKSCALED_OK: e4m3 block-scaled tcgen05 MMA with e8m0 SFA/SFB "
-          f"(sf_vec_size=32, 128-K exponent replicated across 4 sub-blocks) -> TMEM -> epilogue "
-          f"compiled, ran, and matches {sa*sb:g}*(A@B^T) (max_abs_err={fmax:.5f}, "
-          f"torch.allclose=True). FP8 block-scaling is proven; the DeepGEMM packed-SF layout "
-          f"mapping + grouping/masking are next.", flush=True)
+    print(f"D5B_FP8_BLOCKSCALED_OK: e4m3 block-scaled tcgen05 MMA with NON-uniform e8m0 SFA/SFB "
+          f"(distinct per-row exponents, each 128-K value replicated across 4 SF_VEC sub-blocks) "
+          f"-> TMEM -> epilogue matches sa[m]*sb[n]*(A@B^T) (max_abs_err={fmax:.5f}, rel={rel:.5f}, "
+          f"torch.allclose=True). The UE8M0 128-K -> 4x32 SFA/SFB mapping is numerically verified; "
+          f"the DeepGEMM packed-SF layout mapping + grouping/masking are next.", flush=True)
 
 
 def main():
