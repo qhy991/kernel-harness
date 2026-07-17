@@ -148,18 +148,21 @@ grouped write, rather than hand-crafting from primitives. Independence (AC-2) is
 `quack` is a general CuTe-DSL GEMM library, not DeepGEMM's `fp8_m_grouped_gemm_nt_masked`
 entry point. This substantially de-risks the multi-round build.
 
-## 9. Round-6/7 progress (executed, quack-guided)
-- **R6: device TMA load now COMPILES.** Replaced the raw `cpasync.tma_partition` with quack's
+## 9. Round-6/7/8 progress (executed, quack-guided)
+- **R6: device TMA load compiles.** Replaced the raw `cpasync.tma_partition` with quack's
   pattern: `gA_mk = cute.local_tile(mA, cute.select((M,N,K),[0,2]), (0,None))`;
   `tCgA = thr_mma.partition_A(gA_mk)`; `quack.copy_utils.tma_get_copy_fn(tma_a, 0,
   make_layout(1), src=tCgA, dst=sA0, single_stage=True)`. A and B TMA loads compile.
-- **R6/R7 boundary (current): the tcgen05 MMA operand.** `cute.gemm` rejects operand A with
-  "Expected affine layout ... got composed layout instead: S<3,4,3> o 0 o ((128,16),1,4)".
-  `make_fragment_A(sA0)` yields a composed (swizzled) operand; the MMA wants affine.
-- **R7 diagnostic:** quack imports the SAME `cutlass.utils.blackwell_helpers` (aliased
-  `sm100_utils`) and is "Based on the cute-dsl example dense_gemm_persistent.py" — so the fix
-  is NOT a different smem-layout helper. The difference is in how the smem tensor `sA_mma` is
-  allocated/sliced and fed to `tiled_mma.make_fragment_A`, and possibly the tiled-MMA
-  construction. Next step: match `dense_gemm_persistent.py` / quack's exact `sA_mma` operand
-  construction (smem allocation via the storage struct + the un-sliced / `[None,...,stage]`
-  view that make_fragment_A accepts as affine-compatible).
+- **R7: MMA operand-affine FIXED, and the tile now COMPILES + LAUNCHES.** The swizzled smem
+  must be allocated with its affine base layout and the swizzle passed separately:
+  `smem.allocate_tensor(BF16, layout.outer, swizzle=layout.inner)` (quack `gemm_sm100.py`
+  line 983), and the layouts must be built INSIDE the kernel from `tiled_mma` (passing
+  composed layouts as constexpr kernel args triggers `cute.crd2idx`/`composed_get_inner`
+  region-isolation errors). With that, `cute.compile` succeeds and the kernel launches.
+- **Current boundary (R7→R8): RUNTIME `cudaErrorLaunchFailure` (719).** compute-sanitizer
+  shows an "Unknown Error" inside `_tile_kernel` at thread 64 (not a simple OOB). Cause: the
+  probe still hand-rolls the SM100 execution setup, whereas quack uses `pipeline_init_arrive/
+  wait`, a `TmemAllocator` + `NamedBarrier` retrieve barrier, and specialized warp roles
+  (only the TMA warp issues copies; only the MMA warp waits for TMEM alloc, builds the
+  fragments, runs `cute.gemm`, and commits). Next step: adopt that pipeline/TMEM/warp-role
+  structure, then add the TMEM→gmem epilogue + a torch correctness check.
