@@ -375,3 +375,33 @@ device-side `masked_m` 128-row block-granular write (AC-1.1) + Mp=256 handling; 
 then a shape-gated D5b dispatch behind the Triton fallback in `solution.py`; then `evaluate.py
 --repeat 3` + NCU + `integrate.py` — promote only on a reproduced win with no shape regressed.
 `solution.py` stays the untouched Triton WIN until then.
+
+## 16. Round-16: E=8 grouped GEMM + BF16 output — task-shaped (no masking yet), verified
+Extended `_fp8_expert` to the task's E=8 grouping and BF16 output contract.
+
+- **BF16 output (Codex R15 blocking #1):** the t2r copy loads the F32 TMEM accumulator (tcgen05.ld
+  needs equal bit width), registers are converted F32→BF16 via `TensorSSA.to(BF16)`, then stored to
+  a BF16 output. (Direct F32→BF16 in the t2r copy or `autovec_copy` fails: "copy only supports
+  equal source and destination element type bit width".)
+- **E=8 grouping (Codex R15 blocking #2, part 1):** grid `(NNT, E) = (16, 8)`; each CTA selects
+  expert `e = blockIdx.y` by slicing the batched tensors, which are passed in `(M/N, K, L=E)` order
+  (quack's mkl convention; per-expert slice = `mA[None, None, e]`). Host passes A/B as
+  `permute(1,2,0)` views (K stride-1 for TMA, E as the batch stride) and out as `(Mp, N, E)` BF16.
+- **E-grouped CUTLASS SF gmem index maps** (L=E stride = per-expert SF size, decoded from
+  `tile_atom_to_shape_SF((MN, K, E), sf_vec)`): `SFA[e,r,kb,j] = 24576*e + 16*(r%32)+4*(r//32)+512*kb+j`;
+  `SFB[e,n,kb,j] = 393216*e + 16*(n%32)+4*((n//32)%4)+24576*(n//128)+512*kb+j`.
+- **Result:** `_check_fp8_grouped` generates all 8 experts as `reference.py` does (per-expert
+  `per_token/per_block_cast` + stacked `transform_sf_into_required_layout`, `num_groups=8`),
+  decodes+maps the real packed scales, runs the grouped kernel, and matches a BF16-rounded
+  per-128-K-block-scaled reference (`torch.allclose`, `max_abs_err ~0.0156` = BF16 granularity, at
+  the task's tolerance) → `D5B_FP8_GROUPED_OK`. Full default self-check (`D5B_FP8_BLOCKSCALED_OK` +
+  `D5B_FP8_TASKSCALE_OK` + `D5B_FP8_GROUPED_OK`) passes in ~48s.
+
+No regression: `solution.py` byte-identical; `evaluate.py --repeat 3` WIN (geo 1.6319, min-cons
+1.2638, above floor).
+
+**Next (beyond R16):** device-side `masked_m` 128-row block-granular write (AC-1.1) — compute
+`row_limit = min(Mp, ceil(masked_m[e]/128)*128)` on device, write only those row blocks, leave
+skipped blocks byte-identical; Mp=256 for M=4096; then a shape-gated D5b dispatch behind the Triton
+fallback in `solution.py`; then `evaluate.py --repeat 3` + NCU + `integrate.py` — promote only on a
+reproduced win with no shape regressed. `solution.py` stays the untouched Triton WIN until then.
