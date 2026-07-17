@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716h",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Shipped kernel NCU: 244 regs/thread (register-resident fp32 [64,128] accumulator), 2 blocks/SM, ~10.6% occ. Only a TMEM accumulator (tcgen05) breaks the cap. Triton levers all measured-negative (R0-R1)."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "Phase-1 winning single-launch Triton masked FP8 grouped GEMM, RETAINED unchanged.",
+      "outcome": "win",
+      "geomean_speedup": 1.6072,
+      "why": "evaluate.py --repeat 3 (R9 warm cache, final VERDICT): correct all shapes (max_abs 0.015625); geomean 1.6072, min_speedup 1.2381, min-conservative 1.2134. Geomean varies ~1.60-1.68 with baseline-denominator noise; correctness invariant."
+    },
+    {
+      "technique": "triton-config-sweep-52 + D4-persistent + D5a-splitK",
+      "summary": "52-config sweep, D4 persistent scheduling, D5a split-K. All correct; none beats shipped.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Limiter is per-SM register-capped occupancy, not config/grid/K-split."
+    },
+    {
+      "technique": "d5b_dense_bf16_tcgen05_tmem_attempt",
+      "summary": "Executed CuTe-DSL dense BF16 tcgen05 MMA + TMEM tile (kda/d5b_gemm.py), adapting the installed quack sm100 GEMM.",
+      "outcome": "error",
+      "geomean_speedup": null,
+      "why": "Not yet a running/correct tile, but R8->R9 advanced the boundary from a launch-failure CRASH to a device-side DEADLOCK. R8: pipeline_init alone insufficient. R9: adopted quack's FULL execution setup -- cutlass.utils.TmemAllocator + pipeline.NamedBarrier(NamedBarrierGemm.TmemPtr, 64) + warp-role gating (warp0=TMA/allocator: copies + tmem.allocate + wait_for_alloc; warp1=MMA: wait_for_alloc + retrieve_ptr + cute.gemm + tcgen05.commit). The launch CRASH is gone; the kernel now launches+runs the warp-specialized setup and DEADLOCKS at the raw-mbarrier warp handshake (synccheck: no bar.sync divergence; hang persists without pipeline_init too). Root cause: quack uses PipelineTmaUmma producer/consumer pipelines with matched phases, NOT raw mbarrier_arrive/wait between warps. Next: port PipelineTmaUmma. Then TMEM epilogue + torch check; then FP8 block-scaling/grouping/masking/dispatch."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6072,
+    "min_speedup_conservative": 1.2134,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "For a tiny latency-exposed masked FP8 grouped GEMM with a register-resident fp32 accumulator, Triton is at its ceiling; the only lever is a TMEM accumulator via CUTLASS/CuTe-DSL tcgen05. Adapt the installed quack/gemm_sm100.py, not from-scratch primitives. Reproduced boundary map to a RUNNING tile: (1) host TMA atoms need cute.nvgpu.make_tiled_tma_atom_A/_B; (2) device load = partition GMEM through the MMA + quack.copy_utils.tma_get_copy_fn; (3) affine MMA operand = allocate smem .outer + swizzle=.inner, layouts built in-kernel; (4) EXECUTION SETUP = cutlass.utils.TmemAllocator + pipeline.NamedBarrier + warp-role gating (this fixes the launch-failure crash); (5) but a hand-rolled raw-mbarrier warp handshake DEADLOCKS -- quack uses PipelineTmaUmma producer/consumer pipelines with matched phases, which is required for the cross-warp TMA->MMA handoff. A device deadlock hangs inside cuda.synchronize (C call), so use a thread-based watchdog (os._exit), not signal.alarm, to self-report it. Independence from DeepGEMM's grouped-gemm entry preserved.",
+  "transfers_to": [
+    "any small/latency-bound Triton FP8 masked/grouped GEMM with a register-resident fp32 accumulator",
+    "authoring a CuTe-DSL sm100 tcgen05+TMEM GEMM: the boundary sequence (TMA atoms -> tma_get_copy_fn -> affine smem operand -> TmemAllocator+NamedBarrier+warp-roles -> PipelineTmaUmma) is the checklist; adapt quack",
+    "debugging CuTe-DSL device deadlocks: synccheck misses mbarrier spins; use a thread watchdog to self-report the hang"
+  ],
+  "caveats": [
+    "Supersedes ...20260716g; records the R9 evaluate final VERDICT (1.6072/1.2134), same as the R9 summary. Geomean varies ~1.60-1.68 with baseline noise; correctness invariant.",
+    "D5b is still outcome 'error' (deadlocks at the warp handshake; not a running/correct tile). Task result remains the retained Phase-1 Triton WIN (unchanged solution.py). integrate 'not-run' (drop-in verified in Phase-1).",
+    "User resolved DEC-1 -> continue the D5b build (Option A)."
+  ],
+  "agent": "claude-opus48-rlcr"
+}
