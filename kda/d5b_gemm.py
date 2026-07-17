@@ -73,8 +73,19 @@ documented boundary:
       separate tiled_mma_sfb equals the primary -> no separate SFB tiled MMA needed for this shape.
       CACHE PITFALL (must clear before trusting numbers): cute.compile caches kernels under
       /tmp/<user>/cutlass_python_cache and can serve a STALE kernel after edits -- always
-      `rm -rf /tmp/<user>/cutlass_python_cache` before validating. Next: map DeepGEMM's packed SF
-      layout, E=8 grouping, 128-row masked write, shape-gated dispatch behind the Triton fallback.
+      `rm -rf /tmp/<user>/cutlass_python_cache` before validating.
+  (9) R14 TASK-SCALE MAPPING: the task passes packed UE8M0 scales (a_s/b_s int32, MN-major, four
+      exponent bytes per int32 lane) from per_token/per_block_cast_to_fp8 + DeepGEMM
+      transform_sf_into_required_layout. _check_fp8_taskscale generates a 128x128x128 subproblem
+      exactly as reference.py does, decodes the REAL packed a_s/b_s to logical per-(row,128-K)
+      scales (byte=(packed[0,r,kb//4]>>8*(kb%4))&0xFF; scale=bitcast(byte<<23), mirroring the
+      shipped Triton kernel), maps each 128-K exponent across the 4 SF_VEC sub-blocks into the
+      CUTLASS SFA/SFB flat layout, runs the tile, and matches sa[m]*sb[n]*(a_fp8@b_fp8^T)
+      (torch.allclose, max_abs_err ~0) -> D5B_FP8_TASKSCALE_OK. The task's real packed-scale ->
+      CUTLASS SFA/SFB mapping is verified for one 128x128x128 subproblem. Next: E=8 grouping +
+      K=6144 (48 128-K-block) mainloop + N=2048 + Mp in {128,256} + device masked_m 128-row
+      block-granular write + shape-gated dispatch behind the Triton fallback, then
+      evaluate/NCU/integrate before any solution.py promotion.
 STRATEGY (R5): `quack` (installed) provides a COMPLETE working CuTe-DSL sm100 GEMM including
 a block-scaled path (quack/gemm_sm100.py, gemm_base.py) + a grouped-GEMM template
 (torch _inductor cutedsl_grouped_gemm.py). D5b should adapt quack's mainloop/epilogue rather
@@ -82,10 +93,10 @@ than hand-craft; independence (AC-2) is preserved (quack != DeepGEMM's grouped-g
 
 Run (clear the compile cache first -- see the CACHE PITFALL in boundary (8) -- or numbers are stale:
   rm -rf /tmp/$USER/cutlass_python_cache):
-  CUDA_VISIBLE_DEVICES=3 timeout 300 <venv-python> kda/d5b_gemm.py        -> D5B_FP8_BLOCKSCALED_OK
+  CUDA_VISIBLE_DEVICES=3 timeout 300 <venv-python> kda/d5b_gemm.py        -> D5B_FP8_BLOCKSCALED_OK + D5B_FP8_TASKSCALE_OK
   CUDA_VISIBLE_DEVICES=3 timeout 180 <venv-python> kda/d5b_gemm.py dense  -> D5B_TCGEN05_TMEM_OK
-Both checks PASS: the dense BF16 tile and the FP8 e4m3 block-scaled tile (non-uniform-scale verified)
-both compile, run, and match their torch references. (exit 0 only on success.)
+Both checks PASS: the dense BF16 tile and the FP8 e4m3 block-scaled tile (non-uniform synthetic AND
+the task's real packed UE8M0 scales) compile, run, and match their torch references. (exit 0 only on success.)
 """
 import os
 import sys
@@ -552,9 +563,89 @@ def _check_fp8_blockscaled(dev):
           f"the DeepGEMM packed-SF layout mapping + grouping/masking are next.", flush=True)
 
 
+def _decode_packed_ue8m0(packed, mn, n_kb, dev):
+    """Decode logical per-(row, 128-K-block) FP32 scales from the task's REAL packed UE8M0 int32
+    tensor (shape (1, mn, ceil(n_kb/4)) MN-major, four exponent bytes per int32 lane) -- exactly
+    the decode the shipped Triton solution.py performs in-kernel:
+      byte = (packed[0, r, kb//4] >> 8*(kb%4)) & 0xFF ; scale = bitcast((byte << 23) as f32)."""
+    out = torch.empty(mn, n_kb, device=dev)
+    for kb in range(n_kb):
+        lane = kb // 4
+        shift = 8 * (kb % 4)
+        byte = (packed[0, :, lane].to(torch.int64) >> shift) & 0xFF
+        out[:, kb] = (byte << 23).to(torch.int32).view(torch.float32)
+    return out
+
+
+def _check_fp8_taskscale(dev):
+    """R14: consume the task's REAL packed UE8M0 scale tensors and map them to CUTLASS SFA/SFB.
+    Generate a 128x128x128 subproblem exactly as reference.py does (per_token_cast_to_fp8 /
+    per_block_cast_to_fp8 + deep_gemm.transform_sf_into_required_layout, recipe (1,128,128)),
+    decode the packed int32 a_s/b_s to logical per-(row,128-K) scales, replicate each 128-K
+    exponent across the 4 SF_VEC(32) sub-blocks into the CUTLASS SFA/SFB flat layout
+    (index 16*(r%32)+4*(r//32)+q), run the verified block-scaled tile, and compare to a torch
+    reference D[m,n]=sa[m]*sb[n]*(a_fp8@b_fp8^T) built from the SAME real scales."""
+    import deep_gemm
+    from deep_gemm.utils.math import align, per_token_cast_to_fp8, per_block_cast_to_fp8
+    torch.manual_seed(0)
+    Ka, Na = align(KF, 128), align(NF, 128)
+    a = torch.randn(MF, Ka, device=dev, dtype=torch.bfloat16)
+    b = torch.randn(Na, Ka, device=dev, dtype=torch.bfloat16) * (Ka ** -0.5)
+    a_fp8, a_s_raw = per_token_cast_to_fp8(a, use_ue8m0=True)      # per-token (1x128) A scales
+    b_fp8, b_s_raw = per_block_cast_to_fp8(b, use_ue8m0=True)      # per-block (128x128) B scales
+    # The REAL packed int32 tensors the task passes to run():
+    a_s = deep_gemm.transform_sf_into_required_layout(
+        a_s_raw.unsqueeze(0), mn=MF, k=Ka, recipe=(1, 128, 128), num_groups=1, is_sfa=True)
+    b_s = deep_gemm.transform_sf_into_required_layout(
+        b_s_raw.unsqueeze(0), mn=Na, k=Ka, recipe=(1, 128, 128), num_groups=1, is_sfa=False)
+    n_kb = KF // 128                       # 128-K blocks in this subproblem (=1 for KF=128)
+    sa = _decode_packed_ue8m0(a_s, MF, n_kb, dev)   # (MF, n_kb) logical A scales
+    sb = _decode_packed_ue8m0(b_s, NF, n_kb, dev)   # (NF, n_kb) logical B scales
+    # Map logical scales -> CUTLASS SFA/SFB flat e8m0 buffers. Each 128-K block spans
+    # 128/SF_VEC=4 hardware SF slots; replicate the block exponent across them.
+    subs = 128 // SF_VEC                   # 4 SF_VEC sub-blocks per 128-K block
+    n_sf = MF * KF // SF_VEC
+    sfa_vals = torch.zeros(n_sf, device=dev)
+    sfb_vals = torch.zeros(n_sf, device=dev)
+    for r in range(MF):                    # MF == NF, same SF atom layout for SFA/SFB
+        base = 16 * (r % 32) + 4 * (r // 32)
+        for kb in range(n_kb):
+            for j in range(subs):
+                q = kb * subs + j
+                sfa_vals[base + q] = sa[r, kb]
+                sfb_vals[base + q] = sb[r, kb]
+    sfa = sfa_vals.to(torch.float8_e8m0fnu)
+    sfb = sfb_vals.to(torch.float8_e8m0fnu)
+    df = torch.zeros(MF, NF, device=dev, dtype=torch.float32)
+    try:
+        comp = cute.compile(_fp8_tile, from_dlpack(a_fp8), from_dlpack(b_fp8),
+                            from_dlpack(sfa), from_dlpack(sfb), from_dlpack(df))
+        comp(from_dlpack(a_fp8), from_dlpack(b_fp8),
+             from_dlpack(sfa), from_dlpack(sfb), from_dlpack(df))
+        torch.cuda.synchronize()
+    except Exception as e:  # noqa: BLE001
+        print(f"D5B_FAILED: FP8 task-scale probe did NOT compile/run. First failure: "
+              f"{str(e).splitlines()[0][:220]}", flush=True)
+        os._exit(1)
+    # Reference from the SAME real scales (n_kb=1 => one scale per row spanning all K):
+    fref = sa[:, 0:1] * (a_fp8.float() @ b_fp8.float().T) * sb[:, 0].reshape(1, NF)
+    fmax = (df - fref).abs().max().item()
+    rel = fmax / (fref.abs().max().item() + 1e-9)
+    if not torch.allclose(df, fref, atol=2.0, rtol=2e-2):
+        print(f"D5B_FAILED: FP8 task-scale probe NUMERICALLY WRONG (max_abs_err={fmax:.5f}, "
+              f"rel={rel:.5f}). The packed-UE8M0 -> CUTLASS SFA/SFB mapping is off.", flush=True)
+        os._exit(1)
+    print(f"D5B_FP8_TASKSCALE_OK: the task's REAL packed UE8M0 scales "
+          f"(per_token/per_block_cast + transform_sf_into_required_layout) decoded and mapped to "
+          f"CUTLASS SFA/SFB match sa[m]*sb[n]*(a_fp8@b_fp8^T) (max_abs_err={fmax:.5f}, rel={rel:.5f}, "
+          f"torch.allclose=True). Task-scale mapping verified for a 128x128x128 subproblem; grouping "
+          f"(E=8) + K=6144 mainloop + masked write + dispatch are next.", flush=True)
+
+
 def main():
-    # Each mode compiles ONE tile (the CuTe-DSL block-scaled MLIR build is ~2 min). Default =
-    # the R11 FP8 block-scaled self-check; pass "dense" for the R10 dense-tile self-check.
+    # Each mode compiles the block-scaled tile (the CuTe-DSL MLIR build is ~1-2 min). Default =
+    # the FP8 block-scaled self-checks (non-uniform synthetic scales + the task's REAL packed
+    # scales; both reuse the same compiled _fp8_tile). Pass "dense" for the R10 dense-tile check.
     import threading
 
     def _watchdog():
@@ -562,13 +653,14 @@ def main():
         # signal.alarm handler never runs; a separate OS thread calling os._exit does.
         print("D5B_FAILED: tcgen05+TMEM tile HANGS (device-side deadlock/timeout).", flush=True)
         os._exit(2)
-    threading.Timer(600.0, _watchdog).start()  # block-scaled MLIR compile is ~3-4 min
+    threading.Timer(600.0, _watchdog).start()
 
     dev = torch.device("cuda")
     if len(sys.argv) > 1 and sys.argv[1] == "dense":
         _check_dense(dev)
     else:
-        _check_fp8_blockscaled(dev)
+        _check_fp8_blockscaled(dev)   # synthetic non-uniform scales
+        _check_fp8_taskscale(dev)     # the task's REAL packed UE8M0 scales (shares the compiled tile)
     os._exit(0)
 
 

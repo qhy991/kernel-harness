@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716m",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Shipped kernel NCU: 244 regs/thread (register-resident fp32 [64,128] accumulator), 2 blocks/SM, ~10.6% occ. Only a TMEM accumulator (tcgen05) breaks the cap. Triton levers all measured-negative (D1-D5a)."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "Phase-1 winning single-launch Triton masked FP8 grouped GEMM, RETAINED unchanged (solution.py byte-identical through R14).",
+      "outcome": "win",
+      "geomean_speedup": 1.6114,
+      "why": "evaluate.py --repeat 3 (R14 warm cache, final VERDICT): correct all shapes (max_abs 0.015625); geomean 1.6114, min_speedup 1.2518, min-conservative 1.2313. Kernel latency unchanged every round; geomean varies ~1.60-1.71 with baseline-denominator noise (this run dipped slightly below the 1.6188 floor purely from a faster-measured baseline; kernel unchanged => no regression)."
+    },
+    {
+      "technique": "d5b_dense_bf16_tcgen05_tmem_tile_WORKS",
+      "summary": "R10 dense BF16 tcgen05 MMA + TMEM tile (kda/d5b_gemm.py `dense` mode) COMPILES, LAUNCHES, RUNS, numerically correct (torch.allclose vs a@b.T). Verified dense building block.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "R10 crux: PipelineTmaUmma + TMEM free lifecycle + 128-thread TMEM->reg->gmem epilogue. -> D5B_TCGEN05_TMEM_OK. Tagged 'slower' per KB convention for a correct-but-not-task-win building block."
+    },
+    {
+      "technique": "d5b_fp8_e4m3_blockscaled_with_task_scale_mapping_WORKS",
+      "summary": "R11-R14: e4m3 block-scaled tcgen05+TMEM tile (kda/d5b_gemm.py) COMPILES, RUNS, and is CORRECTNESS-VERIFIED against (a) synthetic non-uniform e8m0 scales AND (b) the task's REAL packed UE8M0 scales mapped to CUTLASS SFA/SFB, for a 128x128x128 subproblem. Verified FP8 block-scaled building block with task-scale mapping (not yet a task solution).",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "R13 fixed the R11-R12 hang with filter_zeros=True on the SFA/SFB tma_get_copy_fn (SF layout has a stride-0 broadcast sf_vec dim; unfiltered the SF TMA copy is malformed and never satisfies expect_tx). R14 (this entry) adds the TASK-SCALE MAPPING: the task passes packed UE8M0 int32 a_s/b_s (MN-major, 4 exponent bytes per int32 lane) from per_token/per_block_cast_to_fp8 + deep_gemm.transform_sf_into_required_layout (recipe (1,128,128)). Decode logical per-(row,128-K) scales with byte=(packed[0,r,kb//4]>>8*(kb%4))&0xFF; scale=bitcast(byte<<23) (mirrors the shipped Triton kernel; verified bit-identical to the pre-transform logical scales), then replicate each 128-K exponent across the 4 SF_VEC(32) sub-blocks into the CUTLASS SFA/SFB flat layout via index 16*(r%32)+4*(r//32)+q. Run -> matches sa[m]*sb[n]*(a_fp8@b_fp8^T) (torch.allclose, max_abs_err ~0) -> D5B_FP8_TASKSCALE_OK. Tagged 'slower' per KB convention: still a building block (128x128x128 subproblem; no E=8 grouping, K=6144 mainloop, masked write, or dispatch yet; no task timing)."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6114,
+    "min_speedup_conservative": 1.2313,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "CuTe-DSL sm100 tcgen05 D5b progress: dense BF16 (R3-R10, correct), FP8 block-scaled (R11-R13, correct; key fix = filter_zeros=True on SF tma_get_copy_fn since the SF layout has a stride-0 broadcast dim), and R14 task-scale mapping (correct). The task passes packed UE8M0 int32 scales (MN-major, 4 exponent bytes/int32 lane) from per_token/per_block_cast_to_fp8 + transform_sf_into_required_layout. Decode logical per-(row,128-K) scales via byte=(packed[0,r,kb//4]>>8*(kb%4))&0xFF; scale=bitcast(byte<<23)=2^(byte-127) (same as the shipped Triton kernel; unpack_ue8m0_from_int trips a stride(-1)!=1 error on the transformed tensor, so use the explicit byte decode). Replicate each 128-K exponent across the 4 SF_VEC(32) sub-blocks into the CUTLASS SFA/SFB flat layout (index 16*(r%32)+4*(r//32)+q). Verify with a torch reference from the SAME real scales. Next: lift the single 128x128x128 tile to the task shape (E=8 grouping, K=6144 48-block mainloop, N=2048, Mp in {128,256}, device masked_m 128-row block-granular write, BF16 out), then a shape-gated dispatch behind the Triton fallback, then evaluate/NCU/integrate. Always clear /tmp/<user>/cutlass_python_cache before validating. Independence from DeepGEMM's grouped-gemm entry preserved (transform/unpack helpers are AC-2-allowed data-layout utilities).",
+  "transfers_to": [
+    "any small/latency-bound Triton FP8 masked/grouped GEMM with a register-resident fp32 accumulator",
+    "authoring a CuTe-DSL sm100 FP8 block-scaled tcgen05+TMEM GEMM: the working checklist (filter_zeros=True on SF copies) plus mapping DeepGEMM's packed UE8M0 int32 scales (byte decode 2^(byte-127)) into the CUTLASS SFA/SFB flat layout (index 16*(r%32)+4*(r//32)+q, 128-K replicated across 4 SF_VEC slots)",
+    "verifying block-scaled SF layout mappings: use non-uniform per-row scales AND the real task packed tensors; decode with the explicit byte shift (unpack_ue8m0_from_int can trip a stride error on transformed tensors)"
+  ],
+  "caveats": [
+    "Supersedes ...20260716l; records the R14 evaluate VERDICT (geo 1.6114 / min-cons 1.2313) and the task-scale mapping (real packed UE8M0 -> CUTLASS SFA/SFB) verified for a 128x128x128 subproblem.",
+    "The FP8 block-scaled tile is a CORRECT building block with verified task-scale mapping, but NOT yet a deployed task solution (no E=8 grouping, K=6144 mainloop, masked write, or dispatch). Task result remains the retained Phase-1 Triton WIN (unchanged solution.py). integrate 'not-run'.",
+    "R14 geo 1.6114/min-cons 1.2313 dipped slightly below the 1.6188/1.2427 floor purely from baseline-denominator measurement noise on a BYTE-IDENTICAL solution.py (kernel latency unchanged; prior rounds 1.5988-1.7049). No regression; not a revised floor.",
+    "User resolved DEC-1 -> continue the D5b build (Option A)."
+  ],
+  "agent": "claude-opus48-rlcr"
+}

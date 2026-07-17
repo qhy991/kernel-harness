@@ -309,3 +309,37 @@ grouping; 128-row block-granular masked write (AC-1.1); shape-gated dispatch beh
 fallback in `solution.py`; then `evaluate.py --repeat 3` + NCU + `integrate.py` — promote
 `solution.py` only on a reproduced win with no shape regressed. `solution.py` stays the untouched
 Triton WIN until then.
+
+## 14. Round-14: task-scale mapping — real packed UE8M0 scales -> CUTLASS SFA/SFB, verified
+The verified block-scaled tile now consumes the task's REAL packed scale tensors (not
+self-constructed ones), for a 128x128x128 subproblem.
+
+- **Task scale format (from reference.py + solution.py):** `a_s = per_token_cast_to_fp8(a,
+  use_ue8m0=True)` (per-token, 1x128), `b_s = per_block_cast_to_fp8(b, use_ue8m0=True)` (per-block,
+  128x128), both passed through `deep_gemm.transform_sf_into_required_layout(..., recipe=(1,128,128))`
+  -> packed int32 tensors of shape `(E, MN, ceil(K/128/4))`, MN-major, four UE8M0 exponent bytes per
+  int32 lane. The shipped Triton kernel decodes them in-kernel:
+  `byte=(packed[0,r,kb//4]>>8*(kb%4))&0xFF; scale=bitcast((byte<<23) as f32)=2^(byte-127)`.
+- **Mapping (R14 `_check_fp8_taskscale`):** generate a 128x128x128 subproblem exactly as
+  reference.py does; decode the REAL packed `a_s`/`b_s` to logical per-(row,128-K) scales with the
+  same byte decode (verified to match the pre-transform logical scales bit-for-bit); replicate each
+  128-K exponent across the 4 `SF_VEC`(32) sub-blocks into the CUTLASS SFA/SFB flat layout via the
+  decoded index `16*(r%32)+4*(r//32)+q`; run the tile; compare to
+  `D[m,n]=sa[m]*sb[n]*(a_fp8@b_fp8^T)`.
+- **Result:** `D5B_FP8_TASKSCALE_OK` — `torch.allclose`, `max_abs_err ~0`. The task's real
+  packed-scale -> CUTLASS SFA/SFB mapping is numerically verified for one subproblem. (`unpack_ue8m0_from_int`
+  is an AC-2-allowed data-layout helper; the probe uses an equivalent explicit byte decode.)
+- Note: `unpack_ue8m0_from_int(a_s.contiguous())` tripped a "stride(-1) must be 1" error on the
+  transformed tensor (the size-1 lane dim keeps a non-unit stride); the explicit per-lane byte
+  decode avoids it and mirrors the production kernel.
+
+**Result markers:** `kda/d5b_gemm.py` -> `D5B_FP8_BLOCKSCALED_OK` (synthetic non-uniform) +
+`D5B_FP8_TASKSCALE_OK` (real packed scales); `dense` -> `D5B_TCGEN05_TMEM_OK`. No regression:
+`solution.py` byte-identical; `evaluate.py --repeat 3` WIN (geo 1.6114, min-cons 1.2313; baseline-
+denominator noise on the unchanged kernel).
+
+**Next (beyond R14):** lift from one 128x128x128 subproblem to the task shape — E=8 expert grouping,
+the K=6144 (48 x 128-K-block) mainloop, N=2048, Mp in {128,256}, device-side `masked_m` 128-row
+block-granular write (AC-1.1), BF16 output; then a shape-gated D5b dispatch behind the Triton
+fallback in `solution.py`; then `evaluate.py --repeat 3` + NCU + `integrate.py` — promote only on a
+reproduced win with no shape regressed. `solution.py` stays the untouched Triton WIN until then.
