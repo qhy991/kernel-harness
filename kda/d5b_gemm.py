@@ -25,12 +25,19 @@ documented boundary:
       (`gA_mk = cute.local_tile(mA, select(MNK,[0,2]), (0,None)); tCgA = thr_mma.partition_A(gA_mk)`)
       and issue the load via `quack.copy_utils.tma_get_copy_fn(tma_atom, 0, make_layout(1),
       src=tCgA, dst=sA0, single_stage=True)`. The device TMA load now compiles.
-  (5) R6 boundary (current): the tcgen05 MMA operand. `cute.gemm` rejects the A operand with
-      "Expected affine layout ... got composed layout instead: S<3,4,3> o 0 o ((128,16),1,4)"
-      -- the swizzled smem must be fed to the MMA the way quack does (make_fragment_A(sA_mma)
-      with quack's own sm100_utils smem-layout/tiled-MMA construction, which yields an
-      affine-compatible operand). Matching quack's exact smem-layout + tiled-MMA setup is next.
-  (6) then: mbarrier MMA-commit/wait, TMEM epilogue store, torch correctness check.
+  (5) R6 boundary: the tcgen05 MMA operand ("Expected affine layout ... got composed layout
+      S<3,4,3>"). FIXED in R7: allocate smem with the affine base layout (.outer) and pass the
+      swizzle (.inner) separately -- smem.allocate_tensor(BF16, layout.outer, swizzle=layout.inner)
+      (quack line 983). Build the layouts INSIDE the kernel from tiled_mma (passing them as
+      constexpr args triggers cute.crd2idx/composed_get_inner region-isolation errors).
+  (6) R7 MILESTONE: the dense tile now COMPILES and LAUNCHES -- past all the layout/IR/affine/
+      region boundaries. New boundary is a RUNTIME fault: cudaErrorLaunchFailure (719,
+      "unspecified launch failure"); compute-sanitizer shows an "Unknown Error" inside
+      _tile_kernel at thread 64 (not a simple OOB). Likely a tcgen05/TMEM/mbarrier
+      execution-setup detail vs quack (e.g. cluster/CTA init, the TMEM alloc barrier + proper
+      warp roles, MMA-commit fencing, or the accumulator TMEM layout). Debug next round by
+      matching more of quack's kernel setup (pipeline_init, tmem alloc barrier, mma warp).
+  (7) then: TMEM epilogue store + torch correctness check.
 STRATEGY (R5): `quack` (installed) provides a COMPLETE working CuTe-DSL sm100 GEMM including
 a block-scaled path (quack/gemm_sm100.py, gemm_base.py) + a grouped-GEMM template
 (torch _inductor cutedsl_grouped_gemm.py). D5b should adapt quack's mainloop/epilogue rather
@@ -59,12 +66,18 @@ AB_BYTES = M * K * 2 + N * K * 2  # bytes TMA will land in smem (bf16 = 2 bytes)
 @cute.kernel
 def _tile_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
                  mA: cute.Tensor, mB: cute.Tensor, gD: cute.Tensor,
-                 tiled_mma: cute.TiledMma,
-                 sA_layout: cutlass.Constexpr, sB_layout: cutlass.Constexpr):
+                 tiled_mma: cute.TiledMma):
     tidx, _, _ = cute.arch.thread_idx()
     smem = cutlass.utils.SmemAllocator()
-    sA = smem.allocate_tensor(BF16, sA_layout, byte_alignment=1024)
-    sB = smem.allocate_tensor(BF16, sB_layout, byte_alignment=1024)
+    # Build the swizzled smem layouts INSIDE the kernel region (from tiled_mma, a proper
+    # kernel arg) so the composed-layout values are region-local. Passing them as constexpr
+    # args triggers cute.crd2idx/composed_get_inner "value defined outside the region"
+    # errors. Then split: affine base (.outer) is the layout, swizzle (.inner) passed
+    # separately -> make_fragment_A yields an AFFINE MMA operand (quack line 983 pattern).
+    sA_layout = bh.make_smem_layout_a(tiled_mma, (M, N, K), BF16, 1)
+    sB_layout = bh.make_smem_layout_b(tiled_mma, (M, N, K), BF16, 1)
+    sA = smem.allocate_tensor(BF16, sA_layout.outer, byte_alignment=1024, swizzle=sA_layout.inner)
+    sB = smem.allocate_tensor(BF16, sB_layout.outer, byte_alignment=1024, swizzle=sB_layout.inner)
     tmem_holder = smem.allocate_array(cutlass.Int32, 1)
     mbar_ld = smem.allocate_array(cutlass.Int64, 1)  # TMA load completion
     mbar_mma = smem.allocate_array(cutlass.Int64, 1)  # MMA completion
@@ -133,8 +146,8 @@ def _tile(mA: cute.Tensor, mB: cute.Tensor, gD: cute.Tensor):
     sB_ns = cute.slice_(sB_layout, (None, None, None, 0))
     tma_a, tma_tensor_a = cute.nvgpu.make_tiled_tma_atom_A(a_op, mA, sA_ns, (M, N, K), tiled_mma, None)
     tma_b, tma_tensor_b = cute.nvgpu.make_tiled_tma_atom_B(b_op, mB, sB_ns, (M, N, K), tiled_mma, None)
-    _tile_kernel(tma_a, tma_b, tma_tensor_a, tma_tensor_b, gD, tiled_mma,
-                 sA_layout, sB_layout).launch(grid=[1, 1, 1], block=[128, 1, 1])
+    _tile_kernel(tma_a, tma_b, tma_tensor_a, tma_tensor_b, gD, tiled_mma).launch(
+        grid=[1, 1, 1], block=[128, 1, 1])
 
 
 def main():

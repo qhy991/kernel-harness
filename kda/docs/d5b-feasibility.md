@@ -147,3 +147,19 @@ its block-scaled SFA/SFB handling to this task's shape family + UE8M0 scale mapp
 grouped write, rather than hand-crafting from primitives. Independence (AC-2) is preserved:
 `quack` is a general CuTe-DSL GEMM library, not DeepGEMM's `fp8_m_grouped_gemm_nt_masked`
 entry point. This substantially de-risks the multi-round build.
+
+## 9. Round-6/7 progress (executed, quack-guided)
+- **R6: device TMA load now COMPILES.** Replaced the raw `cpasync.tma_partition` with quack's
+  pattern: `gA_mk = cute.local_tile(mA, cute.select((M,N,K),[0,2]), (0,None))`;
+  `tCgA = thr_mma.partition_A(gA_mk)`; `quack.copy_utils.tma_get_copy_fn(tma_a, 0,
+  make_layout(1), src=tCgA, dst=sA0, single_stage=True)`. A and B TMA loads compile.
+- **R6/R7 boundary (current): the tcgen05 MMA operand.** `cute.gemm` rejects operand A with
+  "Expected affine layout ... got composed layout instead: S<3,4,3> o 0 o ((128,16),1,4)".
+  `make_fragment_A(sA0)` yields a composed (swizzled) operand; the MMA wants affine.
+- **R7 diagnostic:** quack imports the SAME `cutlass.utils.blackwell_helpers` (aliased
+  `sm100_utils`) and is "Based on the cute-dsl example dense_gemm_persistent.py" — so the fix
+  is NOT a different smem-layout helper. The difference is in how the smem tensor `sA_mma` is
+  allocated/sliced and fed to `tiled_mma.make_fragment_A`, and possibly the tiled-MMA
+  construction. Next step: match `dense_gemm_persistent.py` / quack's exact `sA_mma` operand
+  construction (smem allocation via the storage struct + the un-sliced / `[None,...,stage]`
+  view that make_fragment_A accepts as affine-compatible).

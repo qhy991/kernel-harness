@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716g",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Shipped kernel NCU: 244 regs/thread (register-resident fp32 [64,128] accumulator), 2 blocks/SM, ~10.6% occ. Only a TMEM accumulator (tcgen05) breaks the cap. Triton levers all measured-negative (R0-R1)."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "Phase-1 winning single-launch Triton masked FP8 grouped GEMM, RETAINED unchanged.",
+      "outcome": "win",
+      "geomean_speedup": 1.6215,
+      "why": "evaluate.py --repeat 3 (R7 warm cache, this session's final VERDICT): correct all shapes (max_abs 0.015625); geomean 1.6215, min_speedup 1.2595, min-conservative 1.2388. Geomean varies ~1.60-1.64 with baseline-denominator noise; correctness invariant."
+    },
+    {
+      "technique": "triton-config-sweep-52 + D4-persistent + D5a-splitK",
+      "summary": "52-config sweep, D4 persistent scheduling, D5a split-K. All correct; none beats shipped.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Limiter is per-SM register-capped occupancy, not config/grid/K-split."
+    },
+    {
+      "technique": "d5b_dense_bf16_tcgen05_tmem_attempt",
+      "summary": "Executed CuTe-DSL dense BF16 tcgen05 MMA + TMEM tile (kda/d5b_gemm.py), adapting the installed quack sm100 GEMM.",
+      "outcome": "error",
+      "geomean_speedup": null,
+      "why": "R7 MILESTONE: the tile now COMPILES and LAUNCHES (past all layout/IR/affine/region boundaries from R3-R7). The MMA-operand-affine boundary was fixed by allocating smem with the affine base layout (.outer) + separate swizzle (swizzle=.inner), built INSIDE the kernel from tiled_mma (quack line 983). New boundary is a RUNTIME fault: cudaErrorLaunchFailure (719); compute-sanitizer shows an 'Unknown Error' inside _tile_kernel at thread 64 (not a simple OOB) -- a tcgen05/TMEM/mbarrier execution-setup detail vs quack (cluster/CTA init, tmem alloc barrier, warp roles, MMA-commit fencing). Remaining: fix the runtime fault -> TMEM epilogue -> torch check; then FP8 block-scaling/grouping/masking/dispatch."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6215,
+    "min_speedup_conservative": 1.2388,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "For a tiny latency-exposed masked FP8 grouped GEMM with a register-resident fp32 accumulator, Triton is at its ceiling; the only lever is a TMEM accumulator via CUTLASS/CuTe-DSL tcgen05. Adapt the installed quack/gemm_sm100.py rather than hand-craft. Boundary sequence to a compiling+launching dense tcgen05+TMEM tile (all reproduced): host TMA atoms need cute.nvgpu.make_tiled_tma_atom_A/_B (not generic cpasync.make_tiled_tma_atom); device load = partition GMEM through the MMA + quack.copy_utils.tma_get_copy_fn; MMA operand must be affine -> allocate smem as .outer + swizzle=.inner (NOT a baked composed layout), and build the layouts inside the kernel from tiled_mma (constexpr-layout args cause crd2idx/composed_get_inner region-isolation errors). After that the tile compiles+launches; the remaining fault is a tcgen05/TMEM/mbarrier execution-setup detail. Independence from DeepGEMM's grouped-gemm entry preserved.",
+  "transfers_to": [
+    "any small/latency-bound Triton FP8 masked/grouped GEMM with a register-resident fp32 accumulator",
+    "authoring a CuTe-DSL sm100 tcgen05+TMEM GEMM: the reproduced boundary checklist (make_tiled_tma_atom_A/_B -> tma_get_copy_fn -> affine smem operand via .outer+swizzle -> in-kernel layout construction) gets it to compile+launch; adapt quack for the runtime setup",
+    "CuTe-DSL region-isolation: build layouts inside the kernel from passed atoms, not as constexpr composed-layout args"
+  ],
+  "caveats": [
+    "Supersedes ...20260716f; records the R7 evaluate final VERDICT (1.6215/1.2388), the same numbers the R7 summary cites. Geomean varies ~1.60-1.64 with baseline noise; correctness invariant.",
+    "D5b is still outcome 'error' (compiles+launches but faults at runtime; not a running/correct tile). Task result remains the retained Phase-1 Triton WIN (unchanged solution.py). integrate 'not-run' (drop-in verified in Phase-1).",
+    "User resolved DEC-1 -> continue the D5b build (Option A)."
+  ],
+  "agent": "claude-opus48-rlcr"
+}
