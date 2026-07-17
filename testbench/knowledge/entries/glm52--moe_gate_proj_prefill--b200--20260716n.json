@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716n",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Shipped kernel NCU: 244 regs/thread (register-resident fp32 [64,128] accumulator), 2 blocks/SM, ~10.6% occ. Only a TMEM accumulator (tcgen05) breaks the cap. Triton levers all measured-negative (D1-D5a)."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "Phase-1 winning single-launch Triton masked FP8 grouped GEMM, RETAINED unchanged (solution.py byte-identical through R15).",
+      "outcome": "win",
+      "geomean_speedup": 1.6115,
+      "why": "evaluate.py --repeat 3 (R15 warm cache, final VERDICT): correct all shapes (max_abs 0.015625); geomean 1.6115, min_speedup 1.2472, min-conservative 1.2396. Kernel latency unchanged every round; geomean varies ~1.60-1.71 with baseline-denominator noise (byte-identical solution.py => no regression)."
+    },
+    {
+      "technique": "d5b_dense_bf16_tcgen05_tmem_tile_WORKS",
+      "summary": "R10 dense BF16 tcgen05 MMA + TMEM tile (kda/d5b_gemm.py `dense`). Correct dense building block.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "R10 crux: PipelineTmaUmma + TMEM free lifecycle + 128-thread TMEM->reg->gmem epilogue. -> D5B_TCGEN05_TMEM_OK. Tagged 'slower' per KB convention for a correct-but-not-task-win building block."
+    },
+    {
+      "technique": "d5b_fp8_e4m3_blockscaled_tile_and_taskscale_WORKS",
+      "summary": "R11-R14 single-tile FP8 e4m3 block-scaled tcgen05+TMEM (kda/d5b_gemm.py default). Correct with synthetic non-uniform scales AND the task's real packed UE8M0 scales (128x128x128).",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "R13 fixed the R11-R12 hang with filter_zeros=True on the SFA/SFB tma_get_copy_fn (SF has a stride-0 broadcast sf_vec dim). R14 mapped the task's packed UE8M0 int32 scales (byte=(packed[0,r,kb//4]>>8*(kb%4))&0xFF; scale=bitcast(byte<<23)) into CUTLASS SFA/SFB (index 16*(r%32)+4*(r//32)+512*kb+j). -> D5B_FP8_BLOCKSCALED_OK + D5B_FP8_TASKSCALE_OK. Correct building block."
+    },
+    {
+      "technique": "d5b_fp8_single_expert_K6144_N2048_mainloop_WORKS",
+      "summary": "R15: single-expert full-shape block-scaled GEMM (Mp=128, K=6144, N=2048) via a multi-stage pipelined K-mainloop (48 128-K tiles) + N-grid tiling, per-128-K SFA/SFB from the task's real packed scales. Correctness-verified against a per-block-scaled torch reference.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Multi-stage (NSTAGE=3) PipelineTmaUmma K-mainloop over 48 tiles: producer TMA-loads A/B/SFA/SFB per K-tile into rotating stages (copy_A(kt,stage,tma_bar_ptr)); consumer per tile s2t-copies SFA/SFB + MMAs 4 SF_VEC sub-blocks (per-128-K Field.SFA/SFB) into ONE TMEM accumulator (ACCUMULATE across all 48), then commit+wait once. N=2048 via grid.x=16 n-tiles, F32 epilogue per n-tile. Full-K CUTLASS SF gmem index maps: SFA[r,kb,j]=16*(r%32)+4*(r//32)+512*kb+j; SFB[n,kb,j]=16*(n%32)+4*((n//32)%4)+24576*(n//128)+512*kb+j. -> D5B_FP8_EXPERT_OK (matches sum_kb sa[:,kb]*(a_blk@b_blk^T)*sb[:,kb]; max_abs_err ~0; worked first try). Tagged 'slower' per KB convention: correct building block, not yet a task solution (no E=8 grouping, masked_m write, or dispatch; no task timing)."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6115,
+    "min_speedup_conservative": 1.2396,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "CuTe-DSL sm100 tcgen05 D5b now has four verified building blocks: dense BF16 (R10), FP8 block-scaled tile (R13, key fix = filter_zeros=True on SF copies), task-scale mapping (R14), and a single-expert full-shape GEMM (R15). R15 K-mainloop recipe: a multi-stage PipelineTmaUmma (NSTAGE stages) over the 48 128-K tiles -- producer loops the K-tiles calling copy_A(k_tile, stage, tma_bar_ptr) (built WITHOUT single_stage), consumer per tile does consumer_wait, s2t-copy SFA/SFB(stage), then per SF_VEC sub-block set Field.SFA/SFB + cute.gemm(tCrA[(None,None,kb,stage)]...) accumulating into one TMEM acc (ACCUMULATE across all tiles), then consumer_release + advance; a single tcgen05.commit(mbar_mma)+wait after the loop feeds the epilogue. N is tiled over the grid (grid.x = N/128), one 128x128 output tile per CTA. Full-K SF gmem index maps decoded from tile_atom_to_shape_SF: SFA[r,kb,j]=16*(r%32)+4*(r//32)+512*kb+j; SFB adds +24576*(n//128) for the N-block. Next: E=8 grouping (grid over experts), device masked_m 128-row block-granular write, Mp=256, BF16 out, shape-gated dispatch behind the Triton fallback, then evaluate/NCU/integrate. Always clear /tmp/<user>/cutlass_python_cache before validating. Independence from DeepGEMM's grouped-gemm entry preserved.",
+  "transfers_to": [
+    "any small/latency-bound Triton FP8 masked/grouped GEMM with a register-resident fp32 accumulator",
+    "authoring a CuTe-DSL sm100 FP8 block-scaled tcgen05+TMEM GEMM at real K/N: the multi-stage K-mainloop (producer copy_A(k_tile,stage); consumer per-tile s2t + per-SF_VEC-subblock Field.SFA/SFB + accumulate; commit once) + N-grid tiling + the full-K SFA/SFB gmem index maps",
+    "mapping DeepGEMM packed UE8M0 int32 scales (byte decode 2^(byte-127)) into the full-K CUTLASS SFA/SFB flat layout"
+  ],
+  "caveats": [
+    "Supersedes ...20260716m; records the R15 evaluate VERDICT (geo 1.6115 / min-cons 1.2396) and the single-expert K=6144xN=2048 block-scaled GEMM (verified with the task's real packed scales).",
+    "The single-expert GEMM is a CORRECT building block but NOT yet a deployed task solution (no E=8 grouping, masked_m block-granular write, Mp=256, BF16 out, or dispatch). Task result remains the retained Phase-1 Triton WIN (unchanged solution.py). integrate 'not-run'.",
+    "R15 geo 1.6115/min-cons 1.2396 dipped slightly below the 1.6188/1.2427 floor purely from baseline-denominator noise on a BYTE-IDENTICAL solution.py (kernel unchanged; prior rounds 1.5988-1.7049). No regression; not a revised floor.",
+    "User resolved DEC-1 -> continue the D5b build (Option A)."
+  ],
+  "agent": "claude-opus48-rlcr"
+}

@@ -86,6 +86,17 @@ documented boundary:
       K=6144 (48 128-K-block) mainloop + N=2048 + Mp in {128,256} + device masked_m 128-row
       block-granular write + shape-gated dispatch behind the Triton fallback, then
       evaluate/NCU/integrate before any solution.py promotion.
+  (10) R15 SINGLE-EXPERT FULL-SHAPE GEMM (_fp8_expert / _fp8_expert_kernel): Mp=128, K=6144, N=2048.
+      A multi-stage (NSTAGE=3) PipelineTmaUmma K-mainloop over 48 128-K tiles -- producer TMA-loads
+      A/B/SFA/SFB per K-tile into rotating stages; consumer, per tile, s2t-copies SFA/SFB and MMAs
+      the 4 SF_VEC sub-blocks (per-128-K Field.SFA/SFB) into ONE TMEM accumulator (ACCUMULATE across
+      all 48 tiles); commit+wait once after the loop. N=2048 handled by grid.x = 16 n-tiles (each CTA
+      one 128x128 output tile); F32 epilogue store per n-tile. Full-K CUTLASS SFA/SFB gmem index maps
+      (decoded from tile_atom_to_shape_SF): SFA[r,kb,j]=16*(r%32)+4*(r//32)+512*kb+j;
+      SFB[n,kb,j]=16*(n%32)+4*((n//32)%4)+24576*(n//128)+512*kb+j. Verified against the task's REAL
+      packed UE8M0 scales (torch.allclose, max_abs_err ~0) -> D5B_FP8_EXPERT_OK. Next: E=8 grouping
+      (grid over experts) + device masked_m 128-row block-granular write (AC-1.1) + Mp=256 + BF16 out
+      + shape-gated dispatch behind the Triton fallback; then evaluate/NCU/integrate.
 STRATEGY (R5): `quack` (installed) provides a COMPLETE working CuTe-DSL sm100 GEMM including
 a block-scaled path (quack/gemm_sm100.py, gemm_base.py) + a grouped-GEMM template
 (torch _inductor cutedsl_grouped_gemm.py). D5b should adapt quack's mainloop/epilogue rather
@@ -93,10 +104,11 @@ than hand-craft; independence (AC-2) is preserved (quack != DeepGEMM's grouped-g
 
 Run (clear the compile cache first -- see the CACHE PITFALL in boundary (8) -- or numbers are stale:
   rm -rf /tmp/$USER/cutlass_python_cache):
-  CUDA_VISIBLE_DEVICES=3 timeout 300 <venv-python> kda/d5b_gemm.py        -> D5B_FP8_BLOCKSCALED_OK + D5B_FP8_TASKSCALE_OK
+  CUDA_VISIBLE_DEVICES=3 timeout 300 <venv-python> kda/d5b_gemm.py        -> D5B_FP8_BLOCKSCALED_OK + D5B_FP8_TASKSCALE_OK + D5B_FP8_EXPERT_OK
   CUDA_VISIBLE_DEVICES=3 timeout 180 <venv-python> kda/d5b_gemm.py dense  -> D5B_TCGEN05_TMEM_OK
-Both checks PASS: the dense BF16 tile and the FP8 e4m3 block-scaled tile (non-uniform synthetic AND
-the task's real packed UE8M0 scales) compile, run, and match their torch references. (exit 0 only on success.)
+  CUDA_VISIBLE_DEVICES=3 timeout 180 <venv-python> kda/d5b_gemm.py expert -> D5B_FP8_EXPERT_OK (single-expert K=6144xN=2048)
+All checks PASS: dense BF16 tile, FP8 block-scaled tile (synthetic + real task scales), and the
+single-expert K=6144xN=2048 block-scaled GEMM all match their torch references. (exit 0 only on success.)
 """
 import os
 import sys
@@ -135,6 +147,14 @@ _FP8_SKIP_S2T = os.environ.get("FP8_SKIP_S2T") == "1"
 # to A+B only, to isolate whether the hang is in the SF-augmented consumer_wait (pipeline barrier).
 _FP8_SKIP_SF_LOAD = os.environ.get("FP8_SKIP_SF_LOAD") == "1"
 _FP8_TX_BYTES = (MF * KF + NF * KF) if _FP8_SKIP_SF_LOAD else FP8_AB_SF_BYTES
+
+# --- R15 single-expert full-shape GEMM (K=6144, N=2048, Mp=128) ---
+K_FULL, N_FULL = 6144, 2048        # one expert's real K and N
+NKT = K_FULL // KF                 # 48 128-K tiles (the pipelined K-mainloop length)
+NNT = N_FULL // NF                 # 16 128-N tiles (grid over N)
+NSTAGE = 3                         # AB pipeline stages for the K-mainloop
+# Per-K-tile TMA bytes (one 128-K tile of A + B + SFA + SFB); tx_count for the multi-stage pipeline:
+FP8_TILE_TX_BYTES = MF * KF + NF * KF + (MF * KF // SF_VEC) + (NF * KF // SF_VEC)  # == FP8_AB_SF_BYTES
 
 
 @cute.kernel
@@ -489,6 +509,178 @@ def _fp8_tile(mA: cute.Tensor, mB: cute.Tensor, mSFA_flat: cute.Tensor, mSFB_fla
         grid=[1, 1, 1], block=[128, 1, 1])
 
 
+@cute.kernel
+def _fp8_expert_kernel(tma_a: cute.CopyAtom, tma_b: cute.CopyAtom,
+                       tma_sfa: cute.CopyAtom, tma_sfb: cute.CopyAtom,
+                       mA: cute.Tensor, mB: cute.Tensor, mSFA: cute.Tensor, mSFB: cute.Tensor,
+                       gD: cute.Tensor, tiled_mma: cute.TiledMma):
+    # Single-expert full-shape block-scaled GEMM (Mp=128 x N=2048 x K=6144). grid.x = NNT n-tiles;
+    # each CTA accumulates one (128,128) output tile over the 48 128-K tiles through a multi-stage
+    # PipelineTmaUmma K-mainloop with per-128-K SFA/SFB, then stores F32 to gD[:, n_tile].
+    tidx, _, _ = cute.arch.thread_idx()
+    n_tile, _, _ = cute.arch.block_idx()
+    smem = cutlass.utils.SmemAllocator()
+    a_layout = bh.make_smem_layout_a(tiled_mma, (MF, NF, KF), E4M3, NSTAGE)
+    b_layout = bh.make_smem_layout_b(tiled_mma, (MF, NF, KF), E4M3, NSTAGE)
+    sfa_layout = bsl.make_smem_layout_sfa(tiled_mma, (MF, NF, KF), SF_VEC, NSTAGE)
+    sfb_layout = bsl.make_smem_layout_sfb(tiled_mma, (MF, NF, KF), SF_VEC, NSTAGE)
+    sA = smem.allocate_tensor(E4M3, a_layout.outer, byte_alignment=1024, swizzle=a_layout.inner)
+    sB = smem.allocate_tensor(E4M3, b_layout.outer, byte_alignment=1024, swizzle=b_layout.inner)
+    sSFA = smem.allocate_tensor(E8M0, sfa_layout, byte_alignment=128)
+    sSFB = smem.allocate_tensor(E8M0, sfb_layout, byte_alignment=128)
+    tmem_holder = smem.allocate_array(cutlass.Int32, 1)
+    ab_mbar = smem.allocate_array(cutlass.Int64, 2 * NSTAGE)
+    mbar_mma = smem.allocate_array(cutlass.Int64, 1)
+    warp_idx = cute.arch.make_warp_uniform(tidx // 32)
+    MMA_WARP = 1
+
+    tmem_barrier = NamedBarrier(barrier_id=int(NamedBarrierGemm.TmemPtr), num_threads=64)
+    tmem = cutlass.utils.TmemAllocator(
+        tmem_holder, barrier_for_retrieve=tmem_barrier, allocator_warp_id=0, is_two_cta=False)
+    ab_pipeline = PipelineTmaUmma.create(
+        num_stages=NSTAGE,
+        producer_group=CooperativeGroup(Agent.Thread, 1),
+        consumer_group=CooperativeGroup(Agent.Thread, 1),
+        tx_count=FP8_TILE_TX_BYTES,
+        barrier_storage=ab_mbar,
+        cta_layout_vmnk=None,
+        defer_sync=False,
+    )
+    with cute.arch.elect_one():
+        cute.arch.mbarrier_init(mbar_mma, 1)
+    cute.arch.barrier()
+    ab_producer_state = make_pipeline_state(PipelineUserType.Producer, NSTAGE)
+    ab_consumer_state = make_pipeline_state(PipelineUserType.Consumer, NSTAGE)
+
+    thr_mma = tiled_mma.get_slice(0)
+    acc_shape = tiled_mma.partition_shape_C((MF, NF))
+    tCtAcc_fake = tiled_mma.make_fragment_C(acc_shape)
+
+    max_cols = cute.arch.get_max_tmem_alloc_cols("sm_100")
+    tmem.allocate(max_cols)
+    if warp_idx < 2:
+        tmem.wait_for_alloc()
+
+    # Producer: TMA warp loads A/B/SFA/SFB for each of the 48 K-tiles into the rotating stages.
+    if warp_idx == 0:
+        gA = cute.local_tile(mA, cute.select((MF, NF, KF), [0, 2]), (0, None))       # (M,128,NKT)
+        gB = cute.local_tile(mB, cute.select((MF, NF, KF), [1, 2]), (n_tile, None))  # (N-tile,128,NKT)
+        gSFA = cute.local_tile(mSFA[(None, None, 0)], cute.select((MF, NF, KF), [0, 2]), (0, None))
+        gSFB = cute.local_tile(mSFB[(None, None, 0)], cute.select((MF, NF, KF), [1, 2]), (n_tile, None))
+        tCgA = thr_mma.partition_A(gA)
+        tCgB = thr_mma.partition_B(gB)
+        tCgSFA = thr_mma.partition_A(gSFA)
+        tCgSFB = thr_mma.partition_B(gSFB)
+        copy_A, _, _ = quack_cu.tma_get_copy_fn(tma_a, 0, cute.make_layout(1), src_tensor=tCgA, dst_tensor=sA)
+        copy_B, _, _ = quack_cu.tma_get_copy_fn(tma_b, 0, cute.make_layout(1), src_tensor=tCgB, dst_tensor=sB)
+        copy_SFA, _, _ = quack_cu.tma_get_copy_fn(
+            tma_sfa, 0, cute.make_layout(1), src_tensor=tCgSFA, dst_tensor=sSFA, filter_zeros=True)
+        copy_SFB, _, _ = quack_cu.tma_get_copy_fn(
+            tma_sfb, 0, cute.make_layout(1), src_tensor=tCgSFB, dst_tensor=sSFB, filter_zeros=True)
+        for kt in cutlass.range(NKT, unroll=1):
+            stage = ab_producer_state.index
+            ab_pipeline.producer_acquire(ab_producer_state)
+            tbar = ab_pipeline.producer_get_barrier(ab_producer_state)
+            copy_A(kt, stage, tma_bar_ptr=tbar)
+            copy_B(kt, stage, tma_bar_ptr=tbar)
+            copy_SFA(kt, stage, tma_bar_ptr=tbar)
+            copy_SFB(kt, stage, tma_bar_ptr=tbar)
+            ab_producer_state.advance()
+
+    # Consumer: MMA warp accumulates all 48 K-tiles into one TMEM accumulator (per-128-K SFA/SFB).
+    if warp_idx == MMA_WARP:
+        acc_ptr = tmem.retrieve_ptr(F32)
+        tAcc = cute.make_tensor(acc_ptr, tCtAcc_fake.layout)
+        acc_col = tcgen05.find_tmem_tensor_col_offset(tAcc)
+        tCtSFA_layout = bsl.make_tmem_layout_sfa(
+            tiled_mma, (MF, NF, KF), SF_VEC, cute.slice_(sfa_layout, (None, None, None, 0)))
+        tCtSFA = cute.make_tensor(cute.recast_ptr(acc_ptr + acc_col, dtype=E8M0), tCtSFA_layout)
+        sfa_col = tcgen05.find_tmem_tensor_col_offset(tCtSFA)
+        tCtSFB_layout = bsl.make_tmem_layout_sfb(
+            tiled_mma, (MF, NF, KF), SF_VEC, cute.slice_(sfb_layout, (None, None, None, 0)))
+        tCtSFB = cute.make_tensor(
+            cute.recast_ptr(acc_ptr + acc_col + sfa_col, dtype=E8M0), tCtSFB_layout)
+        tCrA = tiled_mma.make_fragment_A(sA)   # (MMA, MMA_M, MMA_K, STAGE)
+        tCrB = tiled_mma.make_fragment_B(sB)
+        copy_s2t_sfa = quack_cu.s2t_get_copy_fn(sSFA, tCtSFA, tcgen05.CtaGroup.ONE)
+        copy_s2t_sfb = quack_cu.s2t_get_copy_fn(sSFB, tCtSFB, tcgen05.CtaGroup.ONE)
+        tiled_mma.set(tcgen05.Field.ACCUMULATE, False)
+        num_kblk = cute.size(tCrA, mode=[2])   # 4 (= 128-K / SF_VEC 32)
+        for kt in cutlass.range(NKT, unroll=1):
+            stage = ab_consumer_state.index
+            ab_pipeline.consumer_wait(ab_consumer_state)
+            copy_s2t_sfa(stage)
+            copy_s2t_sfb(stage)
+            for kb in cutlass.range(num_kblk, unroll_full=True):
+                tiled_mma.set(tcgen05.Field.SFA, tCtSFA[(None, None, kb)].iterator)
+                tiled_mma.set(tcgen05.Field.SFB, tCtSFB[(None, None, kb)].iterator)
+                cute.gemm(tiled_mma, tAcc, tCrA[(None, None, kb, stage)],
+                          tCrB[(None, None, kb, stage)], tAcc)
+                tiled_mma.set(tcgen05.Field.ACCUMULATE, True)
+            ab_pipeline.consumer_release(ab_consumer_state)
+            ab_consumer_state.advance()
+        with cute.arch.elect_one():
+            tcgen05.commit(mbar_mma, None, tcgen05.CtaGroup.ONE)   # commit all 48 accumulations
+        cute.arch.mbarrier_wait(mbar_mma, 0)
+
+    cute.arch.barrier()
+    # Epilogue: TMEM accumulator -> registers -> gmem F32 for this CTA's (128,128) N-tile.
+    epi_tile = bh.compute_epilogue_tile_shape((MF, NF, KF), False, LayoutEnum.ROW_MAJOR, F32)
+    copy_atom_t2r = bh.get_tmem_load_op((MF, NF, KF), LayoutEnum.ROW_MAJOR, F32, F32, epi_tile, False)
+    acc_ptr_epi = tmem.retrieve_ptr(F32)
+    tAcc_full = cute.make_tensor(acc_ptr_epi, tCtAcc_fake.layout)
+    tAcc_epi = cute.flat_divide(tAcc_full[((None, None), 0, 0)], epi_tile)
+    tiled_copy_t2r = tcgen05.make_tmem_copy(copy_atom_t2r, tAcc_epi[(None, None, 0, 0)])
+    thr_copy = tiled_copy_t2r.get_slice(tidx)
+    tTR_tAcc = thr_copy.partition_S(tAcc_epi)
+    gD_nt = cute.local_tile(gD, cute.select((MF, NF, KF), [0, 1]), (0, n_tile))  # this CTA's (128,128) tile
+    gD_epi = cute.flat_divide(gD_nt, epi_tile)
+    tTR_gD = thr_copy.partition_D(gD_epi)
+    tTR_rAcc = cute.make_fragment_like(tTR_gD[(None, None, None, 0, 0)])
+    epi_m = cute.size(tAcc_epi, mode=[2])
+    epi_n = cute.size(tAcc_epi, mode=[3])
+    for mi in cutlass.range(epi_m, unroll_full=True):
+        for ni in cutlass.range(epi_n, unroll_full=True):
+            cute.copy(tiled_copy_t2r, tTR_tAcc[(None, None, None, mi, ni)], tTR_rAcc)
+            cute.arch.fence_view_async_tmem_load()
+            cute.autovec_copy(tTR_rAcc, tTR_gD[(None, None, None, mi, ni)])
+    cute.arch.barrier()
+    tmem.relinquish_alloc_permit()
+    tmem.free(acc_ptr_epi, max_cols)
+
+
+@cute.jit
+def _fp8_expert(mA: cute.Tensor, mB: cute.Tensor, mSFA_flat: cute.Tensor, mSFB_flat: cute.Tensor,
+                gD: cute.Tensor):
+    tiled_mma = bh.make_blockscaled_trivial_tiled_mma(
+        E4M3, E4M3, nvgpu.OperandMajorMode.K, nvgpu.OperandMajorMode.K,
+        E8M0, SF_VEC, tcgen05.CtaGroup.ONE, (MF, NF))
+    a_layout = bh.make_smem_layout_a(tiled_mma, (MF, NF, KF), E4M3, NSTAGE)
+    b_layout = bh.make_smem_layout_b(tiled_mma, (MF, NF, KF), E4M3, NSTAGE)
+    sfa_layout = bsl.make_smem_layout_sfa(tiled_mma, (MF, NF, KF), SF_VEC, NSTAGE)
+    sfb_layout = bsl.make_smem_layout_sfb(tiled_mma, (MF, NF, KF), SF_VEC, NSTAGE)
+    a_op = bh.cluster_shape_to_tma_atom_A((1, 1, 1), tiled_mma.thr_id)
+    b_op = bh.cluster_shape_to_tma_atom_B((1, 1, 1), tiled_mma.thr_id)
+    tma_a, tta = cute.nvgpu.make_tiled_tma_atom_A(
+        a_op, mA, cute.slice_(a_layout, (None, None, None, 0)), (MF, NF, KF), tiled_mma, None)
+    tma_b, ttb = cute.nvgpu.make_tiled_tma_atom_B(
+        b_op, mB, cute.slice_(b_layout, (None, None, None, 0)), (MF, NF, KF), tiled_mma, None)
+    sfa_glayout = bsl.tile_atom_to_shape_SF((MF, K_FULL, 1), SF_VEC)
+    sfb_glayout = bsl.tile_atom_to_shape_SF((N_FULL, K_FULL, 1), SF_VEC)
+    mSFA = cute.make_tensor(mSFA_flat.iterator, sfa_glayout)
+    mSFB = cute.make_tensor(mSFB_flat.iterator, sfb_glayout)
+    sfa_op = bh.cluster_shape_to_tma_atom_A((1, 1, 1), tiled_mma.thr_id)
+    sfb_op = bh.cluster_shape_to_tma_atom_SFB((1, 1, 1), tiled_mma.thr_id)
+    tma_sfa, ttsfa = cute.nvgpu.make_tiled_tma_atom_A(
+        sfa_op, mSFA, cute.slice_(sfa_layout, (None, None, None, 0)), (MF, NF, KF), tiled_mma, None,
+        internal_type=cutlass.Int16)
+    tma_sfb, ttsfb = cute.nvgpu.make_tiled_tma_atom_B(
+        sfb_op, mSFB, cute.slice_(sfb_layout, (None, None, None, 0)), (MF, NF, KF), tiled_mma, None,
+        internal_type=cutlass.Int16)
+    _fp8_expert_kernel(tma_a, tma_b, tma_sfa, tma_sfb, tta, ttb, ttsfa, ttsfb, gD, tiled_mma).launch(
+        grid=[NNT, 1, 1], block=[128, 1, 1])
+
+
 def _check_dense(dev):
     """R10 dense BF16 tile self-check: D = A @ B^T."""
     torch.manual_seed(0)
@@ -642,10 +834,77 @@ def _check_fp8_taskscale(dev):
           f"(E=8) + K=6144 mainloop + masked write + dispatch are next.", flush=True)
 
 
+def _check_fp8_expert(dev):
+    """R15: single-expert full-shape GEMM (Mp=128, K=6144, N=2048) with the real packed UE8M0
+    scales. Generate one expert's a/b as reference.py does, decode+map the packed a_s/b_s into the
+    full-K CUTLASS SFA/SFB flat layouts, run the pipelined K-mainloop kernel, and match a torch
+    reference that scales each 128-K block independently. SF gmem index maps (decoded from
+    tile_atom_to_shape_SF for the full K/N):
+      SFA[r,kb,j] = 16*(r%32) + 4*(r//32)            + 512*kb + j
+      SFB[n,kb,j] = 16*(n%32) + 4*((n//32)%4) + 24576*(n//128) + 512*kb + j    (j in 0..3)."""
+    import deep_gemm
+    from deep_gemm.utils.math import align, per_token_cast_to_fp8, per_block_cast_to_fp8
+    torch.manual_seed(0)
+    Ka = align(K_FULL, 128)
+    a = torch.randn(MF, Ka, device=dev, dtype=torch.bfloat16)
+    b = torch.randn(N_FULL, Ka, device=dev, dtype=torch.bfloat16) * (Ka ** -0.5)
+    a_fp8, a_s_raw = per_token_cast_to_fp8(a, use_ue8m0=True)
+    b_fp8, b_s_raw = per_block_cast_to_fp8(b, use_ue8m0=True)
+    a_s = deep_gemm.transform_sf_into_required_layout(
+        a_s_raw.unsqueeze(0), mn=MF, k=Ka, recipe=(1, 128, 128), num_groups=1, is_sfa=True)
+    b_s = deep_gemm.transform_sf_into_required_layout(
+        b_s_raw.unsqueeze(0), mn=N_FULL, k=Ka, recipe=(1, 128, 128), num_groups=1, is_sfa=False)
+    n_kb = K_FULL // 128                       # 48 128-K blocks
+    sa = _decode_packed_ue8m0(a_s, MF, n_kb, dev)      # (MF, 48)
+    sb = _decode_packed_ue8m0(b_s, N_FULL, n_kb, dev)  # (N_FULL, 48)
+    subs = 128 // SF_VEC                       # 4 SF_VEC sub-blocks per 128-K block
+    # Build the full-K CUTLASS SFA/SFB flat buffers via the decoded index maps (vectorized).
+    kbv = torch.arange(n_kb, device=dev); jv = torch.arange(subs, device=dev)
+    r = torch.arange(MF, device=dev)
+    ia = (16 * (r % 32) + 4 * (r // 32))[:, None, None] + 512 * kbv[None, :, None] + jv[None, None, :]
+    sfa_vals = torch.zeros(MF * K_FULL // SF_VEC, device=dev)
+    sfa_vals[ia.reshape(-1)] = sa[:, :, None].expand(MF, n_kb, subs).reshape(-1)
+    n = torch.arange(N_FULL, device=dev)
+    ib = (16 * (n % 32) + 4 * ((n // 32) % 4) + 24576 * (n // 128))[:, None, None] \
+        + 512 * kbv[None, :, None] + jv[None, None, :]
+    sfb_vals = torch.zeros(N_FULL * K_FULL // SF_VEC, device=dev)
+    sfb_vals[ib.reshape(-1)] = sb[:, :, None].expand(N_FULL, n_kb, subs).reshape(-1)
+    sfa = sfa_vals.to(torch.float8_e8m0fnu)
+    sfb = sfb_vals.to(torch.float8_e8m0fnu)
+    out = torch.zeros(MF, N_FULL, device=dev, dtype=torch.float32)
+    try:
+        comp = cute.compile(_fp8_expert, from_dlpack(a_fp8), from_dlpack(b_fp8),
+                            from_dlpack(sfa), from_dlpack(sfb), from_dlpack(out))
+        comp(from_dlpack(a_fp8), from_dlpack(b_fp8),
+             from_dlpack(sfa), from_dlpack(sfb), from_dlpack(out))
+        torch.cuda.synchronize()
+    except Exception as e:  # noqa: BLE001
+        print(f"D5B_FAILED: single-expert GEMM did NOT compile/run. First failure: "
+              f"{str(e).splitlines()[0][:220]}", flush=True)
+        os._exit(1)
+    # Reference: sum over 48 128-K blocks of the per-block-scaled partial GEMM.
+    ab = a_fp8.float().view(MF, n_kb, 128)
+    bb = b_fp8.float().view(N_FULL, n_kb, 128)
+    ref = torch.zeros(MF, N_FULL, device=dev, dtype=torch.float32)
+    for kb in range(n_kb):
+        ref += sa[:, kb:kb + 1] * (ab[:, kb, :] @ bb[:, kb, :].T) * sb[:, kb][None, :]
+    fmax = (out - ref).abs().max().item()
+    rel = fmax / (ref.abs().max().item() + 1e-9)
+    if not torch.allclose(out, ref, atol=2.0, rtol=2e-2):
+        print(f"D5B_FAILED: single-expert GEMM NUMERICALLY WRONG (max_abs_err={fmax:.5f}, "
+              f"rel={rel:.5f}). K-mainloop / full-K SF mapping / N-tiling is off.", flush=True)
+        os._exit(1)
+    print(f"D5B_FP8_EXPERT_OK: single-expert block-scaled GEMM (Mp=128, K=6144 via a 48-tile "
+          f"pipelined mainloop, N=2048 over {NNT} n-tiles, per-128-K SFA/SFB from the task's real "
+          f"packed UE8M0 scales) matches the block-scaled reference (max_abs_err={fmax:.5f}, "
+          f"rel={rel:.5f}, torch.allclose=True). Next: E=8 grouping + masked write + dispatch.",
+          flush=True)
+
+
 def main():
-    # Each mode compiles the block-scaled tile (the CuTe-DSL MLIR build is ~1-2 min). Default =
-    # the FP8 block-scaled self-checks (non-uniform synthetic scales + the task's REAL packed
-    # scales; both reuse the same compiled _fp8_tile). Pass "dense" for the R10 dense-tile check.
+    # Each mode compiles a block-scaled tile (the CuTe-DSL MLIR build is ~1-2 min). Default = the
+    # FP8 block-scaled self-checks (synthetic non-uniform + the task's REAL packed scales) followed
+    # by the R15 single-expert K=6144xN=2048 GEMM. "dense" runs the R10 dense-tile check only.
     import threading
 
     def _watchdog():
@@ -658,9 +917,12 @@ def main():
     dev = torch.device("cuda")
     if len(sys.argv) > 1 and sys.argv[1] == "dense":
         _check_dense(dev)
+    elif len(sys.argv) > 1 and sys.argv[1] == "expert":
+        _check_fp8_expert(dev)        # R15 single-expert full-shape GEMM only
     else:
         _check_fp8_blockscaled(dev)   # synthetic non-uniform scales
         _check_fp8_taskscale(dev)     # the task's REAL packed UE8M0 scales (shares the compiled tile)
+        _check_fp8_expert(dev)        # R15 single-expert K=6144 x N=2048 GEMM
     os._exit(0)
 
 

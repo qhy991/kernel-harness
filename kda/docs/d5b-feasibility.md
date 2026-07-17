@@ -343,3 +343,35 @@ the K=6144 (48 x 128-K-block) mainloop, N=2048, Mp in {128,256}, device-side `ma
 block-granular write (AC-1.1), BF16 output; then a shape-gated D5b dispatch behind the Triton
 fallback in `solution.py`; then `evaluate.py --repeat 3` + NCU + `integrate.py` — promote only on a
 reproduced win with no shape regressed. `solution.py` stays the untouched Triton WIN until then.
+
+## 15. Round-15: single-expert full-shape GEMM (K=6144, N=2048, Mp=128) — pipelined K-mainloop, verified
+Lifted the verified single-tile kernel to a single-expert full-shape block-scaled GEMM
+(`_fp8_expert` / `_fp8_expert_kernel`).
+
+- **K-mainloop (the crux new capability):** a multi-stage `PipelineTmaUmma` (NSTAGE=3) over the 48
+  128-K tiles. Producer TMA-loads A/B/SFA/SFB per K-tile into rotating smem stages
+  (`copy_A(kt, stage, tma_bar_ptr=...)`); the consumer, per tile, `s2t`-copies that stage's SFA/SFB
+  into TMEM and MMAs the 4 SF_VEC sub-blocks (per-128-K `Field.SFA/SFB`) into ONE TMEM accumulator
+  with ACCUMULATE across all 48 tiles, then `consumer_release` (frees the stage); one
+  `tcgen05.commit(mbar_mma)` + wait after the loop signals the epilogue.
+- **N=2048:** `grid.x = 16` n-tiles; each CTA computes one (128,128) output tile
+  (`gB`/`gSFB`/`gD` indexed by `blockIdx.x`), F32 epilogue store per n-tile.
+- **Full-K CUTLASS SFA/SFB gmem index maps** (decoded from `tile_atom_to_shape_SF` for the full
+  K/N): `SFA[r,kb,j] = 16*(r%32)+4*(r//32)+512*kb+j`;
+  `SFB[n,kb,j] = 16*(n%32)+4*((n//32)%4)+24576*(n//128)+512*kb+j` (j over the 4 SF_VEC sub-blocks
+  of each 128-K block). Built vectorized in torch from the task's decoded real scales.
+- **Result:** `_check_fp8_expert` generates one expert's `a` (128×6144), `b` (2048×6144) as
+  `reference.py` does, decodes+maps the real packed `a_s`/`b_s`, runs the kernel, and matches a torch
+  reference that scales each 128-K block independently (`sum_kb sa[:,kb]·(a_blk@b_blk^T)·sb[:,kb]`).
+  `torch.allclose`, `max_abs_err ~0` → `D5B_FP8_EXPERT_OK` (worked on the first attempt). The full
+  default self-check (`D5B_FP8_BLOCKSCALED_OK` + `D5B_FP8_TASKSCALE_OK` + `D5B_FP8_EXPERT_OK`) passes
+  in ~45s.
+
+No regression: `solution.py` byte-identical; `evaluate.py --repeat 3` WIN (geo 1.6115, min-cons
+1.2396; baseline-denominator noise on the unchanged kernel).
+
+**Next (beyond R15):** E=8 expert grouping (grid over experts, per-expert A/B/SFA/SFB + `out`);
+device-side `masked_m` 128-row block-granular write (AC-1.1) + Mp=256 handling; BF16 output contract;
+then a shape-gated D5b dispatch behind the Triton fallback in `solution.py`; then `evaluate.py
+--repeat 3` + NCU + `integrate.py` — promote only on a reproduced win with no shape regressed.
+`solution.py` stays the untouched Triton WIN until then.
