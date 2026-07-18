@@ -1,0 +1,87 @@
+==PROF== Connected to process 3118150 (/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12)
+==PROF== Profiling "pack_fp32_into_ue8m0" - 0 (1/12): 0%....50%....100% - 9 passes
+==PROF== Profiling "elementwise_kernel_with_index" - 1 (2/12): 0%....50%....100% - 9 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 2 (3/12): 0%....50%....100% - 9 passes
+==PROF== Profiling "vectorized_gather_kernel" - 3 (4/12): 0%....50%....100% - 9 passes
+==PROF== Profiling "transpose_and_pack_fp32_into_..." - 4 (5/12): 0%....50%....100% - 9 passes
+==PROF== Profiling "sm100_fp8_fp4_gemm_1d1d_impl" - 5 (6/12): 0%....50%....100% - 9 passes
+==PROF== Disconnected from process 3118150
+[3118150] python3.12@127.0.0.1
+  void deep_gemm::pack_fp32_into_ue8m0<1, 512, 128, 16, 1, 0>(float *, unsigned int *, unsigned int *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int) (1, 2, 1)x(512, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------------
+    Metric Name                                        Metric Unit Metric Value
+    -------------------------------------------------- ----------- ------------
+    dram__bytes.sum                                          Kbyte        25.09
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %         0.05
+    gpu__time_duration.sum                                      us         6.94
+    lts__t_sector_hit_rate.pct                                   %        45.19
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %         0.06
+    sm__warps_active.avg.pct_of_peak_sustained_active            %        21.10
+    -------------------------------------------------- ----------- ------------
+
+  void <unnamed>::elementwise_kernel_with_index<int, at::arange_cuda_out(const c10::Scalar &, const c10::Scalar &, const c10::Scalar &, at::Tensor &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)]>(T1, T2, function_traits<T2>::result_type *) (96, 1, 1)x(64, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------------
+    Metric Name                                        Metric Unit Metric Value
+    -------------------------------------------------- ----------- ------------
+    dram__bytes.sum                                          Kbyte         2.82
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %         0.01
+    gpu__time_duration.sum                                      us         4.19
+    lts__t_sector_hit_rate.pct                                   %        16.94
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %         0.22
+    sm__warps_active.avg.pct_of_peak_sustained_active            %         3.12
+    -------------------------------------------------- ----------- ------------
+
+  void at::vectorized_elementwise_kernel<2, at::BUnaryFunctor<long, long, long, binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long, long) (instance 1)]>, std::array<char *, 2>>(int, T2, T3) (6, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------------
+    Metric Name                                        Metric Unit Metric Value
+    -------------------------------------------------- ----------- ------------
+    dram__bytes.sum                                          Kbyte        79.10
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %         0.17
+    gpu__time_duration.sum                                      us         6.11
+    lts__t_sector_hit_rate.pct                                   %        61.96
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %         0.11
+    sm__warps_active.avg.pct_of_peak_sustained_active            %         6.21
+    -------------------------------------------------- ----------- ------------
+
+  void at::vectorized_gather_kernel<16, long>(char *, char *, T2 *, int, long, long, long, long, bool) (6144, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------------
+    Metric Name                                        Metric Unit Metric Value
+    -------------------------------------------------- ----------- ------------
+    dram__bytes.sum                                          Kbyte        77.31
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %         0.13
+    gpu__time_duration.sum                                      us         7.90
+    lts__t_sector_hit_rate.pct                                   %        15.05
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %         4.26
+    sm__warps_active.avg.pct_of_peak_sustained_active            %        21.98
+    -------------------------------------------------- ----------- ------------
+
+  void deep_gemm::transpose_and_pack_fp32_into_ue8m0<512, 48, 128, 1, 0>(float *, unsigned int *, unsigned int, const unsigned int *, unsigned int) (128, 1, 1)x(512, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------------
+    Metric Name                                        Metric Unit Metric Value
+    -------------------------------------------------- ----------- ------------
+    dram__bytes.sum                                          Mbyte         3.16
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %         4.79
+    gpu__time_duration.sum                                      us         8.64
+    lts__t_sector_hit_rate.pct                                   %         6.37
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %         4.85
+    sm__warps_active.avg.pct_of_peak_sustained_active            %        24.55
+    -------------------------------------------------- ----------- ------------
+
+  void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<0, 0, 128, 128, 128, 0, 0, 0, 16, 128, 128, 1, 128, 128, 128, 12, 128, 128, 2, 1, 148, 1, 1, 0, 0, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, epilogue::EpilogueIdentity>(int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st) (148, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------------
+    Metric Name                                        Metric Unit Metric Value
+    -------------------------------------------------- ----------- ------------
+    dram__bytes.sum                                          Mbyte       105.10
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %        43.39
+    gpu__time_duration.sum                                      us        31.62
+    lts__t_sector_hit_rate.pct                                   %        49.81
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %        28.08
+    sm__warps_active.avg.pct_of_peak_sustained_active            %        12.41
+    -------------------------------------------------- ----------- ------------
+

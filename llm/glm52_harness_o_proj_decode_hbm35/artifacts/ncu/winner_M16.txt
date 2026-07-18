@@ -1,0 +1,31 @@
+==PROF== Connected to process 3116757 (/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12)
+==PROF== Profiling "fused_pack_kernel" - 0 (1/12): 0%....50%....100% - 9 passes
+==PROF== Profiling "sm100_fp8_fp4_gemm_1d1d_impl" - 1 (2/12): 0%....50%....100% - 9 passes
+==PROF== Disconnected from process 3116757
+[3116757] python3.12@127.0.0.1
+  fused_pack_kernel(const float *, const float *, int *, int *, int, int, int, long, long, long, long) (49, 32, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------------
+    Metric Name                                        Metric Unit Metric Value
+    -------------------------------------------------- ----------- ------------
+    dram__bytes.sum                                          Kbyte        36.86
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %         0.09
+    gpu__time_duration.sum                                      us         5.28
+    lts__t_sector_hit_rate.pct                                   %         6.56
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %         7.04
+    sm__warps_active.avg.pct_of_peak_sustained_active            %        53.50
+    -------------------------------------------------- ----------- ------------
+
+  void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<0, 0, 128, 128, 128, 0, 6144, 16384, 16, 128, 128, 1, 128, 128, 128, 12, 128, 128, 2, 1, 148, 1, 1, 0, 0, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::EpilogueIdentity>(int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st) (148, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------------
+    Metric Name                                        Metric Unit Metric Value
+    -------------------------------------------------- ----------- ------------
+    dram__bytes.sum                                          Mbyte       104.34
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %        51.97
+    gpu__time_duration.sum                                      us        26.24
+    lts__t_sector_hit_rate.pct                                   %        26.61
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %        14.51
+    sm__warps_active.avg.pct_of_peak_sustained_active            %        12.31
+    -------------------------------------------------- ----------- ------------
+
