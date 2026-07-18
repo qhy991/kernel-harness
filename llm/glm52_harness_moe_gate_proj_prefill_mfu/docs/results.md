@@ -143,11 +143,14 @@ physically reachable on the frozen `deep_gemm.fp8_m_grouped_gemm_nt_masked` f32-
 path, and no NCU-named fixable DeepGEMM limitation exists to authorize a bespoke SM100
 kernel (DEC-1 trigger unmet). Per-shape named bounds:
 
-- **M=1024 — bound: tensor-core pipe rate of the main GEMM.** Even deleting 100% of the
-  ~20% preprocessing tax leaves the main GEMM at ~79 us / ~57.8% MFU — below the 76.355 us
-  ceiling and the 60% floor. Reaching 60% needs DeepGEMM's own SOTA tcgen05 main GEMM to
-  get ~1.05x faster, a mainloop win with no evidence of a defect to exploit (TC pipe already
-  72.3% top pipeline; padding 5.6%; imbalance <3.5%; DRAM 31%).
+- **M=1024 — bound: tensor-core pipe rate of the main GEMM.** The main GEMM alone (nsys
+  median at boost clocks, 60 iters) is **81.5 us / 56.4% MFU** — above the 76.355 us ceiling
+  AND below the 60% floor. So deleting 100% of the ~20% preprocessing tax still misses on
+  both. (An NCU window showed a non-reproducible 75.5 us / 60.7% at a transiently higher
+  clock; the gate runs at the boost clocks where the main GEMM is 81.5 us.) Reaching 60%
+  needs DeepGEMM's own SOTA tcgen05 main GEMM to get ~1.07x faster — a mainloop win with no
+  evidence of a defect to exploit (TC pipe already 72.3% top pipeline; padding 5.6%;
+  imbalance <3.5%; DRAM 31%).
 - **M=2048 — bound: tensor-core pipe rate of the main GEMM.** Main-GEMM-only ~140 us > the
   136.755 us ceiling and ~65.4% < 67%; overhead removal alone cannot reach it.
 - **M=4096 — bound: fixed preprocessing overhead.** Main-GEMM-only ~271 us / ~67.7% is

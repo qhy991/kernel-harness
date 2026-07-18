@@ -119,7 +119,24 @@ Kernel: `<0,0,128,128,128,...,2048,6144,...,2,1,148,...>` → BLOCK_M/N/K = 128/
 | Memory throughput | 65.25% | high, but not saturated |
 | DRAM throughput | 30.93% | far from memory-bound (compute-bound, as roofline says) |
 | Achieved occupancy | 12.46% (7.97 warps/SM) | limited by shared memory (Block Limit Shared Mem = 1) — by design for tcgen05 warp-specialized GEMM |
-| Duration (serialized) | 75.49 us | main GEMM alone |
+| Duration (NCU, serialized) | 75.49 us | **outlier** — see resolution below |
+
+### Main-GEMM-only latency resolved (nsys, 60 iters, natural boost clocks)
+
+NCU's short profiled window boosted the clock transiently (its `min` was 74.3 us); the
+representative main-GEMM latency at the boost clocks the gate actually runs at is the
+nsys **median = 81.5 us** (avg 81.1 us, over 60 iters). Main-GEMM-only MFU at M=1024 is
+therefore **56.4%** (81.5 us), not the NCU-window 60.7%. Consequence, decisively:
+
+| main-GEMM latency source | us | MFU | vs 60% target / 76.355 us ceiling |
+|---|---:|---:|---|
+| nsys median (boost, representative) | 81.5 | 56.4% | below floor AND above ceiling |
+| nsys-fraction × run.sh total | 79.3 | 57.8% | below floor AND above ceiling |
+| NCU window (transient high clock, outlier) | 75.5 | 60.7% | razor's edge — not reproducible at gate clocks |
+
+So even deleting **100%** of the preprocessing overhead leaves M=1024's main GEMM alone
+above the 76.355 us ceiling and below 60% MFU. Reaching M=1024 requires *beating*
+DeepGEMM's own SOTA tcgen05 main GEMM by ~1.07x, not merely fusing away overhead.
 
 ## Commands (reproducible)
 
