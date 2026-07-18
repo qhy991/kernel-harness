@@ -43,6 +43,11 @@ grouped FP8 GEMM (`deep_gemm.fp8_m_grouped_gemm_nt_masked`). Knobs by frozen `ex
 Gate outcome every run: **EXIT 0**, `performance_gate MET (>=1 WIN, 0 regressions)`, `VERDICT CORRECT`.
 Baseline (seed / plain reference call) for comparison: MFU 47.85 / 55.98 / 57.41%, all-neutral (exit 1).
 
+A fourth, Round-1 re-certification run (`docs/evidence/candidate_recertify_round1.log`, idle GPU 1)
+reproduced the same terminal state: EXIT 0, M=1024 WIN (1.014x, sp_cons 1.012) / M=2048 neutral /
+M=4096 WIN (1.009x), 0 regressions, `calc_diff=0.0`, MFU 48.50 / 55.99 / 57.74% — confirming the
+result is stable across four uncontended runs.
+
 ## Why 65% is unreachable (two independent bounds)
 
 **1. Scheduling-waste arithmetic ceiling.** The masked scheduler already walks only
