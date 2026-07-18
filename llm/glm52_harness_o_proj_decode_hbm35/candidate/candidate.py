@@ -23,6 +23,7 @@ stream.
 from __future__ import annotations
 
 import os
+import warnings
 
 import torch
 import deep_gemm
@@ -32,7 +33,8 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 # ── Fused scale-pack CUDA kernel, compiled once at import (outside the timed call) ──
 # A pure-torch path (via DeepGEMM's own helpers) is kept as a correctness fallback so the
 # candidate always produces the right answer even if the extension cannot be built; the
-# fast path is the compiled kernel.
+# fast path is the compiled kernel. A build failure is surfaced loudly (not silent) because
+# it would drop the candidate onto the slow path and quietly miss the HBM target.
 _pack_scales = None
 try:
     from torch.utils.cpp_extension import load as _load_ext
@@ -43,8 +45,15 @@ try:
         verbose=False,
     )
     _pack_scales = _ext.pack_scales
-except Exception:  # pragma: no cover - build environment fallback only
+except Exception as _build_err:  # pragma: no cover - build environment fallback only
     _pack_scales = None
+    warnings.warn(
+        f"glm52 o_proj decode: scale-pack CUDA extension failed to build "
+        f"({type(_build_err).__name__}: {_build_err}); falling back to the slower "
+        f"pure-torch packing path — the HBM target will likely be missed.",
+        RuntimeWarning,
+        stacklevel=2,
+    )
 
 
 def _pack_scales_torch(x_scale: torch.Tensor, w_scale: torch.Tensor):

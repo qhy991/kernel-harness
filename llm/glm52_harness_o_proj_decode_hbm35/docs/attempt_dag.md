@@ -44,8 +44,27 @@ A0  SEED (copied byte-for-byte from Harness; SHA d98f2710…a5b7b)
 | raw-CUDA 2-kernel + gemm | 35.6 / 36.9us | reject | M=32 misses by ~0.6us (2nd launch gap) |
 | **fused single-kernel + gemm(nk)** | **33.0 / 33.8us** | **ACCEPT** | both shapes clear 35% with 2.5-3.1us margin |
 
-## Why escalation stopped at Direction A
-Directions B (byte-efficient Triton) and C (custom SM100 CUDA/CuTe-DSL) are not entered:
-NCU shows the winner is already DRAM-bandwidth-bound at ~52% of peak with both shapes above
-the 35% bar on the three-gate median. Per the plan's evidence-driven escalation and Lower
-Bound ("a single mechanism serving both shapes"), further escalation is unjustified.
+## Directions B and C — built and gated as rejected attempts (Round 1)
+Round 0 deferred B/C under evidence-driven escalation; the Round-0 review's no-deferral rule
+required them built and measured. Both were implemented as standalone task-local candidates,
+gated on both shapes (correct), and rejected in favor of A1:
+
+```
+B0  variants/directionB/candidate.py — single-pass Triton fp8 block-scaled GEMM (no split-K)
+      GATE (idle GPU): M=16 69.41us/18.22%  M=32 73.92us/17.18%  calc_diff 3.2e-9  CORRECT/REGRESS
+      NCU: 24 CTAs, occ 6.25%, DRAM 10.1% ⇒ latency/occupancy-bound. ~2.1x slower than A1. REJECT.
+
+C0  variants/directionC/{candidate.py,scale_gemm.cu} — custom SM100 CUDA weight-streaming GEMM
+      GATE (idle GPU): M=16 3961us/0.32%  M=32 5146us/0.25%  calc_diff 3.2e-9  CORRECT/REGRESS
+      NCU: 96 CTAs, occ 3.12%, DRAM 0.35% ⇒ ALU-bound naive fp8 convert. ~120-150x slower. REJECT.
+
+FINAL SELECTION (fastest correct, three-gate median): A1 (packed DeepGEMM).
+  A1 re-confirmed after compliance-hardening edit → candidate.py SHA 054cf91a7cf5…
+  (behavior identical to 92ab42a…; only adds a loud build-failure warning).
+  Re-confirm median: M=16 33.040us/38.27%  M=32 33.835us/37.54%. Both ≤ ceilings.
+```
+
+The plan's escalation logic (custom kernels only when NCU justifies) is vindicated by
+measurement: a naive Triton/CUDA weight stream is far worse than DeepGEMM's tuned SM100
+tcgen05 kernel. Matching or beating A1 would require the full TMA/TMEM/tcgen05 route — which
+is unnecessary because A1 already clears ≥35% on both shapes with margin.

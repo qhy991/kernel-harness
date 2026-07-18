@@ -1,5 +1,7 @@
 # Compliance Review (AC-5) — independent Codex audit
 
+> **Round-1 note:** After this audit, `candidate/candidate.py` gained a loud `warnings.warn(...)` in the extension-build `except` branch (addressing the reviewer's queued suggestion). This changed the file SHA `92ab42a2…` → `054cf91a…` but is behavior-identical on the fast path (the warning fires only if the CUDA build fails, which it does not on this machine). A1 was re-gated on the new SHA: M=16 33.040us/38.27%, M=32 33.835us/37.54%, calc_diff 0 — unchanged. The audit conclusions still hold.
+
 Model gpt-5.5:xhigh via /humanize:ask-codex, static audit of candidate/candidate.py + candidate/scale_pack.cu against the AC-5 anti-cheat criteria. Verdict: **compliant on all six criteria**, two minor non-violations noted and addressed.
 
 ## Disposition of findings

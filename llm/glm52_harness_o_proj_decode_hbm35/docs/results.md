@@ -12,11 +12,15 @@ Target (AC-3): `bw_util ≥ 0.35` on BOTH shapes, i.e. `candidate_us ≤ 36.13` 
 | # | Candidate | M=16 us | M=16 HBM% | M=32 us | M=32 HBM% | Correct | Verdict vs 35% |
 |---|-----------|--------:|----------:|--------:|----------:|---------|----------------|
 | A0 | **Seed** (Triton split-K M=16 + DeepGEMM ref M=32) | 45.50 | 27.79% | 53.26 | 23.85% | PASS (diff 4.3e-9 / 0) | MISS both |
-| A1 | **Direction A** — per-call fused packed-UE8M0 repack + `fp8_gemm_nt(compiled_dims='nk')` (both shapes) | **33.02** | **38.29%** | **33.82** | **37.56%** | PASS (diff 0 / 0) | **MEET both** (triple-gate median) |
+| A1 | **Direction A** — per-call fused packed-UE8M0 repack + `fp8_gemm_nt(compiled_dims='nk')` (both shapes) | **33.04** | **38.27%** | **33.84** | **37.54%** | PASS (diff 0 / 0) | **MEET both** (triple-gate median) — **SELECTED WINNER** |
+| B0 | Direction B — single-pass Triton fp8 block-scaled GEMM (no split-K round-trip), both shapes | 69.41 | 18.22% | 73.92 | 17.18% | PASS (diff 3.2e-9) | MISS (rejected: ~2.1× slower than A1) |
+| C0 | Direction C — custom SM100 CUDA weight-streaming GEMM (one thread/column), both shapes | 3961.3 | 0.32% | 5145.7 | 0.25% | PASS (diff 3.2e-9) | MISS (rejected: ~120-150× slower than A1) |
 
 **TARGET MET.** A1 clears ≥35% HBM on both frozen shapes on the three-gate per-shape median,
-with calc_diff 0 (pre- and post-timing) and no reference fallback. Final candidate SHA
-`92ab42a2ea43d1b1c18f851ff12b8e4f44d1a27acc34b8969bf828133283ffa6`
+with calc_diff 0 (pre- and post-timing) and no reference fallback. Directions B and C were
+built and gated (correct on both shapes) purely as comparison attempts — both are far slower,
+so **A1 remains the selected winner**. Final candidate SHA
+`054cf91a7cf5beaa886f5c6c34ed60a36afd7a0f6db30048aa3d64196c258551`
 (+ `scale_pack.cu` SHA `c8106d4227a351c9341f74b5b9acf9f1e3ebc9c7da340de6ce1dcc1d78bef821`).
 
 ## A0 — Seed baseline (run_id `20260718T045740Z-66a2fa`)
@@ -52,8 +56,9 @@ packed-UE8M0 layout, then dispatch the faster kernel, for BOTH shapes.
 
 ## A1 — Direction A: per-call packed-UE8M0 dispatch (TARGET MET)
 
-Candidate `candidate/candidate.py` (SHA `92ab42a2ea43…`) + `candidate/scale_pack.cu`
-(SHA `c8106d4227a3…`). Mechanism: a single fused CUDA kernel (built once at import via
+Candidate `candidate/candidate.py` (final SHA `054cf91a7cf5…`; the Round-0 confirm below used
+the behavior-identical `92ab42a2ea43…`, differing only by a build-failure warning) +
+`candidate/scale_pack.cu` (SHA `c8106d4227a3…`). Mechanism: a single fused CUDA kernel (built once at import via
 `cpp_extension.load`, outside the timed window) losslessly repacks the float32 UE8M0-valued
 scales into DeepGEMM's packed-int32 layout (activation packed directly; weight block scale
 N-expanded then packed, matching SGLang's production weight requant), then dispatches the
@@ -103,8 +108,55 @@ sits ~7-8% above the bar. Remaining headroom to the roofline exists but is not r
 the campaign target and would demand a custom SM100 weight-stream kernel (Direction C),
 which is not pursued because Direction A already clears both shapes with margin.
 
-## Directions B and C — not pursued (evidence-driven escalation)
-The plan escalates to Direction B (byte-efficient Triton) and Direction C (custom SM100
-CUDA/CuTe-DSL) only when NCU shows the prior direction plateaued below target on a shape.
-Direction A clears BOTH shapes at ~37-38% HBM on the three-gate median, so neither B nor C
-is entered (Lower Bound: "a single mechanism serving both shapes" is sufficient).
+## Directions B and C — built and gated in Round 1
+In Round 0 they were deferred under evidence-driven escalation (A cleared both shapes). The
+Round-0 review's no-deferral rule required them to be built and measured, so they were
+implemented and gated as concrete rejected attempts — see the **Round 1** section below and
+`docs/no_go_disposition.md`. Both are correct and far slower than A1, confirming A1 as the
+single sufficient mechanism.
+
+---
+
+## Round 1 — Directions B & C built and gated (rejected attempts)
+
+Per the Round-0 review's no-deferral rule, Directions B and C were implemented as real
+task-local candidates and run through `run.sh --candidate` on both frozen shapes. Both are
+correct; both are far slower than A1, so A1 remains the selected winner.
+
+### B0 — Direction B (single-pass Triton, no split-K round-trip)
+`variants/directionB/candidate.py`. One Triton kernel accumulates the whole K reduction in
+registers and writes bf16 `out` directly (no fp32 partial round-trip, no second kernel).
+Gate (`artifacts/directionB/gate_clean.log`, GPU 1 idle): M=16 69.41us/18.22%,
+M=32 73.92us/17.18%, calc_diff 3.2e-9, VERDICT CORRECT, both REGRESS vs reference.
+NCU (`artifacts/directionB/ncu_M16.txt`): grid 24 CTAs, block 128, occupancy 6.25%,
+DRAM 10.1%, SM 4.3% — **latency/occupancy-bound**: the autotuned tile (BLOCK_N=256) leaves
+only 24 CTAs on 148 SMs and the tiny BLOCK_M=16 underfills the fp8 MMA, so it cannot approach
+the DRAM roofline. Rejected: ~2.1× slower than A1.
+
+### C0 — Direction C (custom SM100 CUDA weight-streaming GEMM)
+`variants/directionC/candidate.py` + `scale_gemm.cu` (built at import via cpp_extension.load).
+One thread owns one output column and streams that weight column once; the activation tile is
+staged in shared (converted to float once per 128-K block) with fp32 accumulation and per-block
+scale application. Plain CUDA-core stream (no tcgen05/TMEM).
+Gate (`artifacts/directionC/gate1.log`, GPU 1 idle): M=16 3961us/0.32%, M=32 5146us/0.25%,
+calc_diff 3.2e-9, VERDICT CORRECT, both REGRESS.
+NCU (`artifacts/directionC/ncu_M16.txt`): grid 96 CTAs, block 64, occupancy 3.12%, DRAM 0.35%,
+SM 9.2%, kernel 3.97ms — **ALU-bound at catastrophic occupancy**: per-element fp8→float
+conversion plus the serial 32-wide M inner loop dominate; the weight is streamed but at 0.35%
+of DRAM peak. Rejected: ~120-150× slower than A1. This is exactly why the plan gates custom
+SM100 work on NCU evidence — a naive custom kernel is far worse than DeepGEMM's tuned tcgen05
+path; matching it would require the full TMA/TMEM/tcgen05 route, which is unnecessary since A1
+already clears the target.
+
+### Selection & A1 re-confirmation
+Fastest correct candidate by the three-gate median = **A1** (33.04 / 33.84us). A1 was
+re-confirmed after a compliance-hardening edit (build-failure now warns loudly; behavior on the
+fast path unchanged). Final-artifact SHA `054cf91a7cf5…`. Re-confirm run IDs
+`20260718T083015Z-f580e8`, `…538a24`, `…0a1bda`:
+
+| Shape | gate1 | gate2 | gate3 | median | HBM% | ceiling | verdict |
+|---|--:|--:|--:|--:|--:|--:|---|
+| M=16 | 33.040 | 33.040 | 33.032 | **33.040us** | 38.27% | 36.13 | PASS (margin 3.09us) |
+| M=32 | 33.856 | 33.824 | 33.835 | **33.835us** | 37.54% | 36.29 | PASS (margin 2.45us) |
+
+All three: CORRECT, 2/2 WIN, calc_diff 0 pre & post, no reference fallback.

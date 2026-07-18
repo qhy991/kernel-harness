@@ -117,3 +117,28 @@ Final triple-gate (default protocol, GPU 1 idle 0%/0 MiB), run IDs `20260718T065
 | M=32 | 33.808 | 33.824 | 33.872 | **33.824us** | 37.56% | 36.29 | PASS (margin 2.47us) |
 
 All three: CORRECT, 2/2 WIN, calc_diff 0 (pre & post timing), exit 0.
+
+## Round 1 — Directions B/C gates + A1 re-confirm
+
+**GPU-idle policy note:** During Round 1 a concurrent KerSor/sol-execbench MoE campaign
+(3× `eval_driver.py`, ~63 GB, 90% util) transiently occupied B200 GPU 1. Per policy, all
+authoritative measurements below were taken only after polling GPU 1 back to idle (0%/0 MiB,
+no compute processes); an initial Direction-B probe taken as it ramped was discarded and
+re-gated clean (numbers matched within noise).
+
+Direction B (`variants/directionB/candidate.py`), idle GPU: M=16 69.41us/18.22%,
+M=32 73.92us/17.18%, calc_diff 3.2e-9, CORRECT/REGRESS (exit 1). Log `artifacts/directionB/gate_clean.log`.
+
+Direction C (`variants/directionC/candidate.py` + `scale_gemm.cu`), idle GPU: M=16 3961us/0.32%,
+M=32 5146us/0.25%, calc_diff 3.2e-9, CORRECT/REGRESS (exit 1). Log `artifacts/directionC/gate1.log`.
+
+A1 re-confirm after build-failure warning edit — final candidate SHA
+`054cf91a7cf5beaa886f5c6c34ed60a36afd7a0f6db30048aa3d64196c258551` (scale_pack.cu unchanged
+`c8106d4227a3…`). Run IDs `20260718T083015Z-f580e8`, `…538a24`, `…0a1bda`, GPU 1 idle:
+
+| Shape | gate1 | gate2 | gate3 | median | HBM% | verdict |
+|---|--:|--:|--:|--:|--:|---|
+| M=16 | 33.040 | 33.040 | 33.032 | **33.040us** | 38.27% | PASS (≤36.13, margin 3.09us) |
+| M=32 | 33.856 | 33.824 | 33.835 | **33.835us** | 37.54% | PASS (≤36.29, margin 2.45us) |
+
+All CORRECT, 2/2 WIN, calc_diff 0 pre & post. A1 remains the selected winner.

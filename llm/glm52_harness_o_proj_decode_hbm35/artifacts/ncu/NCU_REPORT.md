@@ -51,5 +51,21 @@ window; the ideal read-once byte model over the full CUPTI latency yields the ca
 ## Direction ranking implication
 The winner already extracts ~52% of peak DRAM in the GEMM and is DRAM-bound with compute
 idle — the remaining gap to the 8.0 TB/s roofline would require a custom SM100 weight-stream
-kernel (Direction C) with higher sustained DRAM efficiency. That is **not** pursued: the
-target (≥35% HBM) is met on both shapes with 2.4-3.1us margin, so escalation is unjustified.
+kernel (Direction C) with higher sustained DRAM efficiency. The target (≥35% HBM) is met on
+both shapes with 2.4-3.1us margin, so that headroom is not required. Directions B and C were
+nonetheless built and gated in Round 1 (see below) and both measured far slower, confirming
+the ranking.
+
+## Round 1 — Directions B & C main kernels (rejected attempts)
+
+| Direction | Kernel | dur (NCU) | grid / block | DRAM % | SM % | occ % | Classification |
+|---|---|--:|---|--:|--:|--:|---|
+| B (Triton, M=16) | `_fp8_block_scaled_gemm_direct` | 133us* | 24 / 128 | 10.1% | 4.3% | 6.25% | latency/occupancy-bound (too few CTAs; BLOCK_M=16 underfills MMA) |
+| C (CUDA, M=16) | `wstream_gemm_kernel` | 3.97ms* | 96 / 64 | 0.35% | 9.2% | 3.12% | ALU-bound (per-element fp8→float convert + serial M loop; catastrophic occupancy) |
+
+*NCU-isolated durations. Neither approaches the winner's ~52% peak DRAM: B cannot issue enough
+concurrent memory traffic (24 CTAs on 148 SMs), and C is dominated by scalar conversion/FMA work
+at 3% occupancy. Both confirm why DeepGEMM's tuned SM100 tcgen05 kernel (Direction A) is the
+right mechanism and why a naive custom kernel (Direction C) is far off — matching A1 would need
+the full TMA/TMEM/tcgen05 route, unnecessary given A1 meets the target.
+Raw dumps: `artifacts/directionB/ncu_M16.txt`, `artifacts/directionC/ncu_M16.txt`.
