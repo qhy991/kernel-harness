@@ -10,10 +10,13 @@ the reference-only noise baseline.
 from __future__ import annotations
 
 import json
+import os
 
 import torch
 
 import common as C
+
+_REPORT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "inventory_report.json")
 
 
 def main():
@@ -53,9 +56,9 @@ def main():
               f"(min {band['min']:.2f}/max {band['max']:.2f})  MFU(p50)={100*inv['ref_mfu_p50']:.2f}%  "
               f"(target {100*inv['target_mfu']:.0f}% / <= {inv['target_latency_us']:.2f}us)\n")
 
-    with open("inventory_report.json", "w") as f:
+    with open(_REPORT, "w") as f:
         json.dump(report, f, indent=2)
-    print("# wrote inventory_report.json")
+    print(f"# wrote {_REPORT}")
 
 
 if __name__ == "__main__":

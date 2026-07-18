@@ -133,8 +133,11 @@ optimal blocks), which is the escalation trigger the plan requires.
 ## Correctness + statelessness (AC-2, AC-3)
 
 `bench/verify.py --candidate candidate/candidate.py` → ALL PASS on M∈{1024,2048,4096}:
-pre-timing correctness on poisoned buffer, input immutability (data_ptr + values),
-no lazy output, post-timing recheck on fresh inputs, no cross-call state. calc_diff 0.
+pre-timing correctness on poisoned buffer, input immutability (data_ptr + **byte-exact**
+per-tensor equality, dtype-agnostic uint8 view — not a collision-prone scalar sum), no lazy
+output, post-timing recheck on fresh inputs, and cross-workload re-entrancy across two
+different M. calc_diff 0. `bench/verify.py --selftest` confirms a sum-preserving padding-row
+mutation is CAUGHT (correctness on valid rows unaffected), proving the immutability check.
 
 ## Final confirmation (AC-5) — three authoritative gate runs, per-shape medians
 

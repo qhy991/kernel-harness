@@ -13,6 +13,7 @@ Knobs covered (all lossless, correctness-gated):
 from __future__ import annotations
 
 import json
+import os
 import sys
 
 import torch
@@ -20,6 +21,8 @@ import deep_gemm
 
 import common as C
 from glm52_ops import compare, poison, reference  # harness oracle
+
+_REPORT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sweep_report.json")
 
 
 def make_run(call_kwargs):
@@ -114,9 +117,9 @@ def main():
                 print(f"{name:<18}{'ERR':<4}{str(e)[:50]}")
                 rows.append({"name": name, "ok": False, "error": str(e)[:200]})
         report[str(M)] = rows
-    with open("sweep_report.json", "w") as f:
+    with open(_REPORT, "w") as f:
         json.dump(report, f, indent=2)
-    print("\n# wrote sweep_report.json")
+    print(f"\n# wrote {_REPORT}")
 
 
 if __name__ == "__main__":

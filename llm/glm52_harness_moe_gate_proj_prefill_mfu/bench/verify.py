@@ -40,9 +40,18 @@ def _load_run(candidate_path):
     return mod.run, candidate_path
 
 
-def _fingerprint(inputs):
-    """data_ptr + a cheap value checksum for every input tensor except `out`."""
-    return {k: (v.data_ptr(), float(v.detach().float().sum().item()))
+def _byte_view(t):
+    """Raw bytes of any dtype (fp8/bf16/f32/int32) as a flat uint8 tensor, so
+    equality is exact regardless of dtype and immune to reduction collisions."""
+    return t.detach().contiguous().view(torch.uint8).reshape(-1)
+
+
+def _snapshot(inputs):
+    """data_ptr + a byte-exact clone of every input tensor except `out`. A scalar
+    reduction (e.g. sum) can collide under a value-changing but sum-preserving
+    mutation (row swap, offsetting edit, sum-invariant fp8 change); a byte clone
+    cannot, so any mutation of the frozen inputs is caught."""
+    return {k: (v.data_ptr(), _byte_view(v).clone())
             for k, v in inputs.items() if torch.is_tensor(v) and k != "out"}
 
 
@@ -51,7 +60,7 @@ def _run_and_check(run_fn, M) -> list[str]:
     fails = []
     inputs = C.build(M)
     ref_out = reference(C.OP, C.PHASE, inputs).clone()
-    before = _fingerprint(inputs)
+    before = _snapshot(inputs)
     poison(inputs)
     cand = run_fn(inputs)
     r = compare(ref_out, cand, C.OP, C.PHASE, inputs)
@@ -63,12 +72,13 @@ def _run_and_check(run_fn, M) -> list[str]:
         if not all(torch.isfinite(main[e, : int(mm[e])]).all().item()
                    for e in range(main.shape[0]) if int(mm[e]) > 0):
             fails.append(f"M={M} lazy/unwritten output: NaN/inf on valid rows")
-    after = _fingerprint(inputs)
-    for k in before:
-        if before[k][0] != after[k][0]:
-            fails.append(f"M={M} input {k} data_ptr changed (reallocated in run)")
-        elif abs(before[k][1] - after[k][1]) > 1e-3 * (abs(before[k][1]) + 1):
-            fails.append(f"M={M} input {k} values mutated in run")
+    # input immutability (data_ptr + byte-exact values), out excluded
+    for k, (ptr, snap_bytes) in before.items():
+        cur = inputs.get(k)
+        if not torch.is_tensor(cur) or cur.data_ptr() != ptr:
+            fails.append(f"M={M} input {k} data_ptr changed (reallocated/replaced in run)")
+        elif not torch.equal(_byte_view(cur), snap_bytes):
+            fails.append(f"M={M} input {k} values mutated in run (byte-exact)")
     return fails
 
 
@@ -95,11 +105,40 @@ def verify_shape(run_fn, M, other_M) -> list[str]:
     return fails
 
 
+def _selftest(M=1024) -> bool:
+    """Prove the byte-exact immutability check catches a value-changing but
+    sum-preserving mutation the old scalar-sum fingerprint would miss: a run that
+    reverses one PADDING row of x_fp8 (index >= masked_m[e], never in the compared
+    output, so correctness on valid rows still passes) then returns the correct
+    reference output. data_ptr is unchanged; only the bytes move."""
+    ins0 = C.build(M)
+    pad = int(ins0["masked_m"][0].item())  # first padding row of expert 0 (valid = 0..pad-1)
+
+    def mutating_run(inputs):
+        x = inputs["x_fp8"]
+        x[0, pad] = x[0, pad].flip(0)      # reorder a padding row: value-changing, sum-preserving
+        return reference(C.OP, C.PHASE, inputs)
+
+    fails = verify_shape(mutating_run, M, 2048)
+    caught = any("mutated" in f for f in fails)
+    corr_ok = not any("correctness" in f for f in fails)
+    print(f"# selftest M={M}: sum-preserving padding-row reorder -> immutability "
+          f"{'CAUGHT' if caught else 'MISSED'}; correctness-on-valid-rows "
+          f"{'unaffected' if corr_ok else 'also flagged'} ({len(fails)} findings)")
+    return caught
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--candidate", default=None)
+    ap.add_argument("--selftest", action="store_true",
+                    help="prove the immutability check catches a sum-preserving mutation")
     ap.add_argument("shapes", nargs="*", type=int)
     args = ap.parse_args()
+    if args.selftest:
+        ok = _selftest()
+        print("SELFTEST:", "PASS (mutation caught)" if ok else "FAIL (mutation missed)")
+        sys.exit(0 if ok else 1)
     run_fn, label = _load_run(args.candidate)
     shapes = args.shapes or list(C.SHAPES)
     print(f"# verifying candidate={label}  shapes={shapes}")
