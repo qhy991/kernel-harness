@@ -2,7 +2,7 @@
 
 **Terminal verdict: PARTIAL WIN delivered · EVIDENCE-BACKED NO-GO on the all-shape hard target.**
 
-The vendored candidate passes the authoritative harness (exit 0: correct on all three shapes, 3 wins, 0 regressions, median-of-3) but misses every hard per-shape latency/utilization target. NCU + nsys evidence shows the hard targets require exceeding DeepGEMM's already-near-speed-of-light SM100 FP8 GEMM kernel, which is not achievable under the frozen f32-block-scale contract and the stateless (DEC-3) constraint.
+The vendored candidate passes the authoritative harness (exit 0: correct on all three shapes, 3 wins, 0 regressions, median-of-3) but misses every hard per-shape latency/utilization target. Committed NCU artifacts show DeepGEMM's SM100 FP8 GEMM kernel is already 81–96% tensor-pipe-active, and a genuine fused custom-kernel spike (Triton, task8) is correct but ~6× slower — so the hard targets require exceeding an already near-speed-of-light vendor kernel, which is not achievable under the frozen f32-block-scale contract and the stateless (DEC-3) constraint.
 
 ## Environment
 Idle B200 GPU 0 · driver 610.43.02 · CUDA 13.0 (nvcc 13.2) · torch 2.11.0+cu130 · deep_gemm 0.1.4 · harness `7d79e5e`. Full packet in `run_log.md`. Implied FP8 dense peak = 4500 TFLOPS.
@@ -25,23 +25,44 @@ At the fixed 4500 TFLOPS peak, util = FLOPs/(time·peak), so each latency target
 
 ## Named bound (NCU application-replay on the isolated DeepGEMM GEMM kernel + nsys per-call breakdown)
 
-`fp8_gemm_nt` per call = a fixed **~20 µs f32→ue8m0 scale-layout transform** (`transpose_and_pack_fp32_into_ue8m0`, `pack_fp32_into_ue8m0`, gather, arange, div_floor) **then** the GEMM. The transform is ~M-independent, so it is ~22% of runtime at M=1024 and ~7% at M=4096 — this, not GEMM slowness, is why overall util rises with M. Both candidate and reference pay it identically.
+`fp8_gemm_nt` per call runs a set of f32→ue8m0 scale-layout transform kernels (`transpose_and_pack_fp32_into_ue8m0`, `pack_fp32_into_ue8m0`, `vectorized_gather`, `arange`, `div_floor`; each ~60 instances in the committed nsys tables) **then** the GEMM. Cleanly bounded from committed numbers, the per-call transform+gaps ≈ harness total − isolated GEMM ≈ 90.6−67.5=**23µs** (M=1024), 142.2−121.9=**20µs** (M=2048), 272.4−251.1=**21µs** (M=4096) — roughly M-independent, so ~25% of the small-M span but <8% at M=4096. This, not GEMM slowness, is why overall util rises with M. Both candidate and reference pay it identically.
 
-Isolated GEMM kernel (`sm100_fp8_fp4_gemm_1d1d_impl`, 128×128 tile, 148 persistent CTAs = 1/SM):
+Isolated GEMM kernel `sm100_fp8_fp4_gemm_1d1d_impl` (128×128 tile, grid 148 = 1 persistent CTA/SM), NCU application-replay — **committed artifacts `docs/artifacts/ncu/gemm_sol_m{1024,2048,4096}.csv`**:
 
-| M | GEMM-only µs | tensor-pipe active% | SM throughput% | achieved FP8 util% | vs target µs |
-|---:|---:|---:|---:|---:|---|
-| 1024 | 67.6 | 81.7 | 76.1 | 67.8 | GEMM alone (67.6) **> 65.4 target** |
-| 2048 | 121.8 | 91.7 | 86.8 | 75.2 | GEMM alone (121.8) **< 122.2 target** |
-| 4096 | 250.7 | **95.6** | 91.5 | 73.1 | GEMM alone (250.7) **> 229.1 target** |
+| M | isolated-GEMM µs | tensor-pipe active% | SM throughput% | occupancy% | dram% | achieved FP8 util% |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1024 | 67.5 | 81.4 | 76.2 | 12.4 | 33.4 | 67.9 |
+| 2048 | 121.9 | 92.5 | 86.8 | 12.5 | 25.1 | 75.2 |
+| 4096 | 251.1 | **95.7** | 91.5 | 12.5 | 25.3 | 73.0 |
 
-Per-shape bound:
-- **M=1024** — GEMM alone (67.6 µs) is already above the 65.4 µs target. Meeting it needs beating DeepGEMM's GEMM by >3.4% *and* removing all ~20 µs transform overhead. Tensor pipe 81.7% active leaves some room, but small-M scheduling + scale work make it fragile. (Custom-kernel odds ~10–20%.)
-- **M=2048** — GEMM alone (121.8 µs) already beats the 122.2 µs target by 0.4 µs. Blocked ONLY by the ~20 µs transform. Reachable if the transform is removed without slowing the GEMM — which requires caching packed scales (forbidden by DEC-3) or a fused custom kernel matching a 91.7%-tensor-active GEMM with near-free in-kernel scale packing. (Odds ~35–50%, only if DEC-3 relaxed.)
-- **M=4096** — GEMM is 95.6% tensor-pipe-active / 91.5% SM throughput. The 73.1%→80% achieved-util gap is not recoverable slack; the pipe is nearly continuously active. Needs a ~9.4% faster-than-DeepGEMM GEMM. (Odds ~5–10%.)
+(achieved FP8 util = FLOPs/(dur·4500 TFLOPS). Occupancy ~12.5% is expected for these few-warp persistent tcgen05 kernels that keep the tensor pipe fed; the binding resource is the tensor pipe, not warp occupancy.)
+
+### Timing methodology reconciliation (Round 0 review item)
+Three numbers, three different measurements — reconciled here:
+- **Harness authoritative total** (gates the campaign): `timing.py` records `max(kernel.end) − min(kernel.start)` over all kernels in one `run()` call, cold-L2, median over iterations. This is the **full per-call device span = transform + inter-kernel gaps + GEMM**: 90.6 / 142.2 / 272.4 µs.
+- **NCU isolated GEMM** (SOL efficiency, above): a single GEMM-kernel launch in isolation — 67.5 / 121.9 / 251.1 µs. Used only for the tensor-pipe-active / SM-throughput percentages, not as a standalone latency claim.
+- **nsys in-loop GEMM median** (`docs/artifacts/nsys/kern_sum_m*.csv`): the GEMM kernel timed back-to-back in a 60-call loop; its median runs slightly higher than the isolated NCU launch (e.g. ~275 µs at M=4096) because of warm-cache/clock and back-to-back scheduling effects. The nsys tables also confirm the per-call transform kernels (`transpose_and_pack_fp32_into_ue8m0`, `pack_fp32_into_ue8m0`, `vectorized_gather`, `arange`, `div_floor`), each ~60 instances, i.e. one set per call.
+
+Per-shape bound (using the NCU isolated GEMM as the optimistic floor a custom kernel would have to reach):
+- **M=1024** — even the isolated GEMM (67.5 µs) already exceeds the 65.4 µs target. Meeting it needs beating DeepGEMM's GEMM by >3% *and* removing all transform overhead. Tensor pipe 81.4% active leaves some room, but small-M scheduling + scale work make it fragile.
+- **M=2048** — isolated GEMM (121.9 µs) is essentially at the 122.2 µs target. The full per-call span (142 µs) exceeds target only because of the transform + gaps. So M=2048 is reachable *only* if the transform is removed without slowing the GEMM — i.e. a fused custom kernel matching DeepGEMM's 92.5%-tensor-active GEMM, or (DEC-3-forbidden) cached packed scales.
+- **M=4096** — GEMM is 95.7% tensor-pipe-active. The 73.0%→80% achieved-util gap is not recoverable slack; the pipe is nearly continuously active. Needs a ~9% faster-than-DeepGEMM GEMM.
+
+## task8 — measured custom-kernel / fused-scale spike (Round 1)
+A genuine, stateless (DEC-3-preserving) fused **Triton** blockwise-scaled FP8 GEMM was built and measured to test the M=2048 fusion hypothesis (scales ue8m0-rounded per call via `deep_gemm.ceil_to_ue8m0` to match the reference; no separate transform kernels; no cached/mutated operands). Source: `candidates/task8_triton_spike/candidate.py`; probe log: `docs/artifacts/task8/triton_spike_probe.log`.
+
+| M | spike µs (best of 32 autotuned cfgs) | vs DeepGEMM candidate | correct? | MFU% |
+|---:|---:|---:|:--:|---:|
+| 1024 | 587.8 | 0.154× | ✅ calc_diff 2.86e-9 | 7.8 |
+| 2048 | 917.0 | 0.155× | ✅ calc_diff 2.86e-9 | 10.0 |
+| 4096 | 1621.9 | 0.168× | ✅ calc_diff 2.84e-9 | 11.3 |
+
+**Result:** the fused approach is **correctness-viable** (fusing ue8m0 scaling in-kernel matches the reference to 2.86e-9, and it launches no separate transform kernels) but the hand-written kernel reaches only ~8–11% MFU — **~6× slower** than DeepGEMM. Removing the transform helps nothing when the GEMM itself cannot match DeepGEMM's 92–96% tensor-active tcgen05 pipeline. This directly resolves the M=2048 "only blocked by the transform" nuance: the transform can be fused away (correctly), but no hand-authored kernel available here matches DeepGEMM's GEMM throughput, so the net result is far worse. A `.cu` CUTLASS/tcgen05 kernel that both matches DeepGEMM and fuses scaling is the sole remaining theoretical path; NCU shows DeepGEMM is already ~SOL, so beating it is not credible in this campaign.
+
+Also tested and rejected (Round 1): passing DeepGEMM-**pre-packed** int32 ue8m0 scales (`get_mn_major_tma_aligned_packed_ue8m0_tensor`) to `fp8_gemm_nt` — fails a DeepGEMM layout assertion (`sf.size(-2) == ceil_div(mn, gran_mn)`); `fp8_gemm_nt` always re-transforms f32 scales internally. Computing the packing per call is the same transform (no win); caching it is DEC-3-forbidden and is exactly the "fake win" the harness caveat rejects.
 
 ## Escalation decision (Codex, `docs/artifacts/codex/escalation_decision.txt`)
-**NO_GO.** Do not continue knobs (ceiling ~1.01–1.03× vs required 1.16–1.39×). Do not escalate to a custom SM100 kernel as the campaign path: it would have to match/beat an already 91.7–95.6% tensor-pipe-active DeepGEMM kernel on all three shapes under DEC-3 — not a credible all-shape median-of-3 strategy. A research-only spike could test the M=2048 DEC-3-fusion idea, but it is not worth a campaign round against the all-shape target.
+**NO_GO.** Do not continue knobs (ceiling ~1.01–1.03× vs required 1.16–1.39×). Do not escalate to a custom SM100 kernel as the campaign path: it would have to match/beat an already 92–96% tensor-pipe-active DeepGEMM kernel on all three shapes under DEC-3 — not a credible all-shape median-of-3 strategy. The suggested M=2048 fusion spike **was executed** this round (task8, above): correct but ~6× slower, confirming the path.
 
 ## DEC-3 impact (surfaced for user reconsideration)
 DEC-3 (stateless; no cached packed ue8m0 scales) is the sole blocker for **M=2048** (GEMM-only 121.8 µs < 122.2 µs target). Relaxing DEC-3 to allow precomputing the packed scales once per frozen shape (outside the timed region; correctness re-checked pre+post-timing) would plausibly bring M=2048 to target. **However, relaxing DEC-3 does not unblock M=1024 (still needs a faster-than-DeepGEMM GEMM) or M=4096 (near-saturated tensor pipe).** See Pending User Decision DEC-4 in `.humanize/kernel-agent/refined-plan.md`/goal-tracker.
@@ -64,6 +85,8 @@ DEC-3 (stateless; no cached packed ue8m0 scales) is the sole blocker for **M=204
 | A11 | `mnk` + `num_sms=128` | 0.954/0.919/0.966× | ✅ | 0 | wave-quant hypothesis falsified — rejected |
 | A12 | `mnk` + `num_sms=96` | 0.816/0.794/0.797× | ✅ | 0 | much worse — rejected |
 | **FINAL** | **`mnk` + PDL, 148 SMs (median-of-3)** | **1.032/1.020/1.013×** | ✅ | **0** | **vendored** |
+| A13 | pre-packed int32 ue8m0 scales → `fp8_gemm_nt` (Round 1) | — | ❌ build | — | DeepGEMM layout assertion; no pre-packed path — rejected |
+| A14 | task8 fused Triton blockwise FP8 GEMM, autotuned (Round 1) | 0.154/0.155/0.168× | ✅ (2.86e-9) | 1 | correct but ~6× slower (8–11% MFU) — custom-kernel path closed |
 
 ## Reproduce
 ```bash
