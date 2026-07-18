@@ -16,12 +16,12 @@ This is plausible to reach `<=77.29 us` only if total scale prep drops from `~24
 
 Your NCU evidence says the actual GEMM is already good:
 
-`73.22 us` GEMM only  
+`73.22 us` GEMM only
 HBM% = `432,799,936 / (73.22e-6 * 8e12) = ~73.9%`
 
 The failing total is caused by the pre-GEMM scale path:
 
-`~97.5 us` measured span  
+`~97.5 us` measured span
 HBM% = `432,799,936 / (97.5e-6 * 8e12) = ~55.5%`
 
 The required target span is:
@@ -38,19 +38,19 @@ Architecturally, this also matches SM100 behavior. Blackwell `tcgen05.mma.kind::
 
 The 5 kernels split as follows:
 
-`deep_gemm::pack_fp32_into_ue8m0`  
+`deep_gemm::pack_fp32_into_ue8m0`
 DeepGEMM CUDA layout/packing kernel. It packs exponent-only f32 scale values into 4x UE8M0 bytes per `uint32_t`.
 
-`deep_gemm::transpose_and_pack_fp32_into_ue8m0`  
+`deep_gemm::transpose_and_pack_fp32_into_ue8m0`
 DeepGEMM CUDA layout/packing kernel. It transposes into MN-major TMA-aligned layout and packs UE8M0 in one kernel.
 
-`elementwise_kernel_with_index`  
+`elementwise_kernel_with_index`
 Torch-side indexing or indexed elementwise helper, likely from generic reshape/index/padding/layout construction in the transform path.
 
-`at::vectorized_elementwise_kernel`  
+`at::vectorized_elementwise_kernel`
 Torch-side elementwise helper.
 
-`at::vectorized_gather_kernel`  
+`at::vectorized_gather_kernel`
 Torch-side gather helper.
 
 The existence of both DeepGEMM CUDA pack kernels and Torch gather/elementwise kernels strongly suggests the internal `transform_sf_into_required_layout` path is generic and does more than the exact minimal conversion needed for this fixed shape. Passing scales in already packed, TMA-aligned form should let `disable_ue8m0_cast=True` skip that path. Passing merely reshaped f32 scales will not.
@@ -99,13 +99,13 @@ The evidence-backed bound is:
 
 With current NCU:
 
-`T_gemm = 73.22 us`  
-`T_target = 77.29 us`  
+`T_gemm = 73.22 us`
+`T_target = 77.29 us`
 Allowed scale/prep/launch budget = `4.07 us`
 
 If the only legal packed-scale preparation available inside `run()` still launches DeepGEMM’s current f32-scale transform chain at `~24-29 us`, then:
 
-Best-case total = `73.22 + 24 = 97.22 us`  
+Best-case total = `73.22 + 24 = 97.22 us`
 Worst/current-like total = `73.22 + 29 = 102.22 us`
 
 That corresponds to roughly `53-56% HBM`, not `>=70%`.

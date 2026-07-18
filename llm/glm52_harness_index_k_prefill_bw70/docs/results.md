@@ -22,6 +22,12 @@ baseline), gate exit 0, calc_diff=0 on every label.**
 All correct (3 layers, calc_diff=0 pre- and post-timing), gate exit 0 (3 wins,
 0 regress), stable to ±0.15µs.
 
+**AC-7 preflight (Round 1):** these acceptance-critical measurements were re-run with a
+GPU 2 idleness check captured immediately before each command (0-1% util, 0 MiB, 0
+compute processes; clocks recorded, not locked). The reruns reproduce the numbers within
+noise — GEMM-only floor 80.26µs/67.4% and per-label medians 84.07/84.13/83.94µs — so the
+no-go verdict stands. See `docs/run_log.md` "Authoritative measurement preflight checks".
+
 ## Progress (single-run gate, GPU 2, CUPTI cold-L2)
 
 | Candidate | ~µs | HBM% | correctness | gate |

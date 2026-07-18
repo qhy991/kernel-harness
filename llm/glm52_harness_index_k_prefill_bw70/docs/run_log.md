@@ -47,6 +47,38 @@ CUDA_VISIBLE_DEVICES=2 REMOTE_GPU_ID=2 \
   --candidate "$CLAUDE_PROJECT_DIR/candidate/candidate.py"
 ```
 
+## Authoritative measurement preflight checks (AC-7, Round 1)
+
+Per AC-7, GPU 2 idleness is verified **immediately before each acceptance-critical
+measurement**. The Round 0 numbers were re-run in Round 1 with a per-command preflight
+snapshot captured right before launch (util, memory, active compute-process count,
+clocks); the re-run numbers match the recorded no-go within noise.
+
+| Measurement (in order) | UTC timestamp | pin | GPU2 util | GPU2 mem | compute procs on GPU2 | sm/max clock | power |
+|---|---|---|---:|---:|---:|---|---:|
+| GEMM-only floor (mnk, pdl, num_sms=128) | 2026-07-18T09:48:27Z | CVD=2, RGID=2 | 0% | 0 MiB | 0 | 120/1965 MHz | 145.4 W |
+| Authoritative gate run 1 (`candidate/candidate.py`) | 2026-07-18T09:48:31Z | CVD=2, RGID=2 | 1% | 0 MiB | 0 | 1965/1965 MHz | 216.7 W |
+| Authoritative gate run 2 (`candidate/candidate.py`) | 2026-07-18T09:48:42Z | CVD=2, RGID=2 | 0% | 0 MiB | 0 | 1965/1965 MHz | 219.7 W |
+| Authoritative gate run 3 (`candidate/candidate.py`) | 2026-07-18T09:48:53Z | CVD=2, RGID=2 | 0% | 0 MiB | 0 | 1965/1965 MHz | 216.6 W |
+
+GPU 2 was idle before every command (0-1% util, 0 MiB used, 0 compute processes). Clocks
+are recorded, not locked (DEC-3): the pre-floor snapshot caught the card at its 120 MHz
+idle clock; by the gate runs it had ramped to the 1965 MHz application clock (expected;
+the harness warms up before its timed window).
+
+Re-run results (Round 1), all correct (calc_diff=0 pre+post), gate exit 0 (3 wins):
+
+| Measurement | Round 1 re-run | Round 0 recorded | match |
+|---|---|---|---|
+| GEMM-only floor (mnk,pdl,num_sms=128) | 80.26 us / 67.4% | 80.19 us / 67.5% | within noise |
+| M=1024 median (3 gates) | 84.07 us / 64.4% | 84.09 us / 64.3% | within noise |
+| M=2048 median (3 gates) | 84.13 us / 64.3% | 84.11 us / 64.3% | within noise |
+| M=4096 median (3 gates) | 83.94 us / 64.4% | 83.98 us / 64.4% | within noise |
+
+The re-run reproduces the recorded no-go: the best candidate is ~84.0 us / ~64.4% HBM and
+the DeepGEMM GEMM-only floor is ~80.3 us / ~67.4% HBM, both above the 77.29 us / 70%
+target. `candidate/candidate.py` was unchanged; no correctness or performance regression.
+
 ## Baseline (A0) — reproduced live on GPU 2
 
 | label | candidate us | reference us | HBM util | achieved GB/s | calc_diff | post-timing | gate verdict |
