@@ -12,11 +12,13 @@ Idle B200 GPU 0 · driver 610.43.02 · CUDA 13.0 (nvcc 13.2) · torch 2.11.0+cu1
 
 ## Authoritative median-of-3 gate (candidate.py, exit 0 ×3, all correct pre+post-timing)
 
+Numbers below are the median-of-3 from `docs/artifacts/gate/final_cand{1,2,3}.log` (the re-confirmation gate). The initial gate `docs/artifacts/gate/cand{1,2,3}.log` agrees within run-to-run noise (87.753 / 139.416 / 268.834 µs; 1.032 / 1.020 / 1.013×) — both sets exit 0 with 3 wins / 0 regressions.
+
 | M | baseline median µs | candidate median µs | speedup (live) | user-approx target speedup | util% | target µs | target util | **meets hard target?** |
 |---:|---:|---:|---:|---:|---:|---:|---:|:--:|
-| 1024 | 90.592 | 87.753 | **1.032×** | ~1.38× | 52.21 | 65.4 | 70% | ❌ |
-| 2048 | 142.161 | 139.416 | **1.020×** | ~1.17× | 65.72 | 122.2 | 75% | ❌ |
-| 4096 | 272.424 | 268.834 | **1.013×** | ~1.20× | 68.17 | 229.1 | 80% | ❌ |
+| 1024 | 90.592 | 87.704 | **1.033×** | ~1.38× | 52.24 | 65.4 | 70% | ❌ |
+| 2048 | 142.161 | 139.464 | **1.019×** | ~1.17× | 65.70 | 122.2 | 75% | ❌ |
+| 4096 | 272.424 | 268.991 | **1.013×** | ~1.20× | 68.13 | 229.1 | 80% | ❌ |
 
 Harness verdict: 3 wins / 0 regressions → exit 0 (PARTIAL WIN). Both denominators reported: live same-run baseline (90.59/142.16/272.42 µs) and the user-stated approximate targets (~1.38/1.17/1.20×). Required same-run speedups to MEET target: 1.385× / 1.163× / 1.189×.
 
@@ -84,7 +86,7 @@ DEC-3 (stateless; no cached packed ue8m0 scales) is the sole blocker for **M=204
 | A10 | `mnk` + `num_sms=132` | 0.963/0.943/0.949× | ✅ | 0(w) | regressive vs A9 — rejected (compute-bound; SM loss unrecovered) |
 | A11 | `mnk` + `num_sms=128` | 0.954/0.919/0.966× | ✅ | 0 | wave-quant hypothesis falsified — rejected |
 | A12 | `mnk` + `num_sms=96` | 0.816/0.794/0.797× | ✅ | 0 | much worse — rejected |
-| **FINAL** | **`mnk` + PDL, 148 SMs (median-of-3)** | **1.032/1.020/1.013×** | ✅ | **0** | **vendored** |
+| **FINAL** | **`mnk` + PDL, 148 SMs (median-of-3)** | **1.033/1.019/1.013×** | ✅ | **0** | **vendored** (final_cand*.log; initial cand*.log agrees: 1.032/1.020/1.013×) |
 | A13 | pre-packed int32 ue8m0 scales → `fp8_gemm_nt` (Round 1) | — | ❌ build | — | DeepGEMM layout assertion; no pre-packed path — rejected |
 | A14 | task8 fused Triton blockwise FP8 GEMM, in-kernel ue8m0 rounding, autotuned (R1 built, R2 corrected) | 0.249/0.210/0.203× | ✅ (2.86e-9) | 1 | correct but ~4–5× slower (12.6–13.7% MFU) — custom-kernel path closed |
 
