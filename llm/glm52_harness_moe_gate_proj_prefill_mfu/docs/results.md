@@ -136,29 +136,53 @@ optimal blocks), which is the escalation trigger the plan requires.
 pre-timing correctness on poisoned buffer, input immutability (data_ptr + values),
 no lazy output, post-timing recheck on fresh inputs, no cross-call state. calc_diff 0.
 
-## Verdict (Round 0): evidence-backed NO-GO — targets physically unreachable on the frozen f32-block-scale path
+## Final confirmation (AC-5) — three authoritative gate runs, per-shape medians
+
+`./run.sh --candidate candidate/candidate.py` ×3 on idle GPU 3 (raw JSON preserved:
+`docs/profiles/gate_run_{1,2,3}.json`). Dispatch path on every shape = **DeepGEMM masked
+(direct `fp8_m_grouped_gemm_nt_masked`)** — the judged candidate is the byte-identical seed,
+so no `glm52_ops.reference` fallback branch is used.
+
+| M | run1 us | run2 us | run3 us | median us | run1/2/3 MFU | median MFU | target | threshold | classification | dispatch |
+|---:|---:|---:|---:|---:|---|---:|---|---|---|---|
+| 1024 | 98.62 | 98.61 | 98.47 | 98.61 | 46.46/46.46/46.52% | **46.46%** | ≥60% / ≤76.355us | **MISS** | neutral (all 3) | DeepGEMM masked (direct) |
+| 2048 | 159.75 | 159.90 | 159.85 | 159.85 | 57.35/57.30/57.32% | **57.32%** | ≥67% / ≤136.755us | **MISS** | neutral (all 3) | DeepGEMM masked (direct) |
+| 4096 | 295.71 | 296.01 | 295.92 | 295.92 | 61.97/61.91/61.93% | **61.93%** | ≥67% / ≤273.510us | **MISS** | neutral (all 3) | DeepGEMM masked (direct) |
+
+Harness exit code 1 on every run (correct on all shapes; performance gate not met — the
+seed only matches the reference, so no shape WINS and none REGRESSES). `TARGET MET` = **false**
+(no shape clears its threshold; the requirement is all three). No shape is a WIN or a PARTIAL
+WIN. Medians are stable to <0.1% across the three runs.
+
+## Verdict: evidence-backed NO-GO — targets physically unreachable on the frozen f32-block-scale path
 
 `TARGET MET` requires all three of AC-4.1/4.2/4.3. The evidence shows this is not
 physically reachable on the frozen `deep_gemm.fp8_m_grouped_gemm_nt_masked` f32-block-scale
 path, and no NCU-named fixable DeepGEMM limitation exists to authorize a bespoke SM100
 kernel (DEC-1 trigger unmet). Per-shape named bounds:
 
-- **M=1024 — bound: tensor-core pipe rate of the main GEMM.** The main GEMM alone (nsys
-  median at boost clocks, 60 iters) is **81.5 us / 56.4% MFU** — above the 76.355 us ceiling
-  AND below the 60% floor. So deleting 100% of the ~20% preprocessing tax still misses on
-  both. (An NCU window showed a non-reproducible 75.5 us / 60.7% at a transiently higher
-  clock; the gate runs at the boost clocks where the main GEMM is 81.5 us.) Reaching 60%
-  needs DeepGEMM's own SOTA tcgen05 main GEMM to get ~1.07x faster — a mainloop win with no
-  evidence of a defect to exploit (TC pipe already 72.3% top pipeline; padding 5.6%;
-  imbalance <3.5%; DRAM 31%).
-- **M=2048 — bound: tensor-core pipe rate of the main GEMM.** Main-GEMM-only ~140 us > the
-  136.755 us ceiling and ~65.4% < 67%; overhead removal alone cannot reach it.
-- **M=4096 — bound: fixed preprocessing overhead.** Main-GEMM-only ~271 us / ~67.7% is
-  *marginally* at target, but the ~8% scale-pack + schedule-prep tax (internal to DeepGEMM,
-  not removable via the API; contiguous re-layout is 3–6x slower) keeps the delivered total
-  at 295 us / 62.1%. Reaching target here requires a bespoke fused kernel that both matches
-  DeepGEMM's main GEMM AND removes the overhead — and would still leave M=1024/M=2048 short,
-  so it cannot deliver `TARGET MET`.
+- **M=1024 — bound: tensor-core pipe rate of the main GEMM.** Its own NCU profile
+  (`docs/profiles/ncu_maingemm_m1024`): TC top pipeline **72.3%** (lowest of the three —
+  small-per-expert-M wave/tail effect), memory 64.2%, DRAM 30.6%, occupancy 12.5%, dominant
+  stall MMA/smem scoreboard 56.1%. The main GEMM alone (nsys median at boost clocks, 60 iters)
+  is **81.5 us / 56.4% MFU** — above the 76.355 us ceiling AND below the 60% floor. So deleting
+  100% of the ~20% preprocessing tax still misses on both. (An NCU window showed a
+  non-reproducible 75.5 us / 60.7% at a transiently higher clock; the gate runs at the boost
+  clocks where the main GEMM is 81.5 us.) Reaching 60% needs DeepGEMM's own SOTA tcgen05 main
+  GEMM to get ~1.07x faster — a mainloop win with no evidence of a defect to exploit.
+- **M=2048 — bound: tensor-core pipe rate of the main GEMM.** Its own NCU profile
+  (`docs/profiles/ncu_maingemm_m2048`): TC top pipeline **81.0%**, memory 74.1%, DRAM 24.7%,
+  occupancy 12.5%, dominant stall MMA/smem scoreboard 55.9% — well-pipelined, compute-bound,
+  no defect. Main-GEMM-only ~140 us > the 136.755 us ceiling and ~65.4% < 67%; overhead
+  removal alone cannot reach it.
+- **M=4096 — bound: fixed preprocessing overhead.** Its own NCU profile
+  (`docs/profiles/ncu_maingemm_m4096`): TC top pipeline **87.7%** (near ceiling), memory 73.9%,
+  DRAM 20.5%, occupancy 12.5%. Main-GEMM-only ~271 us / ~67.7% is *marginally* at target, but
+  the ~8% scale-pack + schedule-prep tax (internal to DeepGEMM, not removable via the API;
+  contiguous re-layout is 3–6x slower) keeps the delivered total at 295 us / 62.1%. Reaching
+  target here requires a bespoke fused kernel that both matches DeepGEMM's main GEMM AND
+  removes the overhead — and would still leave M=1024/M=2048 short, so it cannot deliver
+  `TARGET MET`.
 
 **Best correct candidate preserved:** the byte-identical seed
 (`candidate/candidate.py`, sha256 `3f96f1f1cfc3ae1211d1850bce935eb6751ad4282aff4da679af1bf30faa73dd`),
@@ -167,7 +191,17 @@ correct + stateless + non-gaming on all shapes (calc_diff 0), three-run median M
 
 This satisfies the plan Lower Bound and AC-6 (evidence-backed, per-shape named-bound no-go,
 DeepGEMM direction attempted and profiled, best correct candidate preserved). Escalation to
-a bespoke kernel is not authorized by DEC-1 (no NCU-named fixable limitation) and, per the
-reachability table, could at best win the single borderline shape M=4096 while M=1024/M=2048
-remain physically bounded below target — so it cannot achieve `TARGET MET`. Final disposition
-subject to RLCR review.
+a bespoke kernel is **not triggered by condition**: DEC-1 gates it on an NCU-named fixable
+DeepGEMM limitation, and the per-shape profiles name none (TC-bound, well-pipelined,
+compute-bound, optimally scheduled on every shape). Per the reachability analysis it could at
+best win the single borderline shape M=4096 while M=1024/M=2048 remain below target, so it
+cannot achieve `TARGET MET`. Codex (`analyze`) independently concurs on both the per-shape
+bounds and the not-triggered decision.
+
+**Scope of this conclusion (deliberately not overclaimed):** this is not an absolute proof
+that no future hand-written kernel could ever beat DeepGEMM's mainloop. The defensible and
+sufficient conclusion is narrower: on this frozen f32-block-scale contract, the DeepGEMM
+masked path and every API-accessible variant cannot reach target, the differential profiles
+name no fixable DeepGEMM limitation, and therefore a bespoke SM100 escalation is not
+authorized by the plan (DEC-1). If a future profiling pass ever names a concrete mainloop
+defect worth ≥1.05x, the goal-tracker records that as the reconsideration trigger.

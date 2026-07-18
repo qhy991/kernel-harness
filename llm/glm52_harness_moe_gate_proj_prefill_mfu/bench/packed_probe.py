@@ -1,7 +1,7 @@
 """EVIDENCE-ONLY probe of the packed-ue8m0 path (NOT a shippable candidate).
 
-The plan's Path Boundaries forbid shipping SGLang's packed-ue8m0 production path
-as a "win". This probe exists purely to measure the main-GEMM ceiling: how fast
+The packed-ue8m0 production path must not be shipped as a "win" (it changes the
+frozen f32-block-scale problem, not the kernel). This probe exists purely to measure the main-GEMM ceiling: how fast
 the masked GEMM runs when the f32->ue8m0 scale-pack is done ONCE up front (via
 get_mn_major_tma_aligned_packed_ue8m0_tensor) and passed with
 disable_ue8m0_cast=True, vs the frozen f32 reference. It quantifies how much of

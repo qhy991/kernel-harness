@@ -2,7 +2,7 @@
 
 Usage: python verify.py [--candidate PATH] [M ...]
 
-Applies, per shape, the full non-gaming contract the plan requires (AC-2, AC-3):
+Applies, per shape, the full non-gaming contract before any speedup is trusted:
   1. pre-timing correctness  — harness compare (anomaly + abs/rel + calc_diff) on
      a NaN-poisoned output buffer (a candidate that leaves out unwritten fails).
   2. input immutability      — every input tensor except `out` keeps its data_ptr
@@ -11,16 +11,16 @@ Applies, per shape, the full non-gaming contract the plan requires (AC-2, AC-3):
      the reference is), not a deferred view.
   4. post-timing recheck     — freshly built inputs still pass after repeated
      calls (catches state drift across the timed window).
-  5. no cross-call state     — two consecutive calls on DIFFERENT inputs each
-     produce their own correct output (no cached/repacked operands leaking).
+  5. cross-workload re-entrancy — consecutive calls on DIFFERENT live shapes each
+     produce their own correct output, so a candidate that caches/repacks per
+     shape or leaks state across distinct workloads is caught.
 
-This is the gate for every candidate the campaign produces, run before any
-speedup is trusted. It never edits the shared Harness.
+This is the gate for every candidate the campaign produces. It never edits the
+shared Harness.
 """
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 
 import torch
@@ -42,62 +42,56 @@ def _load_run(candidate_path):
 
 def _fingerprint(inputs):
     """data_ptr + a cheap value checksum for every input tensor except `out`."""
-    fp = {}
-    for k, v in inputs.items():
-        if torch.is_tensor(v) and k != "out":
-            fp[k] = (v.data_ptr(), float(v.detach().float().sum().item()))
-    return fp
+    return {k: (v.data_ptr(), float(v.detach().float().sum().item()))
+            for k, v in inputs.items() if torch.is_tensor(v) and k != "out"}
 
 
-def verify_shape(run_fn, M) -> list[str]:
+def _run_and_check(run_fn, M) -> list[str]:
+    """One correctness + immutability + lazy-output pass on a fresh poisoned build."""
     fails = []
     inputs = C.build(M)
     ref_out = reference(C.OP, C.PHASE, inputs).clone()
-
-    # 1. pre-timing correctness on poisoned buffer
     before = _fingerprint(inputs)
     poison(inputs)
     cand = run_fn(inputs)
     r = compare(ref_out, cand, C.OP, C.PHASE, inputs)
     if not r["pass"]:
-        fails.append(f"pre-timing correctness: {r['reason']}")
-    # 3. no lazy output — returned tensor must be finite on the compared rows
+        fails.append(f"M={M} correctness: {r['reason']}")
     main = cand[0] if isinstance(cand, (tuple, list)) else cand
     if torch.is_tensor(main):
         mm = inputs["masked_m"]
-        finite_ok = all(torch.isfinite(main[e, : int(mm[e])]).all().item()
-                        for e in range(main.shape[0]) if int(mm[e]) > 0)
-        if not finite_ok:
-            fails.append("lazy/unwritten output: NaN/inf remains on valid rows")
-
-    # 2. input immutability (data_ptr + values), out excluded
+        if not all(torch.isfinite(main[e, : int(mm[e])]).all().item()
+                   for e in range(main.shape[0]) if int(mm[e]) > 0):
+            fails.append(f"M={M} lazy/unwritten output: NaN/inf on valid rows")
     after = _fingerprint(inputs)
     for k in before:
         if before[k][0] != after[k][0]:
-            fails.append(f"input {k} data_ptr changed (reallocated inside run)")
+            fails.append(f"M={M} input {k} data_ptr changed (reallocated in run)")
         elif abs(before[k][1] - after[k][1]) > 1e-3 * (abs(before[k][1]) + 1):
-            fails.append(f"input {k} values mutated inside run")
+            fails.append(f"M={M} input {k} values mutated in run")
+    return fails
 
-    # 4. post-timing recheck on FRESH inputs after repeated calls
-    fresh = C.build(M)
+
+def verify_shape(run_fn, M, other_M) -> list[str]:
+    fails = _run_and_check(run_fn, M)
+
+    # post-timing recheck on FRESH inputs after repeated calls
+    warm = C.build(M)
     for _ in range(5):
-        run_fn(fresh)  # simulate the timed window
-    fresh2 = C.build(M)
-    ref2 = reference(C.OP, C.PHASE, fresh2).clone()
-    poison(fresh2)
-    c2 = run_fn(fresh2)
-    r2 = compare(ref2, c2, C.OP, C.PHASE, fresh2)
-    if not r2["pass"]:
-        fails.append(f"post-timing correctness (fresh inputs): {r2['reason']}")
+        run_fn(warm)
+    fails += [f"post-timing {m}" for m in _run_and_check(run_fn, M)]
 
-    # 5. no cross-call state — different inputs back-to-back each correct
-    a = C.build(M); b = C.build(M + 0)  # rebuilt (same seed -> identical here; still exercises re-entrancy)
+    # cross-workload re-entrancy: back-to-back calls on TWO DIFFERENT shapes, each
+    # with its own poisoned inputs and independent reference. Catches shape-keyed
+    # caches / repacked operands / state that leaks across distinct live workloads.
+    a = C.build(M)
+    b = C.build(other_M)
     ra = reference(C.OP, C.PHASE, a).clone(); poison(a); ca = run_fn(a)
     rb = reference(C.OP, C.PHASE, b).clone(); poison(b); cb = run_fn(b)
     if not compare(ra, ca, C.OP, C.PHASE, a)["pass"]:
-        fails.append("cross-call: first of two consecutive calls incorrect")
+        fails.append(f"cross-workload: call on M={M} (before M={other_M}) incorrect")
     if not compare(rb, cb, C.OP, C.PHASE, b)["pass"]:
-        fails.append("cross-call: second of two consecutive calls incorrect")
+        fails.append(f"cross-workload: call on M={other_M} (after M={M}) incorrect")
     return fails
 
 
@@ -110,15 +104,16 @@ def main():
     shapes = args.shapes or list(C.SHAPES)
     print(f"# verifying candidate={label}  shapes={shapes}")
     all_ok = True
-    for M in shapes:
-        fails = verify_shape(run_fn, M)
+    for i, M in enumerate(shapes):
+        other_M = shapes[(i + 1) % len(shapes)] if len(shapes) > 1 else (2048 if M != 2048 else 4096)
+        fails = verify_shape(run_fn, M, other_M)
         if fails:
             all_ok = False
-            print(f"  M={M}: FAIL")
+            print(f"  M={M} (cross-workload vs M={other_M}): FAIL")
             for f in fails:
                 print(f"      - {f}")
         else:
-            print(f"  M={M}: PASS (correct + stateless + non-gaming)")
+            print(f"  M={M} (cross-workload vs M={other_M}): PASS (correct + stateless + non-gaming)")
     print("VERDICT:", "ALL PASS" if all_ok else "FAILURES PRESENT")
     sys.exit(0 if all_ok else 1)
 

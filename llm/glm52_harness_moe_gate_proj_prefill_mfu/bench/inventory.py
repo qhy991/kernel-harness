@@ -1,8 +1,11 @@
-"""Workload inventory + reference-only variance baseline (fast device-time probe).
+"""Workload inventory + reference-only variance baseline.
 
 Prints, per shape: expected_m, masked_m, valid vs capacity rows, padding ratios,
 and tile-waste under BLOCK_M in {128,256}; then a reference-only p10/p50/p90
-device-time band (quick CUDA-event loop, NOT the authoritative gate).
+device-time band measured with the harness CUPTI primitive (via common.time_run_us,
+NOT a per-call event timer — see BL-20260718-cupti-timing-not-events). Writes
+inventory_report.json. Authoritative latency/MFU come from ./run.sh; this band is
+the reference-only noise baseline.
 """
 from __future__ import annotations
 
@@ -15,27 +18,25 @@ import common as C
 
 def main():
     torch.cuda.init()
-    dev = torch.cuda.get_device_name(0)
-    cap = torch.cuda.get_device_capability(0)
     props = torch.cuda.get_device_properties(0)
-    print(f"# device: {dev}  cap={cap}  SMs={props.multi_processor_count}")
+    print(f"# device: {torch.cuda.get_device_name(0)}  cap={torch.cuda.get_device_capability(0)}  "
+          f"SMs={props.multi_processor_count}  CUPTI={C.HAVE_CUPTI}")
     import deep_gemm
-    print(f"# deep_gemm get_num_sms()={deep_gemm.get_num_sms()}  get_tc_util()={deep_gemm.get_tc_util()}  get_pdl()={deep_gemm.get_pdl()}")
-    print()
+    print(f"# deep_gemm {deep_gemm.__version__}  get_num_sms()={deep_gemm.get_num_sms()}  "
+          f"get_tc_util()={deep_gemm.get_tc_util()}  get_pdl()={deep_gemm.get_pdl()}\n")
 
-    flusher = C.L2Flusher()
     report = {}
     for M in C.SHAPES:
         inv = C.workload_inventory(M)
-        ins = C.build(M)
-        # reference-only variance band (quick probe)
-        band = C.time_device_us(C.reference_fn(ins), iters=50, warmup=8, flusher=flusher)
-        inv["ref_probe_us"] = band
-        inv["ref_probe_mfu_p50"] = C.mfu(band["p50"], M)
+        inputs = C.build(M)
+        # reference-only variance band via the harness CUPTI device-kernel timer
+        band = C.time_run_us(C.reference_run, inputs, repeat=9, warmup=3, iters=30)
+        inv["ref_band_us"] = {k: band[k] for k in ("p10", "p50", "p90", "min", "max")}
+        inv["ref_mfu_p50"] = C.mfu(band["p50"], M)
         inv["target_mfu"] = C.target_mfu(M)
         inv["target_latency_us"] = C.target_latency_us(M)
         inv["flops"] = C.flops(M)
-        report[M] = inv
+        report[str(M)] = inv
 
         t = inv["tiles"]
         print(f"=== M={M} ===")
@@ -48,12 +49,12 @@ def main():
             print(f"  BLOCK_M={bm}: valid_tiles(ceil masked)={tb['valid_tiles_ceil_masked']}  "
                   f"full_slab_tiles(ceil expected)={tb['full_slab_tiles_ceil_expected']}  "
                   f"tile_pad={tb['tile_pad_vs_valid']} ({100*tb['tile_waste_ratio_if_full_slab']:.1f}% if full-slab)")
-        print(f"  ref probe: p10={band['p10']:.2f}us p50={band['p50']:.2f}us p90={band['p90']:.2f}us  "
-              f"MFU(p50)={100*inv['ref_probe_mfu_p50']:.2f}%  (target {100*inv['target_mfu']:.0f}% / <= {inv['target_latency_us']:.2f}us)")
-        print()
+        print(f"  ref band: p10={band['p10']:.2f} p50={band['p50']:.2f} p90={band['p90']:.2f}us "
+              f"(min {band['min']:.2f}/max {band['max']:.2f})  MFU(p50)={100*inv['ref_mfu_p50']:.2f}%  "
+              f"(target {100*inv['target_mfu']:.0f}% / <= {inv['target_latency_us']:.2f}us)\n")
 
     with open("inventory_report.json", "w") as f:
-        json.dump({str(k): v for k, v in report.items()}, f, indent=2)
+        json.dump(report, f, indent=2)
     print("# wrote inventory_report.json")
 
 

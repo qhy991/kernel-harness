@@ -108,25 +108,33 @@ GEMM. Fractions applied to the authoritative run.sh totals:
 | 2048 | 87.7% (~140 us) | 5.9% | 6.4% | ~12.3% | ~65.4% |
 | 4096 | 91.8% (~271 us) | 4.6% | 3.7% | ~8.2% | ~67.7% |
 
-## Main-GEMM detailed profile (NCU, M=1024, `sm100_fp8_fp4_gemm_1d1d_impl`)
+## Main-GEMM detailed profile (NCU, per shape) — preserved in `docs/profiles/`
 
-Kernel: `<0,0,128,128,128,...,2048,6144,...,2,1,148,...>` → BLOCK_M/N/K = 128/128/128,
-2-CTA cluster, grid = **148 (== num_sms, persistent, Waves Per SM = 1)**, 256 threads.
+Main GEMM `sm100_fp8_fp4_gemm_1d1d_impl`: BLOCK_M/N/K = 128/128/128, 2-CTA cluster,
+grid = **148 (== num_sms, persistent, Waves Per SM = 1)**, 256 threads/CTA, 36 regs/thread.
+Raw `.ncu-rep` + `.txt` exports and exact commands are under `docs/profiles/` (the judged
+candidate is byte-identical to the reference, so this reference profile IS the candidate
+profile — identical dispatch/metrics on every shape).
 
-| metric | value | reading |
-|---|---|---|
-| Compute (SM) throughput | 72.31% | **Tensor-Core pipe is the top-utilized pipeline (72.3%)** |
-| Memory throughput | 65.25% | high, but not saturated |
-| DRAM throughput | 30.93% | far from memory-bound (compute-bound, as roofline says) |
-| Achieved occupancy | 12.46% (7.97 warps/SM) | limited by shared memory (Block Limit Shared Mem = 1) — by design for tcgen05 warp-specialized GEMM |
-| Duration (NCU, serialized) | 75.49 us | **outlier** — see resolution below |
+| M | Compute(SM) tput | Memory tput | DRAM tput | Occupancy | top pipeline | dominant stall (share) |
+|---:|---:|---:|---:|---:|---|---|
+| 1024 | **72.26%** | 64.19% | 30.56% | 12.47% (7.98 w/SM) | Tensor Core (72.3%) | MMA/smem scoreboard (56.1%) |
+| 2048 | **81.04%** | 74.12% | 24.74% | 12.52% (8.02 w/SM) | Tensor Core (81.0%) | MMA/smem scoreboard (55.9%) |
+| 4096 | **87.73%** | 73.94% | 20.53% | 12.49% (7.99 w/SM) | Tensor Core (87.7%) | MMA/smem scoreboard (55.9%) |
+
+Per-shape reading: **Tensor-Core is the top pipeline on every shape**, rising 72→81→88%
+with M; the single dominant warp stall (~56% on all three) is the MMA/shared-memory
+scoreboard dependency — the signature of a well-pipelined tcgen05 GEMM, not a memory,
+occupancy, or scheduling defect. DRAM falls with M (compute-bound throughout); occupancy is
+a flat 12.5% (shared-mem limited by the warp-specialized design), never the limiter. M=1024's
+low 72.3% is the small-per-expert-M wave/tail effect.
 
 ### Main-GEMM-only latency resolved (nsys, 60 iters, natural boost clocks)
 
-NCU's short profiled window boosted the clock transiently (its `min` was 74.3 us); the
-representative main-GEMM latency at the boost clocks the gate actually runs at is the
-nsys **median = 81.5 us** (avg 81.1 us, over 60 iters). Main-GEMM-only MFU at M=1024 is
-therefore **56.4%** (81.5 us), not the NCU-window 60.7%. Consequence, decisively:
+NCU's short profiled window boosted the clock transiently (its `min` was 74.3 us at M=1024);
+the representative main-GEMM latency at the boost clocks the gate actually runs at is the
+nsys **median = 81.5 us** (avg 81.1 us) for M=1024. Main-GEMM-only MFU at M=1024 is therefore
+**56.4%** (81.5 us), not the NCU-window 60.7%. Consequence, decisively:
 
 | main-GEMM latency source | us | MFU | vs 60% target / 76.355 us ceiling |
 |---|---:|---:|---|

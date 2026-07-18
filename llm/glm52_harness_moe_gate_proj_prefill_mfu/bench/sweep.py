@@ -6,7 +6,7 @@ calc_diff on the poisoned buffer, masked-grouped) and, only if correct, a
 gate-faithful CUPTI device-kernel latency + MFU. Prints a per-shape table and
 writes sweep_report.json.
 
-Knobs covered (Path Boundaries / Allowed Choices):
+Knobs covered (all lossless, correctness-gated):
   per-call:  compiled_dims, recipe/recipe_a/recipe_b, disable_ue8m0_cast
   module:    set_num_sms, set_tc_util, set_pdl
 """
