@@ -83,6 +83,10 @@ regress the WIN (AC-4), so it is **not deployed**. The D5b library is preserved 
 - `check_env.py` → passed (repo `.venv`, B200 sm_100, torch 2.11.0+cu130, CUDA 13.0, SGLang 7e229e2a).
 
 ## 7. If Phase 2 is ever re-opened (out of scope here — requires a NEW plan; DEC-2)
+**DEC-2 RESOLVED (R22): the user accepted the no-improvement closeout and chose to retain the shipped
+Triton WIN.** No new-hypothesis plan is authorized; the campaign is closed. The directions below are
+recorded only as future research options should the task be re-opened under a new plan.
+
 The only remaining ideas need a materially different kernel design, and are **low-confidence** given
 the D5b kernel is already par-or-slower than Triton *before* any remap:
 - a **persistent, dead-block-skipping** D5b kernel (skip the compute for masked-out row blocks, not
@@ -91,4 +95,4 @@ the D5b kernel is already par-or-slower than Triton *before* any remap:
   packed→SFA/SFB remap) — essentially re-deriving the kernel without the block-scaled MMA primitive.
 
 Both together might close the gap, but neither is justified under the current (exhausted) plan.
-Recommendation: **accept the closeout and retain the shipped Triton WIN.**
+**Outcome (user decision): accept the closeout and retain the shipped Triton WIN.**
