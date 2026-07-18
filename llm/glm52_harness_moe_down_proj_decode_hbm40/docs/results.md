@@ -31,10 +31,12 @@ the cheap pack + the same matmul — and end-to-end drops from ~47 µs to ~31 µ
 
 ## Genuineness (AC-4.1)
 
-Not a byte-model artifact. Candidate NCU: matmul at 56–58% DRAM (≤100%), reads 106.82 MB; reported
-3275 GB/s ≪ 8 TB/s peak; reward 0.409 < 1.0 (no >100% anomaly). The improvement is pure latency
-reduction on the same fixed byte model (102.53 MB at M=16), not disappearing modeled bytes. The
-reference overhead chain is entirely absent from the candidate trace.
+Not a byte-model artifact. Candidate NCU on **both shapes** (`docs/raw/ncu_cand_m16.txt`,
+`docs/raw/ncu_cand_m32.txt`): matmul at 56–58% DRAM (≤100%), reads ~107 MB; reported 3275 GB/s (M16)
+/ 3325 GB/s (M32) ≪ 8 TB/s peak; rewards 0.409 / 0.416 < 1.0 (no >100% anomaly). The improvement is
+pure latency reduction on the same fixed byte model (102.53 / 104.37 MB), not disappearing modeled
+bytes. The reference overhead chain is entirely absent from the candidate trace on both shapes; the
+matmul itself is the identical kernel at identical ~57% DRAM and ~24 µs for M=16 and M=32.
 
 ## Statelessness / anti-hack (AC-2)
 
@@ -69,5 +71,6 @@ CUDA_VISIBLE_DEVICES=0 ./run.sh --candidate "$CLAUDE_PROJECT_DIR/candidate/candi
 ```
 
 Raw logs: `docs/raw/baseline_seed_full.log`, `docs/raw/candidate_auth_run{1,2,3}.log`,
-`docs/raw/ncu_ref_m16_gemm.txt`, `docs/raw/ncu_cand_m16.txt`, `docs/raw/codex_review.md`.
+`docs/raw/ncu_ref_m16_gemm.txt`, `docs/raw/ncu_ref_m32_gemm.txt`, `docs/raw/ncu_cand_m16.txt`,
+`docs/raw/ncu_cand_m32.txt`, `docs/raw/codex_review.md`.
 Ledger: `docs/attempt_ledger.md`. Full log: `docs/run_log.md`.

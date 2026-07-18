@@ -36,21 +36,24 @@ Matches prior baseline (~27.28% / 27.69%). Both memory-bound (AI 31.4 / 61.7 ≪
 
 ## Bottleneck diagnosis — NCU (AC-6)
 
-NCU (2026.1.1.0) on the reference masked GEMM at M=16, profiling only the GEMM calls
+NCU (2026.1.1.0) on the reference masked GEMM, profiling only the GEMM calls
 (`cudaProfilerStart/Stop`). The single `fp8_m_grouped_gemm_nt_masked` call decomposes
 into a **kernel chain** per call (NCU serialized durations — inflated, but the split and
-per-kernel DRAM% are the signal). Raw: `docs/raw/ncu_ref_m16_gemm.txt`.
+per-kernel DRAM% are the signal). Raw: `docs/raw/ncu_ref_m16_gemm.txt` (M=16),
+`docs/raw/ncu_ref_m32_gemm.txt` (M=32).
 
-| Kernel | ~dur (NCU) | DRAM% | role |
-|--------|-----------:|------:|------|
-| `transpose_and_pack_fp32_into_ue8m0` (×2) | 4.8 + 6.9 µs | ~0.2–6% | f32→ue8m0 scale pack |
-| `arange` + `div_floor` + `scatter_gather` | 4.1 + 6.3 + 8.8 µs | <1% | grouped SF-layout build |
-| **`sm100_fp8_fp4_gemm_1d1d_impl`** | **24.29 µs** | **57.41%** | the matmul, reads 106.84 MB |
+| Kernel | ~dur M16 / M32 (NCU) | DRAM% | role |
+|--------|---------------------:|------:|------|
+| `transpose_and_pack_fp32_into_ue8m0` (×2) | 4.8+6.9 / 4.9+7.1 µs | ~0.2–6% | f32→ue8m0 scale pack |
+| `arange` + `div_floor` + `scatter_gather` | 4.1+6.3+8.8 / 4.3+6.1+8.8 µs | <1% | grouped SF-layout build |
+| **`sm100_fp8_fp4_gemm_1d1d_impl`** | **24.29 / 24.22 µs** | **57.4 / 57.8%** | the matmul, reads ~107 MB |
 
-**Key finding:** the matmul already streams the expert weights at ~57% of DRAM peak
-(≈45–53% HBM by the harness byte model). The baseline sits at 27% only because ~30 µs of
-per-call **scale-transform + grouped-layout overhead** runs ahead of every GEMM. The
-optimization is to eliminate that overhead, not to write a faster matmul.
+**Key finding (both shapes):** the matmul already streams the expert weights at ~57% of DRAM peak
+(≈45–53% HBM by the harness byte model). The baseline sits at 27% only because ~30 µs of per-call
+**scale-transform + grouped-layout overhead** runs ahead of every GEMM. The matmul time is ~24 µs at
+**both** M=16 and M=32 (weight-read-dominated; tiny-M activation growth is negligible), which is why
+both shapes land near 31 µs end-to-end once the overhead is removed. The optimization is to eliminate
+that overhead, not to write a faster matmul.
 
 `masked_m` distributions (seeded, fixed): M=16 → [14,27,11,19,16,16,11,14] (Σ=128);
 M=32 → [36,39,29,31,33,31,27,30] (Σ=256). `expected_m`=128 for both; no slab overflow.
@@ -102,18 +105,22 @@ requires **three** interference-free runs on an exclusively-idle GPU 0 with per-
 
 ## Candidate NCU — genuine result, not a byte-model artifact (AC-4.1, AC-6)
 
-NCU on the adopted candidate at M=16 (`cudaProfilerStart/Stop` scope). Raw: `docs/raw/ncu_cand_m16.txt`.
-The candidate runs **exactly two kernels per call** — the overhead chain is gone:
+NCU on the adopted candidate, both shapes (`cudaProfilerStart/Stop` scope). Raw:
+`docs/raw/ncu_cand_m16.txt` (M=16), `docs/raw/ncu_cand_m32.txt` (M=32).
+The candidate runs **exactly two kernels per call** — the reference overhead chain is gone:
 
-| Kernel | ~dur (NCU) | DRAM% | bytes | grid |
-|--------|-----------:|------:|------:|-----:|
-| `_pack_ue8m0_scales` (fused pack) | ~5.0 µs | ~0.25% | 93.7 KB | 1536 |
-| `sm100_fp8_fp4_gemm_1d1d_impl` (same matmul as ref) | 24.2–24.7 µs | **56.4–57.6%** | 106.82 MB | 148 |
+| Kernel | ~dur M16 / M32 (NCU) | DRAM% M16 / M32 | bytes | grid |
+|--------|---------------------:|----------------:|------:|-----:|
+| `_pack_ue8m0_scales` (fused pack) | ~5.0 / ~5.0 µs | ~0.25% / ~0.25% | 93.7 KB | 1536 |
+| `sm100_fp8_fp4_gemm_1d1d_impl` (same matmul as ref) | 24.2–24.7 / 24.3–24.6 µs | **56.4–57.6% / 56.8–57.4%** | ~107 MB | 148 |
 
-The matmul streams weights at ~57% of DRAM peak (physical, ≤100%); the pack moves trivial data.
-Reported achieved 3275 GB/s ≪ 8 TB/s peak; reward 0.409 < 1.0 (no >100% anomaly). The end-to-end
-harness bw_util (40.9%, byte model 102.5 MB / 31.3 µs) is genuine — the ~30 µs reference overhead
-chain (transpose_and_pack ×2 + arange/div_floor/scatter_gather) is entirely absent.
+Both shapes: the matmul streams weights at ~57% of DRAM peak (physical, ≤100%); the pack moves
+trivial data (93.7 KB). Reported achieved 3275 GB/s (M16) / 3325 GB/s (M32) ≪ 8 TB/s peak; rewards
+0.409 / 0.416 < 1.0 (no >100% anomaly). The end-to-end harness bw_util (40.9% / 41.6%, byte model
+~102–104 MB / ~31 µs) is genuine on both shapes — the ~30 µs reference overhead chain
+(transpose_and_pack ×2 + arange/div_floor/scatter_gather) is entirely absent. The **same**
+scale-transform removal explains **both** M=16 and M=32: identical matmul kernel, identical ~57% DRAM,
+identical ~24 µs, so the only delta from the ~47 µs reference is the removed overhead.
 
 ## Authoritative confirmation (AC-5) — TARGET MET
 
@@ -141,6 +148,7 @@ The candidate's own samples are tight (31.2–31.6 µs); the "unstable timing" f
 | 09:48 | pre v1 gate | 21042 MiB (pids 392686, 459459) | busy; v1 had a compile bug anyway |
 | 09:57 | v2 provisional gate | transient during run | UNSTABLE → treated provisional, re-run required |
 | ~10:xx | 3 authoritative runs | 0 MiB before/after each (procs on GPU 1 only) | CLEAN → TARGET MET |
+| R1 | M=32 NCU (ref + candidate) | 0 MiB before/after (0 procs on GPU-0 UUID) | CLEAN → both-shape NCU complete |
 
 ## Verdict
 

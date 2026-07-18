@@ -18,10 +18,11 @@ already hits ~57% DRAM. Eliminating that overhead is the whole game.
 
 ### A1 — NCU characterization of reference
 - Hypothesis: is 27% a matmul-efficiency limit or a scheduling/overhead limit?
-- Delta: NCU on the masked GEMM (cudaProfilerStart/Stop scope).
-- Result: matmul `sm100_fp8_fp4_gemm_1d1d_impl` = 24.29 µs @ 57.41% DRAM, 106.84 MB; plus
-  ~30 µs of per-call scale-transform + arange/div_floor/scatter_gather layout kernels.
-- Decision: overhead-limited. Target = remove the per-call transform. → A2.
+- Delta: NCU on the masked GEMM (cudaProfilerStart/Stop scope), **both shapes**.
+- Result: matmul `sm100_fp8_fp4_gemm_1d1d_impl` = 24.29 µs @ 57.41% DRAM (M16) / 24.22 µs @ 57.78%
+  DRAM (M32), ~107 MB; plus ~30 µs of per-call scale-transform + arange/div_floor/scatter_gather
+  layout kernels on both shapes. Raw: `docs/raw/ncu_ref_m16_gemm.txt`, `docs/raw/ncu_ref_m32_gemm.txt`.
+- Decision: overhead-limited on both shapes. Target = remove the per-call transform. → A2.
 
 ### A2 — f32 scales + disable_ue8m0_cast=True
 - Hypothesis: skip internal transform by disabling the cast on the existing f32 scales.
@@ -64,9 +65,10 @@ already hits ~57% DRAM. Eliminating that overhead is the whole game.
 - Decision: correctness + statelessness confirmed; **preserve as best-correct**. → A8.
 
 ### A8 — Candidate NCU + authoritative confirmation + adversarial review
-- Candidate NCU (M16): only 2 kernels — `_pack_ue8m0_scales` (~5 µs NCU, ~0.25% DRAM) +
-  `sm100_fp8_fp4_gemm_1d1d_impl` (24.2–24.7 µs, **56–58% DRAM**, 106.82 MB). Overhead chain gone.
-  Confirms genuine result (AC-4.1): 3275 GB/s ≪ 8 TB/s peak, reward 0.409 < 1.0.
+- Candidate NCU (**both shapes**): only 2 kernels — `_pack_ue8m0_scales` (~5 µs NCU, ~0.25% DRAM) +
+  `sm100_fp8_fp4_gemm_1d1d_impl` (M16 24.2–24.7 µs @ 56–58% DRAM; M32 24.3–24.6 µs @ 56.8–57.4% DRAM;
+  ~107 MB). Overhead chain gone on both. Confirms genuine result (AC-4.1): 3275/3325 GB/s ≪ 8 TB/s
+  peak, rewards 0.409/0.416 < 1.0. Raw: `docs/raw/ncu_cand_m16.txt`, `docs/raw/ncu_cand_m32.txt`.
 - Authoritative: 3 interference-free runs, GPU 0 exclusively idle verified before/after each.
   Per-shape median **M16 31.31 µs / 40.93%, M32 31.39 µs / 41.56%** — both ≥40%, within ceilings.
   All individual runs clear 40% (M16 min 40.87%).
