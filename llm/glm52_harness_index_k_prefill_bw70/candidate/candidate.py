@@ -31,8 +31,6 @@ import triton
 import triton.language as tl
 import deep_gemm
 
-deep_gemm.set_pdl(True)
-
 _PACK_BLOCK_M = 512
 _GEMM_NUM_SMS = 128
 
