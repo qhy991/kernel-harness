@@ -1,0 +1,262 @@
+TASK o_proj/prefill  run=20260718T040656Z-0074ea  candidate=testbench/tasks/glm52/o_proj_prefill/candidate.py sha=c3bbb0edafce
+     timing=cupti-cold-l2-device-kernel-median iters=30 warmup=3 repeat=10  S=65536 seed=0  device=cuda:0
+
+     roofline: fp8 peak 4.50 PFLOP/s, HBM 8.0 TB/s, ridge 562.5 FLOP/byte -> reward = utilisation of whichever resource binds
+
+  shape    ok  calc_diff   cand_us    ref_us  speedup  sp_cons  verdict      AI   bound   TFLOP/s     MFU      GB/s      BW   reward
+ M=1024  PASS   0.00e+00     90.62     90.66   1.000x   0.996x  neutral  1578.9 compute    2274.9  50.55%    1440.8  18.01%   0.5055
+        └ ref   baseline                                                                   2274.1  50.53%    1440.3  18.00%   0.5053
+ M=2048  PASS   0.00e+00    142.20    142.16   1.000x   0.999x  neutral  2569.6 compute    2899.5  64.43%    1128.4  14.10%   0.6443
+        └ ref   baseline                                                                   2900.4  64.45%    1128.7  14.11%   0.6445
+ M=4096  PASS   0.00e+00    272.39    272.42   1.000x   0.999x  neutral  3744.5 compute    3027.4  67.27%     808.5  10.11%   0.6727
+        └ ref   baseline                                                                   3027.0  67.27%     808.4  10.10%   0.6727
+
+VERDICT: CORRECT
+0/3 shapes WIN, 0 regressed, 3 neutral   geomean_speedup=1.0001x  best_reward=0.6727
+performance_gate: >=1 win AND 0 regressions -> NOT MET
+  (every shape is inside the noise band — a candidate that only matches the baseline is not a win)
+result=runs/glm52/o_proj_prefill/20260718T040656Z-0074ea/result.json
+
+RESULT_JSON_BEGIN
+{
+  "schema_version": "1.0",
+  "task": {
+    "name": "o_proj_prefill",
+    "model": "glm52",
+    "operator": "o_proj",
+    "phase": "prefill",
+    "S": 65536,
+    "seed": 0,
+    "family": "gemm",
+    "output_kind": "dense",
+    "backend": "deep_gemm.fp8_gemm_nt",
+    "diff_tol": 5e-06,
+    "rel_tol": 0.015703125,
+    "abs_tol_factor": 0.0001,
+    "performance_gate": {
+      "min_speedup": 1.0,
+      "basis": "conservative (q=0.9)"
+    }
+  },
+  "run": {
+    "run_id": "20260718T040656Z-0074ea",
+    "started_utc": "2026-07-18T04:06:56Z",
+    "finished_utc": "2026-07-18T04:07:04Z",
+    "repeat": 10,
+    "repeat_scope": "in-process",
+    "iterations": 30,
+    "warmup": 3,
+    "timing_protocol": "cupti-cold-l2-device-kernel-median",
+    "device": "cuda:0",
+    "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
+    "reward_standard": "rewardbench bound-aware roofline (PR2)",
+    "result_dir": "runs/glm52/o_proj_prefill/20260718T040656Z-0074ea"
+  },
+  "candidate": {
+    "path": "testbench/tasks/glm52/o_proj_prefill/candidate.py",
+    "sha256": "c3bbb0edafced44ea4b1268bb6052e24cc9ceb39d971ecb0999278321628d548",
+    "is_reference_fallback": false,
+    "external": false
+  },
+  "environment": {
+    "hostname": "dry-vm-embraces-fin-03",
+    "python": "3.12.13",
+    "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+    "git_sha": "7d79e5ecbb52f2d943ed6644b8fa9f06a3c52c2d",
+    "git_branch": "main",
+    "git_dirty": true,
+    "torch": "2.11.0+cu130",
+    "deep_gemm": "0.1.4",
+    "sgl_kernel": "0.4.4",
+    "cuda": "13.0",
+    "gpu": "NVIDIA B200",
+    "gpu_capability": "10.0",
+    "gpu_memory_gb": 191.5,
+    "gpu_count": 1,
+    "driver": "610.43.02\n610.43.02\n610.43.02\n610.43.02"
+  },
+  "cost_model": {
+    "gpu": "NVIDIA B200",
+    "hbm_bytes_per_s": 8000000000000.0,
+    "peak_flops_fp8": 4500000000000000.0,
+    "peak_flops_bf16": 2250000000000000.0,
+    "source": "rewardbench (PR2) + testbench/harness/profile.py; opbench/mfu.py's 7.7e12 not used"
+  },
+  "per_shape": [
+    {
+      "uuid": "glm52-o_proj_prefill-M1024",
+      "axes": {
+        "M": 1024,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.066,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 6291456,
+      "cosine": 1.0000000000000002,
+      "best_fit_scale": 1.0000000000000002,
+      "timing_spread": 1.009,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 206158430208.0,
+      "bytes_hbm": 130572288.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 90.624,
+      "candidate_us_lo": 90.431,
+      "candidate_us_hi": 91.216,
+      "reference_us": 90.656,
+      "reference_us_lo": 90.497,
+      "reference_us_hi": 90.735,
+      "samples": 10,
+      "candidate_us_p90": 90.928,
+      "reference_us_p10": 90.555,
+      "conservative_quantile": 0.9,
+      "speedup": 1.0003,
+      "speedup_conservative": 0.9959,
+      "speedup_optimistic": 1.0027,
+      "shape_verdict": "neutral",
+      "bound": "compute",
+      "arithmetic_intensity": 1578.883493318276,
+      "ridge": 562.5,
+      "reward": 0.5055253765887444,
+      "reference_reward": 0.5053497230262384,
+      "achieved_tflops": 2274.86419464935,
+      "achieved_gbps": 1440.8056099619862,
+      "compute_util": 0.5055253765887444,
+      "bw_util": 0.18010070124524827
+    },
+    {
+      "uuid": "glm52-o_proj_prefill-M2048",
+      "axes": {
+        "M": 2048,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.0668,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 12582912,
+      "cosine": 1.0000000000000002,
+      "best_fit_scale": 1.0000000000000002,
+      "timing_spread": 1.002,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 412316860416.0,
+      "bytes_hbm": 160456704.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 142.202,
+      "candidate_us_lo": 142.033,
+      "candidate_us_hi": 142.355,
+      "reference_us": 142.161,
+      "reference_us_lo": 142.0,
+      "reference_us_hi": 142.34,
+      "samples": 10,
+      "candidate_us_p90": 142.281,
+      "reference_us_p10": 142.072,
+      "conservative_quantile": 0.9,
+      "speedup": 0.9997,
+      "speedup_conservative": 0.9985,
+      "speedup_optimistic": 1.0017,
+      "shape_verdict": "neutral",
+      "bound": "compute",
+      "arithmetic_intensity": 2569.6455812528716,
+      "ridge": 562.5,
+      "reward": 0.6443378438122831,
+      "reference_reward": 0.6445236746523448,
+      "achieved_tflops": 2899.520297155274,
+      "achieved_gbps": 1128.3736240939368,
+      "compute_util": 0.6443378438122831,
+      "bw_util": 0.1410467030117421
+    },
+    {
+      "uuid": "glm52-o_proj_prefill-M4096",
+      "axes": {
+        "M": 4096,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.0684,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 25165824,
+      "cosine": 0.9999999999999999,
+      "best_fit_scale": 0.9999999999999999,
+      "timing_spread": 1.002,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 824633720832.0,
+      "bytes_hbm": 220225536.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 272.394,
+      "candidate_us_lo": 272.163,
+      "candidate_us_hi": 272.576,
+      "reference_us": 272.424,
+      "reference_us_lo": 272.223,
+      "reference_us_hi": 272.611,
+      "samples": 10,
+      "candidate_us_p90": 272.464,
+      "reference_us_p10": 272.255,
+      "conservative_quantile": 0.9,
+      "speedup": 1.0001,
+      "speedup_conservative": 0.9992,
+      "speedup_optimistic": 1.0012,
+      "shape_verdict": "neutral",
+      "bound": "compute",
+      "arithmetic_intensity": 3744.496373172637,
+      "ridge": 562.5,
+      "reward": 0.6727464854192382,
+      "reference_reward": 0.6726717835530888,
+      "achieved_tflops": 3027.359184386572,
+      "achieved_gbps": 808.4823385264895,
+      "compute_util": 0.6727464854192382,
+      "bw_util": 0.10106029231581119
+    }
+  ],
+  "aggregate": {
+    "min_speedup": 0.9997,
+    "geomean_speedup": 1.0001,
+    "min_speedup_conservative": 0.9959,
+    "best_reward": 0.6727,
+    "worst_reward": 0.5055,
+    "worst_calc_diff": 0.0,
+    "shapes_evaluated": 3,
+    "complete_sweep": true,
+    "timing_unstable_shapes": [],
+    "shapes_won": 0,
+    "shapes_regressed": 0,
+    "shapes_neutral": 3,
+    "regressed_shapes": []
+  },
+  "verdict": {
+    "correct": true,
+    "performance_ok": false,
+    "status": "CORRECT",
+    "exit_code": 1
+  }
+}
+RESULT_JSON_END

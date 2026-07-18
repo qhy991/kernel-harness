@@ -1,0 +1,39 @@
+ask-codex: model=gpt-5.5 effort=high timeout=3600s
+ask-codex: cache=/home/qinhaiyan/.cache/humanize/-home-qinhaiyan-KDA-Pilot-Exp-worktrees-glm52_harness_o_proj_prefill-prefill-smoke-20260718-llm-glm52_harness_o_proj_prefill/skill-2026-07-18_04-37-53-2635752-f48993a7
+ask-codex: running codex exec...
+ask-codex: exit_code=0 duration=34s
+ask-codex: response saved to /home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_o_proj_prefill-prefill-smoke-20260718/llm/glm52_harness_o_proj_prefill/.humanize/skill/2026-07-18_04-37-53-2635752-f48993a7/output.md
+BOUND:  
+M=1024 is bound by DeepGEMM GEMM runtime plus fixed scale-transform overhead. Total baseline is 90.59 us, with ~20 us f32->ue8m0 scale-layout work before GEMM. The isolated GEMM alone is 67.6 us at 81.7% tensor-pipe-active / 76.1% SM throughput / 67.8% achieved FP8 util, already above the 65.4 us target. This shape requires both eliminating the transform and beating DeepGEMM’s GEMM kernel by >3.4%.
+
+M=2048 is primarily blocked by the fixed transform overhead, not by the isolated GEMM. Total baseline is 142.16 us; isolated GEMM is 121.8 us at 91.7% tensor-pipe-active / 86.8% SM throughput / 75.2% achieved FP8 util, just under the 122.2 us target. The shape is target-reachable only if the ~20 us transform disappears without slowing the GEMM.
+
+M=4096 is bound by near-saturated tensor pipeline throughput in the GEMM itself. Total baseline is 272.42 us; isolated GEMM is 250.7 us versus a 229.1 us target. NCU shows 95.6% tensor-pipe-active and 91.5% SM throughput, so the remaining gap is not ordinary tunable slack. It would require removing the transform and making the already near-full GEMM about 9.4% faster.
+
+DECISION:  
+NO_GO.
+
+Do not continue DeepGEMM knobs. The authoritative sweep already shows the knob ceiling is ~1.01-1.03x, while the targets require 1.163x to 1.385x. The falsified SM-reduction hypothesis and the correctness failure of `disable_ue8m0_cast=True` close the obvious DeepGEMM escape paths.
+
+Do not escalate to a custom SM100 kernel as the recommended campaign path. A custom kernel is the only theoretical route for M=1024/M=2048, because it could avoid the pre-GEMM transform by consuming f32 scales differently or packing scales in-kernel. But it would have to match or beat a DeepGEMM SM100 FP8 kernel that is already 91.7-95.6% tensor-pipe-active at larger M, while also absorbing scale handling under DEC-3. That is not a credible median-of-3 target strategy for all three shapes.
+
+CUSTOM_KERNEL_EV:  
+M=1024: low probability, roughly 10-20%. It must beat DeepGEMM isolated GEMM from 67.6 us down to <=65.4 us while also eliminating the ~20 us transform. That is only a 3.4% GEMM speedup numerically, but the custom kernel also has to preserve the ue8m0-rounded scale contract and handle scale layout without cached packed operands. Some headroom exists at 81.7% tensor-pipe-active, but small-M scheduling and scale work make this fragile.
+
+M=2048: moderate probability for this shape alone, roughly 35-50%. It does not need a faster GEMM if the transform is fully removed: 121.8 us already barely beats the 122.2 us target. But the margin is only 0.4 us, so any in-kernel scale packing, extra address math, synchronization, or reduced tensor-core cadence breaks the win. It must effectively match DeepGEMM’s 121.8 us GEMM while replacing a separate 20 us transform with near-free fused scale handling.
+
+M=4096: very low probability, roughly 5-10%. It must beat DeepGEMM isolated GEMM from 250.7 us to <=229.1 us, a ~9.4% GEMM speedup, while DeepGEMM is already at 95.6% tensor-pipe-active and 91.5% SM throughput. The reported 73.1% achieved FP8 util should not be treated as recoverable 7-point headroom; the tensor pipe is already almost continuously active.
+
+Is it worth an RLCR round? No, not for the stated all-shape target. At most, one could justify a research-only custom-kernel spike to prove or disprove the M=2048 DEC-3 fusion idea. It is not worth a campaign round if the acceptance condition remains all three shapes meeting target.
+
+DEC3_IMPACT:  
+DEC-3 blocks an otherwise-reachable M=2048 path. If cached packed ue8m0 scales were allowed, M=2048 would plausibly meet target because the isolated GEMM is 121.8 us versus a 122.2 us target. Under stateless DEC-3, the transform cannot simply be amortized or cached away.
+
+This should be surfaced to the user as a policy/product decision: M=2048 is reachable only if DEC-3 is relaxed or if a custom fused kernel can perform scale handling essentially for free. However, DEC-3 is not the only blocker overall. M=1024 still requires beating DeepGEMM’s isolated GEMM, and M=4096 appears fundamentally blocked by near-saturated tensor-pipe behavior.
+
+RECOMMENDED_DELIVERABLE:  
+Vendor the best correctness-passing DeepGEMM-knob candidate: `compiled_dims='mnk'` plus PDL / `set_pdl(True)` with 148 SMs, giving the observed best medians of M=1024 87.8 us, M=2048 139.5 us, M=4096 269.5 us.
+
+Declare terminal state: EVIDENCE-BACKED NO-GO.
+
+This is a PARTIAL WIN only in the narrow sense that the best candidate improves the live baseline by ~1.01-1.03x while preserving correctness. It is not a target win, and the evidence says further DeepGEMM knob work will not close a 1.16-1.39x gap.

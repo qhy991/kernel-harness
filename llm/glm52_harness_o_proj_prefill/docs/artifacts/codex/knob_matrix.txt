@@ -1,0 +1,134 @@
+ask-codex: model=gpt-5.5 effort=high timeout=3600s
+ask-codex: cache=/home/qinhaiyan/.cache/humanize/-home-qinhaiyan-KDA-Pilot-Exp-worktrees-glm52_harness_o_proj_prefill-prefill-smoke-20260718-llm-glm52_harness_o_proj_prefill/skill-2026-07-18_04-09-55-2538143-7ca1b54e
+ask-codex: running codex exec...
+ask-codex: exit_code=0 duration=97s
+ask-codex: response saved to /home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_o_proj_prefill-prefill-smoke-20260718/llm/glm52_harness_o_proj_prefill/.humanize/skill/2026-07-18_04-09-55-2538143-7ca1b54e/output.md
+KNOB_MATRIX:
+
+1. M=1024 primary probes, ordered:
+   - Config 1024-A: `deep_gemm.set_num_sms(128)`, `deep_gemm.set_pdl(False)`, then `fp8_gemm_nt(..., compiled_dims='nk', disable_ue8m0_cast=False)`.
+     Hypothesis: M=1024 has only about 8 M tiles x 48 N tiles = 384 128x128 output tiles if DeepGEMM uses the common tile shape. On 148 SMs that is ~2.6 waves, so the tail is severe. 128 SMs gives exactly 3 tile waves. `compiled_dims='nk'` specializes frozen N/K without producing per-M variants yet, and should be correctness-neutral.
+   - Config 1024-B: `set_num_sms(128)`, `set_pdl(False)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: same wave-alignment win as 1024-A, plus full compile-time M/N/K specialization. Since M is one of three frozen values, per-shape dispatch can safely pay JIT warmup outside timing.
+   - Config 1024-C: `set_num_sms(144)`, `set_pdl(False)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: tests whether higher SM count beats exact 128-SM wave alignment. 384 tiles / 144 SMs = 2.67 waves, still tail-heavy but less SM underuse during full waves.
+   - Config 1024-D: `set_num_sms(96)`, `set_pdl(False)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: 384 / 96 = exactly 4 waves. This is lower raw SM parallelism, so lower expected value than 128, but it can win if the current kernel is dominated by wave-tail and per-SM residency rather than total active SM count.
+   - Config 1024-E: `set_num_sms(128)`, `set_pdl(True)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: PDL can reduce launch/dependency latency and scheduler overhead, but this GEMM is large enough that device-time benefit is uncertain. Probe only after the obvious wave/specialization knobs.
+   - Config 1024-F: `set_num_sms(148)`, `set_pdl(False)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: isolates compile-time specialization without SM throttling. This tells whether the low 50.57% baseline is mostly kernel codegen/scheduling rather than tile wave shape.
+   - Config 1024-G: `set_num_sms(128)`, `set_pdl(False)`, `compiled_dims='nk'`, `disable_ue8m0_cast=True`.
+     Hypothesis: only as a diagnostic, not a promotion candidate unless correctness matches the f32-scale oracle. It may exercise the SM100 native UE8M0 block-scale path described in DeepGEMM/Blackwell notes, but it is a semantic-risk knob.
+
+2. M=2048 primary probes, ordered:
+   - Config 2048-A: `set_num_sms(128)`, `set_pdl(False)`, `compiled_dims='nk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: output tile count is about 16 x 48 = 768. 128 SMs gives exactly 6 waves, avoiding the 148-SM tail pattern. The required gain is 1.163x, so a scheduling/codegen knob has plausible room.
+   - Config 2048-B: `set_num_sms(128)`, `set_pdl(False)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: full shape specialization may remove dynamic guards/stride arithmetic and improve unrolling for the fixed K=16384 loop.
+   - Config 2048-C: `set_num_sms(144)`, `set_pdl(False)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: 144 SMs gives 5.33 waves, less aligned but uses more SMs. This is a good comparison against 128 for compute-bound behavior.
+   - Config 2048-D: `set_num_sms(96)`, `set_pdl(False)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: 768 / 96 = exactly 8 waves. Lower priority because it sacrifices many SMs, but it can expose whether DeepGEMM’s internal tile scheduler prefers clean waves.
+   - Config 2048-E: `set_num_sms(148)`, `set_pdl(False)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: pure specialization probe against the default all-SM baseline.
+   - Config 2048-F: `set_num_sms(128)`, `set_pdl(True)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: secondary probe for small host/device scheduling or dependency overhead; expected value lower than SM count and compiled dims.
+   - Config 2048-G: `set_num_sms(128)`, `set_pdl(False)`, `compiled_dims='nk'`, `disable_ue8m0_cast=True`.
+     Hypothesis: diagnostic only, same UE8M0 caveat as above.
+
+3. M=4096 primary probes, ordered:
+   - Config 4096-A: `set_num_sms(148)`, `set_pdl(False)`, `compiled_dims='nk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: at about 32 x 48 = 1536 tiles, wave-tail is much less important. Start with the lowest-risk specialization while keeping full chip occupancy.
+   - Config 4096-B: `set_num_sms(148)`, `set_pdl(False)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: full static shape may improve codegen for the long K loop and epilogue. This shape needs 1.189x, unlikely from wave alignment alone.
+   - Config 4096-C: `set_num_sms(128)`, `set_pdl(False)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: 1536 / 128 = exactly 12 waves. This tests wave alignment, but the cost of disabling 20 SMs is larger for a large compute-bound GEMM, so priority is below all-SM specialization.
+   - Config 4096-D: `set_num_sms(144)`, `set_pdl(False)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: compromise between all-SM throughput and cleaner scheduling than 148.
+   - Config 4096-E: `set_num_sms(96)`, `set_pdl(False)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: 1536 / 96 = exactly 16 waves. Low expected value for a compute-bound large GEMM, but useful as a tail-effect falsification point.
+   - Config 4096-F: `set_num_sms(148)`, `set_pdl(True)`, `compiled_dims='mnk'`, `disable_ue8m0_cast=False`.
+     Hypothesis: PDL is least likely to matter here because the timed device work is long, but it is still contract-neutral and cheap to probe.
+   - Config 4096-G: `set_num_sms(148)`, `set_pdl(False)`, `compiled_dims='nk'`, `disable_ue8m0_cast=True`.
+     Hypothesis: diagnostic only, not low-risk for final promotion.
+
+4. Cross-shape fallback matrix:
+   - If any tuned config regresses a shape, dispatch only that shape to the reference:
+     `set_num_sms(148)`, `set_pdl(False)`, `fp8_gemm_nt(..., compiled_dims='', disable_ue8m0_cast=False)`.
+   - Do not probe `fp8_gemm_nn/tn/tt`, grouped GEMM, or `cublaslt_gemm_nt` as first-line configs. The math/layout contract is NT with preexisting DeepGEMM f32 block scales, and entry-point swaps add layout/correctness risk without being a knob-level change.
+   - Treat `set_tc_util(...)` as second-wave only unless the local DeepGEMM docs reveal accepted values and semantics. The API is introspected but not specified here. A safe second-wave set is: default/current value, one lower value, one higher value, each combined only with the best `compiled_dims`/`num_sms` pair per shape. It should not be in the first low-risk matrix because an invalid or misunderstood tensor-core utilization hint can silently select worse scheduling.
+
+PER_SHAPE_HYPOTHESES:
+
+M=1024 likely differs because it has too little tile-level parallelism for 148 SMs. With N=6144 and a likely 128x128 output tile, the grid is only ~384 output tiles. Even with huge K=16384, each tile is compute-heavy, but the last partial wave can leave many SMs idle. That matches the measured 50.57% util despite a compute-bound classification. The most relevant knobs are `set_num_sms(128 or 96)` for clean waves and `compiled_dims='nk'/'mnk'` to remove dynamic shape overhead.
+
+M=2048 is intermediate. It has about twice the tile count, so util rises to 64.45%, but the baseline still misses the 75% target. The best hypothesis is a mix of wave-tail loss and non-ideal SM100 codegen for dynamic dimensions. `set_num_sms(128)` is especially attractive because 768 tiles maps to exactly 6 waves, while `compiled_dims='mnk'` may improve unrolling and static scheduling.
+
+M=4096 has enough tiles that tail effects should be secondary. Its 67.27% util suggests the limiting issue is more likely within the kernel body: scale handling, tcgen05/TMEM pipeline balance, instruction issue, occupancy/register pressure, or memory-feed bubbles inside the K loop. For this shape, start with `compiled_dims` while keeping `set_num_sms(148)`. SM throttling is a lower-probability win because sacrificing SMs must be offset by a very large improvement in per-SM efficiency.
+
+UE8M0_ASSESSMENT:
+
+Decision: `disable_ue8m0_cast=True` is not a low-risk promotion knob for this task. It should be treated as diagnostic only unless it passes the exact `calc_diff<=5e-6` comparison against the f32-block-scale reference on all three shapes and the post-timing recheck.
+
+Reasoning: the baseline call uses f32 block scales and `disable_ue8m0_cast=False`. DeepGEMM/SM100 history indicates Blackwell paths often expect or prefer UE8M0/E8M0 packed scale formats for native block-scale MMA. The KernelWiki DeepGEMM and FP8 block-scale pages describe SM100 native block scaling with packed UE8M0 scale factors. vLLM PR notes also show that SM100 DeepGEMM integration had explicit UE8M0 handling, and later accuracy issues were fixed for E8M0/UE8M0 scale degradation on Blackwell.
+
+That makes the knob ambiguous: it can change whether f32 scales are converted toward the native UE8M0 representation or bypass that conversion path. If it improves time by avoiding scale conversion or using a more native MMA path but changes scale rounding semantics, the speedup is a fake win for this oracle because the gate is against the f32-scale reference. Prior vLLM evidence of E8M0 accuracy degradation is directly relevant: power-of-two/limited scale representation can compound error. For one isolated GEMM, the tolerance may still pass, but it is not contract-obvious.
+
+So: probe `disable_ue8m0_cast=True` only after the safe matrix, record both time and max diff, and reject it on any diff instability. Do not build the primary dispatch around it.
+
+CORRECTNESS_RISKS:
+
+`compiled_dims='n'`, `'k'`, `'nk'`, `'mn'`, or `'mnk'` should be correctness-neutral if DeepGEMM’s JIT is correct. The main risk is wrong dispatch if the implementation hardcodes a shape branch and accidentally calls an M-specialized kernel for a different M. Use explicit `if M == 1024/2048/4096` guards and fall back otherwise.
+
+`set_num_sms(n)` should be numerically neutral. The risk is global-state leakage: if `run()` sets 128 for one call and the next call expects default 148, behavior remains correct but timing/config attribution becomes confusing. Each shape branch should set the intended value every call.
+
+`set_pdl(bool)` should be numerically neutral, but it changes launch/dependency behavior. Risk is mostly runtime compatibility or occasional regression, not math.
+
+`set_tc_util(...)` is risky because the accepted domain and semantics are not specified in the prompt. It may alter internal scheduling or resource partitioning. Do not use it in the first implementation unless the coding agent verifies valid values from local DeepGEMM source/docs.
+
+`disable_ue8m0_cast=True` is the main correctness risk. It may alter scale representation or bypass the f32-to-UE8M0 path in a way that no longer matches the f32 block-scale oracle. It can pass timing while failing `calc_diff<=5e-6`, or pass one shape and fail another due to scale distributions.
+
+Switching to other GEMM entry points is high risk. `nn/tn/tt` can silently compute the wrong layout unless inputs are transformed, which constraints forbid. Grouped GEMM and cuBLASLt paths are outside the exact reference contract and should not be part of the low-risk knob matrix.
+
+PROBE_PROTOCOL:
+
+Cheap screen:
+1. First probe M=1024 only, because it has the largest gap and the strongest wave-tail hypothesis.
+2. Run the reference once under the same harness to confirm the baseline is close to 90.59 us.
+3. Probe 1024-A, 1024-B, 1024-C, 1024-D, and 1024-F with the normal warmup so JIT is outside timing.
+4. Reject immediately if correctness fails, if runtime errors, or if median/representative time is not at least 3% faster than the live reference. For M=1024, also require the candidate to move meaningfully toward the target: preferably <=75 us in the cheap screen before spending full confirmation time.
+5. Only then test PDL and UE8M0 diagnostics.
+
+Shape expansion:
+1. Take the best two safe families from M=1024, usually `set_num_sms(128)+compiled_dims='nk/mnk'` and all-SM `compiled_dims='mnk'`.
+2. Probe them on M=2048 and M=4096.
+3. For M=2048, promote only configs <=122.2 us in median-of-3, or keep as a fallback-neutral branch if no config hits target.
+4. For M=4096, prioritize all-SM specialization first; only promote 128-SM if it beats all-SM by at least 2% and passes the hard target.
+
+Final confirmation:
+1. Use the authoritative median-of-3 protocol: idle B200 GPU 0, CUPTI device time, cold-L2, warmup=3, repeat=10, iterations=30.
+2. Confirm all three shapes in the final dispatch, not just the individually best isolated calls, because global setters can leak between branches.
+3. Run the post-timing correctness recheck after the exact dispatch path.
+4. Promotion rule: accept a config for a shape only if it passes `calc_diff<=5e-6`, beats the reference by at least 1% beyond noise, and meets the hard target for that shape. If no config meets target, use the fastest correctness-passing safe config only if the campaign wants partial progress; otherwise keep reference for neutral behavior.
+5. Reject `disable_ue8m0_cast=True` unless it passes every correctness check and its measured speedup remains after comparing against the best safe f32-scale config. If its only win is versus the default but not versus compiled_dims/num_sms tuning, discard it.
+
+EXPECTED_CEILING:
+
+Knobs alone might plausibly get M=2048 over the line, and maybe M=4096 if `compiled_dims` unlocks a better SM100 JIT path. The required gains there are 1.163x and 1.189x, which are large but not impossible if the default is leaving static N/K/M information unused or suffering avoidable tile-wave imbalance.
+
+M=1024 is the hard one. A 1.385x speedup from API knobs on an already-tuned DeepGEMM kernel is unlikely unless the current default is badly mismatched to 148-SM wave scheduling. The 128-SM exact-wave hypothesis is the best low-risk shot, but using fewer SMs must recover enough tail loss to overcome 13.5% fewer SMs. It could improve utilization, but reaching <=65.4 us from 90.59 us is a very high bar.
+
+Honest estimate:
+- M=1024: low probability with knobs only.
+- M=2048: moderate probability.
+- M=4096: low-to-moderate probability, depending on whether static compile dims improve tcgen05 pipeline quality.
+
+If knobs fail, a custom SM100 kernel or a deeper DeepGEMM schedule change is likely required. The deciding NCU evidence should be:
+- Tensor pipe utilization: whether `sm__pipe_tensor_op_hmma_cycles_active` / tcgen05 tensor activity is far below target while SMs are active.
+- Warp/CTA tail: per-SM active cycles distribution and grid wave occupancy, especially for M=1024.
+- Issue stalls around tcgen05/TMEM: scoreboard, mbarrier, TMEM wait, or scale-load dependency stalls.
+- Memory feed: shared-memory/TMA/L2 throughput versus tensor core demand, to distinguish true compute-bound under-issue from operand starvation.
+- Occupancy/register pressure: whether the kernel cannot keep enough producer/consumer work resident to feed tensor cores.
+
+If NCU shows large idle tail at M=1024, the `set_num_sms` matrix is justified. If NCU shows active SMs with low tensor issue due to TMEM/scale pipeline stalls, API knobs will not be enough and the next step is a custom SM100 schedule that changes tile shape, scale handling, or pipeline structure.
