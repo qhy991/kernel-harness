@@ -1,0 +1,42 @@
+[task]
+slug = "glm52_harness_moe_gate_proj_prefill_mfu"
+arch = "b200"
+target_gpu = "NVIDIA B200"
+target_host = "local-b200-or-ion-b200"
+family = "fp8-masked-grouped-gemm"
+kernel_family = "moe_gate_proj_prefill"
+model = "zai-org/GLM-5.2-FP8"
+model_slug = "glm52"
+campaign = "kernel-harness-bridge"
+harness_root_env = "KDA_HARNESS_ROOT"
+harness_task = "testbench/tasks/glm52/moe_gate_proj_prefill"
+entry_points = ["candidate/candidate.py::run"]
+oracle = "testbench/harness/glm52_ops.py::reference(moe_gate,prefill)"
+gate = "testbench/tasks/glm52/moe_gate_proj_prefill/run.sh --candidate $CLAUDE_PROJECT_DIR/candidate/candidate.py"
+
+[selection]
+method = "user-requested MoE gate projection prefill MFU campaign"
+note = "All shapes >=60% MFU; M=2048 and M=4096 >=67% MFU"
+
+[build]
+language = "python/deepgemm/triton/cuda/cute-dsl"
+candidate_path = "candidate/candidate.py"
+seed_path = "Kernel-Harness/testbench/tasks/glm52/moe_gate_proj_prefill/candidate.py"
+baseline_path = "testbench/harness/glm52_ops.py"
+
+[benchmark]
+tool = "task run.sh --candidate"
+timing = "CUPTI cold-L2 device-kernel median"
+warmup = 3
+repeat_authoritative = 10
+iterations = 30
+diff_tol = 5e-6
+fp8_peak_flops = 4.5e15
+
+[targets]
+min_mfu_all = 0.60
+min_mfu_m2048 = 0.67
+min_mfu_m4096 = 0.67
+max_latency_us_m1024 = 76.355
+max_latency_us_m2048 = 136.755
+max_latency_us_m4096 = 273.510
