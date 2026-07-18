@@ -9,6 +9,13 @@ the differential (reference vs best candidate) is **identical dispatch and ident
 metrics** on every shape — the reference profile below *is* the candidate profile. No knob
 variant won, so nothing else is shipped to profile.
 
+> Note: the raw `*.ncu-rep` / `*.nsys-rep` / `*.sqlite` binaries are kept locally in this
+> directory but are gitignored (repo policy at the root `.gitignore`, plus a local
+> `.gitignore` for `*.sqlite`). The committed `*.txt` exports carry the **full** per-shape
+> metric sections (SpeedOfLight, Occupancy, ComputeWorkloadAnalysis, WarpStateStats,
+> MemoryWorkloadAnalysis) and the nsys kernel summaries — the reviewable evidence — and all
+> binaries are regenerable byte-for-byte from the exact commands below.
+
 ## Files (per shape M ∈ {1024, 2048, 4096})
 - `ncu_maingemm_m<M>.ncu-rep` / `.txt` — NCU on the main GEMM `sm100_fp8_fp4_gemm_1d1d_impl`
   (`--kernel-name regex:sm100_fp8 --launch-count 1`), sections SpeedOfLight, LaunchStats,
