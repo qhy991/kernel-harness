@@ -100,14 +100,52 @@ GPU 0 immediately before this run (shared-GPU campaign). Per AC-5, authoritative
 requires **three** interference-free runs on an exclusively-idle GPU 0 with per-shape medians
 ≥40%. Those runs are pending an exclusive-idle window and are recorded below when taken.
 
+## Candidate NCU — genuine result, not a byte-model artifact (AC-4.1, AC-6)
+
+NCU on the adopted candidate at M=16 (`cudaProfilerStart/Stop` scope). Raw: `docs/raw/ncu_cand_m16.txt`.
+The candidate runs **exactly two kernels per call** — the overhead chain is gone:
+
+| Kernel | ~dur (NCU) | DRAM% | bytes | grid |
+|--------|-----------:|------:|------:|-----:|
+| `_pack_ue8m0_scales` (fused pack) | ~5.0 µs | ~0.25% | 93.7 KB | 1536 |
+| `sm100_fp8_fp4_gemm_1d1d_impl` (same matmul as ref) | 24.2–24.7 µs | **56.4–57.6%** | 106.82 MB | 148 |
+
+The matmul streams weights at ~57% of DRAM peak (physical, ≤100%); the pack moves trivial data.
+Reported achieved 3275 GB/s ≪ 8 TB/s peak; reward 0.409 < 1.0 (no >100% anomaly). The end-to-end
+harness bw_util (40.9%, byte model 102.5 MB / 31.3 µs) is genuine — the ~30 µs reference overhead
+chain (transpose_and_pack ×2 + arange/div_floor/scatter_gather) is entirely absent.
+
+## Authoritative confirmation (AC-5) — TARGET MET
+
+Three interference-free runs, GPU 0 **exclusively idle verified before AND after each**
+(0 MiB, 0 compute procs on GPU-0 UUID; the 21 GB resident process was on GPU 1).
+Harness defaults warmup=3, repeat=10. Raw: `docs/raw/candidate_auth_run{1,2,3}.log`.
+
+| Run | M=16 µs | M=16 HBM% | M=32 µs | M=32 HBM% | correctness | verdict |
+|-----|--------:|----------:|--------:|----------:|-------------|---------|
+| 1 | 31.36 | 40.87% | 31.39 | 41.56% | calc_diff=0 | 2/2 WIN |
+| 2 | 31.30 | 40.94% | 31.33 | 41.65% | calc_diff=0 | 2/2 WIN |
+| 3 | 31.31 | 40.93% | 31.39 | 41.56% | calc_diff=0 | 2/2 WIN |
+| **per-shape median** | **31.31** | **40.93%** | **31.39** | **41.56%** | calc_diff=0 | **TARGET MET** |
+
+Both per-shape medians ≥40% HBM and within the latency ceilings (M16 31.31 ≤ 32.041 µs;
+M32 31.39 ≤ 32.617 µs). Every individual run also clears 40% on both shapes (min 40.87%).
+The candidate's own samples are tight (31.2–31.6 µs); the "unstable timing" flag on run 1 is a
+**reference-side** CUPTI outlier (ref 47–139 µs), which does not affect the candidate's reward.
+
 ## Interference log (AC-5)
 
 | Time (UTC) | Event | GPU0 mem | Action |
 |------------|-------|---------:|--------|
 | 08:44 | pre-baseline | 0 MiB | idle → baseline taken |
 | 09:48 | pre v1 gate | 21042 MiB (pids 392686, 459459) | busy; v1 had a compile bug anyway |
-| 09:57 | v2 provisional gate | 0 MiB at start, transient during run | UNSTABLE — treated provisional, must re-run |
+| 09:57 | v2 provisional gate | transient during run | UNSTABLE → treated provisional, re-run required |
+| ~10:xx | 3 authoritative runs | 0 MiB before/after each (procs on GPU 1 only) | CLEAN → TARGET MET |
 
-## Authoritative confirmation (AC-5) — PENDING exclusive-idle GPU 0
+## Verdict
 
-(To be filled with three interference-free runs + per-shape medians.)
+**TARGET MET** — stateless `candidate/candidate.py`, correct on both shapes (calc_diff=0, before and
+after timing), reaches ≥40% HBM on both M=16 (40.93%) and M=32 (41.56%) by the per-shape median of
+three interference-free authoritative runs on exclusively-idle GPU 0, within the latency ceilings,
+NCU-grounded, harness untouched (only the 3 pre-existing dirty siblings).
+

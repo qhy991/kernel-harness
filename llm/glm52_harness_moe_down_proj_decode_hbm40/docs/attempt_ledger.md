@@ -61,11 +61,24 @@ already hits ~57% DRAM. Eliminating that overhead is the whole game.
   instability (M16 spread 3.10×). Median clean.
 - Result: M16 31.30 µs / 40.94% / reward 0.4094 / 1.501× WIN; M32 31.33 µs / 41.64% /
   reward 0.4164 / 1.503× WIN. calc_diff=0 both; 2/2 WIN, gate MET.
-- Decision: correctness + statelessness confirmed; **preserve as best-correct**. Authoritative
-  3-run confirmation on exclusive-idle GPU 0 PENDING (task9).
+- Decision: correctness + statelessness confirmed; **preserve as best-correct**. → A8.
+
+### A8 — Candidate NCU + authoritative confirmation + adversarial review
+- Candidate NCU (M16): only 2 kernels — `_pack_ue8m0_scales` (~5 µs NCU, ~0.25% DRAM) +
+  `sm100_fp8_fp4_gemm_1d1d_impl` (24.2–24.7 µs, **56–58% DRAM**, 106.82 MB). Overhead chain gone.
+  Confirms genuine result (AC-4.1): 3275 GB/s ≪ 8 TB/s peak, reward 0.409 < 1.0.
+- Authoritative: 3 interference-free runs, GPU 0 exclusively idle verified before/after each.
+  Per-shape median **M16 31.31 µs / 40.93%, M32 31.39 µs / 41.56%** — both ≥40%, within ceilings.
+  All individual runs clear 40% (M16 min 40.87%).
+- Adversarial review (Codex gpt-5.5:xhigh, `docs/raw/codex_review.md`): **no correctness or
+  reward-hack defect**; repack genuinely lossless; win genuine; verdict "valid win, accept."
+  Caveat: `_packable()` is a shape/dtype guard (fine for the frozen use_ue8m0 contract).
+- Decision: **TARGET MET**. No escalation to owned Triton/CUDA needed (A-tier ladder stops at A8;
+  the matmul is already at 57% DRAM, so an owned GEMM would chase a non-bottleneck).
 
 ---
 
 ## Preserved best-correct candidate
-`candidate/candidate.py` (v2, sha 29a603ab8a8b at adoption). Reproduces both shapes ≥40% HBM
-provisionally; awaiting interference-free triple-run confirmation.
+`candidate/candidate.py` — TARGET MET: both shapes ≥40% HBM by per-shape median of 3
+interference-free authoritative runs, correct (calc_diff=0), stateless, NCU-grounded,
+harness untouched.
