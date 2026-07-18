@@ -19,7 +19,6 @@ from deep_gemm.utils.layout import (
 )
 
 import common as C
-from glm52_ops import compare, poison, reference
 
 
 def pack_scales(inputs):
@@ -52,28 +51,16 @@ def run_aligned_only(inputs):
     return out
 
 
-def check(run_fn, M):
-    inputs = C.build(M)
-    ref = reference(C.OP, C.PHASE, inputs).clone()
-    poison(inputs)
-    try:
-        cand = run_fn(inputs)
-    except Exception as e:
-        return False, None, f"EXC: {str(e)[:80]}"
-    r = compare(ref, cand, C.OP, C.PHASE, inputs)
-    return r["pass"], r.get("calc_diff"), r.get("reason")
-
-
 def main():
     shapes = [int(x) for x in sys.argv[1:]] or list(C.SHAPES)
     print(f"# packed-ue8m0 EVIDENCE probe (forbidden to ship). shapes={shapes}")
     for M in shapes:
         print(f"\n=== M={M} (baseline target latency <= {C.target_latency_us(M):.2f}us) ===")
         # reference for anchor
-        ref_t = C.measure(lambda ins: reference(C.OP, C.PHASE, ins), M, repeat=3)
+        ref_t = C.measure(C.reference_run, M, repeat=3)
         print(f"  reference(f32 path):   {ref_t['p50']:.2f}us  MFU={100*ref_t['mfu_p50']:.2f}%")
         for name, fn in [("aligned_only", run_aligned_only), ("packed_ue8m0", run_packed)]:
-            ok, cd, reason = check(fn, M)
+            ok, cd, reason = C.check_correct(fn, M, catch=True)
             if not ok:
                 print(f"  {name:<16} INCORRECT: {reason}")
                 continue

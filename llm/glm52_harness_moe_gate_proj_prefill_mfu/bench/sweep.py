@@ -20,7 +20,6 @@ import torch
 import deep_gemm
 
 import common as C
-from glm52_ops import compare, poison, reference  # harness oracle
 
 _REPORT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sweep_report.json")
 
@@ -80,15 +79,6 @@ VARIANTS = [
 ]
 
 
-def check_correct(run_fn, M):
-    inputs = C.build(M)
-    ref_out = reference(C.OP, C.PHASE, inputs).clone()
-    poison(inputs)
-    cand = run_fn(inputs)
-    r = compare(ref_out, cand, C.OP, C.PHASE, inputs)
-    return r["pass"], r.get("calc_diff"), r.get("reason")
-
-
 def main():
     shapes = [int(x) for x in sys.argv[1:]] or list(C.SHAPES)
     torch.cuda.init()
@@ -104,7 +94,7 @@ def main():
             try:
                 apply_module(mod)
                 run_fn = make_run(call_kwargs)
-                ok, cd, reason = check_correct(run_fn, M)
+                ok, cd, reason = C.check_correct(run_fn, M)
                 if not ok:
                     restore_module()
                     print(f"{name:<18}{'NO':<4}{str(cd):<12}FAIL: {str(reason)[:40]}")

@@ -18,7 +18,6 @@ import torch
 import deep_gemm
 
 import common as C
-from glm52_ops import compare, poison, reference
 
 ALIGN = deep_gemm.get_mk_alignment_for_contiguous_layout()  # 128
 
@@ -57,24 +56,12 @@ def run_contiguous(inputs):
     return out
 
 
-def check(run_fn, M):
-    inputs = C.build(M)
-    ref = reference(C.OP, C.PHASE, inputs).clone()
-    poison(inputs)
-    try:
-        cand = run_fn(inputs)
-    except Exception as e:
-        return False, None, f"EXC: {str(e)[:120]}"
-    r = compare(ref, cand, C.OP, C.PHASE, inputs)
-    return r["pass"], r.get("calc_diff"), r.get("reason")
-
-
 def main():
     shapes = [int(x) for x in sys.argv[1:]] or list(C.SHAPES)
     print(f"# contiguous grouped-GEMM escalation probe (ALIGN={ALIGN}). shapes={shapes}")
     for M in shapes:
-        ref_t = C.measure(lambda ins: reference(C.OP, C.PHASE, ins), M, repeat=3)
-        ok, cd, reason = check(run_contiguous, M)
+        ref_t = C.measure(C.reference_run, M, repeat=3)
+        ok, cd, reason = C.check_correct(run_contiguous, M, catch=True)
         line = (f"M={M}: ref {ref_t['p50']:.2f}us/{100*ref_t['mfu_p50']:.2f}% | ")
         if not ok:
             print(line + f"contiguous INCORRECT: {reason}")

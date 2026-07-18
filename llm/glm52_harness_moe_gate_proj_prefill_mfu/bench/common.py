@@ -101,6 +101,31 @@ def reference_run(inputs: dict):
     return ops.reference(OP, PHASE, inputs)
 
 
+def check_correct(run_fn, M: int, catch: bool = False):
+    """Full harness correctness check for run_fn(inputs) at shape M.
+
+    Builds the frozen inputs, clones the reference answer, poisons the shared
+    output buffer, runs the candidate, and compares (anomaly positions + abs/rel
+    + calc_diff, masked-grouped). Returns (pass: bool, calc_diff, reason).
+
+    With catch=False (default) a run_fn exception propagates (callers that want to
+    label it distinctly, e.g. the knob sweep's "ERR", rely on this). With
+    catch=True the exception is reported as (False, None, "EXC: ...").
+    """
+    inputs = build(M)
+    ref_out = ops.reference(OP, PHASE, inputs).clone()
+    ops.poison(inputs)
+    if catch:
+        try:
+            cand = run_fn(inputs)
+        except Exception as e:  # noqa: BLE001 — surfaced to the caller as a reason
+            return False, None, f"EXC: {str(e)[:120]}"
+    else:
+        cand = run_fn(inputs)
+    r = ops.compare(ref_out, cand, OP, PHASE, inputs)
+    return r["pass"], r.get("calc_diff"), r.get("reason")
+
+
 def workload_inventory(M: int, block_m_candidates=(128, 256)) -> dict:
     """Per-shape structure: expected_m, masked_m, valid vs capacity rows, padding.
 
