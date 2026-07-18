@@ -1,8 +1,9 @@
 # Phase-2 Closeout — glm52/moe_gate_proj_prefill (B200, sm_100)
 
-**Status: COMPLETE — measured no-improvement campaign. The shipped Triton kernel is the Phase-2
-deliverable (drop-in-verified WIN over the DeepGEMM baseline). `solution.py` is byte-identical to
-the Phase-1 WIN across all of Phase 2 — no promoted change, no regression.**
+**Status: CLOSED / ARCHIVED — measured no-improvement campaign (AC-5 NOT MET; not "COMPLETE" under
+the original ACs). The shipped Triton kernel is the Phase-2 deliverable (drop-in-verified WIN over
+the DeepGEMM baseline). `solution.py` is byte-identical to the Phase-1 WIN across all of Phase 2 —
+no promoted change, no regression.**
 
 This document consolidates the full Phase-2 performance campaign (Rounds 0–19). It is the single
 durable record; per-round detail lives in `kda/docs/d5b-feasibility.md` (§1–§18), the knowledge
