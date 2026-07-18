@@ -101,6 +101,8 @@ CLAUDE_EFFORT="${CLAUDE_EFFORT:-max}"
 # layout encodes it in the path (llm/<model>/<arch>/kernels/...). Prefer config.toml,
 # fall back to the path.
 TASK_ARCH="$(sed -n 's/^[[:space:]]*arch[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$REPO_ROOT/$TASK_DIR/config.toml" 2>/dev/null | head -1)"
+HARNESS_TASK="$(sed -n 's/^[[:space:]]*harness_task[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$REPO_ROOT/$TASK_DIR/config.toml" 2>/dev/null | head -1)"
+HARNESS_TASK="${HARNESS_TASK:-testbench/tasks/glm52/o_proj_decode}"
 case "${TASK_ARCH}::/$TASK_DIR/" in
   b200::*|*/b200/*)
     TARGET_GPU_LABEL="B200"
@@ -239,8 +241,8 @@ cd "$WORKTREE_ROOT/$TASK_DIR"
 
 # Absolute Kernel-Harness checkout (worktree symlink may break if not committed as symlink)
 export KDA_HARNESS_ROOT="${KDA_HARNESS_ROOT:-/home/qinhaiyan/Kernel-Harness}"
-if [[ ! -d "$KDA_HARNESS_ROOT/testbench/tasks/glm52/o_proj_decode" ]]; then
-  echo "error: Kernel-Harness o_proj_decode not found at $KDA_HARNESS_ROOT" >&2
+if [[ ! -d "$KDA_HARNESS_ROOT/$HARNESS_TASK" ]]; then
+  echo "error: Kernel-Harness task $HARNESS_TASK not found at $KDA_HARNESS_ROOT" >&2
   exit 2
 fi
 
@@ -264,7 +266,7 @@ if [[ "${KDA_BOOTSTRAP_DRAFT:-1}" != "0" ]]; then
       echo "# Humanize Gen-Plan Draft For ${TASK_SLUG}"
       echo
       echo "Use this draft to generate a Humanize RLCR plan for the"
-      echo "${MODEL_SLUG} Kernel-Harness o_proj campaign (KDA-Pilot-Exp)."
+      echo "${MODEL_SLUG} Kernel-Harness campaign at \`${HARNESS_TASK}\` (KDA-Pilot-Exp)."
       echo
       echo "## Source Prompt"
       echo

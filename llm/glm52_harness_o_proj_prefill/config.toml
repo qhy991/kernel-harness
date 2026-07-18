@@ -1,0 +1,49 @@
+[task]
+slug = "glm52_harness_o_proj_prefill"
+arch = "b200"
+target_gpu = "NVIDIA B200"
+target_host = "local-b200-or-ion-b200"
+family = "fp8-linear-gemm"
+kernel_family = "o_proj_prefill"
+model = "zai-org/GLM-5.2-FP8"
+model_slug = "glm52"
+campaign = "kernel-harness-bridge"
+harness_root_env = "KDA_HARNESS_ROOT"
+harness_task = "testbench/tasks/glm52/o_proj_prefill"
+entry_points = [
+  "Kernel-Harness/testbench/tasks/glm52/o_proj_prefill/candidate.py::run",
+]
+oracle = "testbench/harness/glm52_ops.py::reference(o_proj,prefill)"
+gate = "testbench/tasks/glm52/o_proj_prefill/run.sh"
+
+[selection]
+method = "user-requested Kernel-Harness glm52 o_proj prefill campaign"
+note = "Compute-bound M=1024,2048,4096; hard targets are 70/75/80 percent FP8 utilization and 65.4/122.2/229.1 us"
+
+[build]
+language = "python/deepgemm/cuda/cute-dsl"
+candidate_path = "Kernel-Harness/testbench/tasks/glm52/o_proj_prefill/candidate.py"
+baseline_path = "testbench/harness/glm52_ops.py"
+
+[benchmark]
+tool = "task run.sh"
+timing = "CUPTI cold-L2 device-kernel median"
+warmup = 3
+repeat_authoritative = 10
+iterations = 30
+diff_tol = 5e-6
+
+[targets.M1024]
+max_latency_us = 65.4
+min_fp8_utilization = 0.70
+approx_speedup = 1.38
+
+[targets.M2048]
+max_latency_us = 122.2
+min_fp8_utilization = 0.75
+approx_speedup = 1.17
+
+[targets.M4096]
+max_latency_us = 229.1
+min_fp8_utilization = 0.80
+approx_speedup = 1.20
