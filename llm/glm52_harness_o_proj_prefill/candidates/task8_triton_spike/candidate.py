@@ -1,18 +1,27 @@
-"""Custom fused blockwise-scaled FP8 GEMM (Triton, autotuned) — task8 spike.
+"""Custom fused-scale blockwise FP8 GEMM (Triton) — task8 spike (in-kernel ue8m0).
 
-Fuses ue8m0 scale handling into the GEMM (no separate scale-transform kernels).
-Stateless: scales are ue8m0-rounded per call to match the reference and never
-cached; inputs are never mutated. Tests whether a fused custom kernel can
-approach the M=2048 target vs DeepGEMM's tcgen05 kernel.
+run() passes the RAW f32 block scales inputs["x_scale"], inputs["w_scale"]
+directly into the kernel; the reference-equivalent ue8m0 rounding is done
+INSIDE the kernel via the exact bit manipulation deep_gemm.ceil_to_ue8m0 uses
+(bitcast f32->int, exp = ((bits>>23)&0xFF) + (mantissa!=0), clamp[1,254],
+(exp<<23) back to float). No deep_gemm.ceil_to_ue8m0 / prepacking / transform
+helper is called before launch. Stateless: inputs are never mutated or cached.
 """
 from __future__ import annotations
 import torch, triton, triton.language as tl
-import deep_gemm
 
 _CFGS = [
     triton.Config({'BM': bm, 'BN': bn, 'BK': 128}, num_warps=nw, num_stages=ns)
     for bm in (64, 128) for bn in (128, 256) for nw in (4, 8) for ns in (3, 4)
 ]
+
+
+@triton.jit
+def _ue8m0(s):  # exact deep_gemm.ceil_to_ue8m0 on f32 tensor, in-kernel
+    b = s.to(tl.int32, bitcast=True)
+    exp = ((b >> 23) & 0xFF) + ((b & 0x7FFFFF) != 0).to(tl.int32)
+    exp = tl.minimum(tl.maximum(exp, 1), 254)
+    return (exp << 23).to(tl.float32, bitcast=True)
 
 
 @triton.autotune(configs=_CFGS, key=['M', 'N', 'K'])
@@ -27,7 +36,6 @@ def _fp8_bw_gemm(
     rn = pid_n * BN + tl.arange(0, BN)
     rk = tl.arange(0, BK)
     acc = tl.zeros((BM, BN), dtype=tl.float32)
-    WB: tl.constexpr = BN // 128           # weight-scale N-blocks spanned by this tile
     for kb in range(0, K // BK):
         koff = kb * BK
         x = tl.load(x_ptr + rm[:, None] * sx_m + (koff + rk)[None, :] * sx_k,
@@ -35,9 +43,9 @@ def _fp8_bw_gemm(
         w = tl.load(w_ptr + rn[:, None] * sw_n + (koff + rk)[None, :] * sw_k,
                     mask=rn[:, None] < N, other=0.0)
         p = tl.dot(x, tl.trans(w), out_dtype=tl.float32)
-        xs = tl.load(xs_ptr + rm * sxs_m + kb * sxs_k, mask=rm < M, other=0.0)
-        wnb = (rn // 128)
-        ws = tl.load(ws_ptr + wnb * sws_n + kb * sws_k, mask=rn < N, other=0.0)  # (BN,)
+        # raw f32 scales loaded here; ue8m0 rounding done in-kernel:
+        xs = _ue8m0(tl.load(xs_ptr + rm * sxs_m + kb * sxs_k, mask=rm < M, other=0.0))
+        ws = _ue8m0(tl.load(ws_ptr + (rn // 128) * sws_n + kb * sws_k, mask=rn < N, other=0.0))
         acc += p * xs[:, None] * ws[None, :]
     tl.store(out_ptr + rm[:, None] * so_m + rn[None, :] * so_n, acc.to(tl.bfloat16),
              mask=(rm[:, None] < M) & (rn[None, :] < N))
@@ -45,8 +53,7 @@ def _fp8_bw_gemm(
 
 def run(inputs: dict):
     x = inputs["x_fp8"]; w = inputs["w_fp8"]
-    xs = deep_gemm.ceil_to_ue8m0(inputs["x_scale"])
-    ws = deep_gemm.ceil_to_ue8m0(inputs["w_scale"])
+    xs = inputs["x_scale"]; ws = inputs["w_scale"]        # RAW f32 scales, unmodified
     out = inputs["out"]
     M, K = x.shape; N = w.shape[0]
     grid = lambda meta: (triton.cdiv(M, meta['BM']), triton.cdiv(N, meta['BN']))

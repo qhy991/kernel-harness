@@ -48,16 +48,16 @@ Per-shape bound (using the NCU isolated GEMM as the optimistic floor a custom ke
 - **M=2048** — isolated GEMM (121.9 µs) is essentially at the 122.2 µs target. The full per-call span (142 µs) exceeds target only because of the transform + gaps. So M=2048 is reachable *only* if the transform is removed without slowing the GEMM — i.e. a fused custom kernel matching DeepGEMM's 92.5%-tensor-active GEMM, or (DEC-3-forbidden) cached packed scales.
 - **M=4096** — GEMM is 95.7% tensor-pipe-active. The 73.0%→80% achieved-util gap is not recoverable slack; the pipe is nearly continuously active. Needs a ~9% faster-than-DeepGEMM GEMM.
 
-## task8 — measured custom-kernel / fused-scale spike (Round 1)
-A genuine, stateless (DEC-3-preserving) fused **Triton** blockwise-scaled FP8 GEMM was built and measured to test the M=2048 fusion hypothesis (scales ue8m0-rounded per call via `deep_gemm.ceil_to_ue8m0` to match the reference; no separate transform kernels; no cached/mutated operands). Source: `candidates/task8_triton_spike/candidate.py`; probe log: `docs/artifacts/task8/triton_spike_probe.log`.
+## task8 — measured in-kernel fused-scale spike (Round 1 built, Round 2 corrected)
+A genuine, stateless (DEC-3-preserving) fused **Triton** blockwise-scaled FP8 GEMM was built and measured to test the fusion hypothesis. `run()` passes the **raw f32** `inputs["x_scale"]`/`inputs["w_scale"]` directly into the kernel; the reference-equivalent ue8m0 rounding is done **in-kernel** via the exact bit manipulation `deep_gemm.ceil_to_ue8m0` uses (`bitcast f32→int; exp=((bits>>23)&0xFF)+(mantissa!=0); clamp[1,254]; (exp<<23)→float`). No `ceil_to_ue8m0`/prepacking/transform helper is called before launch, so the separate f32→ue8m0 transform kernels are genuinely eliminated. Source: `candidates/task8_triton_spike/candidate.py`; probe log: `docs/artifacts/task8/triton_fused_inkernel_probe.log`.
 
-| M | spike µs (best of 32 autotuned cfgs) | vs DeepGEMM candidate | correct? | MFU% |
+| M | fused-spike µs (best of 32 autotuned cfgs) | vs DeepGEMM candidate | correct? | MFU% |
 |---:|---:|---:|:--:|---:|
-| 1024 | 587.8 | 0.154× | ✅ calc_diff 2.86e-9 | 7.8 |
-| 2048 | 917.0 | 0.155× | ✅ calc_diff 2.86e-9 | 10.0 |
-| 4096 | 1621.9 | 0.168× | ✅ calc_diff 2.84e-9 | 11.3 |
+| 1024 | 364.4 | 0.249× | ✅ calc_diff 2.86e-9 | 12.6 |
+| 2048 | 675.6 | 0.210× | ✅ calc_diff 2.86e-9 | 13.6 |
+| 4096 | 1338.4 | 0.203× | ✅ calc_diff 2.84e-9 | 13.7 |
 
-**Result:** the fused approach is **correctness-viable** (fusing ue8m0 scaling in-kernel matches the reference to 2.86e-9, and it launches no separate transform kernels) but the hand-written kernel reaches only ~8–11% MFU — **~6× slower** than DeepGEMM. Removing the transform helps nothing when the GEMM itself cannot match DeepGEMM's 92–96% tensor-active tcgen05 pipeline. This directly resolves the M=2048 "only blocked by the transform" nuance: the transform can be fused away (correctly), but no hand-authored kernel available here matches DeepGEMM's GEMM throughput, so the net result is far worse. A `.cu` CUTLASS/tcgen05 kernel that both matches DeepGEMM and fuses scaling is the sole remaining theoretical path; NCU shows DeepGEMM is already ~SOL, so beating it is not credible in this campaign.
+**Result:** the in-kernel fused approach is **correctness-viable** (in-kernel ue8m0 rounding matches the reference to 2.86e-9) and it *does* remove the separate transform launches (it is faster than an earlier variant that pre-rounded scales outside the kernel: ~0.155×→~0.21×, confirming transform removal helps some). But the hand-written kernel still reaches only ~12–14% MFU — **~4–5× slower** than DeepGEMM. Removing the transform is not enough when the GEMM body cannot match DeepGEMM's 92–96% tensor-active tcgen05 pipeline. This resolves the M=2048 "only blocked by the transform" nuance with a measured artifact: the transform can be fused away (correctly, in-kernel), yet no hand-authored kernel available here matches DeepGEMM's GEMM throughput, so the net result is far worse. A `.cu` CUTLASS/tcgen05 kernel that both matches DeepGEMM and fuses scaling is the sole remaining theoretical path; NCU shows DeepGEMM is already ~SOL, so beating it is not credible in this campaign.
 
 Also tested and rejected (Round 1): passing DeepGEMM-**pre-packed** int32 ue8m0 scales (`get_mn_major_tma_aligned_packed_ue8m0_tensor`) to `fp8_gemm_nt` — fails a DeepGEMM layout assertion (`sf.size(-2) == ceil_div(mn, gran_mn)`); `fp8_gemm_nt` always re-transforms f32 scales internally. Computing the packing per call is the same transform (no win); caching it is DEC-3-forbidden and is exactly the "fake win" the harness caveat rejects.
 
@@ -86,7 +86,7 @@ DEC-3 (stateless; no cached packed ue8m0 scales) is the sole blocker for **M=204
 | A12 | `mnk` + `num_sms=96` | 0.816/0.794/0.797× | ✅ | 0 | much worse — rejected |
 | **FINAL** | **`mnk` + PDL, 148 SMs (median-of-3)** | **1.032/1.020/1.013×** | ✅ | **0** | **vendored** |
 | A13 | pre-packed int32 ue8m0 scales → `fp8_gemm_nt` (Round 1) | — | ❌ build | — | DeepGEMM layout assertion; no pre-packed path — rejected |
-| A14 | task8 fused Triton blockwise FP8 GEMM, autotuned (Round 1) | 0.154/0.155/0.168× | ✅ (2.86e-9) | 1 | correct but ~6× slower (8–11% MFU) — custom-kernel path closed |
+| A14 | task8 fused Triton blockwise FP8 GEMM, in-kernel ue8m0 rounding, autotuned (R1 built, R2 corrected) | 0.249/0.210/0.203× | ✅ (2.86e-9) | 1 | correct but ~4–5× slower (12.6–13.7% MFU) — custom-kernel path closed |
 
 ## Reproduce
 ```bash

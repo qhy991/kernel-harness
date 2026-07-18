@@ -1,21 +1,21 @@
-TASK o_proj/prefill  run=20260718T054556Z-5a8b4e  candidate=/tmp/glm52_probe/triton_cand/candidate.py sha=57bb1c8e2cc4
+TASK o_proj/prefill  run=20260718T063128Z-25024c  candidate=/tmp/glm52_probe/triton_cand/candidate.py sha=3326956e6697
      timing=cupti-cold-l2-device-kernel-median iters=30 warmup=3 repeat=1  S=65536 seed=0  device=cuda:0
 
      roofline: fp8 peak 4.50 PFLOP/s, HBM 8.0 TB/s, ridge 562.5 FLOP/byte -> reward = utilisation of whichever resource binds
 
   shape    ok  calc_diff   cand_us    ref_us  speedup  sp_cons  verdict      AI   bound   TFLOP/s     MFU      GB/s      BW   reward
- M=1024  PASS   2.86e-09    589.74     90.72   0.154x   0.154x  REGRESS  1578.9 compute     349.6   7.77%     221.4   2.77%   0.0777
+ M=1024  PASS   2.86e-09    364.43     90.72   0.249x   0.249x  REGRESS  1578.9 compute     565.7  12.57%     358.3   4.48%   0.1257
         └ ref   baseline                                                                   2272.5  50.50%    1439.3  17.99%   0.5050
- M=2048  PASS   2.86e-09    905.98    142.02   0.157x   0.157x  REGRESS  2569.6 compute     455.1  10.11%     177.1   2.21%   0.1011
-        └ ref   baseline                                                                   2903.3  64.52%    1129.8  14.12%   0.6452
- M=4096  PASS   2.84e-09   1621.10    271.69   0.168x   0.168x  REGRESS  3744.5 compute     508.7  11.30%     135.8   1.70%   0.1130
-        └ ref   baseline                                                                   3035.1  67.45%     810.6  10.13%   0.6745
+ M=2048  PASS   2.86e-09    675.64    142.06   0.210x   0.210x  REGRESS  2569.6 compute     610.3  13.56%     237.5   2.97%   0.1356
+        └ ref   baseline                                                                   2902.4  64.50%    1129.5  14.12%   0.6450
+ M=4096  PASS   2.84e-09   1338.44    271.53   0.203x   0.203x  REGRESS  3744.5 compute     616.1  13.69%     164.5   2.06%   0.1369
+        └ ref   baseline                                                                   3037.0  67.49%     811.0  10.14%   0.6749
 
 VERDICT: CORRECT
-0/3 shapes WIN, 3 regressed, 0 neutral   geomean_speedup=0.1593x  best_reward=0.113
+0/3 shapes WIN, 3 regressed, 0 neutral   geomean_speedup=0.2198x  best_reward=0.1369
 performance_gate: >=1 win AND 0 regressions -> NOT MET
   regressed: glm52-o_proj_prefill-M1024, glm52-o_proj_prefill-M2048, glm52-o_proj_prefill-M4096 — the candidate loses there even at its fastest sample vs the reference's slowest. Fall back to the reference on those shapes.
-result=runs/glm52/o_proj_prefill/20260718T054556Z-5a8b4e/result.json
+result=runs/glm52/o_proj_prefill/20260718T063128Z-25024c/result.json
 
 RESULT_JSON_BEGIN
 {
@@ -39,9 +39,9 @@ RESULT_JSON_BEGIN
     }
   },
   "run": {
-    "run_id": "20260718T054556Z-5a8b4e",
-    "started_utc": "2026-07-18T05:45:56Z",
-    "finished_utc": "2026-07-18T05:46:05Z",
+    "run_id": "20260718T063128Z-25024c",
+    "started_utc": "2026-07-18T06:31:28Z",
+    "finished_utc": "2026-07-18T06:31:37Z",
     "repeat": 1,
     "repeat_scope": "in-process",
     "iterations": 30,
@@ -50,11 +50,11 @@ RESULT_JSON_BEGIN
     "device": "cuda:0",
     "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
     "reward_standard": "rewardbench bound-aware roofline (PR2)",
-    "result_dir": "runs/glm52/o_proj_prefill/20260718T054556Z-5a8b4e"
+    "result_dir": "runs/glm52/o_proj_prefill/20260718T063128Z-25024c"
   },
   "candidate": {
     "path": "/tmp/glm52_probe/triton_cand/candidate.py",
-    "sha256": "57bb1c8e2cc4246caf49a732d1702549285104fec54072165e307f20b85faf06",
+    "sha256": "3326956e669737674f7a40f98db892416016a7a54ab6df37a289d80b29847d8f",
     "is_reference_fallback": false,
     "external": true
   },
@@ -110,29 +110,29 @@ RESULT_JSON_BEGIN
       "flops": 206158430208.0,
       "bytes_hbm": 130572288.0,
       "compute_dtype": "fp8",
-      "candidate_us": 589.74,
-      "candidate_us_lo": 589.74,
-      "candidate_us_hi": 589.74,
-      "reference_us": 90.72,
-      "reference_us_lo": 90.72,
-      "reference_us_hi": 90.72,
+      "candidate_us": 364.431,
+      "candidate_us_lo": 364.431,
+      "candidate_us_hi": 364.431,
+      "reference_us": 90.721,
+      "reference_us_lo": 90.721,
+      "reference_us_hi": 90.721,
       "samples": 1,
-      "candidate_us_p90": 589.74,
-      "reference_us_p10": 90.72,
+      "candidate_us_p90": 364.431,
+      "reference_us_p10": 90.721,
       "conservative_quantile": 0.9,
-      "speedup": 0.1538,
-      "speedup_conservative": 0.1538,
-      "speedup_optimistic": 0.1538,
+      "speedup": 0.2489,
+      "speedup_conservative": 0.2489,
+      "speedup_optimistic": 0.2489,
       "shape_verdict": "regress",
       "bound": "compute",
       "arithmetic_intensity": 1578.883493318276,
       "ridge": 562.5,
-      "reward": 0.07768342546271136,
-      "reference_reward": 0.5049932152851264,
-      "achieved_tflops": 349.5754145822011,
-      "achieved_gbps": 221.4067194074672,
-      "compute_util": 0.07768342546271136,
-      "bw_util": 0.0276758399259334
+      "reward": 0.12571099739228184,
+      "reference_reward": 0.5049904320486183,
+      "achieved_tflops": 565.6994882652682,
+      "achieved_gbps": 358.2908369485582,
+      "compute_util": 0.12571099739228184,
+      "bw_util": 0.04478635461856977
     },
     {
       "uuid": "glm52-o_proj_prefill-M2048",
@@ -161,29 +161,29 @@ RESULT_JSON_BEGIN
       "flops": 412316860416.0,
       "bytes_hbm": 160456704.0,
       "compute_dtype": "fp8",
-      "candidate_us": 905.976,
-      "candidate_us_lo": 905.976,
-      "candidate_us_hi": 905.976,
-      "reference_us": 142.016,
-      "reference_us_lo": 142.016,
-      "reference_us_hi": 142.016,
+      "candidate_us": 675.64,
+      "candidate_us_lo": 675.64,
+      "candidate_us_hi": 675.64,
+      "reference_us": 142.063,
+      "reference_us_lo": 142.063,
+      "reference_us_hi": 142.063,
       "samples": 1,
-      "candidate_us_p90": 905.976,
-      "reference_us_p10": 142.016,
+      "candidate_us_p90": 675.64,
+      "reference_us_p10": 142.063,
       "conservative_quantile": 0.9,
-      "speedup": 0.1568,
-      "speedup_conservative": 0.1568,
-      "speedup_optimistic": 0.1568,
+      "speedup": 0.2103,
+      "speedup_conservative": 0.2103,
+      "speedup_optimistic": 0.2103,
       "shape_verdict": "regress",
       "bound": "compute",
       "arithmetic_intensity": 2569.6455812528716,
       "ridge": 562.5,
-      "reward": 0.10113509516955563,
-      "reference_reward": 0.6451783347803484,
-      "achieved_tflops": 455.1079282630003,
-      "achieved_gbps": 177.10922143632945,
-      "compute_util": 0.10113509516955563,
-      "bw_util": 0.02213865267954118
+      "reward": 0.13561359449016241,
+      "reference_reward": 0.6449671552855658,
+      "achieved_tflops": 610.2611752057309,
+      "achieved_gbps": 237.4884613107572,
+      "compute_util": 0.13561359449016241,
+      "bw_util": 0.02968605766384465
     },
     {
       "uuid": "glm52-o_proj_prefill-M4096",
@@ -212,37 +212,37 @@ RESULT_JSON_BEGIN
       "flops": 824633720832.0,
       "bytes_hbm": 220225536.0,
       "compute_dtype": "fp8",
-      "candidate_us": 1621.1,
-      "candidate_us_lo": 1621.1,
-      "candidate_us_hi": 1621.1,
-      "reference_us": 271.695,
-      "reference_us_lo": 271.695,
-      "reference_us_hi": 271.695,
+      "candidate_us": 1338.439,
+      "candidate_us_lo": 1338.439,
+      "candidate_us_hi": 1338.439,
+      "reference_us": 271.532,
+      "reference_us_lo": 271.532,
+      "reference_us_hi": 271.532,
       "samples": 1,
-      "candidate_us_p90": 1621.1,
-      "reference_us_p10": 271.695,
+      "candidate_us_p90": 1338.439,
+      "reference_us_p10": 271.532,
       "conservative_quantile": 0.9,
-      "speedup": 0.1676,
-      "speedup_conservative": 0.1676,
-      "speedup_optimistic": 0.1676,
+      "speedup": 0.2029,
+      "speedup_conservative": 0.2029,
+      "speedup_optimistic": 0.2029,
       "shape_verdict": "regress",
       "bound": "compute",
       "arithmetic_intensity": 3744.496373172637,
       "ridge": 562.5,
-      "reward": 0.1130417234980363,
-      "reference_reward": 0.6744766667132875,
-      "achieved_tflops": 508.68775574116336,
-      "achieved_gbps": 135.84944543828263,
-      "compute_util": 0.1130417234980363,
-      "bw_util": 0.01698118067978533
+      "reward": 0.13691467296056575,
+      "reference_reward": 0.6748803106908627,
+      "achieved_tflops": 616.1160283225458,
+      "achieved_gbps": 164.53909068698684,
+      "compute_util": 0.13691467296056575,
+      "bw_util": 0.020567386335873357
     }
   ],
   "aggregate": {
-    "min_speedup": 0.1538,
-    "geomean_speedup": 0.1593,
-    "min_speedup_conservative": 0.1538,
-    "best_reward": 0.113,
-    "worst_reward": 0.0777,
+    "min_speedup": 0.2029,
+    "geomean_speedup": 0.2198,
+    "min_speedup_conservative": 0.2029,
+    "best_reward": 0.1369,
+    "worst_reward": 0.1257,
     "worst_calc_diff": 2.8642548333124296e-09,
     "shapes_evaluated": 3,
     "complete_sweep": true,
