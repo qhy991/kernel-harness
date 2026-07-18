@@ -141,6 +141,75 @@ Scale-prep ≈ 20us (down from ~29us). Total span 92.83us.
   the candidate cannot reach ≤77.29us under the frozen harness; the bound is
   `T_total ≥ T_gemm(≈73us) + T_scale_pack`.
 
+## Conditional escalation (task8/task9) — custom fused UE8M0 pack kernel
+
+Since NCU proved the scale transform is the deficit, escalated (with the required NCU
+evidence, per DEC-1) to a per-call fused Triton pack kernel that streams x_scale and
+w_scale and writes DeepGEMM's exact mn-major TMA-aligned packed-UE8M0 int32 layout,
+then `fp8_gemm_nt(..., disable_ue8m0_cast=True)`.
+
+- Losslessness: the frozen scales are **exact powers of two** (verified), so the UE8M0
+  exponent is exact: `packed[m,kb] = e0 | e1<<8 | e2<<16 | e3<<24`,
+  `ej = ((f32_bits>>23)&0xFF)`. Output is **byte-identical** to
+  `get_mn_major_tma_aligned_packed_ue8m0_tensor` (`torch.equal` True for x and w) and
+  end-to-end `calc_diff=0` on all labels. Lossless repack, not re-quantization.
+- Kernel tuning: v1 (1D grid, BLOCK_M=1024) → 28.5us pack (6% occ, gate 108us). v2
+  (2D grid (M-blocks, K-groups), BLOCK_M=512) → 6.7us pack NCU, **gate 85us / 63.7%**.
+  BLOCK_M sweep {256,512,1024,2048}: live number flat at ~85us (pack compute is not the
+  bottleneck). Final config adds `set_num_sms(128)` (best GEMM knob, below).
+- nsys timeline (warm): pack (~4us) and GEMM (~70us) run **back-to-back / slightly
+  overlapped via PDL** (GEMM starts ~0.5us before pack ends) — there is NO large launch
+  gap. The harness 85us vs warm 73us is the cold-L2 penalty.
+
+### The binding wall: the DeepGEMM GEMM kernel itself (decisive)
+
+Decomposed the cold-L2 CUPTI cost with scales PRE-PACKED (zero scale-prep in the timed
+region) using the harness timer `timing.bench_gpu_time_with_cupti`:
+
+| measurement | latency | HBM% |
+|---|---:|---:|
+| **GEMM-only (prepacked scales, disable_ue8m0_cast=True)** | **80.19–81.79us** | **66.4–67.5%** |
+| pack-only (helper) | 13.06us | — |
+| full (helper prepack + GEMM) | 93.66us | — |
+| baseline (f32 internal transform) | 101.28us | — |
+
+GEMM-only floor swept across every GEMM knob (all FAIL the 77.29us target):
+
+| config | GEMM-only us | HBM% |
+|---|---:|---:|
+| compiled_dims=mnk, pdl=T, num_sms=148 | 81.47 | 66.4% |
+| compiled_dims=mnk, pdl=T, **num_sms=128** | **80.19** | **67.5%** (best) |
+| compiled_dims=mnk, pdl=T, num_sms=132 | 80.29 | 67.4% |
+| compiled_dims=nk / "" | 81.7–83.0 | 65–66% |
+| num_sms 114/96/64 | 83.8/88.2/99.5 | worse |
+
+**Named no-go bound:** the DeepGEMM `fp8_gemm_nt` SM100 kernel for the exact physical
+shape S=65536, N=128, K=6144 executes at **>=80.19us (<=67.5% HBM)** under the frozen
+harness cold-L2 CUPTI protocol, *with scales already packed and zero scale-prep in the
+timed window*, across all public GEMM knobs (compiled_dims in {mnk,nk,""}, pdl in {T,F},
+num_sms in {64..148}). Since 80.19us > 77.29us, reaching >=70% HBM is **impossible** by
+any scale-preprocessing optimization. The only remaining theoretical path is a custom
+SM100 GEMM that beats vendor-tuned DeepGEMM's tcgen05/TMEM kernel on this narrow-N=128
+memory-bound shape — a disproportionate, highest-risk effort (flagged by Codex and the
+plan) that is out of proportion to the memory-bound-knob/scale-prep scope of this
+campaign, and unlikely to beat DeepGEMM meaningfully at N=128.
+
+### Three authoritative gate runs (task10) — best candidate, GPU 2, per-label medians
+
+Final candidate = fused Triton pack + `compiled_dims="mnk"` + `set_pdl(True)` +
+`set_num_sms(128)`:
+
+| label | run1 | run2 | run3 | **median** | HBM% | target <=77.29us |
+|---|---:|---:|---:|---:|---:|---|
+| M=1024 | 83.98 | 84.09 | 84.12 | **84.09** | 64.3% | FAIL |
+| M=2048 | 84.10 | 84.15 | 84.11 | **84.11** | 64.3% | FAIL |
+| M=4096 | 83.98 | 84.05 | 83.87 | **83.98** | 64.4% | FAIL |
+
+All correct (calc_diff=0 pre+post), gate exit 0 (3 wins, 0 regress), very stable
+(±0.15us). **TARGET NOT MET.** Best correct candidate preserved as `candidate/candidate.py`.
+
+| A6 | `candidate/candidate.py` | fused Triton UE8M0 pack + `mnk` + `pdl` + `num_sms=128` + `disable_ue8m0_cast=True` | 84.09 / 84.11 / 83.98us · ~64.4% | PASS (0.0 pre+post) | **BEST correct; 1.19x; TARGET NOT MET (GEMM-floor bound)** |
+
 ### Layout gotcha (recorded for reproducibility)
 `disable_ue8m0_cast=True` uses DeepGEMM's 1D1D packed format where the WEIGHT scale uses
 `gran_mn=1` (per-row), so `w_scale (1,48)` must be broadcast to `(128,48)` before packing

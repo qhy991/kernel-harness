@@ -1,56 +1,75 @@
 # Results — glm52 index_k_prefill 70% HBM campaign
 
-**Status after Round 0: PARTIAL WIN / IN PROGRESS — not yet TARGET MET.**
+**FINAL VERDICT: TARGET NOT MET — evidence-backed no-go, bounded by the DeepGEMM GEMM
+kernel floor. Best correct candidate preserved: ~84.1µs / ~64.4% HBM (1.19x over
+baseline), gate exit 0, calc_diff=0 on every label.**
 
 - Target: every workload label (M∈{1024,2048,4096}) at **≥70% HBM (≤77.29µs)** per-label
-  median across three authoritative gate runs. All labels are the same physical GEMM
+  median across three authoritative runs. All labels are the same physical GEMM
   (S=65536, N=128, K=6144); 432,799,936 HBM bytes; 8.0 TB/s peak.
-- Best correct candidate (`candidate/candidate.py`, gate exit 0, 3 wins, calc_diff=0
-  pre+post on every label): **~93.05µs / ~58.0% HBM** on all labels.
-- Gap to target: ~93µs → ≤77.29µs (need ~16µs more; ~1.20x remaining).
+- Baseline (reference call): ~100µs / ~54% HBM.
+- **Best correct candidate: ~84.1µs / ~64.4% HBM** — a real 1.19x, but short of the
+  1.29x needed.
 
-## Progress table (single-run gate, GPU 2, CUPTI cold-L2)
+## Three authoritative runs (final candidate, GPU 2, per-label medians)
 
-| Candidate | M=1024 | M=2048 | M=4096 | HBM% | correctness | gate |
-|---|---:|---:|---:|---:|---|---|
-| Baseline (reference call) | 99.86 | 100.37 | 100.10 | ~54.0% | PASS (0.0) | exit 1 |
-| `compiled_dims="nk"` | 98.78 | 99.11 | 98.93 | ~54.7% | PASS (0.0) | exit 0 |
-| `compiled_dims="mnk"` | 98.75 | 99.03 | 98.80 | ~54.7% | PASS (0.0) | exit 0 |
-| `mnk`+`pdl` | 97.58 | 97.84 | 97.50 | ~55.4% | PASS (0.0) | exit 0 |
-| **`mnk`+`pdl`+scale-prepack (BEST)** | **93.06** | **93.50** | **93.05** | **~58.0%** | **PASS (0.0)** | **exit 0** |
+| label | run1 | run2 | run3 | median | HBM% | target ≤77.29µs |
+|---|---:|---:|---:|---:|---:|---|
+| M=1024 | 83.98 | 84.09 | 84.12 | **84.09** | 64.3% | FAIL |
+| M=2048 | 84.10 | 84.15 | 84.11 | **84.11** | 64.3% | FAIL |
+| M=4096 | 83.98 | 84.05 | 83.87 | **83.98** | 64.4% | FAIL |
 
-## Root cause (NCU-backed)
+All correct (3 layers, calc_diff=0 pre- and post-timing), gate exit 0 (3 wins,
+0 regress), stable to ±0.15µs.
 
-The GEMM kernel itself already runs at **~74% HBM (73.2µs)** — above target. DeepGEMM's
-per-call f32→ue8m0 scale transform (5 kernels, ~29µs) inflates the timed device-kernel
-span (which counts all kernels in `run()`) and pulls total HBM% down to ~55%. Pre-packing
-the scales with DeepGEMM's own layout helper (`disable_ue8m0_cast=True`) removed the
-torch gather/index kernels and cut scale-prep to ~20µs → ~58% HBM. See
-`docs/run_log.md` and `docs/ncu/{mnk_pdl_M1024,prepack_M1024}.ncu-rep`,
-`docs/ncu/task7_codex_analysis.md`.
+## Progress (single-run gate, GPU 2, CUPTI cold-L2)
 
-## Path to target (next round)
+| Candidate | ~µs | HBM% | correctness | gate |
+|---|---:|---:|---|---|
+| Baseline (reference call) | 100.1 | 54.0% | PASS (0.0) | exit 1 |
+| `compiled_dims="nk"`/`"mnk"` | 98.9 | 54.7% | PASS (0.0) | exit 0 |
+| `mnk`+`pdl` | 97.5 | 55.4% | PASS (0.0) | exit 0 |
+| `mnk`+`pdl`+scale prepack (helper) | 93.1 | 58.0% | PASS (0.0) | exit 0 |
+| **`mnk`+`pdl`+`num_sms=128`+fused Triton pack (BEST)** | **84.1** | **64.4%** | **PASS (0.0)** | **exit 0** |
 
-The visible scale-prep budget to reach ≤77.29µs is only **~4.07µs** (target − GEMM).
-The x_scale pack currently runs at 16% DRAM (~10µs for 12.58MB; bandwidth floor ~1.6µs)
-and the w-side is ~10µs of overhead on trivial data. A **per-call fused ue8m0 pack
-kernel** (Triton/CUDA) that reproduces DeepGEMM's exact mn-major TMA-aligned packed
-layout in ≈2-3µs, then `fp8_gemm_nt(..., disable_ue8m0_cast=True)`, is the identified
-path. Margin is thin (~76 vs 77.29µs).
+## Root cause and the named no-go bound (NCU + decomposition backed)
 
-**Named no-go bound:** `T_total ≥ T_gemm(≈73µs) + T_scale_pack`. If no legal per-call
-scale pack brings visible scale-prep ≤4.07µs, the candidate cannot reach ≤77.29µs under
-the frozen harness; the best correct candidate (~93µs / 58%) is preserved either way.
+1. The harness times the device-kernel **span over all kernels in `run()`**
+   (`testbench/harness/timing.py:132`).
+2. DeepGEMM's default f32-scale path runs a **~29µs, 5-kernel** f32→UE8M0 scale
+   transform every call; NCU shows the GEMM itself is already memory-bound (~74% on its
+   own traffic). Pre-packing removed most of that overhead.
+3. A per-call **fused Triton UE8M0 pack** kernel (byte-identical to DeepGEMM's own packed
+   layout; scales are exact powers of two so the exponent pack is lossless) cut the
+   scale-prep to a near-optimal ~3µs contribution and reached **~84µs / ~64.4%**.
+4. **The wall is the GEMM kernel itself.** With scales pre-packed and zero scale-prep in
+   the timed window, `fp8_gemm_nt` on the exact shape S=65536, N=128, K=6144 runs at
+   **≥80.19µs (≤67.5% HBM)** — best over `compiled_dims∈{mnk,nk,""}`, `pdl∈{T,F}`,
+   `num_sms∈{64..148}`. Since 80.19µs > 77.29µs, **no scale-preprocessing optimization
+   can reach ≥70% HBM.**
+
+**Named bound:** `T_total ≥ T_gemm_floor(≥80.19µs / ≤67.5% HBM)`. Reaching ≥70% would
+require a custom SM100 GEMM that beats vendor-tuned DeepGEMM's tcgen05/TMEM kernel on a
+narrow-N=128 memory-bound shape — the highest-risk path (flagged by Codex and the plan),
+disproportionate to the memory-bound knob/scale-prep scope, and unlikely to beat
+DeepGEMM meaningfully at N=128. Recorded as an evidence-backed no-go per AC-8 / DEC-1.
+
+## Evidence artifacts
+- `docs/run_log.md` — env, hashes, full attempt ledger (A0–A6), NCU breakdowns, GEMM-floor
+  decomposition, nsys timeline, 3-run confirmation.
+- `docs/candidate_dag.md` — attempt DAG.
+- `docs/ncu/*.ncu-rep` (on disk, gitignored) — `mnk_pdl_M1024`, `prepack_M1024`,
+  `fusedpack_v1_M1024`, `fusedpack_v2_M1024`; `docs/ncu/task7_codex_analysis.md`.
+- `variants/` — every attempted candidate (nk, mnk, mnk_pdl, mnk_sms132, prepack,
+  fusedpack) + `measure.py`.
 
 ## Rule compliance
-- Correctness: all layers pass, calc_diff=0 pre+post on every label.
-- Stateless: no caching / persisted operands / input mutation; scale pre-pack is per-call
-  and lossless (reproduces DeepGEMM's own f32→ue8m0 cast; calc_diff=0).
-- No fake M dispatch: `compiled_dims="mnk"` bakes the genuinely-constant physical
-  (65536,128,6144); all labels run the identical kernel.
-- Harness tree untouched (index_k_prefill/candidate.py CLEAN); measured only on GPU 2;
-  NCU evidence captured before any custom kernel; GPU clocks not locked (DEC-3).
-
-## Three-run authoritative confirmation
-NOT yet performed (deferred until a candidate meets the target on a single run). Required
-by AC-2/AC-3 before declaring TARGET MET.
+- Correctness: all 3 layers pass, calc_diff=0 pre+post on every label.
+- Stateless: no caching / persisted operands / input mutation; the scale pack is per-call
+  and lossless (byte-identical to DeepGEMM's own f32→UE8M0 cast; calc_diff=0), not
+  re-quantization.
+- No fake M dispatch: `compiled_dims="mnk"` bakes the genuinely-constant physical shape;
+  all labels run the identical path.
+- Harness tree untouched (`index_k_prefill/candidate.py` CLEAN); measured only on GPU 2;
+  NCU evidence captured before the custom kernel; GPU clocks not locked (DEC-3); public
+  DeepGEMM APIs only (DEC-4).
