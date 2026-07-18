@@ -1,0 +1,328 @@
+==PROF== Connected to process 4147136 (/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12)
+==PROF== Profiling "transpose_and_pack_fp32_into_..." - 0: 0%....50%....100% - 9 passes
+==PROF== Profiling "elementwise_kernel_with_index" - 1: 0%....50%....100% - 9 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 2: 0%....50%....100% - 9 passes
+==PROF== Profiling "_scatter_gather_elementwise_k..." - 3: 0%....50%....100% - 9 passes
+==PROF== Profiling "transpose_and_pack_fp32_into_..." - 4: 0%....50%....100% - 9 passes
+==PROF== Profiling "sm100_fp8_fp4_gemm_1d1d_impl" - 5: 0%....50%....100% - 9 passes
+==PROF== Profiling "transpose_and_pack_fp32_into_..." - 6: 0%....50%....100% - 9 passes
+==PROF== Profiling "elementwise_kernel_with_index" - 7: 0%....50%....100% - 9 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 8: 0%....50%....100% - 9 passes
+==PROF== Profiling "_scatter_gather_elementwise_k..." - 9: 0%....50%....100% - 9 passes
+==PROF== Profiling "transpose_and_pack_fp32_into_..." - 10: 0%....50%....100% - 9 passes
+==PROF== Profiling "sm100_fp8_fp4_gemm_1d1d_impl" - 11: 0%....50%....100% - 9 passes
+==PROF== Profiling "transpose_and_pack_fp32_into_..." - 12: 0%....50%....100% - 9 passes
+==PROF== Profiling "elementwise_kernel_with_index" - 13: 0%....50%....100% - 9 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 14: 0%....50%....100% - 9 passes
+==PROF== Profiling "_scatter_gather_elementwise_k..." - 15: 0%....50%....100% - 9 passes
+==PROF== Profiling "transpose_and_pack_fp32_into_..." - 16: 0%....50%....100% - 9 passes
+==PROF== Profiling "sm100_fp8_fp4_gemm_1d1d_impl" - 17: 0%....50%....100% - 9 passes
+done M=16
+==PROF== Disconnected from process 4147136
+[4147136] python3.12@127.0.0.1
+  void deep_gemm::transpose_and_pack_fp32_into_ue8m0<512, 48, 16, 1, 0>(float *, unsigned int *, unsigned int, const unsigned int *, unsigned int) (3, 8, 1)x(512, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte        70.66
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.19
+    gpc__cycles_elapsed.max                                      cycle         9330
+    gpu__time_duration.sum                                          us         4.80
+    launch__block_size                                                          512
+    launch__grid_size                                                            24
+    launch__registers_per_thread                       register/thread           28
+    launch__waves_per_multiprocessor                                           0.04
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         0.48
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        20.71
+    -------------------------------------------------- --------------- ------------
+
+  void <unnamed>::elementwise_kernel_with_index<int, at::arange_cuda_out(const c10::Scalar &, const c10::Scalar &, const c10::Scalar &, at::Tensor &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)]>(T1, T2, function_traits<T2>::result_type *) (96, 1, 1)x(64, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte         2.82
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.01
+    gpc__cycles_elapsed.max                                      cycle         7975
+    gpu__time_duration.sum                                          us         4.10
+    launch__block_size                                                           64
+    launch__grid_size                                                            96
+    launch__registers_per_thread                       register/thread           16
+    launch__waves_per_multiprocessor                                           0.02
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         0.23
+    sm__warps_active.avg.pct_of_peak_sustained_active                %         3.12
+    -------------------------------------------------- --------------- ------------
+
+  void at::vectorized_elementwise_kernel<2, at::BUnaryFunctor<long, long, long, binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long, long) (instance 1)]>, std::array<char *, 2>>(int, T2, T3) (6, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte        79.10
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.17
+    gpc__cycles_elapsed.max                                      cycle        12263
+    gpu__time_duration.sum                                          us         6.27
+    launch__block_size                                                          128
+    launch__grid_size                                                             6
+    launch__registers_per_thread                       register/thread           36
+    launch__waves_per_multiprocessor                                           0.00
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         0.11
+    sm__warps_active.avg.pct_of_peak_sustained_active                %         6.21
+    -------------------------------------------------- --------------- ------------
+
+  void at::_scatter_gather_elementwise_kernel<128, 8, void at::_cuda_scatter_gather_internal_kernel<0, at::OpaqueType<4>, long>::operator ()<at::TensorAssign>(at::TensorIterator &, long, long, long, const T1 &)::[lambda(int) (instance 1)]>(int, T3) (768, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte       132.35
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.20
+    gpc__cycles_elapsed.max                                      cycle        17229
+    gpu__time_duration.sum                                          us         8.80
+    launch__block_size                                                          128
+    launch__grid_size                                                           768
+    launch__registers_per_thread                       register/thread           26
+    launch__waves_per_multiprocessor                                           0.32
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %        18.40
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        31.24
+    -------------------------------------------------- --------------- ------------
+
+  void deep_gemm::transpose_and_pack_fp32_into_ue8m0<512, 48, 16, 1, 0>(float *, unsigned int *, unsigned int, const unsigned int *, unsigned int) (128, 8, 1)x(512, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Mbyte         3.15
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         6.01
+    gpc__cycles_elapsed.max                                      cycle        13420
+    gpu__time_duration.sum                                          us         6.88
+    launch__block_size                                                          512
+    launch__grid_size                                                          1024
+    launch__registers_per_thread                       register/thread           28
+    launch__waves_per_multiprocessor                                           1.73
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %        14.17
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        64.13
+    -------------------------------------------------- --------------- ------------
+
+  void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<0, 0, 128, 128, 128, 0, 6144, 2048, 128, 128, 128, 8, 128, 128, 128, 8, 128, 128, 2, 1, 148, 1, 1, 2, 0, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, epilogue::EpilogueIdentity>(int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st) (148, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Mbyte       106.84
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %        57.41
+    gpc__cycles_elapsed.max                                      cycle        44699
+    gpu__time_duration.sum                                          us        24.29
+    launch__block_size                                                          256
+    launch__grid_size                                                           148
+    launch__registers_per_thread                       register/thread           36
+    launch__waves_per_multiprocessor                                              1
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %        26.56
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        12.39
+    -------------------------------------------------- --------------- ------------
+
+  void deep_gemm::transpose_and_pack_fp32_into_ue8m0<512, 48, 16, 1, 0>(float *, unsigned int *, unsigned int, const unsigned int *, unsigned int) (3, 8, 1)x(512, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte        70.66
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.18
+    gpc__cycles_elapsed.max                                      cycle        10075
+    gpu__time_duration.sum                                          us         5.18
+    launch__block_size                                                          512
+    launch__grid_size                                                            24
+    launch__registers_per_thread                       register/thread           28
+    launch__waves_per_multiprocessor                                           0.04
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         0.44
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        20.71
+    -------------------------------------------------- --------------- ------------
+
+  void <unnamed>::elementwise_kernel_with_index<int, at::arange_cuda_out(const c10::Scalar &, const c10::Scalar &, const c10::Scalar &, at::Tensor &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)]>(T1, T2, function_traits<T2>::result_type *) (96, 1, 1)x(64, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte         2.82
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.01
+    gpc__cycles_elapsed.max                                      cycle         7822
+    gpu__time_duration.sum                                          us         4.03
+    launch__block_size                                                           64
+    launch__grid_size                                                            96
+    launch__registers_per_thread                       register/thread           16
+    launch__waves_per_multiprocessor                                           0.02
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         0.23
+    sm__warps_active.avg.pct_of_peak_sustained_active                %         3.12
+    -------------------------------------------------- --------------- ------------
+
+  void at::vectorized_elementwise_kernel<2, at::BUnaryFunctor<long, long, long, binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long, long) (instance 1)]>, std::array<char *, 2>>(int, T2, T3) (6, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte        79.36
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.18
+    gpc__cycles_elapsed.max                                      cycle        11425
+    gpu__time_duration.sum                                          us         5.86
+    launch__block_size                                                          128
+    launch__grid_size                                                             6
+    launch__registers_per_thread                       register/thread           36
+    launch__waves_per_multiprocessor                                           0.00
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         0.12
+    sm__warps_active.avg.pct_of_peak_sustained_active                %         6.21
+    -------------------------------------------------- --------------- ------------
+
+  void at::_scatter_gather_elementwise_kernel<128, 8, void at::_cuda_scatter_gather_internal_kernel<0, at::OpaqueType<4>, long>::operator ()<at::TensorAssign>(at::TensorIterator &, long, long, long, const T1 &)::[lambda(int) (instance 1)]>(int, T3) (768, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte       132.35
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.21
+    gpc__cycles_elapsed.max                                      cycle        16255
+    gpu__time_duration.sum                                          us         8.32
+    launch__block_size                                                          128
+    launch__grid_size                                                           768
+    launch__registers_per_thread                       register/thread           26
+    launch__waves_per_multiprocessor                                           0.32
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %        19.51
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        31.33
+    -------------------------------------------------- --------------- ------------
+
+  void deep_gemm::transpose_and_pack_fp32_into_ue8m0<512, 48, 16, 1, 0>(float *, unsigned int *, unsigned int, const unsigned int *, unsigned int) (128, 8, 1)x(512, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Mbyte         3.15
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         5.77
+    gpc__cycles_elapsed.max                                      cycle        13972
+    gpu__time_duration.sum                                          us         7.14
+    launch__block_size                                                          512
+    launch__grid_size                                                          1024
+    launch__registers_per_thread                       register/thread           28
+    launch__waves_per_multiprocessor                                           1.73
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %        13.61
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        63.85
+    -------------------------------------------------- --------------- ------------
+
+  void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<0, 0, 128, 128, 128, 0, 6144, 2048, 128, 128, 128, 8, 128, 128, 128, 8, 128, 128, 2, 1, 148, 1, 1, 2, 0, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, epilogue::EpilogueIdentity>(int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st) (148, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Mbyte       107.12
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %        56.43
+    gpc__cycles_elapsed.max                                      cycle        45843
+    gpu__time_duration.sum                                          us        24.80
+    launch__block_size                                                          256
+    launch__grid_size                                                           148
+    launch__registers_per_thread                       register/thread           36
+    launch__waves_per_multiprocessor                                              1
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %        25.83
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        12.39
+    -------------------------------------------------- --------------- ------------
+
+  void deep_gemm::transpose_and_pack_fp32_into_ue8m0<512, 48, 16, 1, 0>(float *, unsigned int *, unsigned int, const unsigned int *, unsigned int) (3, 8, 1)x(512, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte        70.66
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.18
+    gpc__cycles_elapsed.max                                      cycle         9997
+    gpu__time_duration.sum                                          us         5.12
+    launch__block_size                                                          512
+    launch__grid_size                                                            24
+    launch__registers_per_thread                       register/thread           28
+    launch__waves_per_multiprocessor                                           0.04
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         0.45
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        20.67
+    -------------------------------------------------- --------------- ------------
+
+  void <unnamed>::elementwise_kernel_with_index<int, at::arange_cuda_out(const c10::Scalar &, const c10::Scalar &, const c10::Scalar &, at::Tensor &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)]>(T1, T2, function_traits<T2>::result_type *) (96, 1, 1)x(64, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte         2.56
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.01
+    gpc__cycles_elapsed.max                                      cycle         8225
+    gpu__time_duration.sum                                          us         4.22
+    launch__block_size                                                           64
+    launch__grid_size                                                            96
+    launch__registers_per_thread                       register/thread           16
+    launch__waves_per_multiprocessor                                           0.02
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         0.22
+    sm__warps_active.avg.pct_of_peak_sustained_active                %         3.12
+    -------------------------------------------------- --------------- ------------
+
+  void at::vectorized_elementwise_kernel<2, at::BUnaryFunctor<long, long, long, binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long, long) (instance 1)]>, std::array<char *, 2>>(int, T2, T3) (6, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte        79.10
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.17
+    gpc__cycles_elapsed.max                                      cycle        11909
+    gpu__time_duration.sum                                          us         6.11
+    launch__block_size                                                          128
+    launch__grid_size                                                             6
+    launch__registers_per_thread                       register/thread           36
+    launch__waves_per_multiprocessor                                           0.00
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         0.11
+    sm__warps_active.avg.pct_of_peak_sustained_active                %         6.22
+    -------------------------------------------------- --------------- ------------
+
+  void at::_scatter_gather_elementwise_kernel<128, 8, void at::_cuda_scatter_gather_internal_kernel<0, at::OpaqueType<4>, long>::operator ()<at::TensorAssign>(at::TensorIterator &, long, long, long, const T1 &)::[lambda(int) (instance 1)]>(int, T3) (768, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte       132.35
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.19
+    gpc__cycles_elapsed.max                                      cycle        17498
+    gpu__time_duration.sum                                          us         8.93
+    launch__block_size                                                          128
+    launch__grid_size                                                           768
+    launch__registers_per_thread                       register/thread           26
+    launch__waves_per_multiprocessor                                           0.32
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %        18.12
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        31.33
+    -------------------------------------------------- --------------- ------------
+
+  void deep_gemm::transpose_and_pack_fp32_into_ue8m0<512, 48, 16, 1, 0>(float *, unsigned int *, unsigned int, const unsigned int *, unsigned int) (128, 8, 1)x(512, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Mbyte         3.15
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         5.98
+    gpc__cycles_elapsed.max                                      cycle        13470
+    gpu__time_duration.sum                                          us         6.91
+    launch__block_size                                                          512
+    launch__grid_size                                                          1024
+    launch__registers_per_thread                       register/thread           28
+    launch__waves_per_multiprocessor                                           1.73
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %        14.12
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        64.82
+    -------------------------------------------------- --------------- ------------
+
+  void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<0, 0, 128, 128, 128, 0, 6144, 2048, 128, 128, 128, 8, 128, 128, 128, 8, 128, 128, 2, 1, 148, 1, 1, 2, 0, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, epilogue::EpilogueIdentity>(int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st) (148, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Mbyte       106.86
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %        56.00
+    gpc__cycles_elapsed.max                                      cycle        46035
+    gpu__time_duration.sum                                          us        24.93
+    launch__block_size                                                          256
+    launch__grid_size                                                           148
+    launch__registers_per_thread                       register/thread           36
+    launch__waves_per_multiprocessor                                              1
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %        25.77
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        12.39
+    -------------------------------------------------- --------------- ------------
+

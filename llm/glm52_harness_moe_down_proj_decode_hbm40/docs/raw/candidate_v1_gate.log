@@ -1,0 +1,122 @@
+TASK moe_down/decode  run=20260718T094839Z-50dcf6  candidate=/home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_moe_down_proj_decode_hbm40-moe-down-decode-hbm40-20260718/llm/glm52_harness_moe_down_proj_decode_hbm40/candidate/candidate.py sha=5ee120518fe4
+     timing=cupti-cold-l2-device-kernel-median iters=30 warmup=3 repeat=10  S=65536 seed=0  device=cuda:0
+
+     roofline: fp8 peak 4.50 PFLOP/s, HBM 8.0 TB/s, ridge 562.5 FLOP/byte -> reward = utilisation of whichever resource binds
+
+  shape    ok  calc_diff   cand_us    ref_us  speedup  sp_cons  verdict      AI   bound   TFLOP/s     MFU      GB/s      BW   reward
+    M=16    ERROR  CompilationError: at 32:4:
+    # Weight block b -> one packe
+    M=32    ERROR  CompilationError: at 32:4:
+    # Weight block b -> one packe
+
+VERDICT: INCORRECT
+result=runs/glm52/moe_down_proj_decode/20260718T094839Z-50dcf6/result.json
+
+RESULT_JSON_BEGIN
+{
+  "schema_version": "1.0",
+  "task": {
+    "name": "moe_down_proj_decode",
+    "model": "glm52",
+    "operator": "moe_down",
+    "phase": "decode",
+    "S": 65536,
+    "seed": 0,
+    "family": "moe",
+    "output_kind": "masked_grouped",
+    "backend": "deep_gemm.fp8_m_grouped_gemm_nt_masked",
+    "diff_tol": 5e-06,
+    "rel_tol": 0.015703125,
+    "abs_tol_factor": 0.0001,
+    "performance_gate": {
+      "min_speedup": 1.0,
+      "basis": "conservative (q=0.9)"
+    }
+  },
+  "run": {
+    "run_id": "20260718T094839Z-50dcf6",
+    "started_utc": "2026-07-18T09:48:39Z",
+    "finished_utc": "2026-07-18T09:48:40Z",
+    "repeat": 10,
+    "repeat_scope": "in-process",
+    "iterations": 30,
+    "warmup": 3,
+    "timing_protocol": "cupti-cold-l2-device-kernel-median",
+    "device": "cuda:0",
+    "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
+    "reward_standard": "rewardbench bound-aware roofline (PR2)",
+    "result_dir": "runs/glm52/moe_down_proj_decode/20260718T094839Z-50dcf6"
+  },
+  "candidate": {
+    "path": "/home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_moe_down_proj_decode_hbm40-moe-down-decode-hbm40-20260718/llm/glm52_harness_moe_down_proj_decode_hbm40/candidate/candidate.py",
+    "sha256": "5ee120518fe4988d0c310195098579c5e76c7a14ec0da752947e90f8751e8251",
+    "is_reference_fallback": false,
+    "external": true
+  },
+  "environment": {
+    "hostname": "dry-vm-embraces-fin-03",
+    "python": "3.12.13",
+    "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+    "git_sha": "7d79e5ecbb52f2d943ed6644b8fa9f06a3c52c2d",
+    "git_branch": "main",
+    "git_dirty": true,
+    "torch": "2.11.0+cu130",
+    "deep_gemm": "0.1.4",
+    "sgl_kernel": "0.4.4",
+    "cuda": "13.0",
+    "gpu": "NVIDIA B200",
+    "gpu_capability": "10.0",
+    "gpu_memory_gb": 191.5,
+    "gpu_count": 1,
+    "driver": "610.43.02\n610.43.02\n610.43.02\n610.43.02"
+  },
+  "cost_model": {
+    "gpu": "NVIDIA B200",
+    "hbm_bytes_per_s": 8000000000000.0,
+    "peak_flops_fp8": 4500000000000000.0,
+    "peak_flops_bf16": 2250000000000000.0,
+    "source": "rewardbench (PR2) + testbench/harness/profile.py; opbench/mfu.py's 7.7e12 not used"
+  },
+  "per_shape": [
+    {
+      "uuid": "glm52-moe_down_proj_decode-M16",
+      "axes": {
+        "M": 16,
+        "S": 65536
+      },
+      "correct": false,
+      "error": "CompilationError: at 32:4:\n    # Weight block b -> one packed int32, expanded across N_BLOCK contiguous rows.\n    w_in = wsc_ptr + e * sw_e + b * sw_b + (4 * k4) * sw_k\n    w_val = tl.zeros((), dtype=tl.int32)\n    for j in tl.static_range(4):\n        f = tl.load(w_in + j * sw_k)\n        w_val = w_va"
+    },
+    {
+      "uuid": "glm52-moe_down_proj_decode-M32",
+      "axes": {
+        "M": 32,
+        "S": 65536
+      },
+      "correct": false,
+      "error": "CompilationError: at 32:4:\n    # Weight block b -> one packed int32, expanded across N_BLOCK contiguous rows.\n    w_in = wsc_ptr + e * sw_e + b * sw_b + (4 * k4) * sw_k\n    w_val = tl.zeros((), dtype=tl.int32)\n    for j in tl.static_range(4):\n        f = tl.load(w_in + j * sw_k)\n        w_val = w_va"
+    }
+  ],
+  "aggregate": {
+    "min_speedup": null,
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "best_reward": null,
+    "worst_reward": null,
+    "worst_calc_diff": null,
+    "shapes_evaluated": 2,
+    "complete_sweep": true,
+    "timing_unstable_shapes": [],
+    "shapes_won": 0,
+    "shapes_regressed": 0,
+    "shapes_neutral": 0,
+    "regressed_shapes": []
+  },
+  "verdict": {
+    "correct": false,
+    "performance_ok": false,
+    "status": "INCORRECT",
+    "exit_code": 2
+  }
+}
+RESULT_JSON_END

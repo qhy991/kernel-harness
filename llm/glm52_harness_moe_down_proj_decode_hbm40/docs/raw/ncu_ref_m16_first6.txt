@@ -1,0 +1,106 @@
+==PROF== Connected to process 4107164 (/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12)
+==PROF== Profiling "distribution_elementwise_grid..." - 0 (1/6): 0%....50%....100% - 9 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 1 (2/6): 0%....50%....100% - 9 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 2 (3/6): 0%....50%....100% - 9 passes
+==PROF== Profiling "unrolled_elementwise_kernel" - 3 (4/6): 0%....50%....100% - 9 passes
+==PROF== Profiling "reduce_kernel" - 4 (5/6): 0%....50%....100% - 9 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 5 (6/6): 0%....50%....100% - 9 passes
+done M=16
+==PROF== Disconnected from process 4107164
+[4107164] python3.12@127.0.0.1
+  void unnamed>::distribution_elementwise_grid_stride_kernel<float, 4, void templates::normal_and_transform<c10::BFloat16, float, CUDAGeneratorImpl *, void templates::normal_kernel<CUDAGeneratorImpl *>(const TensorBase &, double, double, T1)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(float) (instance 1)]>(TensorIteratorBase &, T3, T4)::[lambda(curandStatePhilox4_32_10 *) (instance 2)], void unnamed>::distribution_nullary_kernel<c10::BFloat16, float, float4, CUDAGeneratorImpl *, void templates::normal_and_transform<c10::BFloat16, float, CUDAGeneratorImpl *, void templates::normal_kernel<CUDAGeneratorImpl *>(const TensorBase &, double, double, T1)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(float) (instance 1)]>(TensorIteratorBase &, T3, T4)::[lambda(curandStatePhilox4_32_10 *) (instance 2)], void templates::normal_kernel<CUDAGeneratorImpl *>(const TensorBase &, double, double, T1)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(float) (instance 1)]>(TensorIteratorBase &, T4, const T5 &, T6)::[lambda(int, float) (instance 1)]>(long, PhiloxCudaState, T3, T4) (1184, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte         9.73
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.01
+    gpu__time_duration.sum                                          us        10.43
+    launch__block_size                                                          256
+    launch__grid_size                                                          1184
+    launch__registers_per_thread                       register/thread           55
+    launch__waves_per_multiprocessor                                              2
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %        42.94
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        42.14
+    -------------------------------------------------- --------------- ------------
+
+  void vectorized_elementwise_kernel<8, FillFunctor<c10::BFloat16>, std::array<char *, 1>>(int, T2, T3) (256, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte         4.10
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.01
+    gpu__time_duration.sum                                          us         4.16
+    launch__block_size                                                          128
+    launch__grid_size                                                           256
+    launch__registers_per_thread                       register/thread           16
+    launch__waves_per_multiprocessor                                           0.11
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         0.85
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        10.50
+    -------------------------------------------------- --------------- ------------
+
+  void vectorized_elementwise_kernel<8, AbsFunctor<c10::BFloat16>, std::array<char *, 2>>(int, T2, T3) (256, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte       529.92
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         1.37
+    gpu__time_duration.sum                                          us         5.09
+    launch__block_size                                                          128
+    launch__grid_size                                                           256
+    launch__registers_per_thread                       register/thread           32
+    launch__waves_per_multiprocessor                                           0.11
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         0.84
+    sm__warps_active.avg.pct_of_peak_sustained_active                %         9.84
+    -------------------------------------------------- --------------- ------------
+
+  void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7) (512, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte       556.03
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.94
+    gpu__time_duration.sum                                          us         7.74
+    launch__block_size                                                          128
+    launch__grid_size                                                           512
+    launch__registers_per_thread                       register/thread           30
+    launch__waves_per_multiprocessor                                           0.22
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         4.70
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        20.05
+    -------------------------------------------------- --------------- ------------
+
+  void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, MaxNanFunctor<float>>, unsigned int, float, 4, 4>>(T3) (128, 1, 1)x(32, 16, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Mbyte         1.11
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         2.50
+    gpu__time_duration.sum                                          us         5.86
+    launch__block_size                                                          512
+    launch__grid_size                                                           128
+    launch__registers_per_thread                       register/thread           30
+    launch__waves_per_multiprocessor                                           0.22
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         6.64
+    sm__warps_active.avg.pct_of_peak_sustained_active                %        24.82
+    -------------------------------------------------- --------------- ------------
+
+  void vectorized_elementwise_kernel<4, unnamed>::launch_clamp_scalar(TensorIteratorBase &, c10::Scalar, c10::Scalar, detail::ClampLimits)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3) (2, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Section: Command line profiler metrics
+    -------------------------------------------------- --------------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    -------------------------------------------------- --------------- ------------
+    dram__bytes.sum                                              Kbyte        16.13
+    dram__throughput.avg.pct_of_peak_sustained_elapsed               %         0.05
+    gpu__time_duration.sum                                          us         4.64
+    launch__block_size                                                          128
+    launch__grid_size                                                             2
+    launch__registers_per_thread                       register/thread           32
+    launch__waves_per_multiprocessor                                           0.00
+    sm__throughput.avg.pct_of_peak_sustained_elapsed                 %         0.01
+    sm__warps_active.avg.pct_of_peak_sustained_active                %         6.20
+    -------------------------------------------------- --------------- ------------
+
