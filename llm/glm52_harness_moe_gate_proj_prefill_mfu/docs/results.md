@@ -28,11 +28,16 @@ unless noted. MFU at each shape (best per knob):
 | `set_pdl(True)` | 47.21% | 57.83% | 62.29% | +0.4–1.2%, best knob, still far short; median-only, stays "neutral" at the gate |
 | `set_num_sms(<148)` | ≤46.2% | ≤57.0% | ≤61.2% | monotonically **worse** (compute-bound wants all SMs) |
 | `set_tc_util` | already 100 (max) | — | — | no headroom |
+| `recipe=(1,128,128)` and split `recipe_a=(1,128)`,`recipe_b=(128,128)` | 46.65% | 57.36% | 61.93% | correct (calc_diff 0); **== default** (auto-detected), within noise (0.999x) |
+| `recipe=(1,1,128)` / `recipe=(128,128,128)` (mismatched) | **error** | error | error | recipe is fixed by the non-re-quantizable `(1,128,128)` scale layout — a different granularity misreads the frozen scales |
 | `disable_ue8m0_cast=True` | **error** (gemm.hpp:295) | error | error | f32 scales are not in the packed layout it asserts |
 
 **Finding:** the DeepGEMM masked path is already near-optimally configured. The best
 knob (`set_pdl`) yields ≤1.2% and does not clear the harness win margin, let alone the
-MFU thresholds. Every threshold needs 1.08–1.29x; knobs deliver ~1.01x.
+MFU thresholds. The `recipe` knob offers **no tuning freedom**: the only correct recipe is
+the one matching the frozen `(1,128,128)` scale granularity (identical to the default
+auto-detection, within noise), and every mismatched recipe errors because the scales cannot
+be re-quantized. Every threshold needs 1.08–1.29x; knobs deliver ~1.01x.
 
 ## Direction 2 — reduce per-call preprocessing overhead: not reachable via the API
 
@@ -125,6 +130,8 @@ optimal blocks), which is the escalation trigger the plan requires.
 | c0 | seed (verbatim reference) `3f96f1f1…73dd` | yes | 46.51% | 57.42% | 62.13% | **best correct candidate (preserved)** |
 | e1 | `compiled_dims='mnk'` | yes | 46.70% | 57.38% | 62.05% | rejected (≡ baseline within noise) |
 | e2 | `set_pdl(True)` | yes | 47.21% | 57.83% | 62.29% | rejected (≤1.2%, stays neutral at gate) |
+| e2b | `recipe=(1,128,128)` / split `recipe_a`,`recipe_b` | yes | 46.65% | 57.36% | 61.93% | rejected (≡ default within noise; recipe fixed by scale layout) |
+| e2c | `recipe=(1,1,128)` / `(128,128,128)` (mismatched) | error | — | — | — | rejected (recipe must match non-re-quantizable scales) |
 | e3 | `set_num_sms<148`, `compiled_dims∈{mn,m,''}` | yes | worse | worse | worse | rejected (regressions) |
 | e4 | `disable_ue8m0_cast=True` (+packed scales) | error | — | — | — | rejected (API assertion) |
 | e5 | pre-`get_mn_major_tma_aligned_tensor` + default cast | yes | 0.23x | 0.35x | 0.54x | rejected (huge slowdown) |

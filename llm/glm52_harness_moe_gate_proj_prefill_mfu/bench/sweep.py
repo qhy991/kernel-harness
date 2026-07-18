@@ -59,6 +59,15 @@ VARIANTS = [
     ("cdims=m",             {"compiled_dims": "m"},            {}),
     ("cdims=k",             {"compiled_dims": "k"},            {}),
     ("cdims=empty",         {"compiled_dims": ""},             {}),
+    # recipe / recipe_a / recipe_b — the scale-granularity recipe. The frozen inputs are
+    # quantized at gran (1,128,128): A per-token (1 row x 128 K), B per-block (128 N x 128 K).
+    # recipe=None (baseline) auto-detects this from the scale shapes. A different recipe would
+    # reinterpret the non-re-quantizable scales, so only the matching recipe can be correct;
+    # mismatched forms are expected to error or fail correctness (documented, not a regression).
+    ("recipe=(1,128,128)",  {"recipe": (1, 128, 128)},         {}),
+    ("recipe_a1k+b_block",  {"recipe_a": (1, 128), "recipe_b": (128, 128)}, {}),
+    ("recipe=(1,1,128)",    {"recipe": (1, 1, 128)},           {}),
+    ("recipe=(128,128,128)", {"recipe": (128, 128, 128)},      {}),
     ("no_ue8m0_cast",       {"disable_ue8m0_cast": True},      {}),
     ("mnk+no_ue8m0",        {"compiled_dims": "mnk", "disable_ue8m0_cast": True}, {}),
     ("pdl=True",            {},                                {"pdl": True}),
