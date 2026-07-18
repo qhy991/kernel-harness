@@ -5,7 +5,7 @@ by cold-L2 device-kernel time of the sm100 grouped-GEMM body. Ranking tool only;
 the authoritative gate is the harness run.sh. Builds frozen inputs via the
 harness build_inputs (seed=0) so shapes/scales match the gate exactly.
 """
-import os, sys, json, statistics
+import os, sys, json, math, statistics
 sys.path.insert(0, os.path.join(os.environ["KDA_HARNESS_ROOT"], "testbench", "harness"))
 import torch, glm52_ops as ops, deep_gemm
 from deep_gemm.testing.bench import bench_kineto
@@ -16,6 +16,14 @@ PEAK = 4.5e15
 
 def logical_flops(M):  # matches harness cost(): 2*M*top_k*K*N
     return 2.0 * M * top_k * K * N
+
+def valid_rows(t, masked_m):
+    """Flatten only the valid rows out[e, :masked_m[e]], matching the harness
+    compare(): the padded rows beyond masked_m[e] are out-of-contract (NaN-poisoned
+    here), so comparing the full tensor would yield a meaningless NaN."""
+    parts = [t[e, : int(masked_m[e].item())].reshape(-1)
+             for e in range(t.shape[0]) if int(masked_m[e].item()) > 0]
+    return torch.cat(parts)
 
 def clean_ref(inp):
     out = torch.empty_like(inp["out"])
@@ -54,16 +62,18 @@ COMBOS = [
 def bench_combo(inp, ref, name, pdl, sms, tc, cdims, reps=3):
     apply_knobs(pdl, sms, tc)
     fn = make_fn(inp, cdims)
-    # correctness (fresh out each check)
+    mm = inp["masked_m"]
+    # correctness on valid rows only (fresh, NaN-poisoned out each check)
     out = inp["out"]; out.copy_(torch.full_like(out, float("nan")))
     fn(); torch.cuda.synchronize()
-    cd = ops.calc_diff(out, ref)
+    cd = float(ops.calc_diff(valid_rows(out, mm), valid_rows(ref, mm)))
+    cd = cd if math.isfinite(cd) else None   # keep sweep_report.json strict-JSON valid
     ts = []
     for _ in range(reps):
         t = bench_kineto(fn, KERNEL, num_tests=30, suppress_kineto_output=True, flush_l2=True)
         ts.append(t*1e6)  # us
     reset_knobs()
-    return {"name": name, "calc_diff": float(cd), "us": ts, "us_med": statistics.median(ts)}
+    return {"name": name, "calc_diff": cd, "us": ts, "us_med": statistics.median(ts)}
 
 def main():
     results = {}
@@ -79,12 +89,13 @@ def main():
             if name=="baseline": base = r["us_med"]
             r["vs_base"] = base/r["us_med"] if base else None
             rows.append(r)
+            cd_str = "nan/None" if r["calc_diff"] is None else f"{r['calc_diff']:.2e}"
             print(f"M={M:5d} {name:16s} us_med={r['us_med']:8.3f} mfu={r['mfu']*100:6.2f}% "
-                  f"vs_base={r['vs_base'] if r['vs_base'] else 0:.4f} calc_diff={r['calc_diff']:.2e}", flush=True)
+                  f"vs_base={r['vs_base'] if r['vs_base'] else 0:.4f} calc_diff={cd_str}", flush=True)
         results[str(M)] = rows
         print()
     with open(os.path.join(os.path.dirname(__file__),"sweep_report.json"),"w") as f:
-        json.dump(results, f, indent=2)
+        json.dump(results, f, indent=2, allow_nan=False)   # error out rather than emit bare NaN
     print("wrote sweep_report.json")
 
 if __name__=="__main__":

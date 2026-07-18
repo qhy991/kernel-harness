@@ -17,12 +17,13 @@ reported figures. Two fields in `sweep_report.json` are intentionally not compar
    shapes) sits **above** the authoritative harness MFU (48.5 / 56.0 / 58.0%). Use the sweep `mfu` only
    to compare knob combos *against each other* (the `vs_base` column), never as the reported MFU.
 
-2. **`calc_diff` is a full-padded-tensor artifact (shows `nan`).** The sweep compares the entire
-   `[E, expected_m, N]` buffer, including the NaN-poisoned invalid rows beyond `masked_m[e]`, so its
-   `calc_diff` is `nan` by construction. This does NOT indicate a correctness problem: every knob combo
-   issues the identical `deep_gemm.fp8_m_grouped_gemm_nt_masked` call (the knobs change scheduling, not
-   math), and correctness is authoritatively checked by the harness, which compares only the valid rows
-   `out[e, :masked_m[e]]` and reported `calc_diff=0.0` for the chosen candidate on every shape.
+2. **`calc_diff` is measured over VALID ROWS ONLY (reports `0.0`), and is a knob-ranking sanity check,
+   not the authoritative correctness gate.** `sweep.py` compares only the valid rows `out[e, :masked_m[e]]`
+   (matching the harness `compare()`), so `calc_diff` is a real, finite number — `0.0` for every combo,
+   since the knobs change scheduling, not math. (`sweep_report.json` serializes any non-finite value as
+   JSON `null` and is written with `allow_nan=False`, so it is always strict-JSON valid.) The authoritative
+   correctness gate is still the harness's FlashMLA 3-layer check, which reported `calc_diff=0.0` for the
+   chosen candidate on every shape pre- and post-timing.
 
 ## Where the authoritative numbers live
 

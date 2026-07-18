@@ -73,7 +73,7 @@ compute-bound NO-GO precedent (a custom Triton attempt ran 4-5x slower).
 
 | AC | Status | Evidence |
 |---|---|---|
-| AC-1 contract untouched, stateless seed copy | MET | `docs/evidence/hashes.md` (sha256 f0bff53c…, byte-identical), harness `git status` shows only the 3 pre-existing dirty candidates |
+| AC-1 contract untouched, stateless seed copy | MET | `docs/evidence/hashes.md`: seed byte-identical (`candidate/candidate_seed.py` sha f0bff53c == harness seed), optimized `candidate/candidate.py` sha 0ae7fe6b (matches run-log `sha=`); harness `git status` shows only the 3 pre-existing dirty candidates |
 | AC-2 masked correctness pre+post timing | MET | `calc_diff=0.0`, post-timing correct, all shapes, all runs |
 | AC-3 genuine harness win, per-shape MFU reported | MET | exit 0 across 3 runs, WIN>=1 & 0 regress; `docs/evidence/three_run_confirmation.md` |
 | AC-4 hard 65% target, honest classification | Target NOT met -> classified PARTIAL WIN (honest) | median MFU 48.5/56.0/58.0% < 65%; no shape at ceiling |
@@ -86,5 +86,8 @@ compute-bound NO-GO precedent (a custom Triton attempt ran 4-5x slower).
 - `candidate/candidate.py` (best correct candidate, PARTIAL WIN), `candidate/candidate_seed.py` (pristine seed)
 - `docs/run_log.md` (chronological log), `docs/results.md` (this file), `docs/attempt_ledger.md` (attempt DAG)
 - `docs/evidence/` — hashes, baseline run, workload inventory, DeepGEMM recipe, knob sweep, 3-run confirmation, Codex analyses
-- `docs/ncu/` — per-shape focused metrics (`ncu_capture.log`), full report (`masked_gemm_m1024_full.ncu-rep`), `ncu_analysis.md`
+- `docs/ncu/` — per-shape focused metrics (`ncu_capture.log`), full-report text export
+  (`masked_gemm_m1024_full_details.txt`, committed and inspectable from a fresh checkout), `ncu_analysis.md`.
+  The source `masked_gemm_m1024_full.ncu-rep` binary is kept locally only (repo-gitignored `*.ncu-rep`);
+  the text export is its committed equivalent.
 - `bench/sweep.py`, `bench/sweep_report.json` (per-shape knob sweep)

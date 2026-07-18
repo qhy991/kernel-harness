@@ -3,8 +3,9 @@
 Profiler: Nsight Compute 2026.1.1, NVIDIA B200 (SM100/CC 10.0), GPU 1 (idle-checked
 before each capture). Kernel: `deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl` (the masked
 grouped GEMM body), profiled in isolation under the same per-shape lossless knobs the
-candidate uses. Reports: `docs/ncu/ncu_capture.log` (focused metrics, all 3 shapes) and
-`docs/ncu/masked_gemm_m1024_full.ncu-rep` (`--set full`, M=1024).
+candidate uses. Reports: `docs/ncu/ncu_capture.log` (focused metrics, all 3 shapes) and the `--set full`
+M=1024 report — committed as the text export `docs/ncu/masked_gemm_m1024_full_details.txt` (the source
+`masked_gemm_m1024_full.ncu-rep` binary is kept locally only, repo-gitignored `*.ncu-rep`).
 
 ## Per-shape metrics (focused capture)
 
