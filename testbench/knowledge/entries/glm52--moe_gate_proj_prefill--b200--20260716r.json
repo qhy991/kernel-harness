@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716r",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Shipped Triton kernel NCU: 244 regs/thread (register-resident fp32 [64,128] accumulator), 2 blocks/SM, ~10.6% occ. The roofline suggested a TMEM accumulator (tcgen05) could give ~2.7x SM-throughput headroom, but R18 measured the tcgen05+TMEM kernel to be par-or-slower than Triton on this tiny launch-bound problem, so the headroom does not convert. This is a launch/overhead-bound problem, not compute-bound."
+  },
+  "approaches": [
+    {
+      "technique": "PHASE2-CLOSEOUT-retained-triton-win-no-improvement-campaign",
+      "summary": "PHASE-2 CLOSEOUT (measured no-improvement campaign): every planned lever was explored and none beats the shipped independent single-launch Triton masked FP8 grouped GEMM. The shipped Triton kernel is the Phase-2 deliverable; solution.py is byte-identical to the Phase-1 WIN. Drop-in verified.",
+      "outcome": "win",
+      "geomean_speedup": 1.6379,
+      "why": "evaluate.py --repeat 3 (R19 closeout VERDICT, device 3): correct all shapes (max_abs 0.015625); M=1024 1.833x, M=2048 1.857x, M=4096 1.266x; geomean 1.6379, min_speedup 1.2688, min-conservative 1.2402 (within baseline-denominator noise of the recorded floor 1.6188/1.2427; kernel latency unchanged all campaign). integrate.py: DROP-IN VERIFIED (invoked=1, match_ratio=1.0, max_abs_err=5.96e-08, restored=True, no nan/inf)."
+    },
+    {
+      "technique": "triton-config-sweep-D1D2D3 + D4-persistent + D5a-splitK (all measured-negative)",
+      "summary": "The Triton config levers (52-config sweep over BLOCK_M/BLOCK_N/num_warps/num_stages), D4 persistent scheduling, and D5a split-K were all implemented and measured; none beats the shipped config on any shape.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The limiter is per-SM register-capped occupancy (2 blocks/SM), not config/grid/K-split. Shallower pipelines and more warps are slower; ns4 is the knee. D4 waves 1.73->1.30 but occupancy unchanged; D5a reduction overhead makes it slower every shape."
+    },
+    {
+      "technique": "d5b_cutedsl_tcgen05_tmem_full_build_measured_SLOWER",
+      "summary": "The CUTLASS/CuTe-DSL sm100 tcgen05+TMEM block-scaled GEMM was built end-to-end and correctness-verified (dense R10 -> block-scaled tile R13 -> task-scale mapping R14 -> K=6144 mainloop R15 -> E=8 grouped BF16 R16 -> device masked_m block-granular write/Mp=256 R17 -> deployable dispatch R18), then deploy-and-measured: correct on all shapes but 4-7x slower than Triton.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "kda/bench_d5b.py (compiled/warmed, steady-state): full D5b ~285/285/281 us vs Triton ~40/40/67 us (M=1024/2048/4096), correct (max_abs 0.01562, matched 1.0). The tcgen05+TMEM KERNEL alone (~46 us Mp=128 / ~77 us Mp=256) is already >= Triton on EVERY shape (zero-cost remap still loses), and the mandatory DeepGEMM-packed -> CUTLASS-SFA/SFB scale remap adds ~207 us. Triton wins structurally by fusing the inline packed-scale decode into a SINGLE launch; CUTLASS's block-scaled MMA demands pre-laid-out SFA/SFB operands. See entry ...20260716q for full detail."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6379,
+    "min_speedup_conservative": 1.2402,
+    "repeat": 3,
+    "integrate": "pass"
+  },
+  "lesson": "PHASE-2 CLOSEOUT for glm52/moe_gate_proj_prefill: a measured NO-IMPROVEMENT campaign. The Phase-1 shipped kernel -- an independent single-launch Triton masked FP8 grouped GEMM that fuses inline UE8M0 scale decode and beats the DeepGEMM baseline by ~1.6x geomean via LOW LAUNCH OVERHEAD -- is confirmed the best in the explored design space and is the Phase-2 deliverable (drop-in verified). Every planned lever was rigorously explored and none is promotable: (a) D1/D2/D3 Triton config sweep (52 configs) -- shipped BLOCK_M=64/N=128/nw4/ns4 optimal, limiter is register-capped 2-blocks/SM occupancy; (b) D4 persistent scheduling -- ties (occupancy unchanged); (c) D5a split-K -- slower (reduction overhead); (d) D5b CUTLASS/CuTe-DSL tcgen05+TMEM -- built end-to-end and correctness-verified across all task features, but deploy-and-measured 4-7x SLOWER (the kernel alone is already par-or-slower than Triton, and the block-scaled MMA forces a packed->SFA/SFB scale remap that Triton avoids by fusing inline decode). GENERAL LESSON: on a tiny latency/launch-bound block-scaled GEMM, a Triton kernel that fuses inline scale decode into one launch can be unbeatable by a correctness-equivalent CUTLASS tcgen05+TMEM kernel; a roofline SM-throughput headroom (here ~2.7x) does not convert to a task win when the problem is launch-bound. Always deploy-and-measure before assuming a headroom converts. AC-5's improvement target (geomean >=1.8, M=4096 >=1.4) is not reachable within the explored+plausible design space; a further attempt would require a NEW hypothesis (e.g. a persistent, dead-block-skipping D5b kernel with a fused device-side scale remap) under a new plan, which is low-confidence given the kernel is already par-or-slower before any remap.",
+  "transfers_to": [
+    "any tiny latency/launch-bound FP8 masked/grouped block-scaled GEMM: the shipped-kernel design (single launch, fused inline packed-UE8M0 scale decode, register-resident fp32 accumulate) is a strong, hard-to-beat baseline; a CUTLASS/CuTe-DSL tcgen05+TMEM rewrite pays a packed->SFA/SFB remap and may not win",
+    "Phase-2 performance-campaign methodology: exhaust config levers first, then structural levers (persistent/split-K), then a full CUTLASS/CuTe-DSL tcgen05+TMEM build, deploy-and-measure each; a rigorously-measured no-improvement is a valid, defensible closeout",
+    "roofline caution: a register-cap occupancy headroom does not guarantee a latency win on a launch-bound problem"
+  ],
+  "caveats": [
+    "PHASE-2 CLOSEOUT entry. Supersedes ...20260716q. Records the retained-WIN VERDICT (geo 1.6379 / min-cons 1.2402, within baseline-denominator noise of the recorded floor 1.6188/1.2427) and integrate 'pass' (DROP-IN VERIFIED). solution.py is BYTE-IDENTICAL to the Phase-1 WIN across all of Phase 2 -- no promoted change.",
+    "AC-5's improvement target is NOT met: no explored lever beats the shipped WIN. This is a measured no-improvement campaign, not a failure -- the shipped Triton kernel is a correct, independent, drop-in-verified WIN over the DeepGEMM baseline. AC-1..AC-4 and AC-6 (for the retained path) all hold.",
+    "The full D5b CuTe-DSL tcgen05+TMEM library (correct, all self-checks pass) lives in kda/d5b_gemm.py + kda/bench_d5b.py as reusable building blocks and negative-result evidence; it is NOT wired into the timed run() (that would regress the WIN).",
+    "User resolved DEC-1 -> continue the D5b build (Option A); that build is now complete and measured (no-win). A follow-up scope decision (close Phase 2 as no-improvement vs authorize a new-hypothesis plan) is surfaced to the user; this entry records the close-as-no-improvement outcome with the WIN retained."
+  ],
+  "agent": "claude-opus48-rlcr"
+}
