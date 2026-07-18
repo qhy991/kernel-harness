@@ -1,0 +1,267 @@
+Baseline run started 2026-07-18T08:46:59Z UTC on physical GPU 1 (CUDA_VISIBLE_DEVICES=1 -> cuda:0)
+cmd: ./run.sh --candidate /home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_moe_down_proj_prefill_mfu65-moe-down-prefill-mfu65-20260718/llm/glm52_harness_moe_down_proj_prefill_mfu65/candidate/candidate.py
+========================================================
+TASK moe_down/prefill  run=20260718T084701Z-6cb995  candidate=/home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_moe_down_proj_prefill_mfu65-moe-down-prefill-mfu65-20260718/llm/glm52_harness_moe_down_proj_prefill_mfu65/candidate/candidate.py sha=f0bff53cbfe6
+     timing=cupti-cold-l2-device-kernel-median iters=30 warmup=3 repeat=10  S=65536 seed=0  device=cuda:0
+
+     roofline: fp8 peak 4.50 PFLOP/s, HBM 8.0 TB/s, ridge 562.5 FLOP/byte -> reward = utilisation of whichever resource binds
+
+  shape    ok  calc_diff   cand_us    ref_us  speedup  sp_cons  verdict      AI   bound   TFLOP/s     MFU      GB/s      BW   reward
+ M=1024  PASS   0.00e+00     95.74     95.67   0.999x   0.996x  neutral   942.9 compute    2153.4  47.85%    2283.9  28.55%   0.4785
+        └ ref   baseline                                                                   2154.9  47.89%    2285.4  28.57%   0.4789
+ M=2048  PASS   0.00e+00    163.66    163.61   1.000x   0.997x  neutral  1224.9 compute    2519.3  55.98%    2056.8  25.71%   0.5598
+        └ ref   baseline                                                                   2520.2  56.00%    2057.5  25.72%   0.5600
+ M=4096  PASS   0.00e+00    319.19    319.44   1.001x   0.996x  neutral  1440.3 compute    2583.5  57.41%    1793.7  22.42%   0.5741
+        └ ref   baseline                                                                   2581.5  57.37%    1792.3  22.40%   0.5737
+
+VERDICT: CORRECT
+0/3 shapes WIN, 0 regressed, 3 neutral   geomean_speedup=0.9999x  best_reward=0.5741
+performance_gate: >=1 win AND 0 regressions -> NOT MET
+  (every shape is inside the noise band — a candidate that only matches the baseline is not a win)
+result=runs/glm52/moe_down_proj_prefill/20260718T084701Z-6cb995/result.json
+
+RESULT_JSON_BEGIN
+{
+  "schema_version": "1.0",
+  "task": {
+    "name": "moe_down_proj_prefill",
+    "model": "glm52",
+    "operator": "moe_down",
+    "phase": "prefill",
+    "S": 65536,
+    "seed": 0,
+    "family": "moe",
+    "output_kind": "masked_grouped",
+    "backend": "deep_gemm.fp8_m_grouped_gemm_nt_masked",
+    "diff_tol": 5e-06,
+    "rel_tol": 0.015703125,
+    "abs_tol_factor": 0.0001,
+    "performance_gate": {
+      "min_speedup": 1.0,
+      "basis": "conservative (q=0.9)"
+    }
+  },
+  "run": {
+    "run_id": "20260718T084701Z-6cb995",
+    "started_utc": "2026-07-18T08:47:01Z",
+    "finished_utc": "2026-07-18T08:47:10Z",
+    "repeat": 10,
+    "repeat_scope": "in-process",
+    "iterations": 30,
+    "warmup": 3,
+    "timing_protocol": "cupti-cold-l2-device-kernel-median",
+    "device": "cuda:0",
+    "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
+    "reward_standard": "rewardbench bound-aware roofline (PR2)",
+    "result_dir": "runs/glm52/moe_down_proj_prefill/20260718T084701Z-6cb995"
+  },
+  "candidate": {
+    "path": "/home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_moe_down_proj_prefill_mfu65-moe-down-prefill-mfu65-20260718/llm/glm52_harness_moe_down_proj_prefill_mfu65/candidate/candidate.py",
+    "sha256": "f0bff53cbfe668e2abce3bdd546a514bc5f2c2e5e815168a85ab5814ce624bc1",
+    "is_reference_fallback": false,
+    "external": true
+  },
+  "environment": {
+    "hostname": "dry-vm-embraces-fin-03",
+    "python": "3.12.13",
+    "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+    "git_sha": "7d79e5ecbb52f2d943ed6644b8fa9f06a3c52c2d",
+    "git_branch": "main",
+    "git_dirty": true,
+    "torch": "2.11.0+cu130",
+    "deep_gemm": "0.1.4",
+    "sgl_kernel": "0.4.4",
+    "cuda": "13.0",
+    "gpu": "NVIDIA B200",
+    "gpu_capability": "10.0",
+    "gpu_memory_gb": 191.5,
+    "gpu_count": 1,
+    "driver": "610.43.02\n610.43.02\n610.43.02\n610.43.02"
+  },
+  "cost_model": {
+    "gpu": "NVIDIA B200",
+    "hbm_bytes_per_s": 8000000000000.0,
+    "peak_flops_fp8": 4500000000000000.0,
+    "peak_flops_bf16": 2250000000000000.0,
+    "source": "rewardbench (PR2) + testbench/harness/profile.py; opbench/mfu.py's 7.7e12 not used"
+  },
+  "per_shape": [
+    {
+      "uuid": "glm52-moe_down_proj_prefill-M1024",
+      "axes": {
+        "M": 1024,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "masked_grouped",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.026000000000000002,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 50331648,
+      "cosine": 0.9999999999999999,
+      "best_fit_scale": 0.9999999999999999,
+      "timing_spread": 1.009,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 206158430208.0,
+      "bytes_hbm": 218652672.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 95.736,
+      "candidate_us_lo": 95.101,
+      "candidate_us_hi": 95.951,
+      "reference_us": 95.672,
+      "reference_us_lo": 95.537,
+      "reference_us_hi": 95.888,
+      "samples": 10,
+      "candidate_us_p90": 95.923,
+      "reference_us_p10": 95.55,
+      "conservative_quantile": 0.9,
+      "speedup": 0.9993,
+      "speedup_conservative": 0.9961,
+      "speedup_optimistic": 1.0031,
+      "shape_verdict": "neutral",
+      "bound": "compute",
+      "arithmetic_intensity": 942.8580420366416,
+      "ridge": 562.5,
+      "reward": 0.47853705773372124,
+      "reference_reward": 0.478855926547457,
+      "achieved_tflops": 2153.4167598017457,
+      "achieved_gbps": 2283.9246883340033,
+      "compute_util": 0.47853705773372124,
+      "bw_util": 0.2854905860417504
+    },
+    {
+      "uuid": "glm52-moe_down_proj_prefill-M2048",
+      "axes": {
+        "M": 2048,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "masked_grouped",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.0252,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 100663296,
+      "cosine": 0.9999999999999999,
+      "best_fit_scale": 0.9999999999999999,
+      "timing_spread": 1.004,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 412316860416.0,
+      "bytes_hbm": 336617472.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 163.665,
+      "candidate_us_lo": 163.585,
+      "candidate_us_hi": 164.258,
+      "reference_us": 163.606,
+      "reference_us_lo": 163.422,
+      "reference_us_hi": 164.018,
+      "samples": 10,
+      "candidate_us_p90": 163.939,
+      "reference_us_p10": 163.468,
+      "conservative_quantile": 0.9,
+      "speedup": 0.9996,
+      "speedup_conservative": 0.9971,
+      "speedup_optimistic": 1.0026,
+      "shape_verdict": "neutral",
+      "bound": "compute",
+      "arithmetic_intensity": 1224.8825290209536,
+      "ridge": 562.5,
+      "reward": 0.5598402156932831,
+      "reference_reward": 0.5600403957149086,
+      "achieved_tflops": 2519.280970619774,
+      "achieved_gbps": 2056.753126059714,
+      "compute_util": 0.5598402156932831,
+      "bw_util": 0.25709414075746423
+    },
+    {
+      "uuid": "glm52-moe_down_proj_prefill-M4096",
+      "axes": {
+        "M": 4096,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "masked_grouped",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.027,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 201326592,
+      "cosine": 0.9999999999999999,
+      "best_fit_scale": 0.9999999999999999,
+      "timing_spread": 1.006,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 824633720832.0,
+      "bytes_hbm": 572547072.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 319.192,
+      "candidate_us_lo": 318.03,
+      "candidate_us_hi": 320.081,
+      "reference_us": 319.44,
+      "reference_us_lo": 318.512,
+      "reference_us_hi": 320.208,
+      "samples": 10,
+      "candidate_us_p90": 319.967,
+      "reference_us_p10": 318.613,
+      "conservative_quantile": 0.9,
+      "speedup": 1.0008,
+      "speedup_conservative": 0.9958,
+      "speedup_optimistic": 1.0043,
+      "shape_verdict": "neutral",
+      "bound": "compute",
+      "arithmetic_intensity": 1440.289822723956,
+      "ridge": 562.5,
+      "reward": 0.5741114891187573,
+      "reference_reward": 0.5736662220218717,
+      "achieved_tflops": 2583.501701034408,
+      "achieved_gbps": 1793.7373855411593,
+      "compute_util": 0.5741114891187573,
+      "bw_util": 0.2242171731926449
+    }
+  ],
+  "aggregate": {
+    "min_speedup": 0.9993,
+    "geomean_speedup": 0.9999,
+    "min_speedup_conservative": 0.9958,
+    "best_reward": 0.5741,
+    "worst_reward": 0.4785,
+    "worst_calc_diff": 0.0,
+    "shapes_evaluated": 3,
+    "complete_sweep": true,
+    "timing_unstable_shapes": [],
+    "shapes_won": 0,
+    "shapes_regressed": 0,
+    "shapes_neutral": 3,
+    "regressed_shapes": []
+  },
+  "verdict": {
+    "correct": true,
+    "performance_ok": false,
+    "status": "CORRECT",
+    "exit_code": 1
+  }
+}
+RESULT_JSON_END
+EXIT_CODE=1
+Baseline run finished 2026-07-18T08:47:11Z UTC

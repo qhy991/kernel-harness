@@ -1,0 +1,14 @@
+E=8 K=2048 N=6144 top_k=8 BLOCK_M=128
+     M  expected_m  sum_masked    max    min blocks_sched blocks_cap tile_waste%  cap_pad%
+  1024        1152        8192   1055    986           68         72       6.25%    12.50%
+       masked_m = [1032, 1018, 1015, 1027, 1020, 1039, 1055, 986]
+       logical FLOPs = 206,158,430,208  (== 2*M*top_k*K*N = 206,158,430,208)
+       tile-padded compute rows = 8704 vs logical 8192  -> if MFU scales with useful/padded, ceiling gain ~= 1.0625x
+  2048        2176       16384   2096   1959          133        136       3.91%     6.25%
+       masked_m = [2096, 2070, 2038, 2092, 1992, 2082, 2055, 1959]
+       logical FLOPs = 412,316,860,416  (== 2*M*top_k*K*N = 412,316,860,416)
+       tile-padded compute rows = 17024 vs logical 16384  -> if MFU scales with useful/padded, ceiling gain ~= 1.0391x
+  4096        4224       32768   4198   3953          260        264       1.56%     3.12%
+       masked_m = [4140, 4021, 4164, 4135, 4046, 4198, 4111, 3953]
+       logical FLOPs = 824,633,720,832  (== 2*M*top_k*K*N = 824,633,720,832)
+       tile-padded compute rows = 33280 vs logical 32768  -> if MFU scales with useful/padded, ceiling gain ~= 1.0156x
