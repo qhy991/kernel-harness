@@ -1,0 +1,44 @@
+[task]
+slug = "glm52_harness_o_proj_decode_hbm40_extreme"
+arch = "b200"
+target_gpu = "NVIDIA B200"
+target_host = "local-b200-or-ion-b200"
+family = "fp8-gemm-scale-pack"
+kernel_family = "o_proj_decode"
+model = "zai-org/GLM-5.2-FP8"
+model_slug = "glm52"
+campaign = "kernel-harness-extreme"
+harness_root_env = "KDA_HARNESS_ROOT"
+harness_task = "testbench/tasks/glm52/o_proj_decode"
+entry_points = ["candidate/candidate.py::run"]
+oracle = "testbench/harness/glm52_ops.py::reference(o_proj,decode)"
+gate = "testbench/tasks/glm52/o_proj_decode/run.sh --candidate $CLAUDE_PROJECT_DIR/candidate"
+
+[seed]
+path = "/home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_o_proj_decode_hbm35-decode-hbm35-20260718/llm/glm52_harness_o_proj_decode_hbm35/candidate"
+copy_directory = true
+
+[build]
+language = "python/cuda-cpp/cute-dsl/cutile/triton/deepgemm"
+candidate_path = "candidate/candidate.py"
+
+[benchmark]
+tool = "task run.sh --candidate"
+timing = "CUPTI cold-L2 device-kernel median"
+warmup = 3
+repeat_authoritative = 10
+iterations = 30
+diff_tol = 5e-6
+hbm_peak_bytes_per_s = 8.0e12
+
+[targets]
+min_hbm_utilization_all = 0.40
+stretch_hbm_utilization_all = 0.42
+max_latency_us_m16 = 31.611
+max_latency_us_m32 = 31.757
+
+[bitlessons]
+required = [
+  "BL-20260718-fused-repack-single-launch",
+  "BL-20260718-dont-handroll-fp8-gemm",
+]
