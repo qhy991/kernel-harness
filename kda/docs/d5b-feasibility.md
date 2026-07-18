@@ -438,3 +438,40 @@ No regression: `solution.py` byte-identical; `evaluate.py --repeat 3` WIN (geo 1
 Triton kernel; no host tensor-value syncs); then `evaluate.py --repeat 3` + NCU + `integrate.py` --
 promote only on a reproduced win with no shape regressed. `solution.py` stays the untouched Triton
 WIN until then. (A perf lever for later: skip the dead-block compute, not just the store.)
+
+## 18. Round-18: deploy-and-measure — D5b is CORRECT but NOT FASTER (honest no-win; Triton retained)
+Built the full deployable D5b path and measured it against the shipped Triton kernel on the real
+task shapes. **Decisive result: D5b is correct end-to-end but 4-7x slower; the Triton WIN stands.**
+
+- **Deployable path (`_run_d5b`, `kda/bench_d5b.py`):** compile `_fp8_expert` once per Mp (cached,
+  AC-3-compliant no per-call JIT); cache the SFA/SFB scatter-index tensors per Mp; remap the task's
+  packed UE8M0 int32 `a_s`/`b_s` to the CUTLASS e8m0 SFA/SFB flat buffers with **vectorized torch
+  ops** (no host value syncs — `bytes=(packed[:,:,lane]>>shift)&0xFF`, then a cached scatter; e8m0's
+  bit pattern IS the packed exponent byte, so a `uint8.view(e8m0)` is exact). Correct on all shapes.
+- **Measured latency (compiled/warmed, steady state, device 3):**
+
+  | M | Mp | Triton | D5b full | D5b/Triton | correct |
+  |------|-----|--------|----------|------------|---------|
+  | 1024 | 128 | 39.7us | 291us | 7.3x | yes (max_abs 0.01562) |
+  | 2048 | 128 | 39.5us | 285us | 7.2x | yes |
+  | 4096 | 256 | 67.4us | 281us | 4.2x | yes |
+
+- **Split (the decisive detail):** the tcgen05+TMEM **kernel alone** is ~46us (Mp=128) / ~77us
+  (Mp=256) — **already >= Triton (~40/67us) on EVERY shape**, so even a zero-cost remap could not
+  win. The mandatory **packed -> CUTLASS-SFA/SFB scale remap adds ~207us** (a torch scatter over the
+  E*N*K/32 e8m0 SF buffer).
+- **Root cause (confirms the R2/R5 roofline caveat):** this is a tiny launch/overhead-bound problem.
+  The shipped Triton kernel wins STRUCTURALLY by fusing the inline packed-scale decode into a SINGLE
+  launch; CUTLASS's block-scaled MMA instead requires pre-laid-out SFA/SFB operands, forcing an extra
+  remap Triton avoids. The Phase-1 win came from low launch overhead, not a compute-efficiency gap
+  the TMEM accumulator can close here.
+- **Conclusion:** RETAIN the Triton WIN as production (`solution.py` UNCHANGED — byte-identical;
+  `evaluate.py --repeat 3` WIN geo 1.6424 / min-cons 1.2573, no regression). D5b is a correct,
+  complete CuTe-DSL building-block library (dense -> block-scaled -> task-scale -> K-mainloop ->
+  grouped -> masked -> deployable dispatch), but not a task-level win on this shape. Beating Triton
+  would require a persistent, dead-block-skipping D5b kernel AND a fused device-side scale remap
+  (large effort, low expected payoff since the kernel is already par-or-slower before any remap).
+
+This resolves the D5b performance question with hard measured evidence and closes the plan's D5
+stretch: the Triton lever ceiling (D1-D5a, measured-negative) plus the D5b TMEM path (built,
+correct, measured-slower) together show the shipped Triton kernel is the performance deliverable.

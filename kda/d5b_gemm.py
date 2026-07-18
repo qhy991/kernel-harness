@@ -122,6 +122,23 @@ documented boundary:
       via _task_gate) AND SKIPPED blocks are bitwise-identical to the sentinel -> D5B_FP8_MASKED_OK.
       The R16 grouped check now uses the same tightened _task_gate. Next: shape-gated solution.py
       dispatch behind the Triton fallback; then evaluate/NCU/integrate.
+  (13) R18 DEPLOY-AND-MEASURE = HONEST NO-WIN (Triton retained). Built the full deployable path
+      (_run_d5b: compile-once per Mp + cached scatter indices + a vectorized, host-sync-free
+      packed-UE8M0->CUTLASS-SFA/SFB remap) and benchmarked it vs the shipped Triton run() on the real
+      shapes (kda/bench_d5b.py). Result: D5b is CORRECT on all shapes (max_abs 0.01562, matched 1.0)
+      but 4-7x SLOWER: full D5b ~285/285/281 us vs Triton ~40/40/67 us (M=1024/2048/4096). Split:
+      the tcgen05+TMEM KERNEL alone is ~46 us (Mp=128) / ~77 us (Mp=256) -- already >= Triton
+      (~40/67 us) on EVERY shape, so even a zero-cost remap could not win; and the mandatory
+      DeepGEMM-packed -> CUTLASS-SFA/SFB scale remap adds ~207 us (a torch scatter of the E*N*K/32
+      e8m0 SF buffer). Root cause: this is a tiny launch/overhead-bound problem where the shipped
+      Triton kernel wins structurally by FUSING the inline packed-scale decode into a SINGLE launch;
+      CUTLASS's block-scaled MMA instead demands pre-laid-out SFA/SFB operands, forcing an extra
+      remap that Triton avoids. This confirms the R2/R5 roofline caveat: the Triton win comes from
+      lower launch overhead, not compute efficiency the TMEM path can beat here. CONCLUSION: retain
+      the Triton WIN as production (solution.py UNCHANGED); D5b is a correct, complete building-block
+      library but not a task-level win. Beating Triton would need a persistent, dead-block-skipping
+      D5b kernel AND a fused device-side scale remap -- large effort, low expected payoff given the
+      kernel is already par-or-slower before any remap.
 STRATEGY (R5): `quack` (installed) provides a COMPLETE working CuTe-DSL sm100 GEMM including
 a block-scaled path (quack/gemm_sm100.py, gemm_base.py) + a grouped-GEMM template
 (torch _inductor cutedsl_grouped_gemm.py). D5b should adapt quack's mainloop/epilogue rather
@@ -1067,6 +1084,74 @@ def _check_fp8_masked(dev):
           f"{worst_matched:.5f}) AND SKIPPED blocks are bitwise-identical to the sentinel (AC-1.1). "
           f"masked_m={masked_m.tolist()} row_limit={rl}. Next: shape-gated solution.py dispatch.",
           flush=True)
+
+
+# --- R18 deployable dispatch: compile-once + cached scatter indices + vectorized device remap ---
+_D5B_COMPILED = {}   # Mp -> compiled _fp8_expert callable (compiled once per Mp; AC-3: no per-call JIT)
+_D5B_SCATTER = {}    # Mp -> (ia_flat, ib_flat) int64 scatter indices packed->CUTLASS SFA/SFB (cached)
+
+
+def _d5b_scatter_idx(Mp, dev):
+    """Cached scatter indices mapping decoded per-(e,row,128-K-block,sub) e8m0 bytes into the
+    E-grouped CUTLASS SFA/SFB flat e8m0 layouts. Bijective (cosize == E*MN*K/SF_VEC), so the target
+    buffers are fully overwritten. General SFA map: (Mp//128)*24576*e + 16*(r%32)+4*((r//32)%4)
+    + 24576*(r//128) + 512*kb + j ; SFB: 393216*e + 16*(n%32)+4*((n//32)%4)+24576*(n//128)+512*kb+j."""
+    if Mp not in _D5B_SCATTER:
+        n_kb = K_FULL // 128
+        subs = 128 // SF_VEC
+        ev = torch.arange(E_EXP, device=dev)
+        kbv = torch.arange(n_kb, device=dev)
+        jv = torch.arange(subs, device=dev)
+        r = torch.arange(Mp, device=dev)
+        perE_a = (Mp // 128) * 24576
+        ia = (perE_a * ev[:, None, None, None]
+              + (16 * (r % 32) + 4 * ((r // 32) % 4) + 24576 * (r // 128))[None, :, None, None]
+              + 512 * kbv[None, None, :, None] + jv[None, None, None, :]).reshape(-1)
+        n = torch.arange(N_FULL, device=dev)
+        ib = (393216 * ev[:, None, None, None]
+              + (16 * (n % 32) + 4 * ((n // 32) % 4) + 24576 * (n // 128))[None, :, None, None]
+              + 512 * kbv[None, None, :, None] + jv[None, None, None, :]).reshape(-1)
+        _D5B_SCATTER[Mp] = (ia, ib)
+    return _D5B_SCATTER[Mp]
+
+
+def _d5b_remap_scales(packed, mn, Mp, scatter_idx, dev):
+    """Vectorized (no host sync, no Python loop) remap of the task's packed UE8M0 int32 scales
+    (E, mn, n_lanes; four exponent bytes per int32 lane) into the CUTLASS e8m0 flat buffer.
+    e8m0's bit pattern IS the packed exponent byte, so a uint8->e8m0 view is exact (no 2^(x-127)
+    round-trip)."""
+    n_kb = K_FULL // 128
+    subs = 128 // SF_VEC
+    kb = torch.arange(n_kb, device=dev)
+    lane = kb // 4
+    shift = (8 * (kb % 4)).to(torch.int32)
+    bytes_ekb = ((packed[:, :, lane] >> shift) & 0xFF).to(torch.uint8)   # (E, mn, n_kb)
+    flat = torch.empty(E_EXP * mn * K_FULL // SF_VEC, device=dev, dtype=torch.uint8)
+    flat[scatter_idx] = bytes_ekb[:, :, :, None].expand(E_EXP, mn, n_kb, subs).reshape(-1)
+    return flat.view(torch.float8_e8m0fnu)
+
+
+def _run_d5b(a_fp8, a_s, b_fp8, b_s, out, masked_m):
+    """Run the verified grouped-masked D5b block-scaled GEMM on the task's real inputs, writing BF16
+    `out` in place. Compile-once per Mp (AC-3), device scale remap (AC-3: no host value syncs),
+    masked_m read on device. Returns `out`."""
+    dev = a_fp8.device
+    _, Mp, _ = a_fp8.shape
+    ia, ib = _d5b_scatter_idx(Mp, dev)
+    sfa = _d5b_remap_scales(a_s, Mp, Mp, ia, dev)
+    sfb = _d5b_remap_scales(b_s, N_FULL, Mp, ib, dev)
+    mask = masked_m.to(torch.int32)
+    mA = a_fp8.permute(1, 2, 0)      # (Mp, K, E) view
+    mB = b_fp8.permute(1, 2, 0)      # (N, K, E) view
+    mOut = out.permute(1, 2, 0)      # (Mp, N, E) BF16 view
+    if Mp not in _D5B_COMPILED:
+        _D5B_COMPILED[Mp] = cute.compile(
+            _fp8_expert, from_dlpack(mA), from_dlpack(mB),
+            from_dlpack(sfa), from_dlpack(sfb), from_dlpack(mOut), from_dlpack(mask))
+    _D5B_COMPILED[Mp](
+        from_dlpack(mA), from_dlpack(mB),
+        from_dlpack(sfa), from_dlpack(sfb), from_dlpack(mOut), from_dlpack(mask))
+    return out
 
 
 def main():

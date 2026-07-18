@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_gate_proj_prefill--b200--20260716q",
+  "date": "2026-07-16",
+  "model": "glm52",
+  "task": "glm52/moe_gate_proj_prefill",
+  "op": "MoE Gate Projection",
+  "family": "grouped-moe",
+  "phase": "prefill",
+  "shapes": {
+    "E": 8,
+    "K": 6144,
+    "N": 2048,
+    "layout": 1,
+    "M_sweep": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7e229e2a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm fp8_m_grouped_gemm_nt_masked (blackwell)",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Shipped kernel NCU: 244 regs/thread (register-resident fp32 [64,128] accumulator), 2 blocks/SM, ~10.6% occ. Roofline suggested a TMEM accumulator could give ~2.7x SM-throughput headroom; R18 measurement shows the tcgen05+TMEM kernel is actually par-or-slower than Triton on this tiny launch-bound problem, so the headroom does not convert to a task win."
+  },
+  "approaches": [
+    {
+      "technique": "retained-single-launch-triton-fused-decode",
+      "summary": "Phase-1 winning single-launch Triton masked FP8 grouped GEMM, RETAINED as the Phase-2 deliverable (solution.py byte-identical). R18 confirmed via deploy-and-measure that D5b does not beat it.",
+      "outcome": "win",
+      "geomean_speedup": 1.6424,
+      "why": "evaluate.py --repeat 3 (R18 warm cache, final VERDICT): correct all shapes (max_abs 0.015625); geomean 1.6424, min_speedup 1.2659, min-conservative 1.2573 (above floor). Its structural advantage on this tiny problem: a SINGLE launch that decodes the packed UE8M0 scales INLINE, avoiding the packed->CUTLASS-SFA/SFB scale remap the block-scaled MMA path requires."
+    },
+    {
+      "technique": "d5b_cutedsl_tcgen05_tmem_full_build_measured_SLOWER",
+      "summary": "R3-R18: a complete, correctness-verified CuTe-DSL sm100 tcgen05+TMEM block-scaled GEMM (dense -> block-scaled tile -> task-scale mapping -> K=6144 mainloop -> E=8 grouped BF16 -> device masked_m block-granular write/Mp=256 -> deployable _run_d5b). R18 deploy-and-measure: CORRECT on all shapes but 4-7x SLOWER than the shipped Triton kernel; NOT promoted.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "kda/bench_d5b.py (compiled/warmed, steady-state, device 3): full D5b ~291/285/281 us vs Triton ~40/40/67 us for M=1024/2048/4096 (4-7x slower), correct (max_abs 0.01562, matched 1.0). Split: the tcgen05+TMEM KERNEL alone is ~46 us (Mp=128) / ~77 us (Mp=256) -- already >= Triton (~40/67 us) on EVERY shape, so even a zero-cost remap could not win; and the mandatory DeepGEMM-packed->CUTLASS-SFA/SFB scale remap adds ~207 us (a torch scatter of the E*N*K/32 e8m0 SF buffer). Root cause: tiny launch/overhead-bound problem where Triton wins structurally by fusing the inline packed-scale decode into a single launch, while CUTLASS's block-scaled MMA demands pre-laid-out SFA/SFB operands (extra remap Triton avoids). Deployable path built correctly (compile-once per Mp, cached scatter indices, vectorized host-sync-free remap: bytes=(packed[:,:,lane]>>shift)&0xFF -> cached scatter -> uint8.view(e8m0)), so this is a real measured result, not a plumbing failure. Retain Triton; solution.py UNCHANGED."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6424,
+    "min_speedup_conservative": 1.2573,
+    "repeat": 3,
+    "integrate": "not-run"
+  },
+  "lesson": "The D5b CuTe-DSL sm100 tcgen05+TMEM path was built end-to-end and is CORRECT (dense R10, block-scaled tile R13, task-scale mapping R14, K=6144 mainloop R15, E=8 grouped BF16 R16, device masked_m block-granular write + Mp=256 R17, deployable compile-once + device scale-remap R18). R18 DEPLOY-AND-MEASURE is the decisive result: on this tiny latency/launch-bound masked FP8 grouped GEMM the D5b path is 4-7x SLOWER than the shipped Triton kernel, and correctness-verified. Two structural reasons, both measured: (1) the tcgen05+TMEM kernel ALONE (~46 us Mp=128 / ~77 us Mp=256) is already par-or-slower than Triton (~40/67 us) -- the roofline TMEM headroom does NOT convert on this small problem; (2) CUTLASS's block-scaled MMA needs the packed UE8M0 scales remapped into its SFA/SFB atom layout (~207 us torch scatter), whereas Triton fuses the inline packed-scale decode into a SINGLE launch and skips that cost entirely. GENERAL LESSON: for tiny latency/launch-bound block-scaled GEMMs, a Triton kernel that fuses inline scale decode into one launch can beat a correctness-equivalent CUTLASS/CuTe-DSL tcgen05+TMEM kernel, because the CUTLASS block-scaled path pays an unavoidable packed->SFA/SFB scale-layout remap. Always DEPLOY-AND-MEASURE (compile-once + real device scale remap + steady-state timing vs the incumbent) before assuming a roofline headroom converts; measure the kernel-alone vs the end-to-end (remap+launch) split to attribute the gap. Independence from DeepGEMM's grouped-gemm entry preserved throughout.",
+  "transfers_to": [
+    "any tiny latency/launch-bound FP8 block-scaled GEMM where an incumbent fuses inline scale decode into one launch: a CUTLASS/CuTe-DSL tcgen05+TMEM rewrite pays a packed->SFA/SFB scale remap and may not win even if the kernel is par",
+    "deploy-and-measure methodology: compile-once cache + vectorized host-sync-free packed-UE8M0->CUTLASS-SFA/SFB remap (uint8.view(e8m0)) + steady-state timing, and a kernel-alone vs end-to-end split to attribute the latency",
+    "roofline caution: a TMEM-accumulator SM-throughput headroom (here ~2.7x) does not automatically convert to a task-level win on a small launch-bound problem"
+  ],
+  "caveats": [
+    "Supersedes ...20260716p; records the R18 evaluate VERDICT (geo 1.6424 / min-cons 1.2573) and the D5b deploy-and-measure NO-WIN (correct but 4-7x slower).",
+    "D5b is a CORRECT, complete CuTe-DSL building-block library (dense through deployable dispatch, all self-checks pass) but is NOT a task-level win on this shape and is NOT deployed; solution.py remains the retained Phase-1 Triton WIN (byte-identical). integrate 'not-run'. The D5b latency numbers are from kda/bench_d5b.py (standalone), not evaluate.py, since solution.py was intentionally left unchanged to protect the WIN.",
+    "R18 geo 1.6424/min-cons 1.2573 on a byte-identical solution.py; prior rounds 1.5988-1.7049 (baseline-denominator noise). No regression.",
+    "User resolved DEC-1 -> continue the D5b build (Option A). R18 completes that build and measures it: the higher ceiling is not realized on this problem; the Triton WIN is the defensible Phase-2 deliverable."
+  ],
+  "agent": "claude-opus48-rlcr"
+}
