@@ -47,6 +47,8 @@ Copied byte-for-byte from the completed hbm35 candidate
 | 10 | final authoritative gates ×3 | `run.sh --candidate candidate` ×3 | `artifacts/final_gates/final_gate{1,2,3}.log` |
 | 11 | layer-swap acceptance | `accept_layer.py --M {16,32} --swap o_proj=…` | `artifacts/final_gates/accept_layer_M{16,32}.log` |
 | 12 | compliance audit | `ask-codex.sh` (gpt-5.5:xhigh) | `docs/compliance_review.md` |
+| 13 | (Round 1) full DeepGEMM knob sweep | `deep_gemm_knob_sweep.py` (compiled_dims×pdl×num_sms×tc_util) | `artifacts/probes/deep_gemm_knob_sweep.log`, `docs/deep_gemm_knob_sweep.md` |
+| 14 | (Round 1) best-knob variant ×3 gates | `run.sh --candidate variants/best_knob` ×3 | `artifacts/final_gates/best_knob_gate{1,2,3}.log` |
 
 ## Authoritative gate runs (best candidate A0 = seed)
 
@@ -61,3 +63,18 @@ Copied byte-for-byte from the completed hbm35 candidate
 
 Per-shape final median: **M=16 33.184 µs / 38.10%**, **M=32 34.063 µs / 37.29%** — both MISS the 40%
 ceilings (31.611 / 31.757 µs). Terminal disposition: evidence-backed NO-GO (`docs/no_go_disposition.md`).
+
+## Round 1: DeepGEMM knob sweep + best-knob gates
+
+Full public-knob sweep (`docs/deep_gemm_knob_sweep.md`) found no config clearing 40%. The best config
+(PDL + per-shape `compiled_dims`) was gated officially as `variants/best_knob/`:
+
+| Run | M=16 µs / HBM% | M=32 µs / HBM% | correct | is_ref_fallback | exit |
+|---|---|---|---|---|---|
+| best_knob gate1 | 32.560 / 38.83% | 33.448 / 37.98% | PASS | false | 0 |
+| best_knob gate2 | 32.641 / 38.74% | 33.409 / 38.02% | PASS | false | 0 |
+| best_knob gate3 | 32.608 / 38.78% | 33.368 / 38.07% | PASS | false | 0 |
+
+Best-knob per-shape median: **M=16 32.608 µs / 38.78%**, **M=32 33.409 µs / 38.02%** — still MISS.
+`num_sms`/`tc_util` restored to defaults (148/100) and PDL to False after the sweep. Disposition
+maintained: evidence-backed NO-GO on both shapes.

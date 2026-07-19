@@ -52,8 +52,12 @@ def hbm(us, M):
     return BYTES[M] / (us * 1e-6) / HBM
 
 print(f"CUPTI available: {tb_timing._HAVE_CUPTI}")
+# NOTE: 'resid>=need?' below is an OPTIMISTIC upper-bound check — it asks only whether the current
+# residual (pack+gap) is at least the gap-to-ceiling, i.e. whether removing ALL pack overhead COULD
+# reach 40%. It is NOT the disposition: the pack cannot be driven below the ~2 us single-kernel floor
+# (see kernel_floor_probe.py), so the real, evidence-backed result is NO-GO. See docs/no_go_disposition.md.
 print(f"{'M':>3} {'end2end':>9} {'gemm_floor':>11} {'pack_only':>10} {'residual':>9} "
-      f"{'e2e_HBM%':>9} {'floor_HBM%':>10} {'ceil_us':>8} {'floor<=ceil':>11} {'reachable':>9}")
+      f"{'e2e_HBM%':>9} {'floor_HBM%':>10} {'ceil_us':>8} {'floor<=ceil':>11} {'resid>=need?*':>13}")
 rows = []
 for M in (16, 32):
     inputs = ops.build_inputs("o_proj", "decode", M, S, DEV, SEED)
@@ -74,14 +78,16 @@ for M in (16, 32):
                     lambda: [inputs["x_scale"].clone(), inputs["w_scale"].clone()])
 
     resid = e2e - gfloor
-    reach = (gfloor <= CEIL[M]) and (resid >= (e2e - CEIL[M]) - 1e-9)
+    resid_ge_need = (gfloor <= CEIL[M]) and (resid >= (e2e - CEIL[M]) - 1e-9)
     rows.append((M, e2e, gfloor, ponly, resid))
     print(f"{M:>3} {e2e:>9.3f} {gfloor:>11.3f} {ponly:>10.3f} {resid:>9.3f} "
           f"{hbm(e2e,M)*100:>8.2f}% {hbm(gfloor,M)*100:>9.2f}% {CEIL[M]:>8.3f} "
-          f"{str(gfloor<=CEIL[M]):>11} {str(reach):>9}")
+          f"{str(gfloor<=CEIL[M]):>11} {str(resid_ge_need):>13}")
 
 print()
-print("Interpretation:")
+print("* OPTIMISTIC only. The pack's incremental cost cannot reach 0: any legal separate pack kernel")
+print("  floors at ~2.07 us (kernel_floor_probe.py), above the 0.573-0.891 us budget. Disposition: NO-GO.")
+print("Interpretation (optimistic upper bound, superseded by the single-kernel floor):")
 for (M, e2e, gfloor, ponly, resid) in rows:
     need = e2e - CEIL[M]
     print(f"  M={M}: to reach 40% must remove {need:.3f} us from device-kernel span; "

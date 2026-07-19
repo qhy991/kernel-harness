@@ -1,8 +1,10 @@
 CUPTI available: True
-  M   end2end  gemm_floor  pack_only  residual  e2e_HBM% floor_HBM%  ceil_us floor<=ceil reachable
- 16    33.168      30.720      2.720     2.448    38.12%     41.16%   31.611        True      True
- 32    34.488      31.184      2.712     3.304    36.83%     40.73%   31.757        True      True
+  M   end2end  gemm_floor  pack_only  residual  e2e_HBM% floor_HBM%  ceil_us floor<=ceil resid>=need?*
+ 16    33.104      30.792      2.720     2.312    38.20%     41.06%   31.611        True          True
+ 32    34.480      31.208      2.720     3.272    36.84%     40.70%   31.757        True          True
 
-Interpretation:
-  M=16: to reach 40% must remove 1.557 us from device-kernel span; removable budget (residual pack+gap) = 2.448 us -> ENOUGH
-  M=32: to reach 40% must remove 2.731 us from device-kernel span; removable budget (residual pack+gap) = 3.304 us -> ENOUGH
+* OPTIMISTIC only. The pack's incremental cost cannot reach 0: any legal separate pack kernel
+  floors at ~2.07 us (kernel_floor_probe.py), above the 0.573-0.891 us budget. Disposition: NO-GO.
+Interpretation (optimistic upper bound, superseded by the single-kernel floor):
+  M=16: to reach 40% must remove 1.493 us from device-kernel span; removable budget (residual pack+gap) = 2.312 us -> ENOUGH
+  M=32: to reach 40% must remove 2.723 us from device-kernel span; removable budget (residual pack+gap) = 3.272 us -> ENOUGH

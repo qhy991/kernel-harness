@@ -47,14 +47,20 @@ both shapes.** `GEMM_floor + irreducible_pack_overhead` = 30.72 + ~2.0 ≈ 32.7 
 | approach | pack_only | end2end M=16 | end2end M=32 | note |
 |---|---|---|---|---|
 | Seed (fused CUDA, 1568×128) | 2.72 µs | 33.17 µs / 38.1% | 34.42–34.49 µs / 36.9% | best correct candidate |
-| Seed + PDL (DEC-2) | — | **32.51 µs / 38.9%** | **33.81 µs / 37.6%** | best achievable; still misses |
+| Seed + PDL (DEC-2) | — | 32.51 µs / 38.9% | 33.81 µs / 37.6% | PDL lever alone |
+| **Best-knob** (PDL + per-shape compiled_dims), run.sh 3-gate median | — | **32.61 µs / 38.8%** | **33.41 µs / 38.0%** | best achievable; still misses |
 | Optimized broadcast CUDA pack (byte-identical) | 7.2–12.1 µs | 38.1 µs | 43.6 µs | worse: less latency hiding |
 | Triton weight-pack control | 2.66 µs | — | — | same ~2 µs floor as CUDA |
 | Hand-written noop kernel | 2.07 µs | — | — | irreducible single-kernel floor |
 | GEMM floor (prepacked oracle, non-accepted) | — | 30.72 µs / 41.2% | 31.18 µs / 40.7% | clears 40% — proves GEMM ok |
 
+- **Full DeepGEMM launch-knob sweep** (`docs/deep_gemm_knob_sweep.md`): all `compiled_dims` (8 values,
+  each correct), `set_pdl`, `set_num_sms` {74,96,128,148}, `set_tc_util` {50,80,100} for both shapes
+  → **no combination clears 40%** (`ANY_CONFIG_CLEARS_40%=False`). `compiled_dims` K-compile is the
+  main lever (seed's `nk` near-optimal); PDL a consistent ~0.6 µs; SM count and tc_util negligible
+  (memory-bound). The knobs tune the GEMM/launch, not the pack, so the ~2 µs pack floor is untouched.
 - **PDL** (the only lever that touches the span) recovers ~0.6 µs by removing the pack→GEMM gap, but
-  leaves M=16 short by 0.89 µs and M=32 short by 2.05 µs.
+  leaves M=16 short by ~1.0 µs and M=32 short by ~1.65 µs (best-knob gate).
 - Reused scratch (DEC-1) is a **no-op** in this metric: host-side allocation is outside the
   device-kernel span (confirmed by the timer's definition and NCU showing no memset).
 - The 42% stretch is even further out (needs e2e ≤ 30.106 µs < the 30.720 µs GEMM floor).

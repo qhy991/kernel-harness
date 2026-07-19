@@ -1,0 +1,91 @@
+defaults: num_sms=148 tc_util=100 pdl=False
+
+=== Phase A: compiled_dims sweep (num_sms=148, tc_util=100) ===
+  M=16 cd=''     correctness: diff=0.00e+00 -> ok
+  M=16 cd='m'    correctness: diff=0.00e+00 -> ok
+  M=16 cd='n'    correctness: diff=0.00e+00 -> ok
+  M=16 cd='k'    correctness: diff=0.00e+00 -> ok
+  M=16 cd='mn'   correctness: diff=0.00e+00 -> ok
+  M=16 cd='nk'   correctness: diff=0.00e+00 -> ok
+  M=16 cd='mk'   correctness: diff=0.00e+00 -> ok
+  M=16 cd='mnk'  correctness: diff=0.00e+00 -> ok
+  M=32 cd=''     correctness: diff=0.00e+00 -> ok
+  M=32 cd='m'    correctness: diff=0.00e+00 -> ok
+  M=32 cd='n'    correctness: diff=0.00e+00 -> ok
+  M=32 cd='k'    correctness: diff=0.00e+00 -> ok
+  M=32 cd='mn'   correctness: diff=0.00e+00 -> ok
+  M=32 cd='nk'   correctness: diff=0.00e+00 -> ok
+  M=32 cd='mk'   correctness: diff=0.00e+00 -> ok
+  M=32 cd='mnk'  correctness: diff=0.00e+00 -> ok
+
+=== Phase B: set_num_sms sweep (cd='nk', tc_util=100) ===
+
+=== Phase C: set_tc_util sweep (cd='nk', num_sms=148) ===
+
+  M   cd   pdl nsms  tc        us    HBM%     ceil  PASS40                     note
+ 16   '' False  148 100    35.593  35.53%   31.611   False                         
+ 16   ''  True  148 100    34.944  36.18%   31.611   False                         
+ 16  'm' False  148 100    35.144  35.98%   31.611   False                         
+ 16  'm'  True  148 100    34.504  36.65%   31.611   False                         
+ 16  'n' False  148 100    35.496  35.62%   31.611   False                         
+ 16  'n'  True  148 100    34.928  36.20%   31.611   False                         
+ 16  'k' False  148 100    33.056  38.25%   31.611   False                         
+ 16  'k'  True  148 100    32.344  39.09%   31.611   False                         
+ 16 'mn' False  148 100    34.800  36.33%   31.611   False                         
+ 16 'mn'  True  148 100    34.248  36.92%   31.611   False                         
+ 16 'nk' False  148 100    32.992  38.33%   31.611   False                         
+ 16 'nk'  True  148 100    32.320  39.12%   31.611   False                         
+ 16 'mk' False  148 100    33.232  38.05%   31.611   False                         
+ 16 'mk'  True  148 100    32.552  38.84%   31.611   False                         
+ 16 'mnk' False  148 100    32.856  38.48%   31.611   False                         
+ 16 'mnk'  True  148 100    32.240  39.22%   31.611   False                         
+ 32   '' False  148 100    35.935  35.35%   31.757   False                         
+ 32   ''  True  148 100    35.264  36.02%   31.757   False                         
+ 32  'm' False  148 100    35.968  35.32%   31.757   False                         
+ 32  'm'  True  148 100    35.352  35.93%   31.757   False                         
+ 32  'n' False  148 100    35.904  35.38%   31.757   False                         
+ 32  'n'  True  148 100    35.200  36.09%   31.757   False                         
+ 32  'k' False  148 100    34.193  37.15%   31.757   False                         
+ 32  'k'  True  148 100    33.535  37.88%   31.757   False                         
+ 32 'mn' False  148 100    35.312  35.97%   31.757   False                         
+ 32 'mn'  True  148 100    34.608  36.70%   31.757   False                         
+ 32 'nk' False  148 100    34.073  37.28%   31.757   False                         
+ 32 'nk'  True  148 100    33.424  38.00%   31.757   False                         
+ 32 'mk' False  148 100    33.944  37.42%   31.757   False                         
+ 32 'mk'  True  148 100    33.272  38.18%   31.757   False                         
+ 32 'mnk' False  148 100    34.024  37.33%   31.757   False                         
+ 32 'mnk'  True  148 100    33.384  38.05%   31.757   False                         
+ 16 'nk' False   74 100    32.976  38.34%   31.611   False                         
+ 16 'nk'  True   74 100    32.376  39.05%   31.611   False                         
+ 16 'nk' False   96 100    32.984  38.33%   31.611   False                         
+ 16 'nk'  True   96 100    32.367  39.06%   31.611   False                         
+ 16 'nk' False  128 100    32.960  38.36%   31.611   False                         
+ 16 'nk'  True  128 100    32.280  39.17%   31.611   False                         
+ 16 'nk' False  148 100    32.992  38.33%   31.611   False                         
+ 16 'nk'  True  148 100    32.296  39.15%   31.611   False                         
+ 32 'nk' False   74 100    33.840  37.54%   31.757   False                         
+ 32 'nk'  True   74 100    33.320  38.12%   31.757   False                         
+ 32 'nk' False   96 100    34.096  37.26%   31.757   False                         
+ 32 'nk'  True   96 100    33.488  37.93%   31.757   False                         
+ 32 'nk' False  128 100    34.080  37.27%   31.757   False                         
+ 32 'nk'  True  128 100    33.439  37.99%   31.757   False                         
+ 32 'nk' False  148 100    34.095  37.26%   31.757   False                         
+ 32 'nk'  True  148 100    33.432  38.00%   31.757   False                         
+ 16 'nk' False  148  50    32.968  38.35%   31.611   False                         
+ 16 'nk'  True  148  50    32.322  39.12%   31.611   False                         
+ 16 'nk' False  148  80    32.976  38.34%   31.611   False                         
+ 16 'nk'  True  148  80    32.288  39.16%   31.611   False                         
+ 16 'nk' False  148 100    33.040  38.27%   31.611   False                         
+ 16 'nk'  True  148 100    32.353  39.08%   31.611   False                         
+ 32 'nk' False  148  50    34.072  37.28%   31.757   False                         
+ 32 'nk'  True  148  50    33.472  37.95%   31.757   False                         
+ 32 'nk' False  148  80    34.096  37.26%   31.757   False                         
+ 32 'nk'  True  148  80    33.464  37.96%   31.757   False                         
+ 32 'nk' False  148 100    34.088  37.26%   31.757   False                         
+ 32 'nk'  True  148 100    33.393  38.04%   31.757   False                         
+
+=== best (lowest end2end) per shape, among measured configs ===
+  M=16: best=32.240 us (39.22%) cd='mnk' pdl=True num_sms=148 tc_util=100 ceiling=31.611 -> MISSES 40%
+  M=32: best=33.272 us (38.18%) cd='mk' pdl=True num_sms=148 tc_util=100 ceiling=31.757 -> MISSES 40%
+
+ANY_CONFIG_CLEARS_40%=False

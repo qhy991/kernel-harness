@@ -12,16 +12,26 @@ idle B200 GPU 0 (`REMOTE_GPU_ID=0 CUDA_VISIBLE_DEVICES=0`). HBM peak 8.0 TB/s. b
 
 | # | Candidate | M=16 µs / HBM% | M=32 µs / HBM% | Correct | Verdict vs 40% |
 |---|---|---|---|---|---|
-| A0 | Seed (hbm35, fused CUDA pack + packed DeepGEMM) | 33.184 / 38.10% | 34.063 / 37.29% | PASS (diff 0) | MISS both |
-| A1 | Seed + PDL (deep_gemm.set_pdl) | 32.505 / 38.90% | 33.809 / 37.57% | PASS | MISS both (best achievable) |
+| A0 | Seed (hbm35, fused CUDA pack + packed DeepGEMM), preserved in `candidate/` | 33.184 / 38.10% | 34.063 / 37.29% | PASS (diff 0) | MISS both |
+| A1 | Seed + PDL (deep_gemm.set_pdl) | 32.505 / 38.90% | 33.809 / 37.57% | PASS | MISS both |
 | A2 | Optimized broadcast CUDA pack (byte-identical) | 38.088 / 33.20% | 43.617 / 29.12% | PASS (byte-exact) | MISS (worse — rejected) |
+| A3 | **Best-knob** variant (`variants/best_knob/`: PDL + per-shape compiled_dims mnk/mk), 3-gate median | **32.608 / 38.78%** | **33.409 / 38.02%** | PASS (diff 0) | MISS both (best achievable) |
 | — | Triton weight-pack control | pack_only 2.66 µs | — | — | same ~2 µs floor |
 | — | GEMM floor (prepacked oracle, NOT accepted) | 30.720 / 41.16% | 31.184 / 40.73% | — | clears 40% (proves GEMM ok) |
 | — | noop kernel floor | 2.07 µs | — | — | irreducible single-kernel floor |
 
-**Best correct candidate: A0 (the seed), preserved in `candidate/`.** A1 (seed+PDL) is the fastest
-legal configuration but still misses; PDL is documented, not baked in, to keep the preserved
-candidate byte-identical to the proven seed.
+**Preserved candidate: A0 (the seed) in `candidate/`** — byte-identical to the proven hbm35 seed.
+**A3 (best-knob) is the fastest correct configuration measured** (`variants/best_knob/`, officially
+gated), but it still misses 40% on both shapes, so it is kept as the recorded best-achievable config
+rather than promoted (the proven seed stays the primary preserved candidate; the ~0.6 µs A3 gain does
+not change the disposition).
+
+### DeepGEMM launch-knob sweep (t6, `docs/deep_gemm_knob_sweep.md`)
+The full public-knob space was swept — `compiled_dims` (all 8 values, each correct, calc_diff 0),
+`set_pdl` {off,on}, `set_num_sms` {74,96,128,148}, `set_tc_util` {50,80,100} — for both shapes.
+**No combination clears 40% (`ANY_CONFIG_CLEARS_40%=False`).** `compiled_dims` K-compile is the main
+lever (the seed's `nk` was near-optimal; `''` costs ~2.6 µs more); PDL is a consistent ~0.6 µs; SM
+count and tc_util are negligible (memory-bound). Best = A3 above. Defaults restored after the sweep.
 
 ## Authoritative three-gate confirmation (best candidate A0)
 
