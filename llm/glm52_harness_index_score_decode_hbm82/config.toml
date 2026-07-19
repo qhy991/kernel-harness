@@ -1,0 +1,45 @@
+[task]
+slug = "glm52_harness_index_score_decode_hbm82"
+arch = "b200"
+target_gpu = "NVIDIA B200"
+target_host = "local-b200-or-ion-b200"
+family = "fp8-paged-mqa-logits"
+kernel_family = "index_score_decode"
+model = "zai-org/GLM-5.2-FP8"
+model_slug = "glm52"
+campaign = "kernel-harness-extreme"
+harness_root_env = "KDA_HARNESS_ROOT"
+harness_task = "testbench/tasks/glm52/index_score_decode"
+entry_points = ["candidate/candidate.py::run"]
+oracle = "testbench/harness/glm52_ops.py::reference(index_score,decode)"
+gate = "testbench/tasks/glm52/index_score_decode/run.sh --candidate $CLAUDE_PROJECT_DIR/candidate"
+
+[seed]
+path = "/home/qinhaiyan/Kernel-Harness/testbench/tasks/glm52/index_score_decode/candidate.py"
+copy_file = true
+
+[build]
+language = "python/cuda-cpp/cute-dsl/deepgemm-fork"
+candidate_path = "candidate/candidate.py"
+
+[benchmark]
+tool = "task run.sh --candidate"
+timing = "CUPTI cold-L2 device-kernel median"
+warmup = 3
+repeat_authoritative = 10
+iterations = 30
+diff_tol = 5e-6
+hbm_peak_bytes_per_s = 8.0e12
+
+[targets]
+min_hbm_utilization_all = 0.82
+stretch_hbm_utilization_all = 0.85
+max_latency_us_inclusive_m16 = 21.749073171
+max_latency_us_inclusive_m32 = 43.498146341
+
+[bitlessons]
+required = [
+  "BL-20260719-single-kernel-span-floor",
+  "BL-20260718-latency-util-equivalence",
+  "BL-20260718-fused-repack-single-launch",
+]
