@@ -4,7 +4,7 @@
 A0  SEED (byte-for-byte from hbm35; candidate.py sha 054cf91a7cf5, scale_pack.cu sha c8106d4227a3)
 │     Fused single-launch CUDA scale pack (1568x128) + packed-UE8M0 deep_gemm.fp8_gemm_nt(compiled_dims="nk")
 │     AUTHORITATIVE 3-gate median: M=16 33.184us/38.10%  M=32 34.063us/37.29%   -> MISS both (ceilings 31.611/31.757)
-│     correct diff 0, is_reference_fallback=false, compliance PASS.  PRESERVED as best correct candidate.
+│     correct diff 0, is_reference_fallback=false, compliance PASS.  PRESERVED pristine at variants/seed/.
 │
 ├─ (measure) GEMM floor — deep_gemm with scales prepacked OUTSIDE timed window (non-accepted oracle)
 │     M=16 30.720us/41.16%   M=32 31.184us/40.73%   -> clears 40% => the GEMM is NOT the blocker
@@ -21,8 +21,10 @@ A0  SEED (byte-for-byte from hbm35; candidate.py sha 054cf91a7cf5, scale_pack.cu
 │     compiled_dims{nk,k,mk,mnk} x PDL{F,T} x num_sms{74,96,128,148} x tc_util{50,80,100} = 96 rows/
 │     shape, + non-K compiled_dims measured at most-favorable knob (dominance: +2.36/+2.90us over
 │     ceiling). 200 rows. ANY_CONFIG_CLEARS_40% = False.
-│     Best (PDL + per-shape optima: M=16 mnk/nsms148/tc50, M=32 mk/nsms74/tc80), gated via run.sh:
-│     M=16 32.584us/38.81%   M=32 33.329us/38.11%   -> best achievable, STILL MISS both
+│     Best (PDL + per-shape optima: M=16 mnk/nsms148/tc50, M=32 mk/nsms74/tc80).
+│     Round 3: PROMOTED into the submitted candidate/ (knobs saved+restored in finally; packed bytes
+│     byte-identical to seed) and re-gated via run.sh: M=16 32.849us/38.49%  M=32 33.304us/38.14%
+│     -> best correct candidate, beats seed on both shapes, STILL MISS both. clean reference (~52.6/53.8us).
 │     compiled_dims K-compile is the main lever (seed 'nk' near-optimal); PDL ~0.6us; num_sms
 │     interacts with PDL at M=32 (best num_sms=74); tc_util negligible (memory-bound).
 │
@@ -41,7 +43,10 @@ REJECTED-DIRECTION SUMMARY
 | reused scratch (DEC-1) | no-op | host-side alloc is outside the device-kernel span; does not change the gated metric |
 | compact per-block weight-scale layout | closed | per-row expansion is API-forced (DeepGEMM SM100 TMA descriptor shape_mn=N) |
 
-FINAL SELECTION: A0 (seed) preserved. Terminal disposition = evidence-backed NO-GO on both shapes:
-GEMM_floor (30.72 / 31.18us) + irreducible single-kernel pack floor (~2.07us) > 40% ceilings on both
-shapes; required residual 0.573-0.891us < 2.07us floor. See docs/no_go_disposition.md.
+FINAL SELECTION: submitted candidate/ = A3 (best-knob: seed pack + per-shape public knobs, saved+
+restored); pristine seed A0 preserved byte-identical at variants/seed/. Terminal disposition =
+evidence-backed NO-GO on both shapes: GEMM_floor (30.72 / 31.18us) + irreducible single-kernel pack
+floor (~2.07us) > 40% ceilings on both shapes; required residual 0.573-0.891us < 2.07us floor; and no
+DeepGEMM public-knob combination clears 40% (200-row cross-product). Best correct candidate
+32.849/33.304us still MISS. See docs/no_go_disposition.md.
 ```

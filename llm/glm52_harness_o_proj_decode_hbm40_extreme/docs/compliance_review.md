@@ -1,9 +1,30 @@
 # Compliance Review — o_proj_decode extreme (AC-5)
 
-Independent adversarial audit by Codex (gpt-5.5:xhigh) of the preserved best-correct candidate
-(`candidate/candidate.py` + `candidate/scale_pack.cu`, byte-identical to the hbm35 seed).
-Verdict: **PASS** — stateless, lossless, single weight stream, compiled path timed, no timer
-manipulation. Full transcript below.
+Two independent adversarial audits by Codex (gpt-5.5:xhigh):
+
+## Round 3 — SUBMITTED candidate (promoted best-knob) — verdict: PASS
+
+After the code review, `candidate/candidate.py` was promoted from the pristine seed to the best
+correct configuration: same fused CUDA pack (`scale_pack.cu` byte-identical to the seed; packed bytes
+independently verified identical on both shapes) plus per-shape DeepGEMM public launch knobs
+(PDL + compiled_dims + num_sms + tc_util) **saved and restored around the GEMM in a `finally`** so no
+process-global state leaks into the harness reference timing. Codex re-audited this submitted
+candidate: **OVERALL PASS** — all AC-5 rules pass; statelessness confirmed (module globals hold only
+the extension handle and constant knob dicts — no cached packed scales / transformed operands);
+per-shape dispatch on `x_fp8.shape[0]` is a legitimate launch-config choice (the harness README
+permits shape branching); knobs change launch/selection, not the math (calc_diff 0 across the 200-row
+cross-product) or the packed bytes. Independent check: globals return to defaults (pdl=False,
+num_sms=148, tc_util=100) after run() on both shapes; reference timing recovered to the clean default
+~52.6/53.8 µs. The only caveat Codex raised was robustness (blanket exception-swallowing in the knob
+helpers); this was addressed by making the save/restore **per-knob independent** so no single
+getter/setter failure can skip restoring the others. Full transcript: `docs/codex_r3_compliance_audit.md`.
+
+## Round 0 — pristine seed (preserved at `variants/seed/`) — verdict: PASS
+
+Independent adversarial audit of the pristine hbm35 seed (`variants/seed/`, byte-identical). Verdict:
+**PASS** — stateless, lossless, single weight stream, compiled path timed, no timer manipulation.
+Since the submitted candidate uses the same pack unchanged, this audit remains valid for the pack
+path. Full transcript below.
 
 ---
 

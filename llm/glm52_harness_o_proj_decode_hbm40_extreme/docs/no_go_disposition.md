@@ -69,13 +69,17 @@ both shapes.** `GEMM_floor + irreducible_pack_overhead` = 30.72 + ~2.0 ≈ 32.7 
   device-kernel span (confirmed by the timer's definition and NCU showing no memset).
 - The 42% stretch is even further out (needs e2e ≤ 30.106 µs < the 30.720 µs GEMM floor).
 
-## Best correct candidate (preserved)
+## Best correct candidate (submitted)
 
-`candidate/candidate.py` + `candidate/scale_pack.cu` — byte-identical to the hbm35 seed
-(SHA-256 in `docs/seed_provenance.md`). Authoritative three-gate medians: **M=16 33.184 µs / 38.10%**,
-**M=32 34.063 µs / 37.29%**; correct on both shapes (calc_diff 0, pre- and post-timing);
-`is_reference_fallback=false`; adversarial compliance audit PASS (`docs/compliance_review.md`);
+`candidate/candidate.py` + `candidate/scale_pack.cu` — the best-knob configuration (seed's fused pack,
+packed UE8M0 bytes byte-identical to the seed per `docs/seed_provenance.md`, plus per-shape DeepGEMM
+public launch knobs saved/restored around the GEMM). Authoritative three-gate medians: **M=16
+32.849 µs / 38.49%**, **M=32 33.304 µs / 38.14%**; correct on both shapes (calc_diff 0, pre- and
+post-timing); `is_reference_fallback=false`; DeepGEMM globals restored to defaults after each call
+(clean reference ~52.6/53.8 µs); adversarial compliance audit PASS (`docs/compliance_review.md`);
 layer-swap acceptance 1.62× per-op, +4.9%/+4.4% end-to-end (`artifacts/final_gates/accept_layer_*`).
+It beats the pristine seed (33.184/34.063, preserved at `variants/seed/`) on both shapes but still
+misses the 40% ceilings — consistent with the no-go.
 
 ## Conclusion
 

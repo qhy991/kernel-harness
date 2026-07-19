@@ -51,6 +51,8 @@ Copied byte-for-byte from the completed hbm35 candidate
 | 14 | (Round 1) best-knob variant ×3 gates | `run.sh --candidate variants/best_knob` ×3 | superseded by Round-2 re-gate (row 16) |
 | 15 | (Round 2) DeepGEMM knob CROSS-PRODUCT | `deep_gemm_knob_crossproduct.py` ({nk,k,mk,mnk}×PDL×num_sms×tc_util = 96 rows/shape + non-K dominance) | `artifacts/probes/deep_gemm_knob_crossproduct.log` |
 | 16 | (Round 2) best-knob (x-product optima) ×3 gates | `run.sh --candidate variants/best_knob` ×3 | `artifacts/final_gates/best_knob_gate{1,2,3}.log` |
+| 17 | (Round 3) promote best-knob → `candidate/`; preserve pristine seed → `variants/seed/` | `cp` + SHA verify + knob save/restore | `docs/seed_provenance.md`, `variants/seed/` |
+| 18 | (Round 3) re-gate submitted `candidate/` ×3 + knob-restore + byte-identity verify + re-audit | `run.sh --candidate candidate` ×3; `ask-codex.sh` | `artifacts/final_gates/candidate_bestknob_gate{1,2,3}.log`, `docs/codex_r3_compliance_audit.md` |
 
 ## Authoritative gate runs (best candidate A0 = seed)
 
@@ -84,3 +86,27 @@ as `variants/best_knob/` (Round 2 re-gate, superseding the Round 1 best-knob gat
 Best-knob per-shape median: **M=16 32.584 µs / 38.81%**, **M=32 33.329 µs / 38.11%** — still MISS.
 `num_sms`/`tc_util` restored to defaults (148/100) and PDL to False after the sweep (Round 2 uses a
 `finally` block). Disposition maintained: evidence-backed NO-GO on both shapes.
+
+## Round 3: promote best-knob to the submitted `candidate/`; fix knob leak
+
+Code review (P2×2) required the best correct candidate be the submitted one and that the DeepGEMM
+knob mutations not leak. Actions: preserved the pristine seed byte-identical at `variants/seed/`
+(SHA `054cf91a…`/`c8106d42…`, `cmp -s` identical); promoted the best-knob logic into
+`candidate/candidate.py` (per-shape PDL/compiled_dims/num_sms/tc_util) with **save/restore in a
+`finally`** (each knob independent); `candidate/scale_pack.cu` unchanged (byte-identical to seed →
+packed bytes preserved). Verified: after `run()` the DeepGEMM globals return to defaults (pdl=False,
+num_sms=148, tc_util=100) on both shapes; packed scales byte-identical to the seed; adversarial
+compliance re-audit PASS (`docs/compliance_review.md`, `docs/codex_r3_compliance_audit.md`).
+
+Three authoritative gates on the submitted `candidate/` (clean reference, knobs restored):
+
+| Run | M=16 µs / HBM% | M=32 µs / HBM% | correct | is_ref_fallback | ref_us |
+|---|---|---|---|---|---|
+| candidate gate1 | 32.512 / 38.90% | 33.304 / 38.14% | PASS | false | 52.6 / 53.8 |
+| candidate gate2 | 32.872 / 38.47% | 33.312 / 38.13% | PASS | false | 52.6 / 53.8 |
+| candidate gate3 | 32.849 / 38.49% | 33.249 / 38.20% | PASS | false | 52.6 / 53.8 |
+
+Submitted-candidate per-shape median: **M=16 32.849 µs / 38.49%**, **M=32 33.304 µs / 38.14%** — beats
+the pristine seed (33.184 / 34.063) on both shapes but still MISS the 40% ceilings. Reference timing is
+now the clean default float32-scale path (~52.6/53.8 µs), confirming the knob-leak fix. Disposition
+unchanged: evidence-backed NO-GO on both shapes.

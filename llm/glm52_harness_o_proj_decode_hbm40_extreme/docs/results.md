@@ -12,19 +12,20 @@ idle B200 GPU 0 (`REMOTE_GPU_ID=0 CUDA_VISIBLE_DEVICES=0`). HBM peak 8.0 TB/s. b
 
 | # | Candidate | M=16 µs / HBM% | M=32 µs / HBM% | Correct | Verdict vs 40% |
 |---|---|---|---|---|---|
-| A0 | Seed (hbm35, fused CUDA pack + packed DeepGEMM), preserved in `candidate/` | 33.184 / 38.10% | 34.063 / 37.29% | PASS (diff 0) | MISS both |
+| A0 | Pristine hbm35 seed (fused CUDA pack + packed DeepGEMM, `compiled_dims=nk`), preserved at `variants/seed/` | 33.184 / 38.10% | 34.063 / 37.29% | PASS (diff 0) | MISS both |
 | A1 | Seed + PDL (deep_gemm.set_pdl) | 32.505 / 38.90% | 33.809 / 37.57% | PASS | MISS both |
 | A2 | Optimized broadcast CUDA pack (byte-identical) | 38.088 / 33.20% | 43.617 / 29.12% | PASS (byte-exact) | MISS (worse — rejected) |
-| A3 | **Best-knob** variant (`variants/best_knob/`: PDL + per-shape cross-product optima — M=16 mnk/num_sms=148/tc=50, M=32 mk/num_sms=74/tc=80), 3-gate median | **32.584 / 38.81%** | **33.329 / 38.11%** | PASS (diff 0) | MISS both (best achievable) |
+| **A3** | **SUBMITTED `candidate/`** — best-knob (same byte-identical pack + per-shape PDL/compiled_dims/num_sms/tc_util, saved+restored): M=16 mnk/148/tc50, M=32 mk/74/tc80; 3-gate median | **32.849 / 38.49%** | **33.304 / 38.14%** | PASS (diff 0) | MISS both (best correct candidate) |
 | — | Triton weight-pack control | pack_only 2.66 µs | — | — | same ~2 µs floor |
 | — | GEMM floor (prepacked oracle, NOT accepted) | 30.720 / 41.16% | 31.184 / 40.73% | — | clears 40% (proves GEMM ok) |
 | — | noop kernel floor | 2.07 µs | — | — | irreducible single-kernel floor |
 
-**Preserved candidate: A0 (the seed) in `candidate/`** — byte-identical to the proven hbm35 seed.
-**A3 (best-knob) is the fastest correct configuration measured** (`variants/best_knob/`, officially
-gated), but it still misses 40% on both shapes, so it is kept as the recorded best-achievable config
-rather than promoted (the proven seed stays the primary preserved candidate; the ~0.6 µs A3 gain does
-not change the disposition).
+**Submitted candidate: A3 (best-knob) in `candidate/`** — the best correct configuration measured, and
+the campaign's submitted implementation. It keeps the seed's fused pack (packed UE8M0 bytes
+byte-identical to the seed) and adds per-shape DeepGEMM public launch knobs (saved/restored so nothing
+leaks into the harness reference timing). It is faster than the pristine seed on both shapes
+(32.849/33.304 vs 33.184/34.063) but still misses 40%, so the disposition is unchanged. The **pristine
+hbm35 seed is preserved byte-identical at `variants/seed/`** (A0; provenance in `docs/seed_provenance.md`).
 
 ### DeepGEMM launch-knob sweep (t6, `docs/deep_gemm_knob_sweep.md`)
 The DeepGEMM public launch knobs were measured in two passes: Round 1 isolated controls
@@ -38,16 +39,21 @@ near-optimal); PDL a consistent ~0.6 µs; `num_sms` small but interacts with PDL
 num_sms=74, a ~0.47 µs effect the isolated Round-1 sweep missed); `tc_util` negligible (memory-bound).
 Best = A3 above. Defaults restored after the sweep.
 
-## Authoritative three-gate confirmation (best candidate A0)
+## Authoritative three-gate confirmation (submitted `candidate/` = best-knob A3)
 
 | Shape | gate1 | gate2 | gate3 | median | HBM% @ median | 40% ceiling | margin |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| M=16 | 33.144 | 33.184 | 33.185 | **33.184 µs** | **38.10%** | 31.611 | −1.573 µs (miss) |
-| M=32 | 34.056 | 34.063 | 34.080 | **34.063 µs** | **37.29%** | 31.757 | −2.306 µs (miss) |
+| M=16 | 32.512 | 32.872 | 32.849 | **32.849 µs** | **38.49%** | 31.611 | −1.238 µs (miss) |
+| M=32 | 33.304 | 33.312 | 33.249 | **33.304 µs** | **38.14%** | 31.757 | −1.547 µs (miss) |
 
-Both shapes: CORRECT, calc_diff 0.0 (pre- and post-timing), `is_reference_fallback=false`,
-harness verdict 2/2 WIN vs the slow float32-scale reference (a reference-relative win, NOT the 40%
-target). Raw: `artifacts/final_gates/final_gate{1,2,3}.log`.
+Both shapes: CORRECT, calc_diff 0.0 (pre- and post-timing), `is_reference_fallback=false`, DeepGEMM
+globals restored to defaults after each call (reference timing clean at ~52.6/53.8 µs), harness
+verdict 2/2 WIN vs the slow float32-scale reference (a reference-relative win, NOT the 40% target).
+Raw: `artifacts/final_gates/candidate_bestknob_gate{1,2,3}.log`. Packed scales byte-identical to the
+seed (verified). The submitted candidate beats the pristine seed on both shapes but still misses 40%.
+
+Pristine seed (A0, preserved at `variants/seed/`) three-gate median for reference: M=16 33.184 µs /
+38.10%, M=32 34.063 µs / 37.29% (`artifacts/final_gates/final_gate{1,2,3}.log`).
 
 ## Floor decomposition (the crux)
 
