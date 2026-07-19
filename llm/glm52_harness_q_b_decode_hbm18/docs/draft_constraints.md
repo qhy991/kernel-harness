@@ -7,10 +7,14 @@
   the task-local candidate with `run.sh --candidate`.
 - Maintain exact correctness and stateless per-call execution. No cached
   transformed operands, input mutation, re-quantization, or timer manipulation.
-- Apply `BL-20260718-deepgemm-ue8m0-prepack` and
-  `BL-20260718-fused-repack-single-launch`.
+- Apply `BL-20260718-deepgemm-ue8m0-prepack`,
+  `BL-20260718-fused-repack-single-launch`,
+  `BL-20260718-dont-handroll-fp8-gemm`, and
+  `BL-20260719-single-kernel-span-floor`.
 - Profile first. Prioritize exact UE8M0 prepack plus packed DeepGEMM and fused
-  single-launch scale repacking; do not replace the FP8 GEMM without evidence.
+  single-launch scale repacking; measure the prepacked GEMM floor and the
+  single-kernel span floor before a custom pack rewrite; do not replace the
+  FP8 GEMM without evidence.
 - Save and restore all DeepGEMM global launch settings so reference timing is
   uncontaminated.
 - Three complete idle-GPU gates confirm the target using per-shape medians.

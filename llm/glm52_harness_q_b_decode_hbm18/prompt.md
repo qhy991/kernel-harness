@@ -38,20 +38,26 @@ must be copied from the shared Harness candidate and its SHA-256 recorded.
 
 ## Optimization strategy
 
-Apply BitLessons `BL-20260718-deepgemm-ue8m0-prepack` and
-`BL-20260718-fused-repack-single-launch`.
+Apply BitLessons `BL-20260718-deepgemm-ue8m0-prepack`,
+`BL-20260718-fused-repack-single-launch`,
+`BL-20260718-dont-handroll-fp8-gemm`, and
+`BL-20260719-single-kernel-span-floor`.
 
 1. Reproduce the baseline and profile it with NCU before selecting kernel work.
 2. Investigate SGLang/DeepGEMM production-layout dispatch: exact per-call
    conversion of the supplied float32 power-of-two block scales into the
-   packed UE8M0 layout, followed by masked/packed DeepGEMM with
+   packed UE8M0 layout, followed by packed DeepGEMM with
    `disable_ue8m0_cast=True`.
 3. Fuse activation- and weight-scale repacking into one launch where legal.
-   Measure pack, launch gap, GEMM floor, and end-to-end time separately.
+   Measure pack, launch gap, prepacked GEMM floor, and end-to-end time
+   separately; quantify the ~2 µs single-kernel cold-L2 span floor before
+   investing in a custom pack rewrite.
 4. Sweep justified public DeepGEMM launch controls (`compiled_dims`, PDL,
-   `num_sms`, `tc_util`) with globals saved/restored after every call.
+   `num_sms`, `tc_util`) as combinations, with globals saved/restored after
+   every call.
 5. Use CUDA C++/CuTe-DSL/Triton only where profiler evidence identifies
-   recoverable headroom. Do not hand-roll the main FP8 GEMM by default.
+   recoverable pack/launch headroom. Do not hand-roll the main FP8 GEMM by
+   default.
 
 ## Hard rules
 

@@ -30,10 +30,13 @@ must be strictly below these values.
 - The frozen f32 block scales are power-of-two/UE8M0-compatible; exact packing
   into DeepGEMM's TMA-aligned int32 layout can avoid its slower generic
   float32-scale transform path.
-- A fused per-call x/w scale-pack plus packed masked DeepGEMM produced large
+- A fused per-call x/w scale-pack plus packed DeepGEMM produced large
   reference-relative decode wins for related GLM-5.2 projections.
-- Small scale-pack kernels can hit a ~2–3 us launch/latency floor on B200.
-  Therefore measure the prepacked GEMM floor and pack budget before investing
-  in a custom pack rewrite.
+- Small scale-pack kernels can hit a ~2–3 us launch/latency floor on B200
+  (`BL-20260719-single-kernel-span-floor`). Measure the prepacked GEMM floor
+  and pack budget before investing in a custom pack rewrite.
+- Do not hand-roll the main FP8 GEMM by default
+  (`BL-20260718-dont-handroll-fp8-gemm`) unless NCU names recoverable GEMM
+  headroom after the pack path is exhausted.
 - Public DeepGEMM knobs can matter, but must be swept as combinations and all
   global state must be restored before the Harness times its reference.
