@@ -1,0 +1,21 @@
+torch 2.11.0+cu130  deep_gemm 0.1.4  dev=NVIDIA B200
+
+===== M=16  (bytes_hbm=102531072, 43%%<= 29.806us) =====
+  end-to-end   dev median =  74.064 us  (min 70.720)  HBM=17.30%  | wall=77.902us
+  GEMM-only    dev median =  45.344 us  (min 38.240)  HBM=28.26%  | wall=44.377us  <- floor
+  pack-only    dev median =  31.168 us  (min 28.640)               | wall=29.085us
+  reference    dev median =  84.160 us  (min 79.552)  HBM=15.23%
+  --- decomposition ---
+  pack_dev + gemm_dev      =  76.512 us   (sum of device kernels)
+  e2e_dev - (pack+gemm)    =  -2.448 us   (in-stream launch gap between pack and gemm)
+  e2e_wall - e2e_dev       =   3.838 us   (host launch overhead, not in device timing)
+
+===== M=32  (bytes_hbm=104374272, 43%%<= 30.341us) =====
+  end-to-end   dev median =  75.168 us  (min 70.944)  HBM=17.36%  | wall=76.406us
+  GEMM-only    dev median =  40.256 us  (min 37.984)  HBM=32.41%  | wall=43.932us  <- floor
+  pack-only    dev median =  30.400 us  (min 28.032)               | wall=28.573us
+  reference    dev median =  83.280 us  (min 78.880)  HBM=15.67%
+  --- decomposition ---
+  pack_dev + gemm_dev      =  70.656 us   (sum of device kernels)
+  e2e_dev - (pack+gemm)    =   4.512 us   (in-stream launch gap between pack and gemm)
+  e2e_wall - e2e_dev       =   1.238 us   (host launch overhead, not in device timing)

@@ -1,0 +1,24 @@
+HAVE_CUPTI: True
+torch 2.11.0+cu130  deep_gemm 0.1.4  dev=NVIDIA B200
+
+===== M=16  (43%<= 29.806us, 44%<= 29.128us) =====
+  e2e : median= 31.264us (min 30.752) HBM=40.99%
+  gemm: median= 28.368us (min 27.968) HBM=45.18%
+  pack: median=  2.672us (min  2.304)
+  ref : median= 46.368us (min 45.280) HBM=27.64%
+  --- decomposition (device span) ---
+  pack + gemm            =  31.040us
+  e2e - (pack+gemm)      =   0.224us   (inter-kernel device-idle gap counted by the harness span)
+  headroom to 43%: e2e 31.264 -> need <= 29.806  => cut 1.458us
+  if gemm floor 28.368 is fixed: pack budget for 43% = 1.438us (now pack+gap = 2.896us)
+
+===== M=32  (43%<= 30.342us, 44%<= 29.652us) =====
+  e2e : median= 31.184us (min 30.624) HBM=41.84%
+  gemm: median= 28.320us (min 27.872) HBM=46.07%
+  pack: median=  2.688us (min  2.528)
+  ref : median= 46.321us (min 45.600) HBM=28.17%
+  --- decomposition (device span) ---
+  pack + gemm            =  31.008us
+  e2e - (pack+gemm)      =   0.176us   (inter-kernel device-idle gap counted by the harness span)
+  headroom to 43%: e2e 31.184 -> need <= 30.342  => cut 0.842us
+  if gemm floor 28.320 is fixed: pack budget for 43% = 2.021us (now pack+gap = 2.864us)

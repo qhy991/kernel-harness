@@ -1,0 +1,16 @@
+===== M=16 =====
+  xs  CUDA vs seed-Triton : OK (identical)
+  ws  CUDA vs seed-Triton : OK (identical)
+  --- helper probe (oracle) ---
+  xs via helper(x_scale): shape=(8, 128, 4) stride=(512, 1, 128) -> identical
+  ws via helper(w_scale): shape=(8, 48, 4) stride=(192, 1, 48) -> shape/stride differ: torch.Size([8, 48, 4])(192, 1, 48) vs torch.Size([8, 6144, 4])(24576, 1, 6144)
+  ws via helper(w_bcast E,N,kb): shape=(8, 6144, 4) stride=(24576, 1, 6144) -> identical
+===== M=32 =====
+  xs  CUDA vs seed-Triton : OK (identical)
+  ws  CUDA vs seed-Triton : OK (identical)
+  --- helper probe (oracle) ---
+  xs via helper(x_scale): shape=(8, 128, 4) stride=(512, 1, 128) -> identical
+  ws via helper(w_scale): shape=(8, 48, 4) stride=(192, 1, 48) -> shape/stride differ: torch.Size([8, 48, 4])(192, 1, 48) vs torch.Size([8, 6144, 4])(24576, 1, 6144)
+  ws via helper(w_bcast E,N,kb): shape=(8, 6144, 4) stride=(24576, 1, 6144) -> identical
+
+RESULT: ALL BYTE-IDENTICAL

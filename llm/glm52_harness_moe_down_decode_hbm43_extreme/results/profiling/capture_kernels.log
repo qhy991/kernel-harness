@@ -1,0 +1,27 @@
+dev=NVIDIA B200
+
+===== M=16 run() [pack+gemm] : 2 device ops (one iteration) =====
+  +  0.000us  dur=  2.688us  gap= 0.000us  _pack_ue8m0_scales
+  +4380.965us  dur= 23.584us  gap=4378.277us  _ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS...
+  span(min_start..max_end) = 4404.549us | sum(dur) = 26.272us | idle = 4378.277us
+
+===== M=16 pack only : 1 device ops (one iteration) =====
+  +  0.000us  dur=  2.239us  gap= 0.000us  _pack_ue8m0_scales
+  span(min_start..max_end) = 2.239us | sum(dur) = 2.239us | idle = 0.000us
+
+===== M=16 gemm only : 1 device ops (one iteration) =====
+  +  0.000us  dur= 23.168us  gap= 0.000us  _ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS...
+  span(min_start..max_end) = 23.168us | sum(dur) = 23.168us | idle = 0.000us
+
+===== M=32 run() [pack+gemm] : 2 device ops (one iteration) =====
+  +  0.000us  dur=  2.528us  gap= 0.000us  _pack_ue8m0_scales
+  +685.900us  dur= 23.072us  gap=683.372us  _ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS...
+  span(min_start..max_end) = 708.972us | sum(dur) = 25.600us | idle = 683.372us
+
+===== M=32 pack only : 1 device ops (one iteration) =====
+  +  0.000us  dur=  2.336us  gap= 0.000us  _pack_ue8m0_scales
+  span(min_start..max_end) = 2.336us | sum(dur) = 2.336us | idle = 0.000us
+
+===== M=32 gemm only : 1 device ops (one iteration) =====
+  +  0.000us  dur= 23.072us  gap= 0.000us  _ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS...
+  span(min_start..max_end) = 23.072us | sum(dur) = 23.072us | idle = 0.000us
