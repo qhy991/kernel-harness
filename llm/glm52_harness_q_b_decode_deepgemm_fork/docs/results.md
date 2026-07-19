@@ -2,17 +2,26 @@
 
 ## Verdict
 
-**TARGET MET** (strictly >25% HBM on both frozen decode shapes).
+**TARGET MET** — strictly **>35%** B200 HBM on both frozen decode shapes, via ONE
+new DeepGEMM source mechanism (device-side fused UE8M0 scale pack).
 
-Three idle-GPU CUPTI cold-L2 gates on NVIDIA B200 (CUDA_VISIBLE_DEVICES=3),
-median across gates:
+Three idle-GPU CUPTI cold-L2 device-kernel-span gates (NVIDIA B200), medians:
 
-| M | median cand µs | ceiling µs | median HBM | pass |
+| M | median cand µs | ceiling µs (35%) | median HBM | pass |
 |---:|---:|---:|---:|:---:|
-| 16 | 14.576 | `<17.060352` | 29.26% | yes |
-| 32 | 14.768 | `<17.339392` | 29.35% | yes |
+| 16 | 11.87 | `<12.185966` | 35.93% | yes |
+| 32 | 12.11 | `<12.385280` | 35.80% | yes |
 
-All gates: correctness PASS, `calc_diff=0`, performance gate MET.
+Per-gate (all three pass on both shapes):
+
+| gate | M16 µs | M16 HBM | M32 µs | M32 HBM |
+|---:|---:|---:|---:|---:|
+| 1 | 11.84 | 36.02% | 12.08 | 35.88% |
+| 2 | 11.89 | 35.87% | 12.12 | 35.77% |
+| 3 | 11.87 | 35.93% | 12.11 | 35.80% |
+
+All gates: correctness PASS, `calc_diff = 0` (bit-exact vs stock oracle),
+post-timing recheck passed, performance gate MET, geomean speedup vs stock 2.87×.
 
 ## Shared fork registration
 
@@ -20,27 +29,55 @@ All gates: correctness PASS, `calc_diff=0`, performance gate MET.
 |---|---|
 | Fork root | `/home/qinhaiyan/DeepGEMM-GLM52` |
 | Branch | `glm52-experiments` |
-| Registered commit | `0b39e972a2b5e3bc196df2a435eb6a4f5310ea75` |
+| Registered commit | `4c2c22f47a80edaf75fc4f208435fe418716ff82` |
 | Upstream base | `v0.1.4` / `731e7c7a97d269e4b9f482ea18d0e709a948f293` |
 | Import alias | `deep_gemm_experimental` |
-| Overlay | `overlays/0b39e972.../site/deep_gemm_experimental` |
-| JIT cache | `overlays/0b39e972.../jit_cache` |
-| Stock | untouched `sgl-deep-gemm==0.1.4` in Kernel-Harness `.venv` |
+| Overlay | `overlays/4c2c22f.../site/deep_gemm_experimental` |
+| JIT cache | `overlays/4c2c22f.../jit_cache` |
+| Stock | untouched `sgl-deep-gemm==0.1.4` in Kernel-Harness `.venv` (mtime Jul 14, pre-campaign) |
 
-## Mechanism
+## Mechanism (single new fork source change)
 
-1. Candidate: per-call fused UE8M0 scale pack + `deep_gemm_experimental.fp8_gemm_nt`.
-2. Fork change (single mechanism): in `csrc/jit_kernels/heuristics/sm100.hpp`,
-   clamp single-wave launch `num_sms` to useful last-wave tile count.
-   q_b M=16/32 previously launched 148 SMs for 128 tiles; now launches 128.
-3. NCU (packed GEMM-only, pre-change): DRAM ~34–35% peak, SM ~11%, grid=148.
-   Config dump after change: `LaunchConfig(num_sms=128, ...)`.
+**Device-fused UE8M0 scale pack** — opt-in `fp8_gemm_nt_fused` entry.
+
+*Why it was needed.* The op is a 32 MiB weight stream (`out[M,16384] =
+x[M,2048] @ w[16384,2048].T`, FP8). The GEMM alone already streams at ~35.9%
+HBM (M16 11.87 µs), but the mandatory per-call UE8M0 scale repack ran as a
+**separate kernel** whose ~1.3–2 µs launch-overhead floor cannot be hidden
+(pipeline depth caps pre-sync overlap), dragging the timed device-kernel span to
+~29%. The pack budget to clear 35% is only ~0.3 µs — below any separate launch.
+So >35% *requires* removing the separate pack, i.e. fusing it into the GEMM.
+
+*What changed.* `fp8_gemm_nt_fused` takes the raw f32 per-128-block scales and
+packs them to the UE8M0 SF layout **inside** the kernel. A first naive attempt
+that packed in the single-lane weight-stream producer was *slower* (the cold f32
+reads + smem writes landed on warp 0's critical path; M32 regressed to 23%). The
+working design packs in **warp 2 (the UTCCP transposer)** — 32 lanes,
+coalesced f32 reads, in the SF warp's existing slack and off the weight-stream
+producer's path — writing the byte-identical pre-transpose SF smem the TMA would
+have. Consumers (transpose + UTCCP + MMA) are unchanged, so `calc_diff = 0`.
+Each N-tile's SFB is CTA-local, so no grid sync is needed. Existing entrypoints
+are untouched (`kFuseScalePack` defaults false; SF-TMA path unchanged).
+
+Files: `deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh`,
+`csrc/jit_kernels/impls/sm100_fp8_fp4_gemm_1d1d.hpp`, `csrc/apis/gemm.hpp`,
+`csrc/tvm_ffi_api.cpp`, `sgl_deep_gemm/__init__.py`.
+
+## Diagnostics that drove the mechanism
+
+- Span decomposition (CUPTI cold-L2): `full = pack(2.6µs) + gemm(11.9µs)`;
+  `gemm_only` = 35.9% (M16) / 35.7% (M32) — the pack was the entire deficit.
+- NCU (cold-L2, base clock): GEMM is DRAM-bound but only ~25% of DRAM peak —
+  latency/overhead-bound, not BW-saturated (headroom exists; the wall is not
+  physical here, unlike the extreme-HBM span-floor no-go cases).
+- Separate-kernel launch floor (~1.3–2 µs) proves a separate pack can never fit
+  the ~0.3 µs budget → fusion is mandatory.
 
 ## Artifacts
 
-- Gates: `results/gates/gate{1,2,3}.log`, `results/gates/summary.json`
-- NCU: `results/ncu/m16_baseline.ncu-rep`
-- Baseline parity: `docs/unmodified_fork_baseline.json`
+- Gates: `results/gates_fused/gate{1,2,3}.log`, `results/gates_fused/summary.json`
+- Diagnostics: `diag/{diag_decompose,gemm_only,test_fused_correctness,time_fused}.py`
+- Prior (29.3%) baseline gates: `results/gates/`
 - Tooling: `llm/scripts/deepgemm_glm52/{build_overlay.sh,loader.py,smoke_dual.py}`
 
 ## Rollback
@@ -48,9 +85,10 @@ All gates: correctness PASS, `calc_diff=0`, performance gate MET.
 ```bash
 cd /home/qinhaiyan/DeepGEMM-GLM52
 git checkout glm52-experiments
-git reset --hard f61f56a6c79d42da59aa75250f47a93b71f636e9   # pre-heuristic pin
-# or: git revert 0b39e972a2b5e3bc196df2a435eb6a4f5310ea75
+git revert 4c2c22f47a80edaf75fc4f208435fe418716ff82     # or reset --hard 0b39e972...
 /home/qinhaiyan/KDA-Pilot-Exp/llm/scripts/deepgemm_glm52/build_overlay.sh
 ```
 
-Stock Harness package never needs rollback (never overwritten).
+The candidate auto-falls back to the pre-pack `fp8_gemm_nt` path (proven ~29%)
+if a loaded overlay lacks `fp8_gemm_nt_fused`. Stock Harness package never
+overwritten.

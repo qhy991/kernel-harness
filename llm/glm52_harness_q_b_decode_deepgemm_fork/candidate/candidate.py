@@ -3,10 +3,17 @@
 Reference timing continues to use stock ``import deep_gemm`` (Harness loads
 ``glm52_ops`` first). This candidate:
 
-1. Exact per-call UE8M0 scale pack (fused CUDA, byte-identical to proven decode seed).
-2. GEMM via ``deep_gemm_experimental.fp8_gemm_nt`` from the shared GLM-5.2 fork.
-3. Saves/restores fork launch knobs so nothing leaks into stock reference state
-   (fork and stock are separate ``_C.so`` instances; still restore for hygiene).
+1. Passes the frozen per-128-block f32 UE8M0 scales straight to the fork's
+   ``fp8_gemm_nt_fused`` entry, which packs them to the UE8M0 SF layout *inside*
+   the SM100 GEMM kernel (warp-2 producer, off the weight-stream critical path).
+   This removes the separate scale-pack kernel launch from the timed device-span
+   — the whole op is a single kernel — lifting decode q_b past 35% B200 HBM.
+2. Falls back to the proven pre-pack path (fused CUDA repack + packed
+   ``fp8_gemm_nt``) if the fused entry is unavailable in the loaded overlay.
+3. Saves/restores fork launch knobs so nothing leaks into stock reference state.
+
+The scale pack is still exact and per-call (bit-identical to the pre-pack path,
+``calc_diff == 0`` vs the stock oracle); it is merely fused into the GEMM.
 """
 from __future__ import annotations
 
@@ -24,6 +31,8 @@ if _LOADER_DIR not in sys.path:
 from loader import load_deep_gemm_experimental  # noqa: E402
 
 deep_gemm_experimental = load_deep_gemm_experimental()
+
+_HAS_FUSED = hasattr(deep_gemm_experimental, "fp8_gemm_nt_fused")
 
 _pack_scales = None
 try:
@@ -86,18 +95,26 @@ def run(inputs: dict):
     w_scale = inputs["w_scale"]
     out = inputs["out"]
 
-    if _pack_scales is not None:
-        x_scale_packed, w_scale_packed = _pack_scales(x_scale, w_scale)
-    else:
-        x_scale_packed, w_scale_packed = _pack_scales_torch(x_scale, w_scale)
-
     saved = _save_knobs(deep_gemm_experimental)
     try:
-        deep_gemm_experimental.fp8_gemm_nt(
-            (x_fp8, x_scale_packed),
-            (w_fp8, w_scale_packed),
-            out,
-        )
+        if _HAS_FUSED:
+            # Single-launch path: raw f32 scales, packed to UE8M0 inside the kernel.
+            deep_gemm_experimental.fp8_gemm_nt_fused(
+                (x_fp8, x_scale),
+                (w_fp8, w_scale),
+                out,
+            )
+        else:
+            if _pack_scales is not None:
+                x_scale_packed, w_scale_packed = _pack_scales(x_scale, w_scale)
+            else:
+                x_scale_packed, w_scale_packed = _pack_scales_torch(x_scale, w_scale)
+            deep_gemm_experimental.fp8_gemm_nt(
+                (x_fp8, x_scale_packed),
+                (w_fp8, w_scale_packed),
+                out,
+            )
     finally:
         _apply_knobs(deep_gemm_experimental, **saved)
     return out
+
