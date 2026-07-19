@@ -2,11 +2,12 @@
 
 Identical mechanism to `candidate/candidate.py` (same fused CUDA scale pack, byte-identical packed
 UE8M0 bytes, same stateless per-call packing), differing ONLY in the DeepGEMM public launch knobs
-that the Round-1 sweep found best for this shape family: programmatic dependent launch (PDL) enabled
-once at import, and a per-shape compiled_dims dispatch (mnk for M=16, mk for M=32). These are
-documented DeepGEMM launch knobs, not a GEMM rewrite; they do not change correctness or the packed
-bytes. This variant is the best legal configuration measured; it still MISSES the 40% ceiling
-(gated ~32.2 / ~33.3 us), which is why the campaign disposition is a no-go. Kept as the recorded
+that the Round-2 focused CROSS-PRODUCT (compiled_dims × PDL × num_sms × tc_util) found best for this
+shape family: programmatic dependent launch (PDL) on, plus a per-shape (compiled_dims, num_sms,
+tc_util) triple — M=16: (mnk, 148, 50); M=32: (mk, 74, 80). These are documented DeepGEMM launch
+knobs, not a GEMM rewrite; they do not change correctness or the packed bytes. This variant is the
+best legal configuration measured over 200 cross-product rows; it still MISSES the 40% ceiling
+(gated ~32.2 / ~33.2 us), which is why the campaign disposition is a no-go. Kept as the recorded
 best-achievable config, not as a target-meeting candidate.
 """
 from __future__ import annotations
@@ -19,6 +20,9 @@ try:
     deep_gemm.set_pdl(True)
 except Exception as _e:  # pragma: no cover
     warnings.warn(f"deep_gemm.set_pdl unavailable ({_e}); proceeding without PDL", RuntimeWarning)
+
+# Per-shape best (compiled_dims, num_sms, tc_util) from the Round-2 cross-product.
+_BEST = {16: ("mnk", 148, 50), 32: ("mk", 74, 80)}
 
 _pack_scales = None
 try:
@@ -48,7 +52,13 @@ def run(inputs: dict):
         x_scale_packed, w_scale_packed = _pack_scales(x_scale, w_scale)
     else:
         x_scale_packed, w_scale_packed = _pack_scales_torch(x_scale, w_scale)
-    # Per-shape best compiled_dims from the Round-1 knob sweep (K always compiled).
-    cd = "mnk" if x_fp8.shape[0] <= 16 else "mk"
+    # Per-shape best (compiled_dims, num_sms, tc_util) from the Round-2 cross-product; the knob
+    # setters are cheap launch-config calls (no cached data, no operand transform).
+    cd, nsms, tc = _BEST.get(x_fp8.shape[0], ("mnk", 148, 100))
+    try:
+        deep_gemm.set_num_sms(nsms); deep_gemm.set_tc_util(tc)
+    except Exception:  # pragma: no cover
+        pass
     deep_gemm.fp8_gemm_nt((x_fp8, x_scale_packed), (w_fp8, w_scale_packed), out, compiled_dims=cd)
     return out
+

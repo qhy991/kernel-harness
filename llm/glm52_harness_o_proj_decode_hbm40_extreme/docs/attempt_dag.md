@@ -16,11 +16,15 @@ A0  SEED (byte-for-byte from hbm35; candidate.py sha 054cf91a7cf5, scale_pack.cu
 │     M=16 32.505us/38.90%   M=32 33.809us/37.57%   -> best achievable; recovers ~0.6us gap; STILL MISS both
 │     Not baked into candidate (keeps preserved candidate byte-identical to the proven seed).
 │
-├─ A3  BEST-KNOB (Round 1) — full DeepGEMM public-knob sweep: compiled_dims(8, all correct) x pdl x
-│     num_sms{74,96,128,148} x tc_util{50,80,100}.  ANY_CONFIG_CLEARS_40% = False.
-│     Best = PDL + per-shape compiled_dims (mnk M=16 / mk M=32), gated via run.sh variants/best_knob/:
-│     M=16 32.608us/38.78%   M=32 33.409us/38.02%   -> best achievable, STILL MISS both
-│     compiled_dims K-compile is the main lever (seed 'nk' near-optimal); PDL ~0.6us; num_sms/tc_util negligible.
+├─ A3  BEST-KNOB — DeepGEMM public-knob search. Round 1: isolated controls (compiled_dims x PDL at
+│     defaults; num_sms, tc_util each at 'nk'). Round 2: the actual CROSS-PRODUCT for K-compiled
+│     compiled_dims{nk,k,mk,mnk} x PDL{F,T} x num_sms{74,96,128,148} x tc_util{50,80,100} = 96 rows/
+│     shape, + non-K compiled_dims measured at most-favorable knob (dominance: +2.36/+2.90us over
+│     ceiling). 200 rows. ANY_CONFIG_CLEARS_40% = False.
+│     Best (PDL + per-shape optima: M=16 mnk/nsms148/tc50, M=32 mk/nsms74/tc80), gated via run.sh:
+│     M=16 32.584us/38.81%   M=32 33.329us/38.11%   -> best achievable, STILL MISS both
+│     compiled_dims K-compile is the main lever (seed 'nk' near-optimal); PDL ~0.6us; num_sms
+│     interacts with PDL at M=32 (best num_sms=74); tc_util negligible (memory-bound).
 │
 ├─ A2  (reject) optimized broadcast CUDA pack — 1536 distinct values, uint4 coalesced broadcast, one-wave grid
 │     byte-IDENTICAL to seed (losslessness ok), but pack_only 7.2-12.1us -> e2e M=16 38.1us / M=32 43.6us
