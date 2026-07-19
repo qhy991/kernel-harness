@@ -1,0 +1,31 @@
+==PROF== Connected to process 3196054 (/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12)
+==PROF== Profiling "device_kernel" - 0: 0%....50%....100% - 1 pass
+==PROF== Profiling "device_kernel" - 1: 0%....50%....100% - 1 pass
+cutlass done (64, 32, 256)
+==PROF== Disconnected from process 3196054
+[3196054] python3.12@127.0.0.1
+  void device_kernel<GemmUniversal<tuple<int, int, int, int>, CollectiveMma<MainloopSm100TmaUmmaWarpSpecialized<13, 2, 4, tuple<C<1>, C<1>, C<1>>, Sm100>, tuple<C<64>, C<64>, C<128>>, float_e4m3_t, tuple<long, C<1>, long>, float_e4m3_t, tuple<long, C<1>, long>, TiledMMA<MMA_Atom<MMA_Traits<SM100_MMA_F8F6F4_SS, float_e4m3_t, float_e4m3_t, float, C<64>, C<64>, integral_constant<Major, 0>, integral_constant<Major, 0>, integral_constant<ScaleIn, 0>, integral_constant<ScaleIn, 0>>>, Layout<tuple<C<1>, C<1>, C<1>>, tuple<C<0>, C<0>, C<0>>>, tuple<Underscore, Underscore, Underscore>>, SM90_TMA_LOAD, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<8>, Layout<tuple<C<8>, C<128>>, tuple<C<128>, C<1>>>>, void, identity, SM90_TMA_LOAD, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<8>, Layout<tuple<C<8>, C<128>>, tuple<C<128>, C<1>>>>, void, identity>, CollectiveEpilogue<Sm100TmaWarpSpecialized<3, 2, 16, 1, 0>, tuple<C<64>, C<64>, C<128>>, tuple<Layout<C<64>, C<1>>, Layout<C<32>, C<1>>>, bfloat16_t, tuple<C<1>, long, long>, bfloat16_t, tuple<C<1>, long, long>, Sm90TreeVisitor<Sm90Compute<multiplies, bfloat16_t, float, 2, void>, Sm90ScalarBroadcast<float, tuple<C<0>, C<0>, C<0>>, 1, multiplies>, Sm90TreeVisitor<Sm90Compute<multiplies, float, float, 2, void>, Sm90ScalarBroadcast<float, tuple<C<0>, C<0>, C<0>>, 1, multiplies>, Sm90AccFetch>>, SM100_TMEM_LOAD_16dp256b4x, SM90_TMA_LOAD, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<16>, Layout<tuple<C<64>, C<8>>, tuple<C<1>, C<64>>>>, SM75_U16x8_LDSM_T, SM90_TMA_STORE, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<16>, Layout<tuple<C<64>, C<8>>, tuple<C<1>, C<64>>>>, SM90_U16x8_STSM_T, AutoVectorizingCopyWithAssumedAlignment<128>>, void, void>>(Params) (1, 4, 64)x(256, 1, 1), Device 0, CC 10.0, Invocations 2
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------- ------- -------
+    Metric Name                                        Metric Unit Minimum Maximum Average
+    -------------------------------------------------- ----------- ------- ------- -------
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %   13.63   14.26   13.95
+    gpu__time_duration.sum                                      us    8.67    9.09    8.88
+    launch__grid_size                                               256.00  256.00  256.00
+    launch__waves_per_multiprocessor                                  1.73    1.73    1.73
+    -------------------------------------------------- ----------- ------- ------- -------
+
+  Note: The shown averages are calculated as the arithmetic mean of the metric values after the evaluation of the    
+  metrics for each individual kernel launch.                                                                         
+  If aggregating across varying launch configurations (like shared memory, cache config settings), the arithmetic    
+  mean can be misleading and looking at the individual results is recommended instead.                               
+
+
+== NVTX State ==
+
+ Domain: <default domain>
+ | <PROFILE_ME>
+ |Instances        Name                          
+ |2                void device_kernel<GemmUniversal<tuple<int, int, int, int>, CollectiveMma<MainloopSm100TmaUmmaWarpSpecialized<13, 2, 4, tuple<C<1>, C<1>, C<1>>, Sm100>, tuple<C<64>, C<64>, C<128>>, float_e4m3_t, tuple<long, C<1>, long>, float_e4m3_t, tuple<long, C<1>, long>, TiledMMA<MMA_Atom<MMA_Traits<SM100_MMA_F8F6F4_SS, float_e4m3_t, float_e4m3_t, float, C<64>, C<64>, integral_constant<Major, 0>, integral_constant<Major, 0>, integral_constant<ScaleIn, 0>, integral_constant<ScaleIn, 0>>>, Layout<tuple<C<1>, C<1>, C<1>>, tuple<C<0>, C<0>, C<0>>>, tuple<Underscore, Underscore, Underscore>>, SM90_TMA_LOAD, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<8>, Layout<tuple<C<8>, C<128>>, tuple<C<128>, C<1>>>>, void, identity, SM90_TMA_LOAD, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<8>, Layout<tuple<C<8>, C<128>>, tuple<C<128>, C<1>>>>, void, identity>, CollectiveEpilogue<Sm100TmaWarpSpecialized<3, 2, 16, 1, 0>, tuple<C<64>, C<64>, C<128>>, tuple<Layout<C<64>, C<1>>, Layout<C<32>, C<1>>>, bfloat16_t, tuple<C<1>, long, long>, bfloat16_t, tuple<C<1>, long, long>, Sm90TreeVisitor<Sm90Compute<multiplies, bfloat16_t, float, 2, void>, Sm90ScalarBroadcast<float, tuple<C<0>, C<0>, C<0>>, 1, multiplies>, Sm90TreeVisitor<Sm90Compute<multiplies, float, float, 2, void>, Sm90ScalarBroadcast<float, tuple<C<0>, C<0>, C<0>>, 1, multiplies>, Sm90AccFetch>>, SM100_TMEM_LOAD_16dp256b4x, SM90_TMA_LOAD, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<16>, Layout<tuple<C<64>, C<8>>, tuple<C<1>, C<64>>>>, SM75_U16x8_LDSM_T, SM90_TMA_STORE, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<16>, Layout<tuple<C<64>, C<8>>, tuple<C<1>, C<64>>>>, SM90_U16x8_STSM_T, AutoVectorizingCopyWithAssumedAlignment<128>>, void, void>>(Params)
+ |__
+

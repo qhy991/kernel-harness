@@ -1,0 +1,27 @@
+
+===== M=16  A(64, 16, 512) B(64, 512, 256) Bstride=(131072, 256, 1) =====
+ceiling: M16 < 1.3717 us
+  sgl.bmm_fp8 (ref/cublas)                 calc_diff=0.00e+00 OK  span=  5.2720 us  HBM= 22.4%
+  flashinfer.bmm_fp8 [cublas]              calc_diff=0.00e+00 OK  span=  5.1200 us  HBM= 23.0%
+  flashinfer.bmm_fp8 [cublas] Bcolmajor    calc_diff=1.00e+00 BAD span= 47.1200 us  HBM=  2.5%
+cuDNN Frontend warning: Multiple libcudart libraries found: libcudart.so.12 and libcudart.so.13. Using libcudart.so.12. Set CUDNN_FRONTEND_CUDART_LIB_NAME to select one explicitly.
+  flashinfer.bmm_fp8 [cutlass]             ERROR RuntimeError('Check failed: (mat2.IsContiguous()) is false: mat2 must be contiguous')
+  flashinfer.bmm_fp8 [cutlass] Bcolmajor   calc_diff=1.00e+00 BAD span= 40.0978 us  HBM=  2.9%
+cudnn_handle created for device_id = 0
+
+  flashinfer.bmm_fp8 [cudnn]               calc_diff=1.00e+00 BAD span=  5.2080 us  HBM= 22.7%
+  flashinfer.bmm_fp8 [cudnn] Bcolmajor     calc_diff=1.00e+00 BAD span= 92.9195 us  HBM=  1.3%
+  flashinfer.bmm_fp8 [auto]                ERROR RuntimeError('Check failed: (mat2.IsContiguous()) is false: mat2 must be contiguous')
+  flashinfer.bmm_fp8 [auto] Bcolmajor      calc_diff=1.00e+00 BAD span= 73.5685 us  HBM=  1.6%
+
+===== M=32  A(64, 32, 512) B(64, 512, 256) Bstride=(131072, 256, 1) =====
+ceiling: M32 < 1.5241 us
+  sgl.bmm_fp8 (ref/cublas)                 calc_diff=0.00e+00 OK  span=  5.4243 us  HBM= 24.2%
+  flashinfer.bmm_fp8 [cublas]              calc_diff=0.00e+00 OK  span=  5.2400 us  HBM= 25.0%
+  flashinfer.bmm_fp8 [cublas] Bcolmajor    calc_diff=1.00e+00 BAD span= 52.5272 us  HBM=  2.5%
+  flashinfer.bmm_fp8 [cutlass]             ERROR RuntimeError('Check failed: (mat2.IsContiguous()) is false: mat2 must be contiguous')
+  flashinfer.bmm_fp8 [cutlass] Bcolmajor   calc_diff=1.00e+00 BAD span= 40.0885 us  HBM=  3.3%
+  flashinfer.bmm_fp8 [cudnn]               calc_diff=1.00e+00 BAD span=  5.3360 us  HBM= 24.6%
+  flashinfer.bmm_fp8 [cudnn] Bcolmajor     calc_diff=1.00e+00 BAD span= 92.9840 us  HBM=  1.4%
+  flashinfer.bmm_fp8 [auto]                ERROR RuntimeError('Check failed: (mat2.IsContiguous()) is false: mat2 must be contiguous')
+  flashinfer.bmm_fp8 [auto] Bcolmajor      calc_diff=1.00e+00 BAD span= 71.9663 us  HBM=  1.8%

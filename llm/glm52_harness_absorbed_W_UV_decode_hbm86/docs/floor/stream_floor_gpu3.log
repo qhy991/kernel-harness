@@ -1,0 +1,13 @@
+device: NVIDIA B200  SMs=148  CUPTI=True
+SM clock (spot, physical GPU 3) = 1965 MHz  (gate protocol pins this to boost during the loop)
+
+                  case   best_us      lo      hi    cfg(bl,th,un)     GB/s   %8TB/s
+    read bytes_hbm M16    4.7370  4.7355  4.7680        592,512,8   1992.2   24.90%
+    read bytes_hbm M32    4.9600  4.9280  5.0240        592,512,8   2114.1   26.43%
+    read B-only 8.39MB    4.5120  4.4800  4.5440        592,512,8   1859.2   23.24%
+      read large 256MB   53.2005 53.0395 53.4215        592,512,8   5045.7   63.07%
+       memcpy B 8.39MB    5.3437  5.2800  5.4240       copyengine   3139.6   39.24%  (2x traffic)
+
+=== BW-bound floor vs strict-86% ceilings (a real FP8 BMM is strictly slower) ===
+  M16 ceiling < 1.371684 us  |  best read(bytes_hbm M16) = 4.7370 us  -> ABOVE ceiling => no-go
+  M32 ceiling < 1.524093 us  |  best read(bytes_hbm M32) = 4.9600 us  -> ABOVE ceiling => no-go

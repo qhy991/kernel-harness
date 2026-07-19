@@ -1,0 +1,35 @@
+==PROF== Connected to process 3008710 (/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12)
+==PROF== Profiling "nvjet_sm100_qqtst_128x32_128x..." - 0: 0%....50%....100% - 6 passes
+==PROF== Profiling "nvjet_sm100_qqtst_128x32_128x..." - 1: 0%....50%....100% - 6 passes
+M=32  A(64, 32, 512) B(64, 512, 256) dtype=torch.float8_e4m3fn
+done (64, 32, 256) torch.bfloat16
+==PROF== Disconnected from process 3008710
+[3008710] python3.12@127.0.0.1
+  nvjet_sm100_qqtst_128x32_128x11_2x1_2cta_v_bz_TNT (128, 1, 1)x(256, 1, 1), Device 0, CC 10.0, Invocations 2
+    Section: Command line profiler metrics
+    ---------------------------------------------------------------- ----------- ------- ------- -------
+    Metric Name                                                      Metric Unit Minimum Maximum Average
+    ---------------------------------------------------------------- ----------- ------- ------- -------
+    dram__bytes.sum                                                        Mbyte    9.45    9.45    9.45
+    dram__throughput.avg.pct_of_peak_sustained_elapsed                         %   16.21   16.69   16.45
+    gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed           %   16.21   16.69   16.45
+    gpu__time_duration.sum                                                    us    7.46    7.65    7.55
+    launch__block_size                                                            256.00  256.00  256.00
+    launch__grid_size                                                             128.00  128.00  128.00
+    launch__waves_per_multiprocessor                                                0.86    0.86    0.86
+    ---------------------------------------------------------------- ----------- ------- ------- -------
+
+  Note: The shown averages are calculated as the arithmetic mean of the metric values after the evaluation of the    
+  metrics for each individual kernel launch.                                                                         
+  If aggregating across varying launch configurations (like shared memory, cache config settings), the arithmetic    
+  mean can be misleading and looking at the individual results is recommended instead.                               
+
+
+== NVTX State ==
+
+ Domain: <default domain>
+ | <PROFILE_ME>
+ |Instances        Name                          
+ |2                nvjet_sm100_qqtst_128x32_128x11_2x1_2cta_v_bz_TNT
+ |__
+

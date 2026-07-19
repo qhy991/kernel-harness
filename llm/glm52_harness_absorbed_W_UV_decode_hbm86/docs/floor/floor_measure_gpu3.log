@@ -1,0 +1,17 @@
+device: NVIDIA B200
+SMs=148  L2=132.6 MB  protocol=cupti-cold-l2 warmup=3 iters=30 repeat=10
+CUPTI available: True
+
+                kernel  median_us    lo_us    hi_us      GB/s  %of8TB/s
+              noop_1_1     1.9840   1.5840   2.0800         -         -
+    noop_full_148x1024     1.7600   1.7280   1.9200         -         -
+    read_bytes_hbm_M16    11.9680  11.9200  12.0000     788.5     9.86%
+    read_bytes_hbm_M32    12.0320  11.9995  12.0645     871.5    10.89%
+    read_B_only_8.39MB    11.3920  11.3280  11.4240     736.4     9.20%
+      read_large_256MB    59.1690  59.0720  59.2960    4536.8    56.71%
+
+=== floor vs strict-86% ceilings ===
+  M16 ceiling < 1.371684 us   (bytes_hbm=9437184)
+  M32 ceiling < 1.524093 us   (bytes_hbm=10485760)
+  read(bytes_hbm M16) = 11.9680 us  -> ABOVE ceiling => physical no-go for M16
+  read(bytes_hbm M32) = 12.0320 us  -> ABOVE ceiling => physical no-go for M32

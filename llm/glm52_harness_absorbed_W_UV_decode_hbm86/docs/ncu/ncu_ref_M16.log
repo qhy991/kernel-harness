@@ -1,0 +1,116 @@
+==PROF== Connected to process 2994806 (/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12)
+==PROF== Profiling "distribution_elementwise_grid..." - 0 (1/8): 0%....50%....100% - 9 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 1 (2/8): 0%....50%....100% - 9 passes
+==PROF== Profiling "unrolled_elementwise_kernel" - 2 (3/8): 0%....50%....100% - 9 passes
+==PROF== Profiling "reduce_kernel" - 3 (4/8): 0%....50%....100% - 9 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 4 (5/8): 0%....50%....100% - 9 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 5 (6/8): 0%....50%....100% - 9 passes
+==PROF== Profiling "unrolled_elementwise_kernel" - 6 (7/8): 0%....50%....100% - 9 passes
+==PROF== Profiling "elementwise_kernel" - 7 (8/8): 0%....50%....100% - 9 passes
+M=16  A(64, 16, 512) B(64, 512, 256) dtype=torch.float8_e4m3fn
+done (64, 16, 256) torch.bfloat16
+==PROF== Disconnected from process 2994806
+[2994806] python3.12@127.0.0.1
+  void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::DivFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3) (2048, 1, 1)x(128, 1, 1), Device 0, CC 10.0, Invocations 1
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------- ------- -------
+    Metric Name                                        Metric Unit Minimum Maximum Average
+    -------------------------------------------------- ----------- ------- ------- -------
+    dram__bytes.sum                                          Mbyte    2.11    2.11    2.11
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %    4.34    4.34    4.34
+    gpu__time_duration.sum                                      us    6.40    6.40    6.40
+    launch__block_size                                              128.00  128.00  128.00
+    launch__grid_size                                              2048.00 2048.00 2048.00
+    launch__waves_per_multiprocessor                                  0.86    0.86    0.86
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %   10.45   10.45   10.45
+    -------------------------------------------------- ----------- ------- ------- -------
+
+  void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, MaxNanFunctor<float>>, unsigned int, float, 4, 4>>(T3) (1, 64, 1)x(512, 1, 1), Device 0, CC 10.0, Invocations 1
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------- ------- -------
+    Metric Name                                        Metric Unit Minimum Maximum Average
+    -------------------------------------------------- ----------- ------- ------- -------
+    dram__bytes.sum                                          Mbyte    2.16    2.16    2.16
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %    2.87    2.87    2.87
+    gpu__time_duration.sum                                      us    9.82    9.82    9.82
+    launch__block_size                                              512.00  512.00  512.00
+    launch__grid_size                                                64.00   64.00   64.00
+    launch__waves_per_multiprocessor                                  0.11    0.11    0.11
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %    3.08    3.08    3.08
+    -------------------------------------------------- ----------- ------- ------- -------
+
+  void unnamed>::distribution_elementwise_grid_stride_kernel<float, 4, void templates::normal_and_transform<c10::BFloat16, float, CUDAGeneratorImpl *, void templates::normal_kernel<CUDAGeneratorImpl *>(const TensorBase &, double, double, T1)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(float) (instance 1)]>(TensorIteratorBase &, T3, T4)::[lambda(curandStatePhilox4_32_10 *) (instance 2)], void unnamed>::distribution_nullary_kernel<c10::BFloat16, float, float4, CUDAGeneratorImpl *, void templates::normal_and_transform<c10::BFloat16, float, CUDAGeneratorImpl *, void templates::normal_kernel<CUDAGeneratorImpl *>(const TensorBase &, double, double, T1)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(float) (instance 1)]>(TensorIteratorBase &, T3, T4)::[lambda(curandStatePhilox4_32_10 *) (instance 2)], void templates::normal_kernel<CUDAGeneratorImpl *>(const TensorBase &, double, double, T1)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(float) (instance 1)]>(TensorIteratorBase &, T4, const T5 &, T6)::[lambda(int, float) (instance 1)]>(long, PhiloxCudaState, T3, T4) (1184, 1, 1)x(256, 1, 1), Device 0, CC 10.0, Invocations 1
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------- ------- -------
+    Metric Name                                        Metric Unit Minimum Maximum Average
+    -------------------------------------------------- ----------- ------- ------- -------
+    dram__bytes.sum                                          Kbyte    9.73    9.73    9.73
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %    0.02    0.02    0.02
+    gpu__time_duration.sum                                      us    8.00    8.00    8.00
+    launch__block_size                                              256.00  256.00  256.00
+    launch__grid_size                                              1184.00 1184.00 1184.00
+    launch__waves_per_multiprocessor                                  2.00    2.00    2.00
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %   33.11   33.11   33.11
+    -------------------------------------------------- ----------- ------- ------- -------
+
+  void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7) (1024, 1, 1)x(128, 1, 1), Device 0, CC 10.0, Invocations 2
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------- ------- -------
+    Metric Name                                        Metric Unit Minimum Maximum Average
+    -------------------------------------------------- ----------- ------- ------- -------
+    dram__bytes.sum                                          Mbyte    1.08    1.08    1.08
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %    1.84    1.87    1.86
+    gpu__time_duration.sum                                      us    7.58    7.68    7.63
+    launch__block_size                                              128.00  128.00  128.00
+    launch__grid_size                                              1024.00 1024.00 1024.00
+    launch__waves_per_multiprocessor                                  0.43    0.43    0.43
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %    9.47    9.59    9.53
+    -------------------------------------------------- ----------- ------- ------- -------
+
+  void vectorized_elementwise_kernel<4, BUnaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 2>>(int, T2, T3) (1, 1, 1)x(128, 1, 1), Device 0, CC 10.0, Invocations 1
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------- ------- -------
+    Metric Name                                        Metric Unit Minimum Maximum Average
+    -------------------------------------------------- ----------- ------- ------- -------
+    dram__bytes.sum                                          Kbyte    4.86    4.86    4.86
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %    0.01    0.01    0.01
+    gpu__time_duration.sum                                      us    4.64    4.64    4.64
+    launch__block_size                                              128.00  128.00  128.00
+    launch__grid_size                                                 1.00    1.00    1.00
+    launch__waves_per_multiprocessor                                  0.00    0.00    0.00
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %    0.01    0.01    0.01
+    -------------------------------------------------- ----------- ------- ------- -------
+
+  void vectorized_elementwise_kernel<4, unnamed>::launch_clamp_scalar(TensorIteratorBase &, c10::Scalar, c10::Scalar, detail::ClampLimits)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3) (1, 1, 1)x(128, 1, 1), Device 0, CC 10.0, Invocations 1
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------- ------- -------
+    Metric Name                                        Metric Unit Minimum Maximum Average
+    -------------------------------------------------- ----------- ------- ------- -------
+    dram__bytes.sum                                          Kbyte    7.94    7.94    7.94
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %    0.02    0.02    0.02
+    gpu__time_duration.sum                                      us    4.83    4.83    4.83
+    launch__block_size                                              128.00  128.00  128.00
+    launch__grid_size                                                 1.00    1.00    1.00
+    launch__waves_per_multiprocessor                                  0.00    0.00    0.00
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %    0.01    0.01    0.01
+    -------------------------------------------------- ----------- ------- ------- -------
+
+  void vectorized_elementwise_kernel<8, AbsFunctor<c10::BFloat16>, std::array<char *, 2>>(int, T2, T3) (512, 1, 1)x(128, 1, 1), Device 0, CC 10.0, Invocations 1
+    Section: Command line profiler metrics
+    -------------------------------------------------- ----------- ------- ------- -------
+    Metric Name                                        Metric Unit Minimum Maximum Average
+    -------------------------------------------------- ----------- ------- ------- -------
+    dram__bytes.sum                                          Mbyte    1.05    1.05    1.05
+    dram__throughput.avg.pct_of_peak_sustained_elapsed           %    2.71    2.71    2.71
+    gpu__time_duration.sum                                      us    5.12    5.12    5.12
+    launch__block_size                                              128.00  128.00  128.00
+    launch__grid_size                                               512.00  512.00  512.00
+    launch__waves_per_multiprocessor                                  0.22    0.22    0.22
+    sm__throughput.avg.pct_of_peak_sustained_elapsed             %    1.67    1.67    1.67
+    -------------------------------------------------- ----------- ------- ------- -------
+
+  Note: The shown averages are calculated as the arithmetic mean of the metric values after the evaluation of the    
+  metrics for each individual kernel launch.                                                                         
+  If aggregating across varying launch configurations (like shared memory, cache config settings), the arithmetic    
+  mean can be misleading and looking at the individual results is recommended instead.                               
+

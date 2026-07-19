@@ -1,0 +1,17 @@
+device: NVIDIA B200  CUPTI=True
+SMs=148  protocol warmup=3 iters=30 repeat=30
+
+              kernel  flush   median      min      max
+       noop<<<1,1>>>     ON   1.5520   1.3440   1.6475
+       noop<<<1,1>>>    OFF   1.1520   0.9600   1.3120
+    noop<<<1,1024>>>     ON   1.5517   1.4080   1.6320
+    noop<<<1,1024>>>    OFF   1.1280   0.9280   1.3120
+  noop<<<148,1024>>>     ON   1.4958   1.2800   1.6000
+  noop<<<148,1024>>>    OFF   1.2800   1.2480   1.3440
+  write_one<<<1,1>>>     ON   1.6240   1.3920   1.6960
+  write_one<<<1,1>>>    OFF   1.2800   1.0560   1.3760
+
+GLOBAL MIN single-kernel span (flush ON) = 1.2800 us
+  M16 ceiling < 1.371684 us   M32 ceiling < 1.524093 us
+  floor > M16 ceiling? False   floor > M32 ceiling? False
+  max achievable HBM%% at this floor:  M16 = 92.16%%   M32 = 102.40%%
