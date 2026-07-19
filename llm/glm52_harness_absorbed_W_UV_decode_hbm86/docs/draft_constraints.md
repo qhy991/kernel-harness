@@ -7,13 +7,16 @@
 - Baseline is 5.408/5.728 us and 21.81%/22.88% HBM on idle GPU 2.
 - Apply `BL-20260719-single-kernel-span-floor`; measure the exact-protocol
   single-kernel floor before broad implementation search.
-- Never edit shared Harness. Copy/hash seed and evaluate task-local candidates
-  via `run.sh --candidate`.
+- Never edit shared Harness. Copy/hash seed and evaluate via `run.sh --candidate`.
+- Source-level optimization is an allowed and preferred upper path when the
+  floor leaves headroom: task-local CUDA/CuTe/CUTLASS BMM and/or an isolated
+  fork of `sgl-kernel` / FlashInfer `bmm_fp8` backend. Do not overwrite stock
+  Harness `.venv` packages; reference stays frozen `sgl_kernel.bmm_fp8`.
 - Preserve stateless per-call computation; no cached results/transforms, input
   mutation, timer manipulation, workload/cost changes or fallback target proof.
 - Use NCU evidence before custom SM100 work. If legal headroom remains, test
-  swap-AB, persistent 64-head scheduling, CUTLASS/FlashInfer configs, CuTe-DSL
-  and shape-specialized tiles.
+  swap-AB, persistent 64-head scheduling, CUTLASS/FlashInfer configs, CuTe-DSL,
+  shape-specialized tiles, and backend-source edits one mechanism at a time.
 - Three idle-GPU gates confirm a target win; otherwise require an independently
   reviewed floor-based no-go and preserve the best correct candidate.
 - Produce run log, results, attempt DAG, profiler/floor evidence, three-gate

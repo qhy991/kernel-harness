@@ -46,12 +46,20 @@ Apply `BL-20260719-single-kernel-span-floor`.
 2. Measure same-protocol empty/trivial kernel duration and the shortest legal
    single-kernel span. Compare the floor directly with both 86% ceilings before
    broad implementation search.
-3. NCU/nsys-profile `sgl_kernel.bmm_fp8`: identify actual backend/kernel,
-   launch floor, 64-batch scheduling, waves/SM, DRAM/TMA traffic, tensor-core
+3. NCU/nsys-profile `sgl_kernel.bmm_fp8`: identify actual backend/kernel
+   (today: FlashInfer/cuBLASLt via `sgl-kernel/csrc/gemm/bmm_fp8.cu`), launch
+   floor, 64-batch scheduling, waves/SM, DRAM/TMA traffic, tensor-core
    utilization, tails and epilogue.
-4. Only if the floor leaves legal headroom, evaluate native SM100 BMM:
-   swap-AB for M<=64, persistent scheduling across 64 heads, CUTLASS/FlashInfer
-   configurations, CuTe-DSL and shape-specialized tiles.
+4. If the floor leaves legal headroom, pursue **source-level** optimization as a
+   first-class path (not only candidate wrappers / launch knobs):
+   - Task-local native SM100 BMM in `candidate/` (CUDA C++ / CuTe-DSL /
+     CUTLASS / FlashInfer template configs), including swap-AB for M<=64,
+     persistent scheduling across 64 heads, and shape-specialized tiles.
+   - Optional isolated fork of the backend that implements `bmm_fp8`
+     (`sglang/sgl-kernel` and/or FlashInfer GEMM), loaded only by the
+     candidate; never overwrite Kernel-Harness `.venv` stock `sgl_kernel`.
+   - One mechanism per attempt; rebuild/reload after each source change;
+     keep attempt DAG and rollback commits.
 5. Use KernelWiki prior art as mechanism hints:
    `sources/prs/vllm/PR-27284.md`, `PR-19566.md`,
    `sources/prs/sglang/PR-3056.md`, and
@@ -60,8 +68,10 @@ Apply `BL-20260719-single-kernel-span-floor`.
 
 ## Hard rules
 
-- Never edit shared Kernel-Harness; optimize only task-local candidate files
-  and test with `run.sh --candidate`.
+- Never edit shared Kernel-Harness; optimize task-local candidate files and/or
+  an isolated backend fork, then test with `run.sh --candidate`.
+- Source edits are allowed and expected when NCU names recoverable BMM
+  headroom. Stock reference must remain the frozen Harness `sgl_kernel.bmm_fp8`.
 - Do not alter shapes, byte model, peak, oracle, scales, output dtype, timing
   protocol or correctness tolerance.
 - No input mutation, cached transformed inputs/results, timer manipulation,
