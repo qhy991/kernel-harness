@@ -1,0 +1,32 @@
+Generating SQLite file artifacts/nsys/cand_M32.sqlite from artifacts/nsys/cand_M32.nsys-rep
+Processing [artifacts/nsys/cand_M32.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
++----------+-----------------+-----------+----------+----------+----------+----------+-------------+------------------------------------------------------------------------------------------------------+
+| Time (%) | Total Time (ns) | Instances | Avg (ns) | Med (ns) | Min (ns) | Max (ns) | StdDev (ns) |                                                 Name                                                 |
++----------+-----------------+-----------+----------+----------+----------+----------+-------------+------------------------------------------------------------------------------------------------------+
+|     28.1 |          464351 |         2 | 232175.5 | 232175.5 |     4960 |   459391 |    321331.2 | void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl<at::native::… |
+|     16.1 |          265536 |         2 | 132768.0 | 132768.0 |     4256 |   261280 |    181743.4 | void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIterator… |
+|     14.4 |          238592 |         9 |  26510.2 |  26464.0 |    26016 |    26976 |       321.6 | void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, (unsigned … |
+|     12.5 |          205727 |         2 | 102863.5 | 102863.5 |     3040 |   202687 |    141171.7 | void at::native::reduce_kernel<(int)512, (int)1, at::native::ReduceOp<float, at::native::func_wrapp… |
+|     12.0 |          198559 |         2 |  99279.5 |  99279.5 |     5376 |   193183 |    132799.6 | void at::native::<unnamed>::distribution_elementwise_grid_stride_kernel<float, (int)4, void at::nat… |
+|      5.2 |           85919 |         2 |  42959.5 |  42959.5 |     2176 |    83743 |     57676.6 | void at::native::vectorized_elementwise_kernel<(int)4, at::native::float8_copy_kernel_cuda(at::Tens… |
+|      3.9 |           63744 |         2 |  31872.0 |  31872.0 |     1952 |    61792 |     42313.3 | void at::native::vectorized_elementwise_kernel<(int)8, at::native::AbsFunctor<c10::BFloat16>, std::… |
+|      3.3 |           54688 |         2 |  27344.0 |  27344.0 |     2240 |    52448 |     35502.4 | void at::native::vectorized_elementwise_kernel<(int)8, at::native::FillFunctor<c10::BFloat16>, std:… |
+|      1.3 |           21440 |         9 |   2382.2 |   2368.0 |     2304 |     2496 |        75.2 | fused_pack_kernel(const float *, const float *, int *, int *, int, int, int, long, long, long, long) |
+|      0.5 |            7488 |         2 |   3744.0 |   3744.0 |     3648 |     3840 |       135.8 | void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIterator… |
+|      0.4 |            6016 |         4 |   1504.0 |   1552.0 |     1280 |     1632 |       154.6 | void at::native::vectorized_elementwise_kernel<(int)4, at::native::AUnaryFunctor<int, int, int, at:… |
+|      0.3 |            5632 |         2 |   2816.0 |   2816.0 |     2752 |     2880 |        90.5 | void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIterator… |
+|      0.2 |            3872 |         2 |   1936.0 |   1936.0 |     1856 |     2016 |       113.1 | void at::native::vectorized_elementwise_kernel<(int)4, at::native::<unnamed>::launch_clamp_scalar(a… |
+|      0.2 |            3872 |         2 |   1936.0 |   1936.0 |     1920 |     1952 |        22.6 | void at::native::vectorized_elementwise_kernel<(int)4, at::native::reciprocal_kernel_cuda(at::Tenso… |
+|      0.2 |            3584 |         1 |   3584.0 |   3584.0 |     3584 |     3584 |         0.0 | void deep_gemm::transpose_fp32<(unsigned int)512, (unsigned int)64, (unsigned int)128, (unsigned in… |
+|      0.2 |            3392 |         2 |   1696.0 |   1696.0 |     1600 |     1792 |       135.8 | void at::native::vectorized_elementwise_kernel<(int)4, at::native::CUDAFunctor_add<int>, std::array… |
+|      0.2 |            3360 |         2 |   1680.0 |   1680.0 |     1536 |     1824 |       203.6 | void at::native::vectorized_elementwise_kernel<(int)4, at::native::AbsFunctor<float>, std::array<ch… |
+|      0.2 |            3232 |         2 |   1616.0 |   1616.0 |     1536 |     1696 |       113.1 | void at::native::vectorized_elementwise_kernel<(int)4, at::native::BUnaryFunctor<int, int, int, at:… |
+|      0.2 |            3200 |         2 |   1600.0 |   1600.0 |     1568 |     1632 |        45.3 | void at::native::vectorized_elementwise_kernel<(int)4, at::native::AUnaryFunctor<float, float, floa… |
+|      0.2 |            3168 |         2 |   1584.0 |   1584.0 |     1568 |     1600 |        22.6 | void at::native::vectorized_elementwise_kernel<(int)4, at::native::<unnamed>::launch_clamp_scalar(a… |
+|      0.2 |            3168 |         2 |   1584.0 |   1584.0 |     1568 |     1600 |        22.6 | void at::native::vectorized_elementwise_kernel<(int)4, at::native::BUnaryFunctor<int, int, int, at:… |
+|      0.2 |            3136 |         2 |   1568.0 |   1568.0 |     1568 |     1568 |         0.0 | void at::native::vectorized_elementwise_kernel<(int)4, at::native::BUnaryFunctor<float, float, floa… |
++----------+-----------------+-----------+----------+----------+----------+----------+-------------+------------------------------------------------------------------------------------------------------+
+

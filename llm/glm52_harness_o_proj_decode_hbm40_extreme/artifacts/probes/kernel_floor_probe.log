@@ -1,0 +1,7 @@
+min_kernel_floor (zero 32 int32)      : 2.136 us
+write_0.77MB (copy 6144x32 int32)     : 2.688 us
+fill_0.77MB  (fill 6144x32 int32)      : 2.032 us
+vecop_0.77MB (add_ 6144x32 int32)      : 2.592 us
+
+=> achievable pack floor ~ max(min_kernel, write_0.77MB) = 2.688 us (before any gap)
+   M=16 pack+gap budget <= 0.891 us ; M=32 pack+gap budget <= 0.573 us

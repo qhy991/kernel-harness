@@ -1,0 +1,8 @@
+CUPTI available: True
+  M   end2end  gemm_floor  pack_only  residual  e2e_HBM% floor_HBM%  ceil_us floor<=ceil reachable
+ 16    33.168      30.720      2.720     2.448    38.12%     41.16%   31.611        True      True
+ 32    34.488      31.184      2.712     3.304    36.83%     40.73%   31.757        True      True
+
+Interpretation:
+  M=16: to reach 40% must remove 1.557 us from device-kernel span; removable budget (residual pack+gap) = 2.448 us -> ENOUGH
+  M=32: to reach 40% must remove 2.731 us from device-kernel span; removable budget (residual pack+gap) = 3.304 us -> ENOUGH

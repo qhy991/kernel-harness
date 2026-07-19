@@ -1,0 +1,22 @@
+=== byte-identity: optimized pack vs seed pack ===
+  M=16: x_packed identical=True  w_packed identical=True  shapes x(16, 32) w(6144, 32)
+  M=32: x_packed identical=True  w_packed identical=True  shapes x(32, 32) w(6144, 32)
+BYTE_IDENTICAL_ALL=True
+
+=== true single-kernel floor (hand-written noop) = 2.072 us ===
+
+  M   cfg(blk,thr)  pack_only   end2end  e2e_HBM%  ceiling  PASS40
+ 16      (148,256)      7.688    38.624    32.74%   31.611   False
+ 16      (296,128)      7.592    38.616    32.74%   31.611   False
+ 16       (592,64)      7.584    38.273    33.04%   31.611   False
+ 16      (1536,32)      7.160    38.088    33.20%   31.611   False
+ 16       (74,512)      7.848    38.704    32.67%   31.611   False
+ 32      (148,256)     12.632    44.240    28.71%   31.757   False
+ 32      (296,128)     12.608    44.248    28.71%   31.757   False
+ 32       (592,64)     12.464    44.273    28.69%   31.757   False
+ 32      (1536,32)     12.056    43.617    29.12%   31.757   False
+ 32       (74,512)     12.856    44.592    28.49%   31.757   False
+
+=== best optimized end2end per shape ===
+  M=16: best end2end=38.088 us (33.20%) cfg=(1536,32) pack_only=7.160 ceiling=31.611 -> MISSES 40%
+  M=32: best end2end=43.617 us (29.12%) cfg=(1536,32) pack_only=12.056 ceiling=31.757 -> MISSES 40%

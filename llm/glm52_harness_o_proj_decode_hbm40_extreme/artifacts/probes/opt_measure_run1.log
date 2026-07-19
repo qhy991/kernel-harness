@@ -1,0 +1,30 @@
+=== byte-identity: optimized pack vs seed pack ===
+  M=16: x_packed identical=True  w_packed identical=True  shapes x(16, 32) w(6144, 32)
+  M=32: x_packed identical=True  w_packed identical=True  shapes x(32, 32) w(6144, 32)
+BYTE_IDENTICAL_ALL=True
+
+=== true single-kernel floor (hand-written noop) = 2.056 us ===
+
+  M   cfg(blk,thr)  pack_only   end2end  e2e_HBM%  ceiling  PASS40
+Traceback (most recent call last):
+  File "/home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_o_proj_decode_hbm40_extreme-o-proj-decode-hbm40-extreme-20260718/llm/glm52_harness_o_proj_decode_hbm40_extreme/artifacts/probes/opt_measure.py", line 68, in <module>
+    po = auth_us(lambda a: opt.pack_scales_cfg(a["x_scale"], a["w_scale"], b, t),
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_o_proj_decode_hbm40_extreme-o-proj-decode-hbm40-extreme-20260718/llm/glm52_harness_o_proj_decode_hbm40_extreme/artifacts/probes/opt_measure.py", line 33, in auth_us
+    return statistics.median(tb_timing.time_runnable(fn, setup=setup, warmup=WARMUP, rep=REP, device=DEV)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/Kernel-Harness/.venv/lib/python3.12/statistics.py", line 614, in median
+    data = sorted(data)
+           ^^^^^^^^^^^^
+  File "/home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_o_proj_decode_hbm40_extreme-o-proj-decode-hbm40-extreme-20260718/llm/glm52_harness_o_proj_decode_hbm40_extreme/artifacts/probes/opt_measure.py", line 33, in <genexpr>
+    return statistics.median(tb_timing.time_runnable(fn, setup=setup, warmup=WARMUP, rep=REP, device=DEV)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/Kernel-Harness/testbench/harness/timing.py", line 170, in time_runnable
+    return statistics.median(bench(fn, warmup=warmup, rep=rep, setup=setup, device=device))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/Kernel-Harness/testbench/harness/timing.py", line 91, in bench_gpu_time_with_cupti
+    fn(args)
+  File "/home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_o_proj_decode_hbm40_extreme-o-proj-decode-hbm40-extreme-20260718/llm/glm52_harness_o_proj_decode_hbm40_extreme/artifacts/probes/opt_measure.py", line 68, in <lambda>
+    po = auth_us(lambda a: opt.pack_scales_cfg(a["x_scale"], a["w_scale"], b, t),
+                                               ~^^^^^^^^^^^
+TypeError: list indices must be integers or slices, not str

@@ -1,0 +1,33 @@
+# Harness Dirty-Tree Baseline (honesty note, AC-1)
+
+Captured before any campaign action, on 2026-07-19.
+The shared Kernel-Harness tree at /home/qinhaiyan/Kernel-Harness is PRE-DIRTY from prior/concurrent
+campaigns and setup. This campaign must add NOTHING to this tree. Any harness-tree
+change attributable to THIS campaign (beyond what is listed here) is a violation.
+
+## git -C /home/qinhaiyan/Kernel-Harness status --porcelain (baseline)
+```
+ M AGENTS.md
+ M README.md
+ M README.zh.md
+ M testbench/README.md
+ M testbench/tasks/glm52/index_k_proj_decode/candidate.py
+ M testbench/tasks/glm52/o_proj_decode/candidate.py
+ M testbench/tasks/glm52/o_proj_prefill/candidate.py
+?? testbench/bin/accept_layer.py
+```
+
+## git -C /home/qinhaiyan/Kernel-Harness rev-parse HEAD
+7d79e5ecbb52f2d943ed6644b8fa9f06a3c52c2d
+
+## git -C /home/qinhaiyan/Kernel-Harness diff --stat (baseline)
+```
+ AGENTS.md                                          |  17 ++
+ README.md                                          |   3 +
+ README.zh.md                                       |   3 +
+ testbench/README.md                                |   3 +
+ .../tasks/glm52/index_k_proj_decode/candidate.py   | 175 ++++++++++---
+ testbench/tasks/glm52/o_proj_decode/candidate.py   | 276 +++++++++++++++++++--
+ testbench/tasks/glm52/o_proj_prefill/candidate.py  |  17 +-
+ 7 files changed, 435 insertions(+), 59 deletions(-)
+```

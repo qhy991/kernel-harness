@@ -1,0 +1,25 @@
+================================================================================================
+ACCEPTANCE (layer swap) — not the primary gate
+GLM-5.2 DECODE  M=32  timing=cupti-cold-l2-device-kernel-median  warmup=3 iters=10
+focus: explicit multi-swap — o_proj=/home/qinhaiyan/KDA-Pilot-Exp-worktrees/glm52_harness_o_proj_decode_hbm40_extreme-o-proj-decode-hbm40-extreme-20260718/llm/glm52_harness_o_proj_decode_hbm40_extreme/candidate/candidate.py
+================================================================================================
+  op                 cat     backend(ms)  candidate(ms)      used   speedup
+  --------------------------------------------------------------------------------------------
+  moe_gate           MoE          0.0709              -   backend         -
+  index_score        Score        0.0588              -   backend         -
+  o_proj             GEMM         0.0550         0.0340      cand     1.62x
+  moe_down           MoE          0.0488              -   backend         -
+  moe_up             MoE          0.0479              -   backend         -
+  dsa_attn           MLA          0.0471              -   backend         -
+  q_b                GEMM         0.0359              -   backend         -
+  index_k            GEMM         0.0352              -   backend         -
+  fused_qkv_a        GEMM         0.0341              -   backend         -
+  index_q_upproj     GEMM         0.0294              -   backend         -
+  absorbed_W_UV      BMM          0.0054              -   backend         -
+  absorbed_W_UK      BMM          0.0052              -   backend         -
+  --------------------------------------------------------------------------------------------
+  layer TOTAL (all backend):            0.4738 ms
+  layer TOTAL (candidates swapped):     0.4527 ms   (1 candidate(s) active)
+  end-to-end layer speedup:         1.0464x  (+4.44%)
+================================================================================================
+note: advisory acceptance only. Verify with run.sh before trusting a per-op speedup; this script does not check correctness.
