@@ -30,6 +30,18 @@ reproduce the floor using the exact timer and selected idle GPU.
 Treat source improvements only as mechanism hints. Final claims require this
 task's frozen shapes, correctness contract and authoritative CUPTI timer.
 
+## Source-edit opportunity
+
+Baseline `sgl_kernel.bmm_fp8` wraps FlashInfer/cuBLASLt
+(`sglang/sgl-kernel/csrc/gemm/bmm_fp8.cu`). If the measured single-kernel floor
+is below the 86% ceilings, the plan must explicitly allow:
+
+1. Task-local SM100 BMM source in `candidate/` (CUDA/CuTe/CUTLASS).
+2. Isolated fork of `sgl-kernel` / FlashInfer BMM, loaded only by the candidate,
+   without replacing Harness stock packages.
+
+Wrapper-only or knob-only attempts are diagnostics, not the exclusive strategy.
+
 ## Required BitLesson
 
 - `BL-20260719-single-kernel-span-floor`
