@@ -1,4 +1,4 @@
-# Prior Knowledge — q_b decode >18% HBM campaign
+# Prior Knowledge — q_b decode >25% HBM campaign
 
 ## Baseline
 
@@ -19,10 +19,10 @@ path, so it produces no Harness WIN.
 
 Kernel-Harness uses 8.0 TB/s B200 HBM peak:
 
-- M16: 34,120,704 B / (0.18 × 8 TB/s) = 23.6949 us.
-- M32: 34,678,784 B / (0.18 × 8 TB/s) = 24.0825 us.
+- M16: 34,120,704 B / (0.25 × 8 TB/s) = 17.060352 us.
+- M32: 34,678,784 B / (0.25 × 8 TB/s) = 17.339392 us.
 
-Because the requested target is strictly greater than 18%, accepted medians
+Because the requested target is strictly greater than 25%, accepted medians
 must be strictly below these values.
 
 ## Mechanism hints from completed decode campaigns

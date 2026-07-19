@@ -1,4 +1,4 @@
-# KDA-Pilot-Exp: GLM-5.2 q_b_decode — strictly >18% HBM
+# KDA-Pilot-Exp: GLM-5.2 q_b_decode — strictly >25% HBM
 
 Run a fresh KDA-Pilot + Humanize RLCR campaign on one idle NVIDIA B200 using
 the frozen Kernel-Harness `glm52/q_b_decode` contract and API billing.
@@ -9,19 +9,19 @@ the frozen Kernel-Harness `glm52/q_b_decode` contract and API billing.
 - Frozen shapes: `M in {16, 32}`.
 - Oracle: `glm52_ops.reference('q_b', 'decode', inputs)`, DeepGEMM
   `fp8_gemm_nt` with float32 block scales.
-- Hard target: **strictly greater than 18% of B200 HBM peak on both shapes**.
-- Stretch target: at least 20% HBM on both shapes.
+- Hard target: **strictly greater than 25% of B200 HBM peak on both shapes**.
+- Stretch target: at least 27% HBM on both shapes.
 - B200 denominator: 8.0 TB/s.
 
 Under the frozen byte model:
 
-| M | bytes_hbm | strict 18% latency ceiling |
+| M | bytes_hbm | strict 25% latency ceiling |
 |---:|---:|---:|
-| 16 | 34,120,704 | `<23.695 us` |
-| 32 | 34,678,784 | `<24.083 us` |
+| 16 | 34,120,704 | `<17.060352 us` |
+| 32 | 34,678,784 | `<17.339392 us` |
 
-Treat equality with 18% as a miss. A Harness WIN alone does not satisfy this
-campaign unless both shapes exceed 18%.
+Treat equality with 25% as a miss. A Harness WIN alone does not satisfy this
+campaign unless both shapes exceed 25%.
 
 ## Measured starting point
 
@@ -33,7 +33,7 @@ using the default candidate (the reference call):
 | 16 | 34.216 us | 34.121 us | 12.47% | PASS, calc_diff 0 |
 | 32 | 35.449 us | 35.264 us | 12.23% | PASS, calc_diff 0 |
 
-The required latency reductions are roughly 31% and 32%. The task-local seed
+The required latency reductions are roughly 50% and 51%. The task-local seed
 must be copied from the shared Harness candidate and its SHA-256 recorded.
 
 ## Optimization strategy

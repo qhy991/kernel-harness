@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KDA-Pilot-Exp launcher: Kernel-Harness glm52/q_b_decode >18% HBM campaign.
+# KDA-Pilot-Exp launcher: Kernel-Harness glm52/q_b_decode >25% HBM campaign.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR" && git rev-parse --show-toplevel)"

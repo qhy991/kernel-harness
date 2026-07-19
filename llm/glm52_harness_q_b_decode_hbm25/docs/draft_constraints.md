@@ -1,8 +1,8 @@
 ## Mandatory constraints
 
 - Frozen task: `glm52/q_b_decode`, M=16 and M=32, N=16384, K=2048.
-- Hard target is strictly >18% HBM on both shapes: M16 `<23.695 us`, M32
-  `<24.083 us`. Equality is a miss. Stretch is >=20% on both.
+- Hard target is strictly >25% HBM on both shapes: M16 `<17.060352 us`, M32
+  `<17.339392 us`. Equality is a miss. Stretch is >=27% on both.
 - Never edit the shared Harness tree. Copy and hash the Harness seed, then use
   the task-local candidate with `run.sh --candidate`.
 - Maintain exact correctness and stateless per-call execution. No cached
