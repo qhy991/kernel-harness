@@ -1,0 +1,54 @@
+[task]
+slug = "glm52_harness_q_b_decode_deepgemm_fork"
+arch = "b200"
+target_gpu = "NVIDIA B200"
+target_host = "local-b200-or-ion-b200"
+family = "fp8-linear-gemm"
+kernel_family = "q_b_decode"
+model = "zai-org/GLM-5.2-FP8"
+model_slug = "glm52"
+campaign = "kernel-harness-bridge"
+harness_root_env = "KDA_HARNESS_ROOT"
+harness_task = "testbench/tasks/glm52/q_b_decode"
+entry_points = ["candidate/candidate.py::run"]
+oracle = "testbench/harness/glm52_ops.py::reference(q_b,decode)"
+gate = "testbench/tasks/glm52/q_b_decode/run.sh --candidate $CLAUDE_PROJECT_DIR/candidate"
+
+[seed]
+path = "/home/qinhaiyan/Kernel-Harness/testbench/tasks/glm52/q_b_decode/candidate.py"
+copy_file = true
+
+[build]
+language = "python/triton/deepgemm-fork/cuda-cpp"
+candidate_path = "candidate/candidate.py"
+
+[deepgemm_fork]
+root = "/home/qinhaiyan/DeepGEMM-GLM52"
+branch = "glm52-experiments"
+import_alias = "deep_gemm_experimental"
+loader = "/home/qinhaiyan/KDA-Pilot-Exp/llm/scripts/deepgemm_glm52/loader.py"
+manifest = "/home/qinhaiyan/KDA-Pilot-Exp/llm/scripts/deepgemm_glm52/manifest.json"
+# Stock reference stays on harness site-packages deep_gemm; candidate only uses the fork.
+
+[benchmark]
+tool = "task run.sh --candidate"
+timing = "CUPTI cold-L2 device-kernel median"
+warmup = 3
+repeat_authoritative = 10
+iterations = 30
+diff_tol = 5e-6
+hbm_peak_bytes_per_s = 8.0e12
+
+[targets]
+min_hbm_utilization_exclusive_all = 0.35
+stretch_hbm_utilization_all = 0.40
+max_latency_us_exclusive_m16 = 12.185965714285714
+max_latency_us_exclusive_m32 = 12.38528
+
+[bitlessons]
+required = [
+  "BL-20260718-deepgemm-ue8m0-prepack",
+  "BL-20260718-fused-repack-single-launch",
+  "BL-20260718-dont-handroll-fp8-gemm",
+  "BL-20260719-single-kernel-span-floor",
+]
