@@ -13,7 +13,9 @@ import timing as tbtiming
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 def load(path, name):
     spec = importlib.util.spec_from_file_location(name, path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
-cand = load(os.path.join(ROOT, "candidate", "candidate.py"), "cuda_cand")
+# Load the ARCHIVED native CUDA pack (has _EXT / tunable pack_scales_cuda); the shipped
+# candidate/ is the Triton seed after the no-go revert and has no _EXT.
+cand = load(os.path.join(ROOT, "results", "attempts", "cuda_native_pack", "candidate.py"), "cuda_cand")
 seed = load(os.path.join(ROOT, "results", "attempts", "seed_candidate.py"), "seed_cand")
 EXT = cand._EXT
 

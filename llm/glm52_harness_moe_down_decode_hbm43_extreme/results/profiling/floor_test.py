@@ -10,7 +10,10 @@ import torch
 sys.path.insert(0, "/home/qinhaiyan/Kernel-Harness/testbench/harness")
 import glm52_ops, timing as tbtiming
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-spec = importlib.util.spec_from_file_location("cuda_cand", os.path.join(ROOT, "candidate", "candidate.py"))
+# Load the ARCHIVED native CUDA pack (has _EXT / pack_compact_cuda); the shipped
+# candidate/ is the Triton seed after the no-go revert and has no _EXT.
+spec = importlib.util.spec_from_file_location(
+    "cuda_cand", os.path.join(ROOT, "results", "attempts", "cuda_native_pack", "candidate.py"))
 cand = importlib.util.module_from_spec(spec); spec.loader.exec_module(cand)
 EXT = cand._EXT
 DEV = "cuda:0"

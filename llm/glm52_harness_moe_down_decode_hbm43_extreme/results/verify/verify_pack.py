@@ -19,7 +19,11 @@ def load(path, name):
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     return m
 
-cuda_cand = load(os.path.join(ROOT, "candidate", "candidate.py"), "cuda_cand")
+# Load the ARCHIVED native CUDA pack (the byte-identity subject), not whatever is
+# currently shipped in candidate/ — the shipped candidate is the Triton seed after the
+# no-go revert, so loading candidate/ here would compare seed-vs-seed and could pass even
+# if the native pack were broken.
+cuda_cand = load(os.path.join(ROOT, "results", "attempts", "cuda_native_pack", "candidate.py"), "cuda_cand")
 seed_cand = load(os.path.join(ROOT, "results", "attempts", "seed_candidate.py"), "seed_cand")
 
 DEV = "cuda:0"

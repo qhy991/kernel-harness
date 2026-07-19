@@ -48,10 +48,21 @@ for M in (16, 32):
         mm = inp["masked_m"]
         r = masked_slice(ref_out, mm); c = masked_slice(cand_out, mm)
         cd = calc_diff(c, r)
-        denom = r.abs().max().clamp_min(1e-12)
-        max_rel = ((c - r).abs() / denom).max().item()
-        ok = (cd <= DIFF_TOL) and torch.isfinite(cand_out).all().item()
+        # Full harness comparison (README): (1) inf/nan occupy the same positions,
+        # (2) every element passes abs_err < abs_tol OR rel_err < rel_tol, and
+        # (3) calc_diff <= diff_tol. Near-zero elements pass on absolute error, large
+        # elements on relative error.
+        abs_err = (c - r).abs()
+        abs_tol = 1e-4 * r.abs().max()
+        rel_err = torch.where(r.abs() > 0, abs_err / r.abs().clamp_min(1e-30),
+                              torch.full_like(abs_err, float("inf")))
+        elementwise_ok = ((abs_err < abs_tol) | (rel_err < REL_TOL)).all().item()
+        anomaly_ok = (torch.isnan(c) == torch.isnan(r)).all().item() and \
+                     (torch.isinf(c) == torch.isinf(r)).all().item()
+        max_rel = rel_err[torch.isfinite(rel_err)].max().item() if torch.isfinite(rel_err).any() else 0.0
+        ok = anomaly_ok and elementwise_ok and (cd <= DIFF_TOL) and torch.isfinite(cand_out).all().item()
         all_ok = all_ok and ok
-        print(f"{seed:>4} {M:>3} {cd:12.3e} {max_rel:12.3e}  {'OK' if ok else 'FAIL'}")
+        print(f"{seed:>4} {M:>3} {cd:12.3e} {max_rel:12.3e}  {'OK' if ok else 'FAIL'}"
+              f"{'' if ok else '  [ew=%s anom=%s cd<=tol=%s]' % (elementwise_ok, anomaly_ok, cd <= DIFF_TOL)}")
 print("\nMULTI-SWAP ACCEPTANCE:", "PASS (all layers correct)" if all_ok else "FAIL")
 sys.exit(0 if all_ok else 1)
