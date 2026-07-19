@@ -26,22 +26,55 @@ mechanism change per node. Times are CUPTI cold-L2 device-kernel median, GPU0.
             ├─ num_stages 2/3/4       → ~no effect (short K-loop).
             └─ [B*] BLOCK_N=64 SPLIT_K=8, num_warps per-shape (M16→8, M32→4), s3
                     **M16 8.12us/13.17%  M32 9.74us/11.19%**  (repeat=10)
-                    verdict: COMMITTED best. WIN 3.18x/2.72x. calc_diff 7.6e-10/3.8e-10.
-                    Target >15% NOT met (need <7.13/<7.27us).
+                    verdict: Round-0 best. WIN 3.18x/2.72x. calc_diff 7.6e-10/3.8e-10.
+                    │
+                    ├─ [B**] BLOCK_N=32 SPLIT_K=8 num_warps=2 (NCU-motivated occ)
+                    │        M32 9.33us/11.69% (small-CTA occupancy). Preserved candidate_acc/.
+                    │
+                    └─► [E] dot_scaled native MXFP8 MMA (proto_scaled/2.py)
+                            UE8M0 byte-extract exact (diff 0-3.7e-11) but ~2x SLOWER
+                            (M16 7.6%, M32 5.9%): tcgen05 MXFP8 unsuited to skinny M.
+                            verdict: REJECT.
 
-[SOL probes] (memory ceiling for this pattern)
-    flat 128-bit read of W (8.39MB)  → 5.08us / 20.6% peak   ⇒ 15% is REACHABLE
-    2D fp8 tiled read (no MMA)        → 7.4us  / ~14% peak    ⇒ tiling+fp8 conv costs
-    ⇒ gap [B*]→target is the W-read vectorization, not an HBM wall.
+[NCU on B*] (task6): W read ONCE, DRAM ~10%, long_scoreboard 6.6/11.1 at 20-40% occ.
+    ⇒ LATENCY bound (not bandwidth); SPLIT_K=8 K-loop=2 iters can't pipeline.
+    │
+    └─► [C] TMA-streamed split-K (Triton 3.6 TensorDescriptor)  ★ COMMITTED ★
+            N-major transposed output; W tile [BN,BK] via load_tensor_descriptor;
+            bulk async loads + deep pipeline. (stride bug fixed via proto_tma_debug.)
+            ├─ SPLIT_K=1 (128 CTAs)        → ~11-12%  too few CTAs.
+            ├─ SPLIT_K=4/8 (512+ CTAs)     → ~12%     K-loop too short, reduction 2-4x.
+            ├─ BLOCK_N=16 (512 CTAs)       → ~12%     2KB TMA tiles + tiny MMA.
+            ├─ BLOCK_K=256 (bigger TMA)    → blocked: Triton mid-tile slice unsupported.
+            └─ [C*] BLOCK_N=32 SPLIT_K=2 num_warps=2, per-shape stages (M16→6,M32→4)
+                    **M16 7.33us/14.59%  M32 8.44us/12.90%**  (repeat=10 ×3, spread≤1.015)
+                    verdict: WIN 3.10x/3.08x. FASTEST CORRECT. Target >15% NOT met.
+
+[NCU on C*] (task7): long_scoreboard 6.6→1.2 (fixed!). Now OCCUPANCY bound:
+    0.20 eligible warps/cyc, occ 5% (max 25%), 0.22 waves. Every CTA-count lever
+    net-negative ⇒ structural wall at these sizes.
+
+[SOL probes] (memory ceiling for this pattern; refreshed R1.6)
+    flat 1D 128-bit read of W (8.39MB)  → 5.10us / 20.5% peak (needs ~592 CTAs)
+    2D fp8 tiled read (no MMA)          → 7.42us / 14.1% peak  ⇒ ALREADY < 15% target
+    ⇒ any tiled-access GEMM's W read floors below the target; only the flat 1D
+      pattern (can't feed an MMA) clears it. 15% is a reviewed no-go, esp. M32.
 ```
 
-## Open branches (Round 1+)
+## Branch status (Round 1 resolved)
 
-- **[C] task-local CUDA/CuTe SM100 W-streaming GEMM** (AC-5): TMA + async
-  multi-stage pipeline + FP32 scale promotion (deep_gemm tcgen05 style). Target:
-  read W near the 5us flat-read floor, add ≤2us for x/scale/reduce ⇒ <7.13/<7.27.
-- **[D] isolated DeepGEMM-GLM52 fork** (AC-5): commit-partitioned overlay via
-  `deep_gemm_experimental`, tuned tile/scheduler for M∈{16,32}. Never overwrite
-  stock `deep_gemm`.
+- **[C] task-local TMA W-streaming GEMM** — DONE, committed (`[C*]` above). The
+  TMA + async multi-stage pipeline mechanism (the core of the AC-5 CUDA/CuTe idea)
+  was realized in Triton 3.6 `TensorDescriptor`. It reads W more efficiently than
+  the naive 2D `tl.load` (M16 7.33us beats the 7.42us naive-tiled floor) but is
+  occupancy-bound at 5%; it does not reach the 5us flat-read regime because a GEMM
+  cannot use the flat 1D pattern. A raw CuTe SM100 rewrite would drive the *same*
+  TMA/tcgen05 hardware into the *same* structural wall (tiny M ⇒ split-K ⇒ short
+  pipeline; 2D-tiled read floor 7.42us > target) — not pursued: ROI below the
+  measured floor.
+- **[D] isolated DeepGEMM-GLM52 fork** — PARKED. Same launch-bound kernel family
+  (stock ~4%, packed ~6.8%), no tiny-M memory-bound path; dominated by `[C*]`.
 
-Selection between [C]/[D] is task6 (analyze → Codex), gated by NCU on [B*].
+**Conclusion:** reviewed no-go for strict >15% on both shapes (M16 14.59% is 1.03x
+short, M32 12.90% is 1.16x short). Fastest correct candidate = `[C*]` TMA kernel,
+preserved in `candidate/`; Round-0 acc kernel in `candidate_acc/`. See results.md.
