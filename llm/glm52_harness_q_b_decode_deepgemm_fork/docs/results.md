@@ -80,6 +80,29 @@ Files: `deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh`,
 - Prior (29.3%) baseline gates: `results/gates/`
 - Tooling: `llm/scripts/deepgemm_glm52/{build_overlay.sh,loader.py,smoke_dual.py}`
 
+## Evidence closure (per-gate CV, idle GPU, NCU)
+
+- **Per-gate stability (CV).** From the three authoritative gate logs
+  (median/lo/hi), per-shape CV estimate is **0.38–0.57%** — far tighter than the
+  ~2–3% HBM margins, so the 3-gate median >35% is robust. A 200-sample cold-L2
+  re-run gives median 11.78 µs (36.2%) M16 / 12.19 µs (35.6%) M32; full-sample CV
+  (incl. cold-start tail) 3.0%/2.1% — the gate metric is the median, which every
+  run holds below the ceiling (M16 11.78–11.89, M32 12.08–12.19 µs). Recorded in
+  `results/gates_fused/cv_idle_evidence.json`.
+- **Idle-GPU evidence.** `run_gates.sh` selects the lowest-memory GPU; snapshots
+  before/after show the selected GPU at 0% util / 120 MHz idle pre-run and
+  boost-pinned (1965 MHz) during measurement, with the other three GPUs untouched
+  (`cv_idle_evidence.json`).
+- **NCU on the fused SM100 kernel.** `results/ncu/qb_decode_fused_m16.ncu-rep`
+  (+ `..._metrics.txt`). Kernel signature confirms the fused path
+  (`sm100_fp8_fp4_gemm_1d1d_impl<... kFuseScalePack=1 ...>`, extra
+  `const float*, const float*, int×4` SF params), grid (128,1,1). Cold-L2 base
+  clock: DRAM 26% of peak (Compute 12.5%, L2 25%) — still latency/overhead-bound,
+  i.e. the warp-2 fused pack adds negligible DRAM traffic vs the 25% pre-fuse
+  baseline (confirms the pack is nearly free and off the weight-stream path).
+- Byte model (fixed, from `glm52_ops.cost`): M16 34,120,704 B, M32 34,678,784 B
+  (32 MiB weight dominates); HBM% = byte model / CUPTI median span ÷ 8.0e12.
+
 ## Rollback
 
 ```bash

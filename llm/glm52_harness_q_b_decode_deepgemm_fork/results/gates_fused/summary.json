@@ -8,10 +8,13 @@
   "M32_median_us": 12.11, "M32_median_hbm": 0.3580,
   "M16_pass": true, "M32_pass": true,
   "gates": [
-    {"gate": 1, "M16_us": 11.84, "M16_bw": 0.3602, "M32_us": 12.08, "M32_bw": 0.3588},
-    {"gate": 2, "M16_us": 11.89, "M16_bw": 0.3587, "M32_us": 12.12, "M32_bw": 0.3577},
-    {"gate": 3, "M16_us": 11.87, "M16_bw": 0.3593, "M32_us": 12.11, "M32_bw": 0.3580}
+    {"gate": 1, "M16_us": 11.84, "M16_bw": 0.3602, "M16_cv_pct": 0.574, "M32_us": 12.08, "M32_bw": 0.3588, "M32_cv_pct": 0.574},
+    {"gate": 2, "M16_us": 11.89, "M16_bw": 0.3587, "M16_cv_pct": 0.427, "M32_us": 12.12, "M32_bw": 0.3577, "M32_cv_pct": 0.495},
+    {"gate": 3, "M16_us": 11.87, "M16_bw": 0.3593, "M16_cv_pct": 0.508, "M32_us": 12.11, "M32_bw": 0.3580, "M32_cv_pct": 0.384}
   ],
+  "per_gate_cv_pct": "0.38-0.57 (from gate lo/hi/median); full-200-sample CV incl. cold-start tail 3.0%/2.1%",
+  "idle_gpu_evidence": "results/gates_fused/cv_idle_evidence.json (selected GPU 0%/120MHz idle pre-run, boost-pinned during, others untouched)",
+  "ncu_fused": "results/ncu/qb_decode_fused_m16.ncu-rep (+ _metrics.txt); kernel kFuseScalePack=1; DRAM 26% base cold (latency-bound)",
   "correctness": "calc_diff=0 all gates; CORRECT; post-timing recheck passed",
   "speedup_vs_stock": 2.87
 }
