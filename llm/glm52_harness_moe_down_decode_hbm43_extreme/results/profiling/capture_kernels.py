@@ -4,7 +4,6 @@ see exactly which kernels run, their device durations, and the gaps between them
 DIAGNOSTIC ONLY. Writes a table to stdout.
 """
 import os, sys, importlib.util
-from functools import partial
 import torch, deep_gemm
 
 sys.path.insert(0, "/home/qinhaiyan/Kernel-Harness/testbench/harness")
@@ -32,7 +31,7 @@ def capture(fn, label, warmup=15):
                 kernels.append((str(a.kind), a.start, a.end))
     for k in (cupti.ActivityKind.CONCURRENT_KERNEL, cupti.ActivityKind.MEMCPY, cupti.ActivityKind.MEMSET):
         cupti.activity_enable(k)
-    cupti.activity_register_callbacks(buf_req, partial(buf_done))
+    cupti.activity_register_callbacks(buf_req, buf_done)
     torch.cuda.synchronize()
     fn()
     torch.cuda.synchronize()
