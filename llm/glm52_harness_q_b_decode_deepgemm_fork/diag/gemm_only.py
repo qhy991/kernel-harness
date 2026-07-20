@@ -23,7 +23,7 @@ _ext = _load_ext(name="glm52_qb_decode_fork_scale_pack",
 pack_scales = _ext.pack_scales
 
 fork = load_deep_gemm_experimental()
-HBM = 8.0e12
+HBM = ops.HBM_BYTES_PER_S
 
 
 def main():

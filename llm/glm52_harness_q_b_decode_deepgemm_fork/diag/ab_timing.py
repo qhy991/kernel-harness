@@ -1,4 +1,4 @@
-import sys, json, tempfile, statistics, os
+import sys, json, tempfile, statistics
 sys.path.insert(0, "/home/qinhaiyan/KDA-Pilot-Exp/llm/scripts/deepgemm_glm52")
 sys.path.insert(0, "/home/qinhaiyan/Kernel-Harness/testbench")
 import torch
@@ -15,7 +15,7 @@ tf = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False); json.dump(m
 fork = load_deep_gemm_experimental(tf.name)
 has_fused = hasattr(fork, "fp8_gemm_nt_fused")
 torch.cuda.set_device(0)
-HBM=8e12; BY={16:34120704.0,32:34678784.0}; CEIL={16:12.185966,32:12.385280}
+HBM=ops.HBM_BYTES_PER_S; BY={16:34120704.0,32:34678784.0}; CEIL={16:12.185966,32:12.385280}
 def med(fn):
     ts=sorted(t*1e3 for t in tb.bench_gpu_time_with_cupti(fn,warmup=20,rep=200,cold_l2_cache=True,device="cuda"))
     return statistics.median(ts)

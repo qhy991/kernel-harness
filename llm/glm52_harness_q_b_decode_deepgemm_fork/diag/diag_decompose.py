@@ -13,7 +13,7 @@ Outputs, per M in {16,32}:
 BW% = bytes / (span_s * 8e12). Target campaign bar: >35% on full.
 """
 from __future__ import annotations
-import json, os, sys, statistics
+import json, sys, statistics
 from pathlib import Path
 
 import torch
@@ -39,7 +39,7 @@ _ext = _load_ext(name="glm52_qb_decode_fork_scale_pack",
                  sources=[str(CAND / "scale_pack.cu")], verbose=False)
 pack_scales = _ext.pack_scales
 
-HBM = 8.0e12
+HBM = ops.HBM_BYTES_PER_S
 WARMUP = 20
 REP = 120
 
@@ -86,7 +86,6 @@ def make_pure_read(w_fp8, grid_n, BLOCK):
 
 
 def main():
-    dev = "cuda"
     torch.cuda.set_device(0)
     print("GPU:", torch.cuda.get_device_name(0),
           "L2=", torch.cuda.get_device_properties(0).L2_cache_size // (1024*1024), "MiB")
@@ -96,9 +95,8 @@ def main():
         x_fp8, w_fp8 = inp["x_fp8"], inp["w_fp8"]
         x_scale, w_scale = inp["x_scale"], inp["w_scale"]
         out = inp["out"]
-        flops, byts, _ = ops.cost("q_b", "decode", M)
+        _, byts, _ = ops.cost("q_b", "decode", M)
         w_bytes = w_fp8.numel() * w_fp8.element_size()  # 32 MiB
-
         xp, wp = pack_scales(x_scale, w_scale)
 
         def full():
@@ -124,8 +122,8 @@ def main():
             for BLOCK in (1024, 2048, 4096):
                 fn = make_pure_read(w_fp8, grid_n, BLOCK)
                 try:
-                    md, p10, p90 = med_us(fn)
-                except Exception as e:
+                    md, _, _ = med_us(fn)
+                except Exception:
                     continue
                 cand = {"grid": grid_n, "BLOCK": BLOCK, "us": round(md,3),
                         "bw": round(bw_pct(w_bytes, md), 4)}

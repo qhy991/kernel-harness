@@ -11,7 +11,7 @@ from torch.utils.cpp_extension import load as _load_ext
 CAND = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "candidate")
 pack_scales = _load_ext(name="glm52_qb_decode_fork_scale_pack", sources=[CAND+"/scale_pack.cu"], verbose=False).pack_scales
 fork = load_deep_gemm_experimental()
-HBM = 8.0e12
+HBM = ops.HBM_BYTES_PER_S
 
 def med(fn):
     ts = tb.bench_gpu_time_with_cupti(fn, warmup=20, rep=150, cold_l2_cache=True, device="cuda")

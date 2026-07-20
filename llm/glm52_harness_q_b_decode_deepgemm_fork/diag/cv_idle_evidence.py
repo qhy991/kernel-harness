@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Evidence closure: idle-GPU snapshot + per-shape CV (true samples, gate protocol)
 for the fused candidate, plus per-gate CV derived from the three authoritative gates."""
-import sys, json, subprocess, statistics, re, glob
+import sys, json, subprocess, statistics, glob
 sys.path.insert(0, "/home/qinhaiyan/KDA-Pilot-Exp/llm/scripts/deepgemm_glm52")
 sys.path.insert(0, "/home/qinhaiyan/Kernel-Harness/testbench")
 import torch
@@ -9,7 +9,7 @@ from harness import glm52_ops as ops
 from harness import timing as tb
 from loader import load_deep_gemm_experimental
 fork = load_deep_gemm_experimental()
-HBM = 8.0e12
+HBM = ops.HBM_BYTES_PER_S
 BY = {16: 34120704.0, 32: 34678784.0}
 CEIL = {16: 12.185966, 32: 12.385280}
 

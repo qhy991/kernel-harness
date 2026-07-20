@@ -107,7 +107,6 @@ import json, sys, statistics
 rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
 rows = rows[-3:]                              # the three gates just run
 CEIL = {16: 12.185966, 32: 12.385280}         # us; == 35% HBM ceiling
-TARGET = 0.35
 ok = True
 for M in (16, 32):
     us = [r[f"M{M}_us"] for r in rows if f"M{M}_us" in r]
