@@ -3,25 +3,34 @@
 ## Verdict
 
 **TARGET MET** — strictly **>35%** B200 HBM on both frozen decode shapes, via ONE
-new DeepGEMM source mechanism (device-side fused UE8M0 scale pack).
+new DeepGEMM source mechanism (device-side fused UE8M0 scale pack). The mechanism
+is correct for the full instantiable envelope (any `block_m`/`block_n`), not just
+the frozen shapes.
 
-Three idle-GPU CUPTI cold-L2 device-kernel-span gates (NVIDIA B200), medians:
+Three idle-GPU CUPTI cold-L2 device-kernel-span gates (NVIDIA B200), medians
+(fork commit `3b883898`, supersedes round-0 `4c2c22f`):
 
 | M | median cand µs | ceiling µs (35%) | median HBM | pass |
 |---:|---:|---:|---:|:---:|
-| 16 | 11.87 | `<12.185966` | 35.93% | yes |
-| 32 | 12.11 | `<12.385280` | 35.80% | yes |
+| 16 | 11.81 | `<12.185966` | 36.11% | yes |
+| 32 | 11.92 | `<12.385280` | 36.37% | yes |
 
-Per-gate (all three pass on both shapes):
+Per-gate (all three pass on both shapes; per-gate CV 0.43–0.74%):
 
 | gate | M16 µs | M16 HBM | M32 µs | M32 HBM |
 |---:|---:|---:|---:|---:|
-| 1 | 11.84 | 36.02% | 12.08 | 35.88% |
-| 2 | 11.89 | 35.87% | 12.12 | 35.77% |
-| 3 | 11.87 | 35.93% | 12.11 | 35.80% |
+| 1 | 11.81 | 36.11% | 11.94 | 36.31% |
+| 2 | 11.80 | 36.14% | 11.90 | 36.43% |
+| 3 | 11.85 | 35.99% | 11.92 | 36.37% |
 
 All gates: correctness PASS, `calc_diff = 0` (bit-exact vs stock oracle),
 post-timing recheck passed, performance gate MET, geomean speedup vs stock 2.87×.
+
+**Envelope correctness.** `fp8_gemm_nt_fused` is bit-exact (`calc_diff = 0` vs
+stock and vs the pre-pack path) for M ∈ {16, 32, 64, 128} — i.e. `BLOCK_M` ∈ {16,
+32, 64, 128}, exercising `BLOCK_M > 32` where the round-0 kernel packed only SFA
+rows 0–31. Host asserts bound the fused entry to the fp8-e4m3 / per-128-block /
+dense envelope its in-kernel pack implements.
 
 ## Shared fork registration
 
@@ -29,11 +38,11 @@ post-timing recheck passed, performance gate MET, geomean speedup vs stock 2.87�
 |---|---|
 | Fork root | `/home/qinhaiyan/DeepGEMM-GLM52` |
 | Branch | `glm52-experiments` |
-| Registered commit | `4c2c22f47a80edaf75fc4f208435fe418716ff82` |
+| Registered commit | `3b883898b77302ba76daeb3fb33947291e2e2083` |
 | Upstream base | `v0.1.4` / `731e7c7a97d269e4b9f482ea18d0e709a948f293` |
 | Import alias | `deep_gemm_experimental` |
-| Overlay | `overlays/4c2c22f.../site/deep_gemm_experimental` |
-| JIT cache | `overlays/4c2c22f.../jit_cache` |
+| Overlay | `overlays/3b883898.../site/deep_gemm_experimental` |
+| JIT cache | `overlays/3b883898.../jit_cache` |
 | Stock | untouched `sgl-deep-gemm==0.1.4` in Kernel-Harness `.venv` (mtime Jul 14, pre-campaign) |
 
 ## Mechanism (single new fork source change)
@@ -80,14 +89,35 @@ Files: `deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh`,
 - Prior (29.3%) baseline gates: `results/gates/`
 - Tooling: `llm/scripts/deepgemm_glm52/{build_overlay.sh,loader.py,smoke_dual.py}`
 
+## Evidence closure (phase decomposition, per-gate CV, idle GPU, NCU)
+
+- **Span phase decomposition (AC-3).** Opt-in kernel `%globaltimer` probe
+  (`kProfile` template, compiled out of production so `prof=nullptr` calls are
+  byte-identical to the shipped kernel), aggregated over the launched CTAs
+  (`diag/phase_decomp.py` → `diag/phase_decomp.json`). For the fused span the
+  fixed serial cost is tiny and the rest is the overlapped memory-bound pipeline:
+
+  | phase (fused, M16) | share of span |
+  |---|---:|
+  | prologue / launch (kernel-start → mainloop) | ~2.8% |
+  | producer TMA-issue window (weight stream) | ~59% |
+  | post-producer pipeline drain (MMA + epilogue) | ~31% |
+  | CTA tail (slowest-CTA spread) | ~1–6% |
+
+  So after fusing away the separate pack kernel there is **no large removable
+  serial fixed cost** left — the span is the productive, warp-overlapped weight
+  stream + MMA + epilogue. This is why the pack-launch floor (a separate kernel)
+  was the whole >35% deficit and fusion was the correct and sufficient lever. It
+  also bounds the stretch: gemm-only is already ~36%, so 40% is out of reach.
+  (`%globaltimer` step is ~256 ns; treat the split as ratios.)
+
 ## Evidence closure (per-gate CV, idle GPU, NCU)
 
 - **Per-gate stability (CV).** From the three authoritative gate logs
-  (median/lo/hi), per-shape CV estimate is **0.38–0.57%** — far tighter than the
+  (median/lo/hi), per-shape CV estimate is **0.43–0.74%** — far tighter than the
   ~2–3% HBM margins, so the 3-gate median >35% is robust. A 200-sample cold-L2
-  re-run gives median 11.78 µs (36.2%) M16 / 12.19 µs (35.6%) M32; full-sample CV
-  (incl. cold-start tail) 3.0%/2.1% — the gate metric is the median, which every
-  run holds below the ceiling (M16 11.78–11.89, M32 12.08–12.19 µs). Recorded in
+  re-run gives median 11.62 µs (36.7%) M16 / 12.03 µs (36.0%) M32; full-sample CV
+  (incl. cold-start tail) 2.8%/2.0%. Recorded in
   `results/gates_fused/cv_idle_evidence.json`.
 - **Idle-GPU evidence.** `run_gates.sh` selects the lowest-memory GPU; snapshots
   before/after show the selected GPU at 0% util / 120 MHz idle pre-run and
@@ -108,7 +138,7 @@ Files: `deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh`,
 ```bash
 cd /home/qinhaiyan/DeepGEMM-GLM52
 git checkout glm52-experiments
-git revert 4c2c22f47a80edaf75fc4f208435fe418716ff82     # or reset --hard 0b39e972...
+git revert 3b883898b77302ba76daeb3fb33947291e2e2083     # or reset --hard 0b39e972...
 /home/qinhaiyan/KDA-Pilot-Exp/llm/scripts/deepgemm_glm52/build_overlay.sh
 ```
 

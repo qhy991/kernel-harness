@@ -1,20 +1,23 @@
 {
-  "mechanism": "device-fused UE8M0 scale pack (warp-2 producer) in SM100 FP8 1D1D GEMM",
-  "fork_commit": "4c2c22f47a80edaf75fc4f208435fe418716ff82",
-  "overlay": "overlays/4c2c22f47a80edaf75fc4f208435fe418716ff82",
+  "mechanism": "device-fused UE8M0 scale pack (warp-2 producer) in SM100 FP8 1D1D GEMM; correct for all block_m/block_n",
+  "fork_commit": "3b883898b77302ba76daeb3fb33947291e2e2083",
+  "overlay": "overlays/3b883898b77302ba76daeb3fb33947291e2e2083",
+  "supersedes": "4c2c22f (round-0; same mechanism, unsafe for block_m>32)",
   "target_hbm": 0.35,
   "M16_ceiling_us": 12.185966, "M32_ceiling_us": 12.385280,
-  "M16_median_us": 11.87, "M16_median_hbm": 0.3593,
-  "M32_median_us": 12.11, "M32_median_hbm": 0.3580,
+  "M16_median_us": 11.81, "M16_median_hbm": 0.3611,
+  "M32_median_us": 11.92, "M32_median_hbm": 0.3637,
   "M16_pass": true, "M32_pass": true,
   "gates": [
-    {"gate": 1, "M16_us": 11.84, "M16_bw": 0.3602, "M16_cv_pct": 0.574, "M32_us": 12.08, "M32_bw": 0.3588, "M32_cv_pct": 0.574},
-    {"gate": 2, "M16_us": 11.89, "M16_bw": 0.3587, "M16_cv_pct": 0.427, "M32_us": 12.12, "M32_bw": 0.3577, "M32_cv_pct": 0.495},
-    {"gate": 3, "M16_us": 11.87, "M16_bw": 0.3593, "M16_cv_pct": 0.508, "M32_us": 12.11, "M32_bw": 0.3580, "M32_cv_pct": 0.384}
+    {"gate": 1, "M16_us": 11.81, "M16_bw": 0.3611, "M16_cv_pct": 0.469, "M32_us": 11.94, "M32_bw": 0.3631, "M32_cv_pct": 0.426},
+    {"gate": 2, "M16_us": 11.80, "M16_bw": 0.3614, "M16_cv_pct": 0.741, "M32_us": 11.90, "M32_bw": 0.3643, "M32_cv_pct": 0.709},
+    {"gate": 3, "M16_us": 11.85, "M16_bw": 0.3599, "M16_cv_pct": 0.665, "M32_us": 11.92, "M32_bw": 0.3637, "M32_cv_pct": 0.579}
   ],
-  "per_gate_cv_pct": "0.38-0.57 (from gate lo/hi/median); full-200-sample CV incl. cold-start tail 3.0%/2.1%",
-  "idle_gpu_evidence": "results/gates_fused/cv_idle_evidence.json (selected GPU 0%/120MHz idle pre-run, boost-pinned during, others untouched)",
-  "ncu_fused": "results/ncu/qb_decode_fused_m16.ncu-rep (+ _metrics.txt); kernel kFuseScalePack=1; DRAM 26% base cold (latency-bound)",
-  "correctness": "calc_diff=0 all gates; CORRECT; post-timing recheck passed",
+  "per_gate_cv_pct": "0.43-0.74 (from gate lo/hi/median); 200-sample true CV 2.8%/2.0% incl. cold-start tail",
+  "correctness": "calc_diff=0 vs stock AND packed for M16/M32/M64/M128 (BLOCK_M>32 exercised); CORRECT; post-timing recheck passed",
+  "envelope": "fp8-e4m3, per-128-block f32 scales, dense SM100 1D1D; host-asserted. General correctness for any block_m/block_n (SFA clamp+loop, SFB per-128 mapping).",
+  "phase_decomposition": "diag/phase_decomp.json (opt-in %globaltimer probe): prologue ~2.8%, producer-TMA-issue ~59%, pipeline drain ~31%, CTA-tail ~1-6% -> no removable serial fixed cost after fusion",
+  "ncu_fused": "results/ncu/qb_decode_fused_m16.ncu-rep + _metrics.txt: DRAM 26.9% base cold (latency-bound)",
+  "idle_gpu_evidence": "results/gates_fused/cv_idle_evidence.json",
   "speedup_vs_stock": 2.87
 }

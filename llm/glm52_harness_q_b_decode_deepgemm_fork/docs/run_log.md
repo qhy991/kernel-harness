@@ -27,3 +27,20 @@
 - Three idle-GPU gates PASS on both shapes: medians M16=11.87µs (35.93%),
   M32=12.11µs (35.80%); speedup vs stock 2.87×. Stock package untouched.
 
+## 2026-07-20 — round-1 (envelope correctness + AC-3 decomposition)
+
+- Fixed `fp8_gemm_nt_fused` correctness for the full instantiable envelope: SFA
+  now packs every activation row (branchless clamp for BLOCK_M<=32, per-row loop
+  for BLOCK_M>32); SFB maps each tile row to its per-128 weight scale block.
+  Bit-exact vs stock+packed for M16/M32/M64/M128 (BLOCK_M>32 exercised). Host
+  asserts bound the fp8-e4m3/per-128/dense envelope.
+- A first SFA `if(ar<shape_m)` branch regressed M32 ~0.6µs (warp-2 branch delayed
+  the SF→MMA barrier); same-GPU A/B isolated it; branchless `min()` clamp fixed it.
+- Added AC-3 span phase decomposition via opt-in `%globaltimer` probe behind a
+  compile-time `kProfile` (prof=nullptr compiles it out; production unperturbed):
+  prologue ~2.8%, producer-TMA ~59%, drain ~31%, CTA-tail ~1-6%.
+- Fork commit `3b88389`; overlay rebuilt; dual smoke PASS; three idle gates both
+  shapes PASS: medians M16=11.81µs (36.11%), M32=11.92µs (36.37%); per-gate CV
+  0.43-0.74%. Registry + docs refreshed to `3b88389`.
+
+

@@ -1,17 +1,20 @@
 # CONTINUE — q_b_decode DeepGEMM fork strictly >35% HBM
 
-## Status: TARGET MET ✓ (2026-07-19)
+## Status: TARGET MET ✓ (round-1, 2026-07-20)
 
 Strictly >35% HBM on both frozen decode shapes via ONE new DeepGEMM source
-mechanism — device-fused UE8M0 scale pack (`fp8_gemm_nt_fused`, warp-2 producer).
+mechanism — device-fused UE8M0 scale pack (`fp8_gemm_nt_fused`, warp-2 producer),
+now correct for the full instantiable envelope (any `block_m`/`block_n`).
 
 Three idle-GPU CUPTI cold-L2 gates, medians:
-- M16: 11.87 µs = 35.93% HBM  (ceiling <12.185966 µs)
-- M32: 12.11 µs = 35.80% HBM  (ceiling <12.385280 µs)
+- M16: 11.81 µs = 36.11% HBM  (ceiling <12.185966 µs)
+- M32: 11.92 µs = 36.37% HBM  (ceiling <12.385280 µs)
 
-Fork commit `4c2c22f47a80edaf75fc4f208435fe418716ff82`. Overlay + JIT cache
-partitioned under `overlays/4c2c22f...`. Dual smoke PASS, `calc_diff=0`,
-speedup vs stock 2.87×. Stock `deep_gemm` untouched. See `docs/results.md`.
+Fork commit `3b883898b77302ba76daeb3fb33947291e2e2083` (supersedes round-0
+`4c2c22f`). Overlay + JIT cache under `overlays/3b88389...`. Dual smoke PASS,
+`calc_diff=0` (M16/M32/M64/M128), speedup vs stock 2.87×, per-gate CV 0.43–0.74%.
+Stock `deep_gemm` untouched. AC-3 span decomposition in `diag/phase_decomp.json`.
+See `docs/results.md`.
 
 ## If continuing (stretch 40% / robustness)
 
