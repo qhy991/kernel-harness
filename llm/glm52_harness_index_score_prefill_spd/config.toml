@@ -1,0 +1,46 @@
+[task]
+slug = "glm52_harness_index_score_prefill_spd"
+arch = "b200"
+target_gpu = "NVIDIA B200"
+target_host = "local-b200"
+family = "fp8-mqa-logits"
+kernel_family = "index_score_prefill"
+phase = "prefill"
+model = "zai-org/GLM-5.2-FP8"
+model_slug = "glm52"
+campaign = "kernel-harness-prefill-layer"
+harness_root_env = "KDA_HARNESS_ROOT"
+harness_task = "testbench/tasks/glm52/index_score_prefill"
+entry_points = ["candidate/candidate.py::run"]
+oracle = "testbench/harness/glm52_ops.py::reference(index_score,prefill)"
+gate = "testbench/tasks/glm52/index_score_prefill/run.sh --candidate $CLAUDE_PROJECT_DIR/candidate"
+
+[seed]
+path = "/home/qinhaiyan/Kernel-Harness/testbench/tasks/glm52/index_score_prefill/candidate.py"
+copy_file = true
+
+[build]
+language = "python/cuda-cpp/cute-dsl/deepgemm-fork"
+candidate_path = "candidate/candidate.py"
+
+[benchmark]
+tool = "task run.sh --candidate"
+timing = "CUPTI cold-L2 device-kernel median"
+warmup = 3
+repeat_authoritative = 10
+iterations = 30
+diff_tol = 5e-6
+hbm_peak_bytes_per_s = 8.0e12
+
+[targets]
+# Prefill layer ~20–28%. Do NOT reuse decode >=82% HBM (paged MQA NO-GO).
+# Backend is dense fp8_mqa_logits (NOT fp8_paged_mqa_logits).
+min_speedup_all = 1.10
+stretch_speedup_all = 1.25
+note = "CUPTI + CUDA Graph drop-in both required before claiming layer win."
+
+[bitlessons]
+required = [
+  "BL-20260719-single-kernel-span-floor",
+  "BL-20260718-latency-util-equivalence",
+]

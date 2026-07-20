@@ -1,0 +1,48 @@
+[task]
+slug = "glm52_harness_dsa_prefill_attn_spd"
+arch = "b200"
+target_gpu = "NVIDIA B200"
+target_host = "local-b200"
+family = "bf16-sparse-mla"
+kernel_family = "dsa_prefill_attn"
+phase = "prefill"
+model = "zai-org/GLM-5.2-FP8"
+model_slug = "glm52"
+campaign = "kernel-harness-prefill-layer"
+harness_root_env = "KDA_HARNESS_ROOT"
+harness_task = "testbench/tasks/glm52/dsa_prefill_attn"
+entry_points = ["candidate/candidate.py::run"]
+oracle = "testbench/harness/glm52_ops.py::reference(dsa_attn,prefill)"
+gate = "testbench/tasks/glm52/dsa_prefill_attn/run.sh --candidate $CLAUDE_PROJECT_DIR/candidate"
+
+[seed]
+path = "/home/qinhaiyan/Kernel-Harness/testbench/tasks/glm52/dsa_prefill_attn/candidate.py"
+copy_file = true
+
+[build]
+language = "python/cuda-cpp/cute-dsl/flashmla/sgl-kernel"
+candidate_path = "candidate/candidate.py"
+
+[benchmark]
+tool = "task run.sh --candidate"
+timing = "CUPTI cold-L2 device-kernel median"
+warmup = 3
+repeat_authoritative = 10
+iterations = 30
+diff_tol = 5e-6
+hbm_peak_bytes_per_s = 8.0e12
+
+[targets]
+# Prefill layer bottleneck (~27–47%). Do NOT reuse decode >40% HBM (NO-GO).
+# Primary gate: drop-in speedup vs stock flash_mla_sparse_fwd on M={1024,2048,4096}.
+min_speedup_all = 1.15
+stretch_speedup_all = 1.30
+note = "Also verify llm_flops_style CUDA Graph drop-in does not regress."
+
+[bitlessons]
+required = [
+  "BL-20260719-bf16-partial-split-fails-elementwise",
+  "BL-20260716-mla-occupancy-wall",
+  "BL-20260719-single-kernel-span-floor",
+  "BL-20260716-retarget-overwrites-solution",
+]
