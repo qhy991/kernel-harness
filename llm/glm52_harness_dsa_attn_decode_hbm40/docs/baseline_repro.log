@@ -1,0 +1,209 @@
+TASK dsa_attn/decode  run=20260719T153950Z-e6abba  candidate=/home/qinhaiyan/KDA-Pilot-Exp-worktrees/dsa-attn-decode-hbm40-dsa-attn-decode-hbm40-20260719/llm/glm52_harness_dsa_attn_decode_hbm40/candidate/candidate.py sha=9960b3261627
+     timing=cupti-cold-l2-device-kernel-median iters=30 warmup=3 repeat=10  S=65536 seed=0  device=cuda:0
+
+     roofline: bf16 peak 2.25 PFLOP/s, HBM 8.0 TB/s, ridge 281.2 FLOP/byte -> reward = utilisation of whichever resource binds
+
+  shape    ok  calc_diff   cand_us    ref_us  speedup  sp_cons  verdict      AI   bound   TFLOP/s     MFU      GB/s      BW   reward
+   M=16  PASS   0.00e+00     45.93     45.94   1.000x   0.995x  neutral   113.8  memory      99.4   4.42%     873.3  10.92%   0.1092
+        └ ref   baseline                                                                     99.3   4.41%     873.0  10.91%   0.1091
+   M=32  PASS   0.00e+00     47.15     47.26   1.002x   0.998x  neutral   113.8  memory     193.6   8.60%    1701.3  21.27%   0.2127
+        └ ref   baseline                                                                    193.1   8.58%    1697.2  21.22%   0.2122
+
+VERDICT: CORRECT
+0/2 shapes WIN, 0 regressed, 2 neutral   geomean_speedup=1.0014x  best_reward=0.2127
+performance_gate: >=1 win AND 0 regressions -> NOT MET
+  (every shape is inside the noise band — a candidate that only matches the baseline is not a win)
+result=runs/glm52/dsa_attn_decode/20260719T153950Z-e6abba/result.json
+
+RESULT_JSON_BEGIN
+{
+  "schema_version": "1.0",
+  "task": {
+    "name": "dsa_attn_decode",
+    "model": "glm52",
+    "operator": "dsa_attn",
+    "phase": "decode",
+    "S": 65536,
+    "seed": 0,
+    "family": "mla",
+    "output_kind": "mla_sparse",
+    "backend": "sgl_kernel.flash_mla.flash_mla_sparse_fwd",
+    "diff_tol": 5e-06,
+    "rel_tol": 0.015703125,
+    "abs_tol_factor": 0.0001,
+    "performance_gate": {
+      "min_speedup": 1.0,
+      "basis": "conservative (q=0.9)"
+    }
+  },
+  "run": {
+    "run_id": "20260719T153950Z-e6abba",
+    "started_utc": "2026-07-19T15:39:50Z",
+    "finished_utc": "2026-07-19T15:39:55Z",
+    "repeat": 10,
+    "repeat_scope": "in-process",
+    "iterations": 30,
+    "warmup": 3,
+    "timing_protocol": "cupti-cold-l2-device-kernel-median",
+    "device": "cuda:0",
+    "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
+    "reward_standard": "rewardbench bound-aware roofline (PR2)",
+    "result_dir": "runs/glm52/dsa_attn_decode/20260719T153950Z-e6abba"
+  },
+  "candidate": {
+    "path": "/home/qinhaiyan/KDA-Pilot-Exp-worktrees/dsa-attn-decode-hbm40-dsa-attn-decode-hbm40-20260719/llm/glm52_harness_dsa_attn_decode_hbm40/candidate/candidate.py",
+    "sha256": "9960b32616270535c916a2e110f5f57c0ee1dd05f0f5aa4e4be986be031533c4",
+    "is_reference_fallback": false,
+    "external": true
+  },
+  "environment": {
+    "hostname": "dry-vm-embraces-fin-03",
+    "python": "3.12.13",
+    "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+    "git_sha": "7d79e5ecbb52f2d943ed6644b8fa9f06a3c52c2d",
+    "git_branch": "main",
+    "git_dirty": true,
+    "torch": "2.11.0+cu130",
+    "deep_gemm": "0.1.4",
+    "sgl_kernel": "0.4.4",
+    "cuda": "13.0",
+    "gpu": "NVIDIA B200",
+    "gpu_capability": "10.0",
+    "gpu_memory_gb": 191.5,
+    "gpu_count": 1,
+    "driver": "610.43.02\n610.43.02\n610.43.02\n610.43.02"
+  },
+  "cost_model": {
+    "gpu": "NVIDIA B200",
+    "hbm_bytes_per_s": 8000000000000.0,
+    "peak_flops_fp8": 4500000000000000.0,
+    "peak_flops_bf16": 2250000000000000.0,
+    "source": "rewardbench (PR2) + testbench/harness/profile.py; opbench/mfu.py's 7.7e12 not used"
+  },
+  "per_shape": [
+    {
+      "uuid": "glm52-dsa_attn_decode-M16",
+      "axes": {
+        "M": 16,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "mla_sparse",
+      "output_buffer_poisoned": false,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 2.8515625e-05,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 524288,
+      "cosine": 1.0000000000000002,
+      "best_fit_scale": 1.0000000000000002,
+      "timing_spread": 1.008,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 4563402752.0,
+      "bytes_hbm": 40108032.0,
+      "compute_dtype": "bf16",
+      "candidate_us": 45.927,
+      "candidate_us_lo": 45.713,
+      "candidate_us_hi": 46.096,
+      "reference_us": 45.944,
+      "reference_us_lo": 45.792,
+      "reference_us_hi": 46.129,
+      "samples": 10,
+      "candidate_us_p90": 46.068,
+      "reference_us_p10": 45.823,
+      "conservative_quantile": 0.9,
+      "speedup": 1.0004,
+      "speedup_conservative": 0.9947,
+      "speedup_optimistic": 1.0059,
+      "shape_verdict": "neutral",
+      "bound": "memory",
+      "arithmetic_intensity": 113.77777777777777,
+      "ridge": 281.25,
+      "reward": 0.10916245345874978,
+      "reference_reward": 0.10912087409809662,
+      "achieved_tflops": 99.36209097045312,
+      "achieved_gbps": 873.2996276699981,
+      "compute_util": 0.04416092932020139,
+      "bw_util": 0.10916245345874977
+    },
+    {
+      "uuid": "glm52-dsa_attn_decode-M32",
+      "axes": {
+        "M": 32,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "mla_sparse",
+      "output_buffer_poisoned": false,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 2.8515625e-05,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 1048576,
+      "cosine": 1.0,
+      "best_fit_scale": 1.0,
+      "timing_spread": 1.005,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 9126805504.0,
+      "bytes_hbm": 80216064.0,
+      "compute_dtype": "bf16",
+      "candidate_us": 47.151,
+      "candidate_us_lo": 47.056,
+      "candidate_us_hi": 47.281,
+      "reference_us": 47.264,
+      "reference_us_lo": 47.105,
+      "reference_us_hi": 47.344,
+      "samples": 10,
+      "candidate_us_p90": 47.267,
+      "reference_us_p10": 47.149,
+      "conservative_quantile": 0.9,
+      "speedup": 1.0024,
+      "speedup_conservative": 0.9975,
+      "speedup_optimistic": 1.0058,
+      "shape_verdict": "neutral",
+      "bound": "memory",
+      "arithmetic_intensity": 113.77777777777777,
+      "ridge": 281.25,
+      "reward": 0.21265850490183086,
+      "reference_reward": 0.2121511948966962,
+      "achieved_tflops": 193.5664969061998,
+      "achieved_gbps": 1701.2680392146467,
+      "compute_util": 0.08602955418053325,
+      "bw_util": 0.21265850490183083
+    }
+  ],
+  "aggregate": {
+    "min_speedup": 1.0004,
+    "geomean_speedup": 1.0014,
+    "min_speedup_conservative": 0.9947,
+    "best_reward": 0.2127,
+    "worst_reward": 0.1092,
+    "worst_calc_diff": 0.0,
+    "shapes_evaluated": 2,
+    "complete_sweep": true,
+    "timing_unstable_shapes": [],
+    "shapes_won": 0,
+    "shapes_regressed": 0,
+    "shapes_neutral": 2,
+    "regressed_shapes": []
+  },
+  "verdict": {
+    "correct": true,
+    "performance_ok": false,
+    "status": "CORRECT",
+    "exit_code": 1
+  }
+}
+RESULT_JSON_END
