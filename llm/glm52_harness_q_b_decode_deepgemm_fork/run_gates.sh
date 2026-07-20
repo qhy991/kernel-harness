@@ -1,16 +1,26 @@
 #!/usr/bin/env bash
 # Three authoritative idle-GPU CUPTI cold-L2 gates for q_b_decode fused fork.
-# Fail-fast: any gate whose run.sh reports incorrect/infra failure (exit 2/3) or
-# whose parser cannot read the timing rows aborts the whole run with non-zero exit,
-# so a broken validation can never look usable from stale/partial logs.
+# Fail-fast on measurement failure AND on the performance verdict:
+#   - any gate whose run.sh reports incorrect/infra (exit >=2) or whose parser
+#     cannot read both shapes' timing rows aborts with non-zero exit;
+#   - after all gates, the 3-gate MEDIAN HBM% (the campaign's pass metric) is
+#     checked against the >35% ceilings, and the script exits non-zero if either
+#     shape misses. A correct-but-not-faster run (run.sh exit 1) can therefore
+#     never certify as OK.
 set -euo pipefail
-CAMP=/home/qinhaiyan/KDA-Pilot-Exp-worktrees/q-b-deepgemm-fork-hbm35-deepgemm-fork-hbm35-20260719/llm/glm52_harness_q_b_decode_deepgemm_fork
-HARNESS=/home/qinhaiyan/Kernel-Harness
-NEW=$(cd /home/qinhaiyan/DeepGEMM-GLM52 && git rev-parse HEAD)
-export DG_JIT_CACHE_DIR=/home/qinhaiyan/DeepGEMM-GLM52/overlays/$NEW/jit_cache
+# Derive the campaign dir from this script's own location so a copy / another
+# worktree validates ITS OWN candidate, not a hard-coded original path.
+CAMP="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The DeepGEMM fork and Kernel-Harness are shared/global resources (overridable by env).
+HARNESS="${KDA_HARNESS_ROOT:-/home/qinhaiyan/Kernel-Harness}"
+FORK_ROOT="${DEEPGEMM_GLM52_ROOT:-/home/qinhaiyan/DeepGEMM-GLM52}"
+NEW=$(cd "$FORK_ROOT" && git rev-parse HEAD)
+export DG_JIT_CACHE_DIR="$FORK_ROOT/overlays/$NEW/jit_cache"
 DEV="${1:-3}"
 OUT="$CAMP/results/gates_fused"
 mkdir -p "$OUT"
+: > "$OUT/gates.jsonl"   # fresh per-run accumulator (so a prior run can't leak in)
+echo "campaign: $CAMP"
 echo "overlay commit: $NEW"
 echo "GPU: $DEV   jit: $DG_JIT_CACHE_DIR"
 for g in 1 2 3; do
@@ -25,9 +35,9 @@ for g in 1 2 3; do
     echo "FAIL: gate $g run.sh exited $rc (incorrect/infra) — see $OUT/gate$g.log" >&2
     exit "$rc"
   fi
-  # extract per-shape cand_us from the table, compute HBM% = bytes/(us*8e6).
-  # The parser exits non-zero if it cannot find both shapes' timing rows (partial log).
-  python3 - "$OUT/gate$g.log" "$g" <<'PY'
+  # extract per-shape cand_us from the table, compute HBM% = bytes/(us*8e6), and
+  # persist a per-gate JSON line. The parser exits non-zero on a partial log.
+  python3 - "$OUT/gate$g.log" "$g" >> "$OUT/gates.jsonl" <<'PY'
 import re, sys, json
 log, g = sys.argv[1], sys.argv[2]
 txt = open(log).read()
@@ -45,9 +55,33 @@ for M in (16, 32):
 if found != 2:
     sys.stderr.write(f"FAIL: gate {g} log missing timing rows (found {found}/2)\n")
     sys.exit(1)
-print(json.dumps(res))
+sys.stderr.write(json.dumps(res) + "\n")   # human echo
+print(json.dumps(res))                       # persisted to gates.jsonl
 PY
 done
 echo "=== verdict lines ==="
 grep -h "VERDICT\|performance_gate\|WARN.*timing\|2/2\|1/2\|0/2" "$OUT"/gate*.log | head || true
-echo "OK: 3 gates ran and parsed"
+# Authoritative performance verdict: the 3-gate MEDIAN HBM% must clear >35% on BOTH
+# shapes. This is the campaign's real pass metric, so the script FAILS here if a
+# correct-but-slow candidate came in under the ceilings.
+python3 - "$OUT/gates.jsonl" <<'PY'
+import json, sys, statistics
+rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+rows = rows[-3:]                              # the three gates just run
+CEIL = {16: 12.185966, 32: 12.385280}         # us; == 35% HBM ceiling
+TARGET = 0.35
+ok = True
+for M in (16, 32):
+    us = [r[f"M{M}_us"] for r in rows if f"M{M}_us" in r]
+    bw = [r[f"M{M}_bw"] for r in rows if f"M{M}_bw" in r]
+    if len(us) != 3:
+        sys.stderr.write(f"FAIL: shape M{M} has {len(us)}/3 gate samples\n"); ok = False; continue
+    mu, mb = statistics.median(us), statistics.median(bw)
+    passed = mu < CEIL[M]
+    ok = ok and passed
+    print(f"M{M}: median {mu:.3f}us  {mb*100:.2f}% HBM  ceiling {CEIL[M]:.6f}us  -> {'PASS' if passed else 'FAIL (<35%)'}")
+if not ok:
+    sys.stderr.write("FAIL: 3-gate median missed the >35% HBM ceiling on at least one shape\n")
+    sys.exit(1)
+print("OK: 3 gates ran, parsed, and 3-gate median >35% HBM on both shapes")
+PY
