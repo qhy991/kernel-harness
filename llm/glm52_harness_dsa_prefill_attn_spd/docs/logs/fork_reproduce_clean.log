@@ -1,0 +1,266 @@
+TASK dsa_attn/prefill  run=20260720T074023Z-7a8fd4  candidate=/home/qinhaiyan/KDA-Pilot-Exp-worktrees/dsa-prefill-attn-spd-dsa-prefill-spd-20260720/llm/glm52_harness_dsa_prefill_attn_spd/fork_candidate/candidate.py sha=3ecc5da42700
+     timing=cupti-cold-l2-device-kernel-median iters=30 warmup=3 repeat=10  S=65536 seed=0  device=cuda:0
+
+     roofline: bf16 peak 2.25 PFLOP/s, HBM 8.0 TB/s, ridge 281.2 FLOP/byte -> reward = utilisation of whichever resource binds
+
+  shape    ok  calc_diff   cand_us    ref_us  speedup  sp_cons  verdict      AI   bound   TFLOP/s     MFU      GB/s      BW   reward
+ M=1024  PASS   0.00e+00    283.14    282.15   0.996x   0.996x  REGRESS  1289.5 compute    1031.5  45.84%     799.9  10.00%   0.4584
+        └ ref   baseline                                                                   1035.1  46.01%     802.7  10.03%   0.4601
+ M=2048  PASS   0.00e+00    563.05    557.56   0.990x   0.989x  REGRESS  1547.4 compute    1037.4  46.11%     670.4   8.38%   0.4611
+        └ ref   baseline                                                                   1047.6  46.56%     677.0   8.46%   0.4656
+ M=4096  PASS   0.00e+00   1128.69   1112.55   0.986x   0.982x  REGRESS  1719.3 compute    1035.0  46.00%     602.0   7.53%   0.4600
+        └ ref   baseline                                                                   1050.1  46.67%     610.7   7.63%   0.4667
+
+VERDICT: CORRECT
+0/3 shapes WIN, 3 regressed, 0 neutral   geomean_speedup=0.9908x  best_reward=0.4611
+performance_gate: >=1 win AND 0 regressions -> NOT MET
+  regressed: glm52-dsa_prefill_attn-M1024, glm52-dsa_prefill_attn-M2048, glm52-dsa_prefill_attn-M4096 — the candidate loses there even at its fastest sample vs the reference's slowest. Fall back to the reference on those shapes.
+result=runs/glm52/dsa_prefill_attn/20260720T074023Z-7a8fd4/result.json
+
+RESULT_JSON_BEGIN
+{
+  "schema_version": "1.0",
+  "task": {
+    "name": "dsa_prefill_attn",
+    "model": "glm52",
+    "operator": "dsa_attn",
+    "phase": "prefill",
+    "S": 65536,
+    "seed": 0,
+    "family": "mla",
+    "output_kind": "mla_sparse",
+    "backend": "sgl_kernel.flash_mla.flash_mla_sparse_fwd",
+    "diff_tol": 5e-06,
+    "rel_tol": 0.015703125,
+    "abs_tol_factor": 0.0001,
+    "performance_gate": {
+      "min_speedup": 1.0,
+      "basis": "conservative (q=0.9)"
+    }
+  },
+  "run": {
+    "run_id": "20260720T074023Z-7a8fd4",
+    "started_utc": "2026-07-20T07:40:23Z",
+    "finished_utc": "2026-07-20T07:40:32Z",
+    "repeat": 10,
+    "repeat_scope": "in-process",
+    "iterations": 30,
+    "warmup": 3,
+    "timing_protocol": "cupti-cold-l2-device-kernel-median",
+    "device": "cuda:0",
+    "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
+    "reward_standard": "rewardbench bound-aware roofline (PR2)",
+    "result_dir": "runs/glm52/dsa_prefill_attn/20260720T074023Z-7a8fd4"
+  },
+  "candidate": {
+    "path": "/home/qinhaiyan/KDA-Pilot-Exp-worktrees/dsa-prefill-attn-spd-dsa-prefill-spd-20260720/llm/glm52_harness_dsa_prefill_attn_spd/fork_candidate/candidate.py",
+    "sha256": "3ecc5da42700d8f9410827033d92a1a08404065f7efeb4ea9fe07419b5009bc2",
+    "is_reference_fallback": false,
+    "external": true
+  },
+  "environment": {
+    "hostname": "dry-vm-embraces-fin-03",
+    "python": "3.12.13",
+    "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+    "git_sha": "fad7d34c913e280b558da812ad0ac24313fb5d00",
+    "git_branch": "main",
+    "git_dirty": true,
+    "torch": "2.11.0+cu130",
+    "deep_gemm": "0.1.4",
+    "sgl_kernel": "0.4.4",
+    "cuda": "13.0",
+    "gpu": "NVIDIA B200",
+    "gpu_capability": "10.0",
+    "gpu_memory_gb": 191.5,
+    "gpu_count": 1,
+    "driver": "610.43.02\n610.43.02\n610.43.02\n610.43.02"
+  },
+  "cost_model": {
+    "gpu": "NVIDIA B200",
+    "hbm_bytes_per_s": 8000000000000.0,
+    "peak_flops_fp8": 4500000000000000.0,
+    "peak_flops_bf16": 2250000000000000.0,
+    "source": "rewardbench (PR2) + testbench/harness/profile.py; opbench/mfu.py's 7.7e12 not used"
+  },
+  "per_shape": [
+    {
+      "uuid": "glm52-dsa_prefill_attn-M1024",
+      "axes": {
+        "M": 1024,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "mla_sparse",
+      "output_buffer_poisoned": false,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.001,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 33554432,
+      "cosine": 1.0000000000000002,
+      "best_fit_scale": 1.0000000000000002,
+      "timing_spread": 1.002,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 292057776128.0,
+      "bytes_hbm": 226492416.0,
+      "compute_dtype": "bf16",
+      "candidate_us": 283.144,
+      "candidate_us_lo": 283.02,
+      "candidate_us_hi": 283.304,
+      "reference_us": 282.15,
+      "reference_us_lo": 282.019,
+      "reference_us_hi": 282.493,
+      "samples": 10,
+      "candidate_us_p90": 283.3,
+      "reference_us_p10": 282.032,
+      "conservative_quantile": 0.9,
+      "speedup": 0.9965,
+      "speedup_conservative": 0.9955,
+      "speedup_optimistic": 0.9973,
+      "shape_verdict": "regress",
+      "bound": "compute",
+      "arithmetic_intensity": 1289.4814814814815,
+      "ridge": 281.25,
+      "reward": 0.4584369976951224,
+      "reference_reward": 0.46005164299060664,
+      "achieved_tflops": 1031.4832448140255,
+      "achieved_gbps": 799.9209446799945,
+      "compute_util": 0.4584369976951224,
+      "bw_util": 0.09999011808499932
+    },
+    {
+      "uuid": "glm52-dsa_prefill_attn-M2048",
+      "axes": {
+        "M": 2048,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "mla_sparse",
+      "output_buffer_poisoned": false,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.001,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 67108864,
+      "cosine": 1.0,
+      "best_fit_scale": 1.0,
+      "timing_spread": 1.001,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 584115552256.0,
+      "bytes_hbm": 377487360.0,
+      "compute_dtype": "bf16",
+      "candidate_us": 563.045,
+      "candidate_us_lo": 562.713,
+      "candidate_us_hi": 563.474,
+      "reference_us": 557.558,
+      "reference_us_lo": 557.174,
+      "reference_us_hi": 557.917,
+      "samples": 10,
+      "candidate_us_p90": 563.394,
+      "reference_us_p10": 557.195,
+      "conservative_quantile": 0.9,
+      "speedup": 0.9903,
+      "speedup_conservative": 0.989,
+      "speedup_optimistic": 0.9911,
+      "shape_verdict": "regress",
+      "bound": "compute",
+      "arithmetic_intensity": 1547.3777777777777,
+      "ridge": 281.25,
+      "reward": 0.4610766672535548,
+      "reference_reward": 0.4656137644996494,
+      "achieved_tflops": 1037.4225013204982,
+      "achieved_gbps": 670.439059045014,
+      "compute_util": 0.4610766672535548,
+      "bw_util": 0.08380488238062675
+    },
+    {
+      "uuid": "glm52-dsa_prefill_attn-M4096",
+      "axes": {
+        "M": 4096,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "mla_sparse",
+      "output_buffer_poisoned": false,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.001,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 134217728,
+      "cosine": 1.0,
+      "best_fit_scale": 1.0,
+      "timing_spread": 1.005,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 1168231104512.0,
+      "bytes_hbm": 679477248.0,
+      "compute_dtype": "bf16",
+      "candidate_us": 1128.686,
+      "candidate_us_lo": 1125.965,
+      "candidate_us_hi": 1129.996,
+      "reference_us": 1112.546,
+      "reference_us_lo": 1108.554,
+      "reference_us_hi": 1113.889,
+      "samples": 10,
+      "candidate_us_p90": 1129.852,
+      "reference_us_p10": 1109.755,
+      "conservative_quantile": 0.9,
+      "speedup": 0.9857,
+      "speedup_conservative": 0.9822,
+      "speedup_optimistic": 0.988,
+      "shape_verdict": "regress",
+      "bound": "compute",
+      "arithmetic_intensity": 1719.3086419753085,
+      "ridge": 281.25,
+      "reward": 0.4600162837420031,
+      "reference_reward": 0.4666896537807354,
+      "achieved_tflops": 1035.036638419507,
+      "achieved_gbps": 602.0074657627245,
+      "compute_util": 0.4600162837420031,
+      "bw_util": 0.07525093322034056
+    }
+  ],
+  "aggregate": {
+    "min_speedup": 0.9857,
+    "geomean_speedup": 0.9908,
+    "min_speedup_conservative": 0.9822,
+    "best_reward": 0.4611,
+    "worst_reward": 0.4584,
+    "worst_calc_diff": 0.0,
+    "shapes_evaluated": 3,
+    "complete_sweep": true,
+    "timing_unstable_shapes": [],
+    "shapes_won": 0,
+    "shapes_regressed": 3,
+    "shapes_neutral": 0,
+    "regressed_shapes": [
+      "glm52-dsa_prefill_attn-M1024",
+      "glm52-dsa_prefill_attn-M2048",
+      "glm52-dsa_prefill_attn-M4096"
+    ]
+  },
+  "verdict": {
+    "correct": true,
+    "performance_ok": false,
+    "status": "CORRECT",
+    "exit_code": 1
+  }
+}
+RESULT_JSON_END
