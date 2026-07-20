@@ -1,11 +1,21 @@
-"""GLM-5.2 MoE Up Projection (decode) — packed-UE8M0 masked-grouped candidate.
+"""GLM-5.2 MoE Up Projection (prefill) — packed-UE8M0 masked-grouped candidate.
 
 The frozen reference (``deep_gemm.fp8_m_grouped_gemm_nt_masked`` with float32 block
 scales) hands DeepGEMM unpacked f32 UE8M0 scales, which forces its slower f32-scale
-path (~47 us, ~27% HBM on B200). SGLang's production dispatch instead hands DeepGEMM
-*packed int32 UE8M0* scales and reaches the same kernel far faster — the same math,
-only the scale representation differs (see glm52_ops BASELINE_CAVEAT). The same-family
-moe_down/o_proj campaigns confirmed this packed dispatch clears the 40% HBM bar.
+path. SGLang's production dispatch instead hands DeepGEMM *packed int32 UE8M0* scales
+and reaches the same kernel faster — the same math, only the scale representation
+differs (see glm52_ops BASELINE_CAVEAT). Ported verbatim from the proven decode
+candidate (``best/moe_up_proj_decode_hbm40``); the fused pack kernel is shape-agnostic,
+so porting to prefill is the seed itself (only the extension name changes). Measured on
+B200 for prefill M in {1024, 2048, 4096} under the harness protocols:
+  * CUPTI cold-L2 speedup 1.18x / 1.11x / 1.06x (the packed-vs-f32 gap shrinks as the
+    compute-bound GEMM grows — M=4096 is already ~66% of FP8 peak, so 1.06x is near the
+    intrinsic ceiling, not a knob away from 1.10x).
+  * CUDA Graph drop-in >= 1.00x on every M (~1.17x / 1.09x / 1.05x median) — Graph-safe,
+    unlike the moe_gate prefill pack which regressed to ~0.95x at M=4096. The M=4096
+    Graph margin is thin: the per-iteration pack kernel roughly cancels the packed-
+    dispatch GEMM savings at large M (a persistent-buffer variant does not help — the
+    per-call allocation lands in graph capture, not replay).
 
 This candidate reproduces that packed dispatch **statelessly and per call**:
 
