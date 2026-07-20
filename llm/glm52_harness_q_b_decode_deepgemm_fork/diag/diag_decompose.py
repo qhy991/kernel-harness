@@ -44,8 +44,9 @@ WARMUP = 20
 REP = 120
 
 
-def bw_pct(bytes_, span_ms):
-    return bytes_ / (span_ms * 1e-3) / HBM
+def bw_pct(bytes_, span_us):
+    # span is microseconds (med_us returns us); us -> s is 1e-6.
+    return bytes_ / (span_us * 1e-6) / HBM
 
 
 def med_us(fn, setup=None):
@@ -113,9 +114,10 @@ def main():
         r = {"M": M, "bytes": byts, "w_bytes": w_bytes}
         for name, fn in (("pack_only", pack_only), ("gemm_only", gemm_only), ("full", full)):
             md, p10, p90 = med_us(fn)
+            # pack_only moves only the f32 scales; gemm/full move the full byte model.
             b = byts if name != "pack_only" else (x_scale.numel()+w_scale.numel())*4
             r[name] = {"us": round(md, 3), "p10": round(p10,3), "p90": round(p90,3),
-                       "bw": round(bw_pct(byts, md), 4)}
+                       "bw": round(bw_pct(b, md), 4)}
         # pure read ceiling: sweep grid/block, keep best (lowest us)
         best = None
         for grid_n in (132, 148, 264, 296, 512, 1024):
@@ -130,7 +132,7 @@ def main():
                 if best is None or md < best["us"]:
                     best = cand
         r["pure_read_best"] = best
-        r["pure_read_bw_on_full_bytes"] = round(bw_pct(byts, best["us"]/1e3*1e3), 4) if best else None
+        r["pure_read_bw_on_full_bytes"] = round(bw_pct(byts, best["us"]), 4) if best else None
         # also: implied ceiling BW% if the GEMM read all `byts` at the pure-read rate
         if best:
             span_for_full = best["us"] * (byts / w_bytes)  # scale time to full bytes
