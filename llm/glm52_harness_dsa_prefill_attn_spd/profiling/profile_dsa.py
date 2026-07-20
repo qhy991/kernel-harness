@@ -9,10 +9,17 @@ Usage:
     python profile_dsa.py --M 1024 [--iters N] [--warmup N]
 """
 from __future__ import annotations
-import argparse, sys
+import argparse, os, sys
 
-HARNESS = "/home/qinhaiyan/Kernel-Harness"
-sys.path.insert(0, f"{HARNESS}/testbench/harness")
+# Harness root from the task-exposed env var (KDA_HARNESS_ROOT), with the known default as
+# fallback, so the committed reproduction command works outside the author's workstation.
+HARNESS = os.environ.get("KDA_HARNESS_ROOT", "/home/qinhaiyan/Kernel-Harness")
+_HARNESS_HARNESS = os.path.join(HARNESS, "testbench", "harness")
+if not os.path.isdir(_HARNESS_HARNESS):
+    raise RuntimeError(
+        f"Kernel-Harness not found at {HARNESS} (looked for {_HARNESS_HARNESS}). "
+        "Set KDA_HARNESS_ROOT to your harness checkout.")
+sys.path.insert(0, _HARNESS_HARNESS)
 
 import torch
 import glm52_ops
