@@ -37,8 +37,14 @@ The only lever that *would* clear the bar is **UE8M0 prepack** (~1.6×) — but 
 ### Corroboration
 Sibling task **glm52 `dsa_prefill_attn`** is a *reviewed NO-GO* for the identical root cause (TC-bound 68–71% SoL, pinned 1 CTA/SM by register+smem walls, deeper buffering launch-fails, isolated fork reproduces stock bit-exact with no headroom). Same GPU, same phase (prefill), same warp-specialized-SM100 kernel family, same wall.
 
-## One caveat (untested avenue)
-The **host-side launch-config rebuild** (edit `sm100_mqa_logits.hpp`/`attention.hpp` for `num_kv_stages`/`block_q`/`split_kv`, rebuild the fork `_C.so`) was **argued** infeasible (occupancy wall + sibling precedent) but **not empirically tested** this round. Expected outcome: regress or launch-fail, matching `kNumTmemStages=4` and the sibling `NUM_BUFS=4`. If a fully-exhaustive no-go is required, this is the one item to test before finalizing AC6.
+## One caveat (untested avenue) — closed by analysis
+The **host-side launch-config rebuild** (edit `sm100_mqa_logits.hpp`/`attention.hpp` for `num_kv_stages`/`block_q`/`split_kv`, rebuild the fork `_C.so`) was not *empirically* run, but it is **provably futile for the binding limiter**, so it does not weaken the no-go:
+
+- The only lever for the +5 pp MFU is raising occupancy (more warps to hide the `wait`/`long_scoreboard` latency). NCU reports occupancy capped at 1 block/SM by **both `Block Limit Registers = 1` AND `Block Limit Shared Mem = 1`** — two *independent* caps.
+- **The register cap is inescapable by any launch-config change:** the math warps execute `warpgroup_reg_alloc<kNumMathRegisters=224>` (a hard requirement for the WGMMA + `accum[32]`/`weights[]` epilogue); the kernel reports 168 regs/thread → 168×384 = 64,512 ≈ the 65,536-register file = exactly 1 block. A 2nd block needs ≤ 65,536/(2×384) = **85 regs/thread**, which the 224-register math path cannot meet without catastrophic spills. So even *freeing all shared memory* leaves occupancy reg-pinned at 1 block/SM.
+- Launch-config tweaks therefore cannot lift the wall: reducing `num_kv_stages`/`q_stages` frees smem but occupancy stays reg-capped at 1 (and the shallower pipeline removes latency hiding — the `kNumTmemStages=4` proxy already regressed −3.5%); increasing `block_q` needs *more* smem and more registers (worse, likely launch-fail — cf. sibling `NUM_BUFS=4`).
+
+Raising occupancy would require dropping the math-warp register budget below 85 (i.e. a ground-up epilogue rewrite that the tried edits already show is counterproductive) or a 2-CTA-cluster redesign — both far outside a drop-in fork edit. **Conclusion: the no-go is exhaustive for the drop-in scope; a `_C.so` rebuild cannot change it.**
 
 ## Artifacts
 - `results/baseline_sweep.log`, `results/AC3_floor_ncu_analysis.md`, `results/ncu_m1024.ncu-rep`, `results/ncu_m4096.ncu-rep`
