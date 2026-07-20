@@ -1,32 +1,25 @@
-"""GLM-5.2 Indexer Score (MQA logits) (prefill) — the one file to edit for this task.
+"""GLM-5.2 Indexer Score (MQA logits) (prefill) — candidate.
 
-This file is the DEFAULT candidate, not the only one: `./run.sh --candidate PATH`
-tests any .py defining run(inputs), from anywhere on disk, without touching the task.
-Editing this file is just the convenient path.
+ROUND-0 STATUS: reviewed **NO-GO** for a genuine ≥1.10× drop-in speedup of the
+dense SM100 `sm100_mqa_logits` kernel. This candidate therefore falls back to the
+reference (`deep_gemm.fp8_mqa_logits`) — correct and neutral (~1.0×), which is the
+harness-sanctioned response when no shape can be won. It does NOT reproduce the
+forbidden UE8M0 path (that only mimics SGLang production for a fake ~1.6×).
 
-Run `./run.sh --describe` for the full contract. The short version:
+Evidence for the no-go (see ../results/):
+  * AC3_floor_ncu_analysis.md — the kernel is latency/occupancy-bound (TC pipe
+    61–72%, not saturated); 1.10× needs +~5 pp MFU, but occupancy is pinned at
+    1 block/SM by BOTH registers (168/thread) and shared memory (~220 KB, dominated
+    by the 160 KB KV pipeline). No 2nd block/SM without gutting the pipeline.
+  * AC4_AC6_attempts_and_nogo.md — an isolated DeepGEMM-GLM52 fork A/B harness was
+    built + validated (see dg_fork_loader.py, kernel/sm100_mqa_logits.cuh); every
+    tractable device-side lever (epilogue FMA/fence, kNumTmemStages 3→4) REGRESSED.
 
-`inputs` is the frozen dict from glm52_ops.build_inputs. The very same dict feeds
-the reference, so do NOT re-quantize, re-seed, or rebuild any tensor inside
-run() — that would measure a different problem than the one the gate checked.
+The fork harness (dg_fork_loader.py + kernel/) is kept as a working, validated base
+for any future kernel experiment: edit kernel/sm100_mqa_logits.cuh, switch run()
+below to the fork path, and the content-addressed JIT cache recompiles it.
 
-Tensors at M=1024:
-
-    q_fp8            (1024, 32, 128)          torch.float8_e4m3fn
-    k_fp8            (65536, 128)             torch.float8_e4m3fn
-    k_scale          (65536,)                 torch.float32
-    weights          (1024, 32)               torch.float32
-    ks               (1024,)                  torch.int32
-    ke               (1024,)                  torch.int32
-
-Return the output. Correctness against glm52_ops.reference on these inputs is
-FlashMLA's three-layer check: matching inf/nan positions, then every element
-abs_err < abs_tol OR rel_err < 0.0157, then DeepGEMM's calc_diff
-<= 5e-06. `./run.sh --describe` prints all of it.
-
-Baseline to beat: the call below, timed CUPTI cold-L2 on these same inputs.
-
-    ./run.sh
+Inputs are the frozen dict from glm52_ops.build_inputs — NOT re-quantized/rebuilt.
 """
 from __future__ import annotations
 
@@ -34,7 +27,7 @@ import deep_gemm
 
 
 def run(inputs: dict):
-    # Starting point: the reference call itself — correct, speedup ~1.0. Replace it.
+    # No genuine drop-in win found (round 0) → fall back to the reference kernel.
     return deep_gemm.fp8_mqa_logits(
         inputs["q_fp8"], (inputs["k_fp8"], inputs["k_scale"]), inputs["weights"],
         inputs["ks"], inputs["ke"], clean_logits=False,
