@@ -1,20 +1,20 @@
-TASK q_b/decode  run=20260720T003847Z-79ce93  candidate=/home/qinhaiyan/KDA-Pilot-Exp-worktrees/q-b-deepgemm-fork-hbm35-deepgemm-fork-hbm35-20260719/llm/glm52_harness_q_b_decode_deepgemm_fork/candidate/candidate.py sha=5f4f85460224
+TASK q_b/decode  run=20260720T011543Z-62a63a  candidate=/home/qinhaiyan/KDA-Pilot-Exp-worktrees/q-b-deepgemm-fork-hbm35-deepgemm-fork-hbm35-20260719/llm/glm52_harness_q_b_decode_deepgemm_fork/candidate/candidate.py sha=5f4f85460224
      timing=cupti-cold-l2-device-kernel-median iters=30 warmup=3 repeat=10  S=65536 seed=0  device=cuda:0
 
      roofline: fp8 peak 4.50 PFLOP/s, HBM 8.0 TB/s, ridge 562.5 FLOP/byte -> reward = utilisation of whichever resource binds
 
   shape    ok  calc_diff   cand_us    ref_us  speedup  sp_cons  verdict      AI   bound   TFLOP/s     MFU      GB/s      BW   reward
-   M=16  PASS   0.00e+00     11.80     34.93   2.960x   2.935x      WIN    31.5  memory      91.0   2.02%    2891.6  36.14%   0.3614
-        └ ref   baseline                                                                     30.7   0.68%     976.9  12.21%   0.1221
-         WARN   timing samples spread 3.33x (cand 11.7-12.0us, ref 35.6-118.8us) — sp_cons unreliable, re-run before trusting it
-   M=32  PASS   0.00e+00     11.90     36.02   3.028x   2.978x      WIN    61.9  memory     180.5   4.01%    2915.2  36.44%   0.3644
-        └ ref   baseline                                                                     59.6   1.33%     962.9  12.04%   0.1204
+         WARN   timing samples spread 2.73x (cand 11.6-12.0us, ref 33.6-91.6us) — sp_cons unreliable, re-run before trusting it
+   M=16  PASS   0.00e+00     11.72     33.74   2.878x   2.842x      WIN    31.5  memory      91.6   2.04%    2911.3  36.39%   0.3639
+        └ ref   baseline                                                                     31.8   0.71%    1011.4  12.64%   0.1264
+   M=32  PASS   0.00e+00     11.95     35.09   2.936x   2.862x      WIN    61.9  memory     179.7   3.99%    2901.4  36.27%   0.3627
+        └ ref   baseline                                                                     61.2   1.36%     988.3  12.35%   0.1235
 
 VERDICT: CORRECT
-2/2 shapes WIN, 0 regressed, 0 neutral   geomean_speedup=2.9936x  best_reward=0.3644
+2/2 shapes WIN, 0 regressed, 0 neutral   geomean_speedup=2.9069x  best_reward=0.3639
 performance_gate: >=1 win AND 0 regressions -> MET
-WARNING: unstable timing on glm52-q_b_decode-M32 — the conservative margin above is not trustworthy; re-run.
-result=runs/glm52/q_b_decode/20260720T003847Z-79ce93/result.json
+WARNING: unstable timing on glm52-q_b_decode-M16 — the conservative margin above is not trustworthy; re-run.
+result=runs/glm52/q_b_decode/20260720T011543Z-62a63a/result.json
 
 RESULT_JSON_BEGIN
 {
@@ -38,9 +38,9 @@ RESULT_JSON_BEGIN
     }
   },
   "run": {
-    "run_id": "20260720T003847Z-79ce93",
-    "started_utc": "2026-07-20T00:38:47Z",
-    "finished_utc": "2026-07-20T00:38:53Z",
+    "run_id": "20260720T011543Z-62a63a",
+    "started_utc": "2026-07-20T01:15:43Z",
+    "finished_utc": "2026-07-20T01:15:48Z",
     "repeat": 10,
     "repeat_scope": "in-process",
     "iterations": 30,
@@ -49,7 +49,7 @@ RESULT_JSON_BEGIN
     "device": "cuda:0",
     "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
     "reward_standard": "rewardbench bound-aware roofline (PR2)",
-    "result_dir": "runs/glm52/q_b_decode/20260720T003847Z-79ce93"
+    "result_dir": "runs/glm52/q_b_decode/20260720T011543Z-62a63a"
   },
   "candidate": {
     "path": "/home/qinhaiyan/KDA-Pilot-Exp-worktrees/q-b-deepgemm-fork-hbm35-deepgemm-fork-hbm35-20260719/llm/glm52_harness_q_b_decode_deepgemm_fork/candidate/candidate.py",
@@ -102,36 +102,36 @@ RESULT_JSON_BEGIN
       "elements": 262144,
       "cosine": 0.9999999999999999,
       "best_fit_scale": 0.9999999999999999,
-      "timing_spread": 1.026,
-      "timing_unstable": false,
+      "timing_spread": 2.73,
+      "timing_unstable": true,
       "post_timing_calc_diff": 0.0,
       "post_timing_correct": true,
       "flops": 1073741824.0,
       "bytes_hbm": 34120704.0,
       "compute_dtype": "fp8",
-      "candidate_us": 11.8,
-      "candidate_us_lo": 11.697,
-      "candidate_us_hi": 12.0,
-      "reference_us": 34.928,
-      "reference_us_lo": 34.816,
-      "reference_us_hi": 35.263,
+      "candidate_us": 11.72,
+      "candidate_us_lo": 11.631,
+      "candidate_us_hi": 11.984,
+      "reference_us": 33.736,
+      "reference_us_lo": 33.568,
+      "reference_us_hi": 91.648,
       "samples": 10,
-      "candidate_us_p90": 11.885,
-      "reference_us_p10": 34.888,
+      "candidate_us_p90": 11.811,
+      "reference_us_p10": 33.569,
       "conservative_quantile": 0.9,
-      "speedup": 2.96,
-      "speedup_conservative": 2.9355,
-      "speedup_optimistic": 2.9904,
+      "speedup": 2.8785,
+      "speedup_conservative": 2.8421,
+      "speedup_optimistic": 3.4504,
       "shape_verdict": "win",
       "bound": "memory",
       "arithmetic_intensity": 31.468923501695627,
       "ridge": 562.5,
-      "reward": 0.36144813559322025,
-      "reference_reward": 0.12211173064397217,
-      "achieved_tflops": 90.99506983050846,
-      "achieved_gbps": 2891.5850847457623,
-      "compute_util": 0.020221126629001877,
-      "bw_util": 0.36144813559322025
+      "reward": 0.36391535836177474,
+      "reference_reward": 0.12642542091534267,
+      "achieved_tflops": 91.61619658703071,
+      "achieved_gbps": 2911.3228668941983,
+      "compute_util": 0.02035915479711794,
+      "bw_util": 0.3639153583617748
     },
     {
       "uuid": "glm52-q_b_decode-M32",
@@ -153,49 +153,49 @@ RESULT_JSON_BEGIN
       "elements": 524288,
       "cosine": 1.0,
       "best_fit_scale": 1.0,
-      "timing_spread": 3.332,
-      "timing_unstable": true,
+      "timing_spread": 1.043,
+      "timing_unstable": false,
       "post_timing_calc_diff": 0.0,
       "post_timing_correct": true,
       "flops": 2147483648.0,
       "bytes_hbm": 34678784.0,
       "compute_dtype": "fp8",
-      "candidate_us": 11.896,
-      "candidate_us_lo": 11.696,
-      "candidate_us_hi": 11.988,
-      "reference_us": 36.015,
-      "reference_us_lo": 35.648,
-      "reference_us_hi": 118.796,
+      "candidate_us": 11.953,
+      "candidate_us_lo": 11.888,
+      "candidate_us_hi": 12.4,
+      "reference_us": 35.089,
+      "reference_us_lo": 34.769,
+      "reference_us_hi": 35.712,
       "samples": 10,
-      "candidate_us_p90": 11.984,
-      "reference_us_p10": 35.691,
+      "candidate_us_p90": 12.155,
+      "reference_us_p10": 34.782,
       "conservative_quantile": 0.9,
-      "speedup": 3.0276,
-      "speedup_conservative": 2.9781,
-      "speedup_optimistic": 8.4891,
+      "speedup": 2.9357,
+      "speedup_conservative": 2.8615,
+      "speedup_optimistic": 2.9811,
       "shape_verdict": "win",
       "bound": "memory",
       "arithmetic_intensity": 61.92499852359298,
       "ridge": 562.5,
-      "reward": 0.3644030851354475,
-      "reference_reward": 0.12036062250975274,
-      "achieved_tflops": 180.52528407204252,
-      "achieved_gbps": 2915.22468108358,
-      "compute_util": 0.04011672979378723,
-      "bw_util": 0.3644030851354475
+      "reward": 0.3626729136163982,
+      "reference_reward": 0.12353953902604109,
+      "achieved_tflops": 179.668157121941,
+      "achieved_gbps": 2901.3833089311856,
+      "compute_util": 0.03992625713820911,
+      "bw_util": 0.3626729136163982
     }
   ],
   "aggregate": {
-    "min_speedup": 2.96,
-    "geomean_speedup": 2.9936,
-    "min_speedup_conservative": 2.9355,
-    "best_reward": 0.3644,
-    "worst_reward": 0.3614,
+    "min_speedup": 2.8785,
+    "geomean_speedup": 2.9069,
+    "min_speedup_conservative": 2.8421,
+    "best_reward": 0.3639,
+    "worst_reward": 0.3627,
     "worst_calc_diff": 0.0,
     "shapes_evaluated": 2,
     "complete_sweep": true,
     "timing_unstable_shapes": [
-      "glm52-q_b_decode-M32"
+      "glm52-q_b_decode-M16"
     ],
     "shapes_won": 2,
     "shapes_regressed": 0,

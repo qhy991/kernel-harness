@@ -8,20 +8,21 @@ is correct for the full instantiable envelope (any `block_m`/`block_n`), not jus
 the frozen shapes.
 
 Three idle-GPU CUPTI cold-L2 device-kernel-span gates (NVIDIA B200), medians
-(fork commit `3b883898`, supersedes round-0 `4c2c22f`):
+(fork commit `41c62355`; the shipped kernel is unchanged from `3b883898` — the
+delta is only the `kProfile`-gated span phase probe + a diagnostic profiling entry):
 
 | M | median cand µs | ceiling µs (35%) | median HBM | pass |
 |---:|---:|---:|---:|:---:|
-| 16 | 11.81 | `<12.185966` | 36.11% | yes |
-| 32 | 11.92 | `<12.385280` | 36.37% | yes |
+| 16 | 11.75 | `<12.185966` | 36.30% | yes |
+| 32 | 11.87 | `<12.385280` | 36.52% | yes |
 
-Per-gate (all three pass on both shapes; per-gate CV 0.43–0.74%):
+Per-gate (all three pass on both shapes):
 
 | gate | M16 µs | M16 HBM | M32 µs | M32 HBM |
 |---:|---:|---:|---:|---:|
-| 1 | 11.81 | 36.11% | 11.94 | 36.31% |
-| 2 | 11.80 | 36.14% | 11.90 | 36.43% |
-| 3 | 11.85 | 35.99% | 11.92 | 36.37% |
+| 1 | 11.77 | 36.24% | 11.87 | 36.52% |
+| 2 | 11.72 | 36.39% | 11.95 | 36.27% |
+| 3 | 11.75 | 36.30% | 11.86 | 36.55% |
 
 All gates: correctness PASS, `calc_diff = 0` (bit-exact vs stock oracle),
 post-timing recheck passed, performance gate MET, geomean speedup vs stock 2.87×.
@@ -38,11 +39,11 @@ dense envelope its in-kernel pack implements.
 |---|---|
 | Fork root | `/home/qinhaiyan/DeepGEMM-GLM52` |
 | Branch | `glm52-experiments` |
-| Registered commit | `3b883898b77302ba76daeb3fb33947291e2e2083` |
+| Registered commit | `41c62355360c6ce07af1ca54eef612087a48f803` |
 | Upstream base | `v0.1.4` / `731e7c7a97d269e4b9f482ea18d0e709a948f293` |
 | Import alias | `deep_gemm_experimental` |
-| Overlay | `overlays/3b883898.../site/deep_gemm_experimental` |
-| JIT cache | `overlays/3b883898.../jit_cache` |
+| Overlay | `overlays/41c62355.../site/deep_gemm_experimental` |
+| JIT cache | `overlays/41c62355.../jit_cache` |
 | Stock | untouched `sgl-deep-gemm==0.1.4` in Kernel-Harness `.venv` (mtime Jul 14, pre-campaign) |
 
 ## Mechanism (single new fork source change)
@@ -93,23 +94,42 @@ Files: `deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh`,
 
 - **Span phase decomposition (AC-3).** Opt-in kernel `%globaltimer` probe
   (`kProfile` template, compiled out of production so `prof=nullptr` calls are
-  byte-identical to the shipped kernel), aggregated over the launched CTAs
-  (`diag/phase_decomp.py` → `diag/phase_decomp.json`). For the fused span the
-  fixed serial cost is tiny and the rest is the overlapped memory-bound pipeline:
+  byte-identical to the shipped kernel) via `fp8_gemm_nt_prof`, which drives the
+  SAME SM100 kernel for BOTH the baseline/pre-pack path (`kFuseScalePack=false`,
+  SF via TMA) and the fused path (`kFuseScalePack=true`, SF packed in-kernel).
+  Per-CTA timestamps aggregated over the launched CTAs (`diag/phase_decomp.py` →
+  `diag/phase_decomp.json`). Timeline fields are ns relative to kernel-start;
+  MMA fields are leader-CTA (2-CTA UMMA); `%globaltimer` step ~256 ns (read as
+  ratios). Reference floors (µs, `diag/decompose.json`): pack-only 2.59/2.43,
+  gemm-only 11.87/12.14, full 14.62/14.78 (M16/M32).
 
-  | phase (fused, M16) | share of span |
-  |---|---:|
-  | prologue / launch (kernel-start → mainloop) | ~2.8% |
-  | producer TMA-issue window (weight stream) | ~59% |
-  | post-producer pipeline drain (MMA + epilogue) | ~31% |
-  | CTA tail (slowest-CTA spread) | ~1–6% |
+  | field (ns) | M16 baseline | M16 fused | M32 baseline | M32 fused |
+  |---|---:|---:|---:|---:|
+  | first_tma_ns | 768 | 512 | 768 | 640 |
+  | last_tma_ns | 4608 | 5888 | 5120 | 6656 |
+  | first_mma_ns | 768 | 512 | 512 | 512 |
+  | last_mma_ns | 8448 | 8704 | 8448 | 9472 |
+  | mma_window_ns | 7680 | 8192 | 7936 | 8960 |
+  | epilogue_ns | 7680 | 8192 | 7936 | 8960 |
+  | cta_tail_ns | 1280 | 768 | 768 | 256 |
+  | total_span_ns | 9472 | 9728 | 9216 | 9984 |
 
-  So after fusing away the separate pack kernel there is **no large removable
-  serial fixed cost** left — the span is the productive, warp-overlapped weight
-  stream + MMA + epilogue. This is why the pack-launch floor (a separate kernel)
-  was the whole >35% deficit and fusion was the correct and sufficient lever. It
-  also bounds the stretch: gemm-only is already ~36%, so 40% is out of reach.
-  (`%globaltimer` step is ~256 ns; treat the split as ratios.)
+  Reading it: both variants are ONE GEMM kernel differing only in the SF source,
+  and their phase structure is nearly identical — the producer (TMA), MMA, and
+  epilogue windows overlap for ~90% of the span (`first_mma≈first_tma≈0.5–0.8 µs`,
+  `last_mma≈last_epilogue≈8.4–9.5 µs`); the only fixed serial slices are the
+  prologue (kernel-start→first-TMA, ~0.5–0.8 µs) and the CTA tail (~0.25–1.3 µs),
+  both small. The fused GEMM's `last_tma`/`last_mma` run ~0.3–1.0 µs later than the
+  baseline GEMM (the extra warp-2 in-kernel pack), **but the baseline path also
+  needs the SEPARATE pack kernel** (pack-only floor 2.4–2.6 µs) ahead of it.
+  So **the pack-launch floor IS removed by fusion**: fused full = one kernel
+  (≈gemm-only, gate 11.8–11.9 µs) vs baseline full = pack + gemm (the `full` floor,
+  14.6–14.8 µs) — a ~2.5 µs / +6–7 HBM-point win, which is the whole >35% story.
+  Next optimization target: none of the first/last TMA/MMA/epilogue/tail components
+  is a large removable fixed cost — the span is the memory-bound producer/MMA/
+  epilogue pipeline (mainloop ~7.7–9 µs of the ~9.5–10 µs). Further gains would need
+  raising the weight-stream bandwidth itself (gemm-only ≈36%, NCU latency-bound),
+  which also bounds the 40% stretch as unreachable.
 
 ## Evidence closure (per-gate CV, idle GPU, NCU)
 
@@ -138,7 +158,7 @@ Files: `deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh`,
 ```bash
 cd /home/qinhaiyan/DeepGEMM-GLM52
 git checkout glm52-experiments
-git revert 3b883898b77302ba76daeb3fb33947291e2e2083     # or reset --hard 0b39e972...
+git revert 41c62355360c6ce07af1ca54eef612087a48f803     # or reset --hard 0b39e972...
 /home/qinhaiyan/KDA-Pilot-Exp/llm/scripts/deepgemm_glm52/build_overlay.sh
 ```
 

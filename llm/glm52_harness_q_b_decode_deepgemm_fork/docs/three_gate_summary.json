@@ -1,22 +1,22 @@
 {
   "target_hbm": 0.35,
   "mechanism": "device-fused UE8M0 scale pack (warp-2 producer) in SM100 FP8 1D1D GEMM; correct for all block_m/block_n",
-  "fork_commit": "3b883898b77302ba76daeb3fb33947291e2e2083",
-  "supersedes_round0": "4c2c22f (same mechanism; unsafe for block_m>32)",
-  "M16_median_us": 11.81,
-  "M32_median_us": 11.92,
-  "M16_median_hbm": 0.3611,
-  "M32_median_hbm": 0.3637,
+  "fork_commit": "41c62355360c6ce07af1ca54eef612087a48f803",
+  "shipped_kernel_same_as": "3b883898 (41c6235 adds only kProfile-gated span probe + diagnostic prof entry)",
+  "M16_median_us": 11.75,
+  "M32_median_us": 11.87,
+  "M16_median_hbm": 0.3630,
+  "M32_median_hbm": 0.3652,
   "M16_ceiling_us": 12.185966,
   "M32_ceiling_us": 12.385280,
   "M16_pass": true,
   "M32_pass": true,
   "speedup_vs_stock": 2.87,
-  "correctness": "calc_diff=0 vs stock+packed for M16/M32/M64/M128; CORRECT; post-timing recheck passed",
-  "per_gate_cv_pct": "0.43-0.74",
+  "correctness": "calc_diff=0 vs stock+packed for M16/M32/M64/M128; CORRECT",
+  "ac3_phase_decomposition": "diag/phase_decomp.json (baseline + fused, named first/last TMA+MMA/epilogue/tail fields)",
   "gates": [
-    {"gate": 1, "M16_us": 11.81, "M16_bw": 0.3611, "M32_us": 11.94, "M32_bw": 0.3631},
-    {"gate": 2, "M16_us": 11.80, "M16_bw": 0.3614, "M32_us": 11.90, "M32_bw": 0.3643},
-    {"gate": 3, "M16_us": 11.85, "M16_bw": 0.3599, "M32_us": 11.92, "M32_bw": 0.3637}
+    {"gate": 1, "M16_us": 11.77, "M16_bw": 0.3624, "M32_us": 11.87, "M32_bw": 0.3652},
+    {"gate": 2, "M16_us": 11.72, "M16_bw": 0.3639, "M32_us": 11.95, "M32_bw": 0.3627},
+    {"gate": 3, "M16_us": 11.75, "M16_bw": 0.3630, "M32_us": 11.86, "M32_bw": 0.3655}
   ]
 }
