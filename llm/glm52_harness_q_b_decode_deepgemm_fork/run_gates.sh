@@ -11,17 +11,55 @@ set -euo pipefail
 # Derive the campaign dir from this script's own location so a copy / another
 # worktree validates ITS OWN candidate, not a hard-coded original path.
 CAMP="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# The DeepGEMM fork and Kernel-Harness are shared/global resources (overridable by env).
+# Kernel-Harness is a shared/global resource (overridable by env).
 HARNESS="${KDA_HARNESS_ROOT:-/home/qinhaiyan/Kernel-Harness}"
-FORK_ROOT="${DEEPGEMM_GLM52_ROOT:-/home/qinhaiyan/DeepGEMM-GLM52}"
-NEW=$(cd "$FORK_ROOT" && git rev-parse HEAD)
-export DG_JIT_CACHE_DIR="$FORK_ROOT/overlays/$NEW/jit_cache"
 DEV="${1:-3}"
+
+# Validate the EXACT overlay the candidate will import. candidate.py calls
+# load_deep_gemm_experimental() with no manifest, and the loader imports its
+# package_dir and OVERWRITES DG_JIT_CACHE_DIR from its default manifest
+# (_LOADER_DIR/manifest.json). So the authoritative commit/cache come from THAT
+# manifest, not from the fork's git HEAD (which can diverge from it). Resolve the
+# loader dir from candidate.py (its single source of truth) and read that manifest.
+LOADER_DIR="$(python3 - "$CAMP/candidate/candidate.py" <<'PY'
+import re, sys
+src = open(sys.argv[1]).read()
+m = re.search(r'_LOADER_DIR\s*=\s*["\']([^"\']+)["\']', src)
+sys.stdout.write(m.group(1) if m else "")
+PY
+)"
+[[ -n "$LOADER_DIR" ]] || { echo "FAIL: could not resolve _LOADER_DIR from candidate.py" >&2; exit 3; }
+MANIFEST="$LOADER_DIR/manifest.json"
+[[ -f "$MANIFEST" ]] || { echo "FAIL: loader manifest missing: $MANIFEST" >&2; exit 3; }
+# Parse the manifest the candidate's loader will actually read.
+eval "$(python3 - "$MANIFEST" <<'PY'
+import json, sys, shlex
+m = json.load(open(sys.argv[1]))
+for k in ("active_commit", "jit_cache_dir", "package_dir", "fork_root"):
+    print(f'{k.upper()}={shlex.quote(str(m.get(k, "")))}')
+PY
+)"
+[[ -n "${ACTIVE_COMMIT:-}" && -n "${JIT_CACHE_DIR:-}" && -n "${PACKAGE_DIR:-}" ]] \
+  || { echo "FAIL: manifest missing active_commit/jit_cache_dir/package_dir: $MANIFEST" >&2; exit 3; }
+NEW="$ACTIVE_COMMIT"
+export DG_JIT_CACHE_DIR="$JIT_CACHE_DIR"   # matches what the loader sets (consistent display)
+# Guard 1: the overlay the candidate imports must actually exist.
+[[ -f "$PACKAGE_DIR/_C.so" ]] || { echo "FAIL: manifest overlay missing _C.so: $PACKAGE_DIR" >&2; exit 3; }
+# Guard 2: never certify a stale overlay — the manifest's own fork checkout HEAD must
+# match active_commit (else source was changed but the overlay wasn't rebuilt).
+if [[ -n "${FORK_ROOT:-}" && -d "$FORK_ROOT/.git" ]]; then
+  HEAD=$(cd "$FORK_ROOT" && git rev-parse HEAD)
+  if [[ "$HEAD" != "$NEW" ]]; then
+    echo "FAIL: manifest overlay is $NEW but fork $FORK_ROOT HEAD is $HEAD —" >&2
+    echo "      the candidate imports the manifest overlay; rebuild it (build_overlay.sh) before gating." >&2
+    exit 3
+  fi
+fi
 OUT="$CAMP/results/gates_fused"
 mkdir -p "$OUT"
 : > "$OUT/gates.jsonl"   # fresh per-run accumulator (so a prior run can't leak in)
 echo "campaign: $CAMP"
-echo "overlay commit: $NEW"
+echo "validating overlay commit (from loader manifest): $NEW"
 echo "GPU: $DEV   jit: $DG_JIT_CACHE_DIR"
 for g in 1 2 3; do
   echo "=== GATE $g (GPU $DEV) ==="
