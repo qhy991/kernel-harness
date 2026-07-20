@@ -16,7 +16,7 @@ from harness import timing as tb_timing
 from loader import load_deep_gemm_experimental
 
 from pathlib import Path
-CAND = Path("/home/qinhaiyan/KDA-Pilot-Exp-worktrees/q-b-deepgemm-fork-hbm35-deepgemm-fork-hbm35-20260719/llm/glm52_harness_q_b_decode_deepgemm_fork/candidate")
+CAND = Path(__file__).resolve().parent.parent / "candidate"
 from torch.utils.cpp_extension import load as _load_ext
 _ext = _load_ext(name="glm52_qb_decode_fork_scale_pack",
                  sources=[str(CAND / "scale_pack.cu")], verbose=False)

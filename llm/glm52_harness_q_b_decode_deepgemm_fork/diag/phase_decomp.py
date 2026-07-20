@@ -16,7 +16,7 @@ from harness import glm52_ops as ops
 from loader import load_deep_gemm_experimental
 fork = load_deep_gemm_experimental()
 from torch.utils.cpp_extension import load as _load_ext
-CAND = "/home/qinhaiyan/KDA-Pilot-Exp-worktrees/q-b-deepgemm-fork-hbm35-deepgemm-fork-hbm35-20260719/llm/glm52_harness_q_b_decode_deepgemm_fork/candidate"
+CAND = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "candidate")
 pack_scales = _load_ext(name="glm52_qb_decode_fork_scale_pack", sources=[CAND+"/scale_pack.cu"], verbose=False).pack_scales
 NSLOT = 8
 HERE = os.path.dirname(os.path.abspath(__file__))

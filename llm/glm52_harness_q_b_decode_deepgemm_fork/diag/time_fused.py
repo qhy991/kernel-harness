@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Time packed-full (current) vs fused (new) under the exact gate protocol."""
-import sys, statistics
+import os, sys, statistics
 sys.path.insert(0, "/home/qinhaiyan/KDA-Pilot-Exp/llm/scripts/deepgemm_glm52")
 sys.path.insert(0, "/home/qinhaiyan/Kernel-Harness/testbench")
 import torch
@@ -8,7 +8,7 @@ from harness import glm52_ops as ops
 from harness import timing as tb
 from loader import load_deep_gemm_experimental
 from torch.utils.cpp_extension import load as _load_ext
-CAND = "/home/qinhaiyan/KDA-Pilot-Exp-worktrees/q-b-deepgemm-fork-hbm35-deepgemm-fork-hbm35-20260719/llm/glm52_harness_q_b_decode_deepgemm_fork/candidate"
+CAND = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "candidate")
 pack_scales = _load_ext(name="glm52_qb_decode_fork_scale_pack", sources=[CAND+"/scale_pack.cu"], verbose=False).pack_scales
 fork = load_deep_gemm_experimental()
 HBM = 8.0e12
