@@ -18,16 +18,28 @@ Log: `docs/logs/baseline_repro.log`. Ridge 281.2 FLOP/byte; AI 1289–1719 ≫ r
 
 ## Span / single-launch (AC3)
 
-nsys (`docs/ncu/nsys_m1024.nsys-rep`): the timed op is **exactly one launch per `run()`**:
-`sm100::fwd::head64::sparse_attn_fwd_kernel<...>` (CuTe/tcgen05, SM90_TMA_LOAD/STORE,
-head64). Median 273.5 µs (matches the 281.9 µs CUPTI gate). Every radix_sort / randperm /
-normal kernel in the trace is `build_inputs` construction (per-row `torch.randperm`),
-OUTSIDE the timed window. The single-kernel span floor IS the kernel itself — no
-multi-launch host gap to remove (contrast decode, where split-KV could shrink a span).
+Committed evidence: `docs/artifacts/nsys/nsys_m1024_kern_sum.txt` (nsys kernel summary).
+The timed op is **exactly one launch per `run()`**: `sm100::fwd::head64::sparse_attn_fwd_kernel<...>`
+(CuTe/tcgen05, SM90_TMA_LOAD/STORE, head64) shows **7 instances for 7 `run()` calls** (1
+launch each), median 273.5 µs (matches the 281.9 µs CUPTI gate). Every radix_sort /
+randperm / normal kernel in the trace has 1024–5120 instances = `build_inputs` construction
+(per-row `torch.randperm`), OUTSIDE the timed window. The single-kernel span floor IS the
+kernel itself — no multi-launch host gap to remove (contrast decode, where split-KV could
+shrink a span).
+
+> Raw report `docs/ncu/nsys_m1024.nsys-rep` is **local-only** (repo-root `.gitignore`
+> ignores `*.nsys-rep`; regenerable). Regenerate:
+> `CUDA_VISIBLE_DEVICES=0 nsys profile -o docs/ncu/nsys_m1024 -t cuda python profiling/profile_dsa.py --M 1024 --iters 5 --warmup 2`
+> then `nsys stats --report cuda_gpu_kern_sum docs/ncu/nsys_m1024.nsys-rep`.
 
 ## NCU of stock kernel (AC3) — the headroom
 
-`docs/ncu/ncu_m1024.ncu-rep`, `ncu_m4096.ncu-rep` (cold-L2, `--cache-control all`).
+Committed evidence: `docs/artifacts/ncu/ncu_m1024_details.txt`, `ncu_m4096_details.txt`
+(metric extracts from the NCU reports, cold-L2, `--cache-control all`).
+
+> Raw reports `docs/ncu/ncu_m1024.ncu-rep` / `ncu_m4096.ncu-rep` are **local-only**
+> (repo-root `.gitignore` ignores `*.ncu-rep`; regenerable). Regenerate:
+> `CUDA_VISIBLE_DEVICES=0 ncu -k regex:sparse_attn_fwd -c 1 --cache-control all --section SpeedOfLight --section Occupancy --section LaunchStats --section SchedulerStats --section WarpStateStats -o docs/ncu/ncu_m1024 python profiling/profile_dsa.py --M 1024 --iters 1 --warmup 0`.
 
 | Metric | M=1024 | M=4096 |
 |---|---:|---:|

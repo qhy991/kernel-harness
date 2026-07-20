@@ -19,10 +19,14 @@ Compute-bound (AI 1289–1719 ≫ ridge 281). **Opposite regime to the dsa-decod
 waves/SM), so fresh evidence was gathered rather than reusing the decode argument.
 
 ## Span + NCU (AC3)
+Committed evidence: `docs/artifacts/nsys/nsys_m1024_kern_sum.txt`,
+`docs/artifacts/ncu/ncu_m{1024,4096}_details.txt` (raw `docs/ncu/*.ncu-rep`/`*.nsys-rep`
+are local-only — repo-root ignores those extensions; regen commands in `docs/floor_evidence.md`).
 - nsys: **exactly one launch per `run()`**: `sm100::fwd::head64::sparse_attn_fwd_kernel`
-  (CuTe/tcgen05, TMA). All radix_sort/randperm kernels are `build_inputs` construction,
-  outside the timed window. No multi-launch host gap to remove.
-- NCU (`docs/ncu/ncu_m1024.ncu-rep`, `ncu_m4096.ncu-rep`): **Compute(TC) 68–71% SoL**
+  (CuTe/tcgen05, TMA) = 7 instances for 7 calls. All radix_sort/randperm kernels
+  (1024–5120 instances) are `build_inputs` construction, outside the timed window. No
+  multi-launch host gap to remove.
+- NCU: **Compute(TC) 68–71% SoL**
   (top pipe = Tensor Core), DRAM 22%, L2 hit 72% → not memory bound. Occupancy 17.6%
   (theoretical 18.75%), **Block Limit registers=1, smem=1** → 1 CTA/SM. 2.83 active
   warps/scheduler; **59.9% no-eligible-warp cycles**; 43% of 7.05 stall cycles are

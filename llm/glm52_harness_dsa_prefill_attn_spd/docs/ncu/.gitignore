@@ -1,2 +1,6 @@
-# nsys sqlite is regenerable from the .nsys-rep; keep the rep, drop the derived db.
+# Raw profiler reports (*.ncu-rep, *.nsys-rep) are ignored by the REPO-ROOT .gitignore
+# (deliberate: binary bloat). They are LOCAL-ONLY and regenerable — see the regen commands
+# in docs/floor_evidence.md. The committed, human-readable evidence lives in
+# docs/artifacts/ncu/*_details.txt and docs/artifacts/nsys/*.txt. This rule additionally
+# drops the derived nsys sqlite so a stray local db is never staged.
 *.sqlite
