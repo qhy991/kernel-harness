@@ -41,7 +41,7 @@ if not _fm_file.startswith(_FORK + os.sep):
     raise RuntimeError(
         f"`flash_mla` resolved to {_fm_file or '<unknown>'}, not the task-local fork "
         f"under {_FORK}. A non-local flash_mla is shadowing the fork.")
-from flash_mla import flash_mla_sparse_fwd as _fork_sparse_fwd  # noqa: E402
+_fork_sparse_fwd = _fm.flash_mla_sparse_fwd  # from the validated task-local module
 
 
 def run(inputs: dict):

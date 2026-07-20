@@ -14,12 +14,12 @@ import argparse, os, sys
 # Harness root from the task-exposed env var (KDA_HARNESS_ROOT), with the known default as
 # fallback, so the committed reproduction command works outside the author's workstation.
 HARNESS = os.environ.get("KDA_HARNESS_ROOT", "/home/qinhaiyan/Kernel-Harness")
-_HARNESS_HARNESS = os.path.join(HARNESS, "testbench", "harness")
-if not os.path.isdir(_HARNESS_HARNESS):
+_HARNESS_PKG = os.path.join(HARNESS, "testbench", "harness")  # dir holding glm52_ops
+if not os.path.isdir(_HARNESS_PKG):
     raise RuntimeError(
-        f"Kernel-Harness not found at {HARNESS} (looked for {_HARNESS_HARNESS}). "
+        f"Kernel-Harness not found at {HARNESS} (looked for {_HARNESS_PKG}). "
         "Set KDA_HARNESS_ROOT to your harness checkout.")
-sys.path.insert(0, _HARNESS_HARNESS)
+sys.path.insert(0, _HARNESS_PKG)
 
 import torch
 import glm52_ops
