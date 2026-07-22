@@ -1,0 +1,89 @@
+From cccb46c93dd3470c021201628623c7e010616d3d Mon Sep 17 00:00:00 2001
+From: qhy991 <846726600@qq.com>
+Date: Wed, 22 Jul 2026 13:52:27 +0000
+Subject: [PATCH] experiment: bound sparse decode combine splits
+
+---
+ csrc/api/dense_decode.h             |  1 +
+ csrc/api/sparse_decode.h            | 13 +++++++++++++
+ csrc/params.h                       |  1 +
+ csrc/smxx/decode/combine/combine.cu |  2 +-
+ 4 files changed, 16 insertions(+), 1 deletion(-)
+
+diff --git a/csrc/api/dense_decode.h b/csrc/api/dense_decode.h
+index 7d765bf..dd6376d 100644
+--- a/csrc/api/dense_decode.h
++++ b/csrc/api/dense_decode.h
+@@ -205,6 +205,7 @@ dense_attn_decode_interface(
+         params.tile_scheduler_metadata_ptr,
+         params.num_splits_ptr,
+         params.num_sm_parts,
++        params.num_sm_parts,
+ 
+         nullptr,
+         at::cuda::getCurrentCUDAStream().stream()
+diff --git a/csrc/api/sparse_decode.h b/csrc/api/sparse_decode.h
+index 6df5c84..9ffd03b 100644
+--- a/csrc/api/sparse_decode.h
++++ b/csrc/api/sparse_decode.h
+@@ -1,5 +1,7 @@
+ #pragma once
+ 
++#include <algorithm>
++
+ #include "common.h"
+ 
+ #include "params.h"
+@@ -466,6 +468,16 @@ sparse_attn_decode_interface(
+     params.stride_o_accum_h_q = int64_stride_to_int(o_accum.stride(2));
+ 
+     impl->run(params, features);
++
++    // A request cannot be split more times than the number of top-k blocks it
++    // contains: every scheduler split advances by at least one block.  Use
++    // that per-request bound for the combine specialization instead of the
++    // device-wide number of scheduler parts.
++    int max_num_splits = std::max(cutlass::ceil_div(topk, impl_meta.block_size_topk), 1);
++    if (extra_topk > 0) {
++        max_num_splits += cutlass::ceil_div(extra_topk, impl_meta.block_size_topk);
++    }
++    max_num_splits = std::min(max_num_splits, impl_meta.num_sm_parts);
+     
+     CombineParams combine_params = {
+         b, s_q, h_q, d_v,
+@@ -483,6 +495,7 @@ sparse_attn_decode_interface(
+         params.tile_scheduler_metadata_ptr,
+         params.num_splits_ptr,
+         params.num_sm_parts,
++        max_num_splits,
+ 
+         ku::get_optional_tensor_ptr<float>(attn_sink),
+         at::cuda::getCurrentCUDAStream().stream()
+diff --git a/csrc/params.h b/csrc/params.h
+index 4433e8d..38b2ad2 100644
+--- a/csrc/params.h
++++ b/csrc/params.h
+@@ -118,6 +118,7 @@ struct CombineParams {
+     DecodingSchedMeta* __restrict__ tile_scheduler_metadata_ptr; // [num_sm_parts, ], contiguous
+     int* __restrict__ num_splits_ptr; // [batch_size+1, ], contiguous
+     int num_sm_parts;
++    int max_num_splits;
+ 
+     float* attn_sink;  // [h_q], may be nullptr
+ 
+diff --git a/csrc/smxx/decode/combine/combine.cu b/csrc/smxx/decode/combine/combine.cu
+index b924ba5..554f3e5 100644
+--- a/csrc/smxx/decode/combine/combine.cu
++++ b/csrc/smxx/decode/combine/combine.cu
+@@ -189,7 +189,7 @@ template<typename ElementT>
+ void run_flash_mla_combine_kernel(CombineParams &params) {
+     static constexpr int HEAD_DIM_V = 512;  // Since only this head dimension is supported by Flash MLA
+     FLASH_ASSERT(params.d_v == HEAD_DIM_V);
+-    MLA_NUM_SPLITS_SWITCH(params.num_sm_parts, NUM_SPLITS, [&] {
++    MLA_NUM_SPLITS_SWITCH(params.max_num_splits, NUM_SPLITS, [&] {
+         constexpr int BLOCK_SIZE_M = 8;
+         constexpr int NUM_THREADS = BLOCK_SIZE_M*32;
+         constexpr size_t smem_size = BLOCK_SIZE_M*(NUM_SPLITS+1)*sizeof(float);
+-- 
+2.43.0
+

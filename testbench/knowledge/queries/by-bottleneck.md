@@ -17,6 +17,7 @@
 
 ## memory-bandwidth
 
+- `glm52--absorbed_w_uv_decode--b200--20260722a` [no-win] absorbed_W_UV/decode — For GLM-5.2 DSA decode, treat the absorbed value path as part of the reached flashmla_kv split-KV plus combine chain. Reducing combine bookkeeping alone does not remove its partial-output traffic, and an eager micro-gain must be rejected when CUDA-graph replay is neutral.
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
 ## other

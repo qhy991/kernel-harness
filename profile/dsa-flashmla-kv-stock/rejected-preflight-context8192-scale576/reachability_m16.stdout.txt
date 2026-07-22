@@ -1,0 +1,134 @@
+{
+  "cuda_graph_mode": false,
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "1",
+    "SGLANG_GLM52_OPT": "0",
+    "SGLANG_ROOT": "/home/qinhaiyan/glm52-goal-runs/01-dsa_decode_value_path/sglang"
+  },
+  "execution_mode": "eager, current PyTorch CUDA stream",
+  "launch_contract": "explicit --dsa-decode-backend flashmla_kv",
+  "observed_call": {
+    "head_dim_v": 512,
+    "is_fp8_kvcache": true,
+    "softmax_scale": 0.041666666666666664,
+    "tensors": {
+      "block_table": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          16,
+          0
+        ],
+        "stride": [
+          1,
+          1
+        ]
+      },
+      "cache_seqlens": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          16
+        ],
+        "stride": [
+          1
+        ]
+      },
+      "indices": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          16,
+          1,
+          2048
+        ],
+        "stride": [
+          2048,
+          2048,
+          1
+        ]
+      },
+      "k_cache": {
+        "device": "cuda:0",
+        "dtype": "torch.float8_e4m3fn",
+        "shape": [
+          2048,
+          64,
+          1,
+          656
+        ],
+        "stride": [
+          41984,
+          656,
+          656,
+          1
+        ]
+      },
+      "num_splits": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          17
+        ],
+        "stride": [
+          1
+        ]
+      },
+      "q": {
+        "device": "cuda:0",
+        "dtype": "torch.bfloat16",
+        "shape": [
+          16,
+          1,
+          64,
+          576
+        ],
+        "stride": [
+          36864,
+          36864,
+          576,
+          1
+        ]
+      },
+      "tile_scheduler_metadata": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          148,
+          8
+        ],
+        "stride": [
+          8,
+          1
+        ]
+      }
+    }
+  },
+  "output": {
+    "device": "cuda:0",
+    "dtype": "torch.bfloat16",
+    "shape": [
+      16,
+      1,
+      64,
+      512
+    ],
+    "stride": [
+      32768,
+      32768,
+      512,
+      1
+    ]
+  },
+  "reached_symbol": "sgl_kernel.flash_mla.flash_mla_with_kvcache",
+  "sglang_kernel": {
+    "distribution": "0.4.4",
+    "extension_path": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/flashmla_ops.abi3.so",
+    "extension_sha256": "d8d97150bd86381c73406603cb7d6b682767535e0526053f04e3acefadb13316",
+    "module_path": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/flash_mla.py"
+  },
+  "source_entry": "DSAAttentionBackend._forward_flashmla_kv",
+  "task": "dsa_flashmla_kv_decode_m16",
+  "visible_device": "NVIDIA B200",
+  "world_size": 1
+}

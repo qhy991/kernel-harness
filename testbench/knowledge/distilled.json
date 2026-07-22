@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -176,6 +176,25 @@
       "recurring": false
     },
     {
+      "class": "memory-bandwidth::standalone-w-uv-reachability",
+      "bottleneck": "memory-bandwidth",
+      "technique": "standalone-w-uv-reachability",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "absorbed_W_UV"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The standalone W_UV operation is not a production replacement point and cannot establish a deployable win."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "memory-bandwidth::sglang-triton-w8a8-block-fp8",
       "bottleneck": "memory-bandwidth",
       "technique": "sglang-triton-w8a8-block-fp8",
@@ -191,6 +210,25 @@
         "The Triton path interpreted the packed UE8M0 scales incorrectly and produced very large output errors on the quick check."
       ],
       "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "memory-bandwidth::scheduler-bounded-combine-specialization",
+      "bottleneck": "memory-bandwidth",
+      "technique": "scheduler-bounded-combine-specialization",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "absorbed_W_UV"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The change removed shared-memory bookkeeping but left partial-output traffic intact, and paired production CUDA-graph replay did not clear the promotion threshold in either bucket."
+      ],
+      "suggested_owner": "doc|reviewer",
       "promoted": false,
       "recurring": false
     },

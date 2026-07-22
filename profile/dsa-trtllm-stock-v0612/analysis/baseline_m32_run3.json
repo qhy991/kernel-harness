@@ -1,0 +1,38 @@
+{
+  "candidate": {
+    "median_ms": 0.02801600005477667,
+    "min_ms": 0.026367999613285065,
+    "p95_ms": 0.02844800055027008,
+    "paired_p10_speedup": 0.9590443878113555,
+    "paired_p90_speedup": 1.0550239232784058,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/01-dsa_decode_value_path/kernel-harness/serving_native/candidates/reference.py",
+    "speedup": 0.9988649161334027
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.02801600005477667,
+    "min_ms": 0.02643200010061264,
+    "p95_ms": 0.028543999418616295
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "dsa_trtllm",
+    "name": "dsa_trtllm_decode_m32",
+    "notes": "Blackwell FP8-KV production backend (trtllm-gen), not flash_mla_sparse_fwd.",
+    "params": {
+      "batch": 32,
+      "context": 8192,
+      "head_dim": 576,
+      "heads": 64,
+      "page_size": 64,
+      "sparse_topk": 2048
+    },
+    "phase": "decode",
+    "source_symbol": "flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla",
+    "world_size": 1
+  }
+}

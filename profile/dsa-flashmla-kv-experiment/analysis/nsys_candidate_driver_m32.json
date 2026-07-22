@@ -1,0 +1,156 @@
+{
+  "candidate": "/home/qinhaiyan/glm52-goal-runs/01-dsa_decode_value_path/kernel-harness/profile/dsa-flashmla-kv-experiment/candidate.py",
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "1",
+    "SGLANG_ROOT": "/home/qinhaiyan/glm52-goal-runs/01-dsa_decode_value_path/sglang"
+  },
+  "execution_mode": "eager, current PyTorch CUDA stream",
+  "extension_path": "/home/qinhaiyan/glm52-goal-runs/01-dsa_decode_value_path/kernel-harness/profile/dsa-flashmla-kv-experiment/artifacts/flashmla_goal01_ops.so",
+  "extension_sha256": "091b5d42408e0a2def6086cc1d44e0ec12db6e936481ac019c7d982d90518435",
+  "inputs": {
+    "block_table": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        32,
+        0
+      ],
+      "stride": [
+        1,
+        1
+      ]
+    },
+    "cache_seqlens": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        32
+      ],
+      "stride": [
+        1
+      ]
+    },
+    "indices": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        32,
+        1,
+        2048
+      ],
+      "stride": [
+        2048,
+        2048,
+        1
+      ]
+    },
+    "k_cache": {
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        4096,
+        64,
+        1,
+        656
+      ],
+      "stride": [
+        41984,
+        656,
+        656,
+        1
+      ]
+    },
+    "num_splits": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        33
+      ],
+      "stride": [
+        1
+      ]
+    },
+    "query": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        32,
+        1,
+        64,
+        576
+      ],
+      "stride": [
+        36864,
+        36864,
+        576,
+        1
+      ]
+    },
+    "tile_scheduler_metadata": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        148,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    }
+  },
+  "iterations": 20,
+  "num_splits": [
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28,
+    32,
+    36,
+    40,
+    44,
+    48,
+    52,
+    56,
+    60,
+    64,
+    68,
+    72,
+    76,
+    80,
+    84,
+    88,
+    92,
+    96,
+    100,
+    104,
+    108,
+    112,
+    116,
+    120,
+    124,
+    128
+  ],
+  "operator_namespace": "sgl_kernel_goal01",
+  "output": {
+    "device": "cuda:0",
+    "dtype": "torch.bfloat16",
+    "shape": [
+      32,
+      1,
+      64,
+      512
+    ],
+    "stride": [
+      32768,
+      32768,
+      512,
+      1
+    ]
+  },
+  "task": "dsa_flashmla_kv_decode_m32"
+}

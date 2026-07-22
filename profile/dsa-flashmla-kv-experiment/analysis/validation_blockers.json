@@ -1,0 +1,24 @@
+{
+  "authorized_gpu_allocation": {
+    "CUDA_VISIBLE_DEVICES": "1",
+    "logical_device_count": 1,
+    "logical_device_name": "NVIDIA B200",
+    "physical_gpu": 1
+  },
+  "candidate_production_dispatch_enabled": false,
+  "complete_indexer_to_attention_region": {
+    "status": "not-run",
+    "why": "The available model-free DSA fixture synthesizes top-k indices; no local weight-free test executes the production GLM-5.2 indexer score/top-k path."
+  },
+  "eight_rank_end_to_end": {
+    "required_topology": "TP8/DP8/EP8",
+    "status": "externally-blocked",
+    "why": "The host has four B200 GPUs and this scheduler allocation exposes only physical GPU 1 as logical GPU 0. The eight-rank gate was not weakened or relabeled."
+  },
+  "four_gpu_diagnostic": {
+    "status": "not-run",
+    "why": "The scheduler authorized only physical GPU 1; using the other three host GPUs would violate the allocation and the user's visible-GPU restriction."
+  },
+  "host_physical_gpu_count": 4,
+  "stock_fallback_active": true
+}

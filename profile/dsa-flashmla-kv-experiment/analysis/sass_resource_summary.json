@@ -1,0 +1,32 @@
+{
+  "architecture": "sm_100a",
+  "candidate_active": {
+    "function": "flash_fwd_mla_combine_kernel<bf16,512,8,32,256>",
+    "registers_per_thread": 48,
+    "shared_bytes": 2048,
+    "static_instruction_count": 279,
+    "static_instruction_groups": {
+      "fadd": 11,
+      "ffma": 17,
+      "loads": 39,
+      "mufu": 6,
+      "shfl": 10,
+      "stores": 9
+    }
+  },
+  "method": "cuobjdump --dump-resource-usage and --dump-sass --gpu-architecture sm_100a --function <mangled-name>",
+  "stock_active": {
+    "function": "flash_fwd_mla_combine_kernel<bf16,512,8,160,256>",
+    "registers_per_thread": 48,
+    "shared_bytes": 6144,
+    "static_instruction_count": 359,
+    "static_instruction_groups": {
+      "fadd": 23,
+      "ffma": 17,
+      "loads": 47,
+      "mufu": 14,
+      "shfl": 10,
+      "stores": 13
+    }
+  }
+}

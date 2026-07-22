@@ -101,6 +101,10 @@
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714c` [win] Routed Expert Gate+Up NVFP4/decode — For fixed-shape GLM-5.2 NVFP4 MoE decode harness tasks, do not pass small CUDA scalar tensors through .item() in solution.py. If values are fixed by task.json/definition axes, use Python constants or shape-derived Python ints so the timed call contains the real FlashInfer work instead of device-host synchronization. Validate each FlashInfer routing knob with repeat-3 because several correct API choices differ mostly by noise.
 
+## scheduler-bounded-combine-specialization
+
+- `glm52--absorbed_w_uv_decode--b200--20260722a` [no-win] absorbed_W_UV/decode — For GLM-5.2 DSA decode, treat the absorbed value path as part of the reached flashmla_kv split-KV plus combine chain. Reducing combine bookkeeping alone does not remove its partial-output traffic, and an eager micro-gain must be rejected when CUDA-graph replay is neutral.
+
 ## separate-nvfp4-task-contract
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714b` [no-win] Routed Expert Gate+Up NVFP4/decode — For GLM-5.2 NVFP4 MoE decode on sm_100, enabling FlashInfer PDL may shift median latency by about 1-2%, but it is not stable enough to satisfy the conservative gate on the M=16/32 sweep. The main remaining headroom is likely reducing fixed TRT-LLM runner overhead or exposing a gate-up-only primitive instead of timing the fused MoE path.
@@ -113,6 +117,10 @@
 ## sglang-triton-w8a8-block-fp8
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## standalone-w-uv-reachability
+
+- `glm52--absorbed_w_uv_decode--b200--20260722a` [no-win] absorbed_W_UV/decode — For GLM-5.2 DSA decode, treat the absorbed value path as part of the reached flashmla_kv split-KV plus combine chain. Reducing combine bookkeeping alone does not remove its partial-output traffic, and an eager micro-gain must be rejected when CUDA-graph replay is neutral.
 
 ## triton-direct-active-row-kernel
 
