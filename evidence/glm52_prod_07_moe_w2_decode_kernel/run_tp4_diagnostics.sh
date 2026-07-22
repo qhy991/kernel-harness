@@ -58,8 +58,10 @@ run_one nvlink nvidia-smi nvlink --status
 workloads=(
     ep4_deepep_ll_dispatch_decode_m16
     ep4_deepep_ll_combine_decode_m16
+    ep4_deepep_ll_moe_region_decode_m16
     ep4_deepep_ll_dispatch_decode_m32
     ep4_deepep_ll_combine_decode_m32
+    ep4_deepep_ll_moe_region_decode_m32
 )
 for trial in 1 2 3; do
     for workload in "${workloads[@]}"; do

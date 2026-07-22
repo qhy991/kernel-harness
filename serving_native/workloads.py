@@ -26,6 +26,17 @@ class Workload:
     def distributed(self) -> bool:
         return self.world_size > 1
 
+    @property
+    def evidence_scope(self) -> str:
+        """Keep the four-rank diagnostic visibly separate from EP8 evidence."""
+        if self.family == "deepep_ll_moe_region" and self.world_size == 4:
+            return "diagnostic_ep4_lower_level_eager_no_overlap"
+        if self.world_size == 4:
+            return "diagnostic_ep4_not_production"
+        if self.world_size == 8:
+            return "production_ep8_component_requires_acceptance"
+        return "single_gpu_component"
+
 
 _COMMON = dict(hidden=6144, experts=256, topk=8)
 _DECODE_M_BUCKETS = (16, 32)
@@ -388,6 +399,46 @@ def _add_four_gpu_lane() -> None:
                 notes,
             )
 
+        # This is deliberately a four-rank, eager, no-overlap diagnostic.  Its
+        # local expert geometry follows the current source formula and must not
+        # be cited as the fixed EP8 M16/M32 production buckets above.
+        expected_m = (
+            m * world_size * _COMMON["topk"] + _COMMON["experts"]
+        ) // _COMMON["experts"]
+        name = f"ep4_deepep_ll_moe_region_decode_{suffix}"
+        WORKLOADS[name] = Workload(
+            name,
+            "deepep_ll_moe_region",
+            "decode",
+            world_size,
+            (
+                "deep_ep.Buffer.low_latency_dispatch -> "
+                "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+                "grouped_gemm_nt_f8f8bf16_masked -> "
+                "sglang.srt.layers.moe.moe_runner.deep_gemm."
+                "_varlen_deep_gemm_silu_mul_quant -> "
+                "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+                "grouped_gemm_nt_f8f8bf16_masked -> "
+                "deep_ep.Buffer.low_latency_combine"
+            ),
+            dict(
+                **deepep_decode,
+                experts_per_rank=_COMMON["experts"] // world_size,
+                expert_slab=deepep_decode["max_dispatch_tokens"] * world_size,
+                expected_m=expected_m,
+                group_size=128,
+                w13_k=6144,
+                w13_n=4096,
+                w2_k=2048,
+                w2_n=6144,
+            ),
+            (
+                "Lower-level eager no-overlap EP4 diagnostic: raw dispatch->W13"
+                "->SwiGLU/quant->W2->raw combine; current-source expected_m "
+                "headroom, never production graph, active-overlap, or EP8 evidence."
+            ),
+        )
+
 
 _add_four_gpu_lane()
 
@@ -406,6 +457,7 @@ def as_dict(workload: Workload) -> dict[str, Any]:
         "phase": workload.phase,
         "world_size": workload.world_size,
         "distributed": workload.distributed,
+        "evidence_scope": workload.evidence_scope,
         "source_symbol": workload.source_symbol,
         "params": dict(workload.params),
         "notes": workload.notes,

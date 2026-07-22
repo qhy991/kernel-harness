@@ -39,6 +39,8 @@ def main() -> int:
     assert "tp4_allgather_decode_m16" in names
     assert "ep4_deepep_ll_dispatch_decode_m16" in names
     assert "ep4_deepep_ll_combine_decode_m32" in names
+    assert "ep4_deepep_ll_moe_region_decode_m16" in names
+    assert "ep4_deepep_ll_moe_region_decode_m32" in names
     assert "ep4_deepep_normal_dispatch_prefill" in names
     assert not any("index_k_proj" in name for name in names)
     assert not any("moe_gate" in name or "moe_up" in name for name in names)
@@ -80,6 +82,18 @@ def main() -> int:
         assert source.params["expected_m"] == expected_m
         assert "Current-source" in source.notes
 
+        ep4_region = WORKLOADS[f"ep4_deepep_ll_moe_region_decode_m{m}"]
+        assert ep4_region.family == "deepep_ll_moe_region"
+        assert ep4_region.world_size == 4
+        assert ep4_region.params["local_tokens"] == m
+        assert ep4_region.params["experts_per_rank"] == 64
+        assert ep4_region.params["expert_slab"] == 512
+        assert ep4_region.params["expected_m"] == m // 8 + 1
+        assert ep4_region.evidence_scope == (
+            "diagnostic_ep4_lower_level_eager_no_overlap"
+        )
+        assert "EP8 evidence" in ep4_region.notes
+
     sglang_root = Path(os.environ.get("SGLANG_ROOT", "/home/qinhaiyan/sglang"))
     source_checks = {
         "python/sglang/kernels/ops/quantization/fp8_kernel.py": (
@@ -120,6 +134,75 @@ def main() -> int:
         source = (sglang_root / relative).read_text()
         for needle in needles:
             assert needle in source, f"production source contract drift: {relative}: {needle}"
+
+    runner_source = (HERE / "runner.py").read_text()
+    runner_tree = ast.parse(runner_source, filename=str(HERE / "runner.py"))
+    functions = {
+        node.name: node
+        for node in ast.walk(runner_tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
+    ll_dispatch = functions["_run_deepep_ll_dispatch"]
+    ep4_region = functions["_run_deepep_ll_moe_region"]
+
+    def calls_named(function, name):
+        return [
+            node
+            for node in ast.walk(function)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == name
+        ]
+
+    def keyword_is(call, name, value):
+        return any(
+            keyword.arg == name
+            and isinstance(keyword.value, ast.Constant)
+            and keyword.value.value is value
+            for keyword in call.keywords
+        )
+
+    # Device-to-host correctness shaping must stay outside the event-timed
+    # dispatch and composed-region methods.
+    for function in (ll_dispatch, ep4_region):
+        forbidden_host_reads = [
+            node.func.attr
+            for node in ast.walk(function)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in {"item", "tolist", "cpu", "numpy"}
+        ]
+        assert not forbidden_host_reads, (
+            f"{function.name} performs timed host reads: {forbidden_host_reads}"
+        )
+
+    dispatch_source = ast.unparse(ll_dispatch)
+    assert "return_recv_hook=True" in dispatch_source
+    assert "async_finish=False" in dispatch_source
+    assert "hook()" in dispatch_source
+
+    region_source = ast.unparse(ep4_region)
+    assert "_varlen_deep_gemm_silu_mul_quant" in region_source
+    assert "low_latency_combine" in region_source
+    assert "return_recv_hook=True" in region_source
+    assert "hook()" in region_source
+    assert "op_context('moe_gate_proj')" in region_source
+    assert "op_context('moe_down_proj')" in region_source
+    assert "inputs['masked_m'] = masked_m" not in region_source
+    assert calls_named(ep4_region, "fill_"), (
+        "untimed correctness mode must poison fresh W13/W2 outputs"
+    )
+    gemm_calls = calls_named(ep4_region, "grouped_gemm_nt_f8f8bf16_masked")
+    assert len(gemm_calls) == 2
+    for call in gemm_calls:
+        assert keyword_is(call, "overlap_args", None)
+        assert keyword_is(call, "recipe_a", None)
+        assert keyword_is(call, "recipe_b", None)
+
+    assert "runtime._collect_correctness_state = True" in runner_source
+    assert "fresh_inputs = runtime.build_inputs()" in runner_source
+    assert "fresh_repeat_allclose_passed" in runner_source
+    assert "global_received_tokens" in runner_source
 
     for path in HERE.glob("*.py"):
         ast.parse(path.read_text(), filename=str(path))
