@@ -184,6 +184,8 @@ def main() -> int:
         ".mul_(13)",
         "rank_term = 2 * self.rank - (self.world_size - 1)",
         "establish_default_to_execution_readiness",
+        "runtime.cpu_barrier()",
+        '"rank_start_alignment"',
         "collective_end.record",
         "ready_end.record",
         "torch.neg(output, out=runtime.consumer)",
@@ -205,6 +207,32 @@ def main() -> int:
         "cuda_graph requires --stream nondefault",
     ):
         assert needle in allreduce_runner, f"AllReduce runner contract drift: {needle}"
+    assert "runtime.barrier()" not in allreduce_runner
+    invoke_source = allreduce_runner.split("def _invoke(", 1)[1].split(
+        "def _capture_callable(", 1
+    )[0]
+    invoke_order = (
+        'runtime.prepare_for_call(inputs, variant)',
+        'start = torch.cuda.Event(enable_timing=True)',
+        'runtime.execution_stream.synchronize()',
+        'runtime.cpu_barrier()',
+        'launch_timestamp_ns = time.perf_counter_ns()',
+        'start.record(runtime.execution_stream)',
+        'result = _normalize_result(fn())',
+    )
+    invoke_positions = [invoke_source.index(needle) for needle in invoke_order]
+    assert invoke_positions == sorted(invoke_positions), invoke_order
+    capture_source = allreduce_runner.split("def _capture_callable(", 1)[1].split(
+        "def _sample_summary(", 1
+    )[0]
+    capture_order = (
+        'runtime.prepare_for_call(inputs, variant)',
+        'runtime.execution_stream.synchronize()',
+        'runtime.cpu_barrier()',
+        'graph = torch.cuda.CUDAGraph()',
+    )
+    capture_positions = [capture_source.index(needle) for needle in capture_order]
+    assert capture_positions == sorted(capture_positions), capture_order
 
     launch_source = (HERE / "launch.py").read_text()
     assert "parse_known_args" in launch_source

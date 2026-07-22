@@ -15,6 +15,7 @@ import os
 import statistics
 import subprocess
 import sys
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -730,10 +731,19 @@ def _invoke(
     try:
         with runtime.use_execution_stream():
             runtime.prepare_for_call(inputs, variant)
-            runtime.barrier()
             start = torch.cuda.Event(enable_timing=True)
             collective_end = torch.cuda.Event(enable_timing=True)
             ready_end = torch.cuda.Event(enable_timing=True)
+            # A device-group barrier is asynchronous with respect to the host
+            # and can leave its cross-rank wait between the start event and the
+            # collective.  Complete restoration first, then align launch
+            # arrival with the blocking TP CPU group.  The host timestamp makes
+            # that alignment independently auditable without assuming equal
+            # CUDA-event durations for asymmetric collective roles.
+            runtime.execution_stream.synchronize()
+            runtime.cpu_barrier()
+            launch_timestamp_ns = time.perf_counter_ns()
+            local["launch_timestamp_ns"] = launch_timestamp_ns
             start.record(runtime.execution_stream)
             result = _normalize_result(fn())
             collective_end.record(runtime.execution_stream)
@@ -806,10 +816,14 @@ def _invoke(
     assert result is not None
     collective_rank_ms = [float(item["collective_ms"]) for item in gathered]
     ready_rank_ms = [float(item["ready_ms"]) for item in gathered]
+    launch_timestamps_ns = [int(item["launch_timestamp_ns"]) for item in gathered]
     sample = {
         "sample_index": sample_index,
         "position": position,
         "variant": variant,
+        "launch_timestamp_ns_by_rank": launch_timestamps_ns,
+        "launch_timestamp_span_ns": max(launch_timestamps_ns)
+        - min(launch_timestamps_ns),
         "readiness_probe_exact": True,
         "collective_only": {
             "local_ms": float(local["collective_ms"]),
@@ -843,8 +857,8 @@ def _capture_callable(
         runtime.establish_default_to_execution_readiness()
         with runtime.use_execution_stream():
             runtime.prepare_for_call(inputs, variant)
-            runtime.barrier()
         runtime.execution_stream.synchronize()
+        runtime.cpu_barrier()
 
         graph = torch.cuda.CUDAGraph()
         with runtime.tp_group.graph_capture(stream=runtime.execution_stream) as context:
@@ -1465,6 +1479,11 @@ def run_task(args: argparse.Namespace) -> int:
                 ),
                 "restoration": (
                     "variant source-to-local copy and consumer/probe poison occur "
+                    "before every start event"
+                ),
+                "rank_start_alignment": (
+                    "selected stream synchronized after restoration; blocking TP "
+                    "CPU-group barrier; host launch timestamp recorded immediately "
                     "before every start event"
                 ),
             },
