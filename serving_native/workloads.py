@@ -32,6 +32,48 @@ _DECODE_M_BUCKETS = (16, 32)
 
 
 WORKLOADS: dict[str, Workload] = {
+    "dsa_trtllm_prefill_m4096_ctx32768": Workload(
+        "dsa_trtllm_prefill_m4096_ctx32768",
+        "dsa_trtllm_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa_backend."
+            "DeepseekSparseAttnBackend._forward_trtllm -> "
+            "flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla"
+        ),
+        dict(
+            local_tokens=4096,
+            requests=1,
+            prefix_tokens=28672,
+            context=32768,
+            heads=64,
+            qk_nope_head_dim=192,
+            kv_lora_rank=512,
+            qk_rope_head_dim=64,
+            head_dim=576,
+            qk_head_dim=256,
+            value_dim=512,
+            sparse_topk=2048,
+            page_size=64,
+            workspace_bytes=384 * 1024 * 1024,
+            query_dtype="float8_e4m3fn",
+            kv_dtype="float8_e4m3fn",
+            output_dtype="bfloat16",
+            sequence_distribution="single_sequence_final_chunk_scattered_topk",
+            execution_mode="eager",
+            attention_tp=1,
+            attention_dp=8,
+            context_parallel=1,
+            deployment_world_size=8,
+        ),
+        (
+            "Rank-local B200 TP8/DP8/EP8 ABI: the final 4096-token chunk of one "
+            "32768-token sequence. Each query has a deterministic scattered causal "
+            "top-2048 table. Standalone world_size=1 isolates the exact production "
+            "FlashInfer/TRT-LLM call; eight-rank serving acceptance remains separate."
+        ),
+    ),
     "dp_allgather_prefill": Workload(
         "dp_allgather_prefill",
         "allgather",

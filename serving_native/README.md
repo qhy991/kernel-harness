@@ -17,6 +17,7 @@ and W2 stages; and communication includes both DP AllGather and both DeepEP mode
 |---|---:|---|
 | decode | `M=16` and `M=32` on every DP rank | observed production CUDA-graph buckets; DP8 does not divide M |
 | prefill | `M=4096` per DP rank | 32768-token balanced chunk split across DP8 |
+| DSA prefill attention | `M=4096`, prefix=28672, context=32768 | Separately named final-chunk, scattered-topk rank-local TRT-LLM ABI |
 | DeepEP buffer | max dispatch 128 per rank | current SGLang production default |
 | DeepEP-LL MoE | E=32, slab=1024, expected M=4/8 | EP8 packed receive layout at decode M=16/32 |
 | topology | 8 ranks | official single-node B200 TP8/DP8/EP8 lane |
@@ -36,6 +37,10 @@ serving_native/run.sh --describe dp_allgather_decode_m16
 
 # One-GPU production ABI
 serving_native/run.sh linear_indexer_wq_b_decode_m16 \
+  --candidate serving_native/candidates/reference.py
+
+# One-GPU production DSA prefill ABI (official TP8/DP8 acceptance is separate)
+serving_native/run.sh dsa_trtllm_prefill_m4096_ctx32768 \
   --candidate serving_native/candidates/reference.py
 
 # Eight-GPU SGLang GroupCoordinator AllGather
@@ -112,6 +117,10 @@ buckets do not need to win. Configure that policy in SGLang with, for example,
 - separate `moe_gate`/`moe_up` assumptions are replaced by
   M16/M32 variants of fused W13, SwiGLU+quant, and W2.
 - `flash_mla_sparse_fwd` is replaced by `dsa_trtllm_decode_m16/m32`.
+- DSA prefill is represented separately by
+  `dsa_trtllm_prefill_m4096_ctx32768`: FP8 paged KV, 64 heads, top-k 2048,
+  page size 64, and one final 4K chunk of a 32K sequence. This distribution is
+  encoded in the name; a different live distribution requires another workload.
 - communication is represented explicitly by M16/M32 AllGather and DeepEP tasks.
 - the four-GPU diagnostic lane adds M16/M32 AllReduce, AllGather, and DeepEP
   tasks with `world_size=4`; EP4 has 64 local experts per rank.

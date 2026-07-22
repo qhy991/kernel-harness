@@ -158,6 +158,8 @@ class Runtime:
             return self._build_moe_swiglu_quant()
         if family == "dsa_trtllm":
             return self._build_dsa_trtllm()
+        if family == "dsa_trtllm_prefill":
+            return self._build_dsa_trtllm_prefill()
         if family == "allgather":
             return self._build_allgather()
         if family == "allreduce":
@@ -367,6 +369,72 @@ class Runtime:
             "bmm1_scale": head_dim**-0.5,
         }
 
+    def _build_dsa_trtllm_prefill(self) -> dict[str, Any]:
+        """Build the fixed rank-local GLM-5.2 sparse-prefill production ABI.
+
+        TRT-LLM's sparse MLA entry point treats every prefill query token as a
+        q_len=1 batch row.  The rows share one paged FP8 KV pool.  The selected
+        token locations are scattered but causal and deterministic; the
+        workload name fixes this distribution rather than pretending it came
+        from a live indexer trace.
+        """
+        p = self.workload.params
+        tokens = p["local_tokens"]
+        prefix = p["prefix_tokens"]
+        context = p["context"]
+        heads = p["heads"]
+        head_dim = p["head_dim"]
+        topk = p["sparse_topk"]
+        page = p["page_size"]
+        if prefix + tokens != context:
+            raise RuntimeError("DSA prefill workload requires prefix + local_tokens == context")
+        if prefix < topk:
+            raise RuntimeError("DSA prefill scattered full-topk workload requires prefix >= topk")
+
+        query = (
+            self.torch.randn(
+                (tokens, 1, heads, head_dim),
+                device=self.device,
+                dtype=self.torch.float32,
+                generator=self._generator(14),
+            )
+            * 0.05
+        ).to(self.torch.float8_e4m3fn)
+        num_pages = (context + page - 1) // page
+        kv_cache = (
+            self.torch.randn(
+                (num_pages, 1, page, head_dim),
+                device=self.device,
+                dtype=self.torch.float32,
+                generator=self._generator(15),
+            )
+            * 0.05
+        ).to(self.torch.float8_e4m3fn)
+
+        rows = self.torch.arange(tokens, device=self.device, dtype=self.torch.int64)[:, None]
+        cols = self.torch.arange(topk, device=self.device, dtype=self.torch.int64)[None, :]
+        causal_limits = prefix + rows + 1
+        # Prime-stride permutation-like rows avoid the unrealistically contiguous
+        # gather pattern of a trailing window while remaining reproducible.
+        selected_tokens = (cols * 15485863 + rows * 32452843) % causal_limits
+        block_tables = selected_tokens.to(self.torch.int32).unsqueeze(1)
+
+        return {
+            "query": query,
+            "kv_cache": kv_cache,
+            "workspace": self.torch.zeros(
+                p["workspace_bytes"], dtype=self.torch.uint8, device=self.device
+            ),
+            "block_tables": block_tables,
+            "seq_lens": self.torch.full(
+                (tokens,), topk, dtype=self.torch.int32, device=self.device
+            ),
+            "max_seq_len": context,
+            "sparse_topk": topk,
+            # GLM-5.2 qk_head_dim = 192 (nope) + 64 (rope) = 256.
+            "bmm1_scale": p["qk_head_dim"] ** -0.5,
+        }
+
     def _build_allgather(self) -> dict[str, Any]:
         p = self.workload.params
         local = self.torch.randn(
@@ -557,16 +625,18 @@ class Runtime:
                     topk=inputs["topk"],
                 )
             )
-        if family == "dsa_trtllm":
+        if family in ("dsa_trtllm", "dsa_trtllm_prefill"):
             import flashinfer.decode
+
+            p = self.workload.params
 
             out = flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla(
                 query=inputs["query"],
                 kv_cache=inputs["kv_cache"],
                 workspace_buffer=inputs["workspace"],
-                qk_nope_head_dim=192,
-                kv_lora_rank=512,
-                qk_rope_head_dim=64,
+                qk_nope_head_dim=p.get("qk_nope_head_dim", 192),
+                kv_lora_rank=p.get("kv_lora_rank", 512),
+                qk_rope_head_dim=p.get("qk_rope_head_dim", 64),
                 block_tables=inputs["block_tables"],
                 seq_lens=inputs["seq_lens"],
                 max_seq_len=inputs["max_seq_len"],
@@ -871,6 +941,7 @@ def run_task(args: argparse.Namespace) -> int:
                 else "maximum CUDA-event latency across ranks"
             ),
             "candidate": None,
+            "reference_samples_ms": reference_values,
         }
         if candidate_module is not None:
             assert candidate_values is not None
@@ -891,6 +962,8 @@ def run_task(args: argparse.Namespace) -> int:
             candidate_summary["paired_p90_speedup"] = ordered_ratios[
                 min(len(ordered_ratios) - 1, max(0, int(0.9 * len(ordered_ratios)) - 1))
             ]
+            candidate_summary["samples_ms"] = candidate_values
+            candidate_summary["paired_speedups"] = paired_ratios
             result["candidate"] = candidate_summary
 
         if runtime.rank == 0:

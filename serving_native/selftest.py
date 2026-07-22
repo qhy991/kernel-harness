@@ -27,6 +27,7 @@ def main() -> int:
     assert "linear_indexer_wq_b_decode_m32" in names
     assert "indexer_wk_weights_decode_m16" in names
     assert "dsa_trtllm_decode_m32" in names
+    assert "dsa_trtllm_prefill_m4096_ctx32768" in names
     assert "moe_w13_grouped_decode_m16" in names
     assert "moe_w2_grouped_decode_m32" in names
     assert "deepep_normal_dispatch_prefill" in names
@@ -50,8 +51,24 @@ def main() -> int:
     assert {
         workload.params["batch"]
         for workload in WORKLOADS.values()
-        if workload.family == "dsa_trtllm"
+        if workload.family == "dsa_trtllm" and workload.phase == "decode"
     } == decode_ms
+    dsa_prefill = WORKLOADS["dsa_trtllm_prefill_m4096_ctx32768"]
+    assert dsa_prefill.phase == "prefill"
+    assert dsa_prefill.world_size == 1
+    assert dsa_prefill.params["local_tokens"] == 4096
+    assert dsa_prefill.params["prefix_tokens"] == 28672
+    assert dsa_prefill.params["context"] == 32768
+    assert dsa_prefill.params["heads"] == 64
+    assert dsa_prefill.params["head_dim"] == 576
+    assert dsa_prefill.params["qk_nope_head_dim"] == 192
+    assert dsa_prefill.params["kv_lora_rank"] == 512
+    assert dsa_prefill.params["qk_rope_head_dim"] == 64
+    assert dsa_prefill.params["sparse_topk"] == 2048
+    assert dsa_prefill.params["page_size"] == 64
+    assert dsa_prefill.params["workspace_bytes"] == 384 * 1024 * 1024
+    assert dsa_prefill.params["execution_mode"] == "eager"
+    assert dsa_prefill.params["context_parallel"] == 1
     assert {
         workload.params["local_tokens"]
         for workload in WORKLOADS.values()
@@ -74,8 +91,14 @@ def main() -> int:
             "self.wk_weights_proj = ReplicatedLinear",
         ),
         "python/sglang/srt/layers/attention/dsa_backend.py": (
+            "def forward_extend(",
+            "is_prefill=True",
             "trtllm_batch_decode_with_kv_cache_mla",
             'backend="trtllm-gen"',
+        ),
+        "python/sglang/srt/arg_groups/overrides.py": (
+            'default = "trtllm" if major >= 10 else "flashmla_kv"',
+            'declared["dsa_prefill_backend"] = default',
         ),
         "python/sglang/srt/layers/moe/moe_runner/deep_gemm.py": (
             "def _varlen_deep_gemm_silu_mul_quant",
