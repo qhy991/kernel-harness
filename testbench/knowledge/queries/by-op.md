@@ -28,3 +28,9 @@
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
+
+## flashmla_kv_score
+
+- `glm52--dsa_decode_score_path--b200--20260722c` [no-win] flashmla_kv_score/decode — For fused FlashMLA decode, prove DSO symbol ownership before trusting an isolated extension: RTLD_LOCAL prevents outward interposition but does not force inward weak references to bind locally. Use -Bsymbolic plus a relocation audit, then require paired production-ABI and graph evidence before promotion.
+- `glm52--dsa_decode_score_path--b200--20260722b` [no-win] flashmla_kv_score/decode — For fused FlashMLA decode, prove DSO symbol ownership before trusting an isolated extension: RTLD_LOCAL prevents outward interposition but does not force inward weak references to bind locally. Use -Bsymbolic plus a relocation audit, then require paired production-ABI and graph evidence before promotion.
+- `glm52--dsa_decode_score_path--b200--20260722a` [no-win] flashmla_kv_score/decode — In fused FlashMLA decode, a plausible score-path instruction reduction is insufficient when split-KV synchronization and combine overhead dominate. Preserve exact stock fallback until paired production-ABI measurements show a bucket win.

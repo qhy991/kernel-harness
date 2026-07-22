@@ -40,30 +40,48 @@ def _is_supported(inputs, runtime) -> bool:
     """Static, graph-safe oracle for the only source-specialized ABI."""
     q = inputs["q"]
     kv = inputs["kv_cache"]
+    cache_seqlens = inputs["cache_seqlens"]
     indices = inputs["indices"]
+    block_table = inputs["block_table"]
     metadata = inputs["tile_scheduler_metadata"]
     splits = inputs["num_splits"]
     m = q.shape[0]
+    target_m = {
+        "dsa_flashmla_kv_decode_m16": 16,
+        "dsa_flashmla_kv_decode_m32": 32,
+    }.get(runtime.workload.name)
     return (
-        runtime.workload.name
-        in {"dsa_flashmla_kv_decode_m16", "dsa_flashmla_kv_decode_m32"}
-        and m in {16, 32}
+        target_m == m
+        and q.device.type == "cuda"
         and tuple(q.shape) == (m, 1, 64, 576)
         and tuple(q.stride()) == (36864, 36864, 576, 1)
         and q.dtype == torch.bfloat16
         and tuple(kv.shape[1:]) == (64, 1, 656)
         and tuple(kv.stride()) == (41984, 656, 656, 1)
         and kv.dtype == torch.float8_e4m3fn
+        and kv.device == q.device
+        and tuple(cache_seqlens.shape) == (m,)
+        and tuple(cache_seqlens.stride()) == (1,)
+        and cache_seqlens.dtype == torch.int32
+        and cache_seqlens.device == q.device
         and tuple(indices.shape) == (m, 1, 2048)
         and tuple(indices.stride()) == (2048, 2048, 1)
         and indices.dtype == torch.int32
+        and indices.device == q.device
+        and tuple(block_table.shape) == (m, 0)
+        and tuple(block_table.stride()) == (1, 1)
+        and block_table.dtype == torch.int32
+        and block_table.device == q.device
         and tuple(metadata.shape) == (148, 8)
+        and tuple(metadata.stride()) == (8, 1)
         and metadata.dtype == torch.int32
+        and metadata.device == q.device
         and tuple(splits.shape) == (m + 1,)
+        and tuple(splits.stride()) == (1,)
         and splits.dtype == torch.int32
+        and splits.device == q.device
         and inputs["head_dim_v"] == 512
         and inputs["softmax_scale"] == 0.0625
-        and tuple(inputs["block_table"].shape) == (m, 0)
     )
 
 

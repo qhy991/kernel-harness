@@ -117,3 +117,9 @@
 ## triton-direct-active-row-kernel
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
+
+## v32-page64-direct-coordinate
+
+- `glm52--dsa_decode_score_path--b200--20260722c` [no-win] flashmla_kv_score/decode — For fused FlashMLA decode, prove DSO symbol ownership before trusting an isolated extension: RTLD_LOCAL prevents outward interposition but does not force inward weak references to bind locally. Use -Bsymbolic plus a relocation audit, then require paired production-ABI and graph evidence before promotion.
+- `glm52--dsa_decode_score_path--b200--20260722b` [no-win] flashmla_kv_score/decode — For fused FlashMLA decode, prove DSO symbol ownership before trusting an isolated extension: RTLD_LOCAL prevents outward interposition but does not force inward weak references to bind locally. Use -Bsymbolic plus a relocation audit, then require paired production-ABI and graph evidence before promotion.
+- `glm52--dsa_decode_score_path--b200--20260722a` [no-win] flashmla_kv_score/decode — In fused FlashMLA decode, a plausible score-path instruction reduction is insufficient when split-KV synchronization and combine overhead dominate. Preserve exact stock fallback until paired production-ABI measurements show a bucket win.

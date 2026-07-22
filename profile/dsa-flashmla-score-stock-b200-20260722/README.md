@@ -6,6 +6,6 @@ collects three alternating identity series, three CUDA-graph identity series,
 runtime/graph validation, Nsight Systems traces, and Nsight Compute main and
 combine reports for both buckets while one flexible-GPU lock is held.
 
-No result in this directory is a production claim until `REPORT.md` is filled
-from the collected artifacts.
-
+These are baseline artifacts, not a standalone production claim. The audited
+decision and attempt ledger are in
+`../dsa-flashmla-score-page64-b200-20260722/REPORT.md`.

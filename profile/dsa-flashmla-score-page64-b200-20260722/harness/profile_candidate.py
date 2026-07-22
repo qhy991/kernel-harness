@@ -63,6 +63,13 @@ def main() -> int:
         assert result is not None
         evidence = runtime.runtime_evidence(inputs)
         assert evidence is not None
+        # runtime_evidence describes the production reference path. Preserve
+        # that mapping explicitly and identify the custom op that this driver
+        # actually profiled, so an isolated namespace cannot be mislabeled as
+        # the stock torch op in future traces.
+        evidence["production_reference_python_symbol"] = evidence.pop("python_symbol")
+        evidence["production_reference_torch_op"] = evidence.pop("torch_op")
+        candidate_metadata = candidate.candidate_evidence()
         evidence.update(
             {
                 "task": args.task,
@@ -73,7 +80,10 @@ def main() -> int:
                 "output_shape": list(result.shape),
                 "output_dtype": str(result.dtype),
                 "output_checksum": float(result.float().sum().item()),
-                "candidate_evidence": candidate.candidate_evidence(),
+                "candidate_torch_op": (
+                    f"{candidate_metadata['operator_namespace']}::fwd_kvcache_mla"
+                ),
+                "candidate_evidence": candidate_metadata,
             }
         )
         output.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "glm52--dsa_decode_score_path--b200--20260722b",
+  "date": "2026-07-22",
+  "model": "glm52",
+  "task": "glm52/dsa_decode_score_path",
+  "op": "flashmla_kv_score",
+  "family": "fused-sparse-attention",
+  "phase": "decode",
+  "shapes": {
+    "M_sweep": [
+      16,
+      32
+    ],
+    "context": 8192,
+    "sparse_topk": 2048
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "d33ad5bf4aa06c7aaf6d6c5dc66770a521719921",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "FlashMLA SM100 V32 split-KV plus combine",
+  "bottleneck": {
+    "kind": "synchronization",
+    "evidence": "Authoritative page64-004 NCU: eligible warps 0.209/0.287 per cycle at M16/M32, long-scoreboard ratios 5.465/4.465, barrier ratios 3.735/2.102; direct-coordinate specialization lost every paired eager bucket"
+  },
+  "approaches": [
+    {
+      "technique": "v32-page64-direct-coordinate",
+      "summary": "Bind an isolated FlashMLA DSO locally and use the physical sparse index directly as TMA coordinate and index*656 scale offset",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The fused kernel remains latency/synchronization limited, while the isolated custom-op call adds eager overhead; all six M16/M32 eager series regressed."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": 3,
+    "integrate": "no-recipe"
+  },
+  "lesson": "For fused FlashMLA decode, prove DSO symbol ownership before trusting an isolated extension: RTLD_LOCAL prevents outward interposition but does not force inward weak references to bind locally. Use -Bsymbolic plus a relocation audit, then require paired production-ABI and graph evidence before promotion.",
+  "transfers_to": [
+    "FlashMLA sparse decode on B200",
+    "isolated CUDA extension benchmarking",
+    "small-M split-KV attention"
+  ],
+  "caveats": [
+    "Supersedes glm52--dsa_decode_score_path--b200--20260722a, whose page64-002 DSO could bind its weak patched launcher to stock",
+    "Full TP8/DP8/EP8 server acceptance was not run after both microbenchmark buckets failed; the four-GPU host cannot weaken that gate"
+  ]
+}

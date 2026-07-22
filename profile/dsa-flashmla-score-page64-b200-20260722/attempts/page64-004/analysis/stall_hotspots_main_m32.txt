@@ -1,0 +1,165 @@
+===== Stall hotspots for main_m32 =====
+Total distinct (file, line) entries: 95
+
+Rank      Total File                            Line  Breakdown (stall: count)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+   0        305 kernel.cuh                        96  barrier: 301, wait: 2, branch_resolving: 1, no_instructions: 1
+   1        273 barrier.h                        425  long_scoreboard: 217, sleeping: 26, no_instructions: 9, branch_resolving: 8, short_scoreboard: 6, wait: 6, selected: 1
+   2        240 sm_20_intrinsics.hpp             151  long_scoreboard: 239, no_instructions: 1
+   3        166 barrier.h                        296  sleeping: 132, branch_resolving: 23, wait: 3, barrier: 3, no_instructions: 2, selected: 1, dispatch_stall: 1, misc: 1
+   4         83 ?                                  0  no_instructions: 35, long_scoreboard: 24, wait: 15, selected: 3, branch_resolving: 3, short_scoreboard: 2, drain: 1
+   5         32 kernel.cuh                       134  barrier: 24, no_instructions: 5, wait: 2, branch_resolving: 1
+   6         26 intrinsics.cuh                    18  wait: 11, selected: 8, no_instructions: 3, long_scoreboard: 2, not_selected: 2
+   7         26 cuda_bf16.hpp                    644  selected: 18, wait: 3, no_instructions: 3, math_pipe_throttle: 1, not_selected: 1
+   8         22 gemm.cuh                          41  mio_throttle: 15, selected: 5, no_instructions: 2
+   9         21 kernel.cuh                       784  long_scoreboard: 20, wait: 1
+  10         20 cuda_fp8.hpp                     322  selected: 12, wait: 4, no_instructions: 2, short_scoreboard: 1, not_selected: 1
+  11         18 kernel.cuh                       147  no_instructions: 17, selected: 1
+  12         16 kernel.cuh                       809  short_scoreboard: 9, selected: 5, wait: 2
+  13         15 kernel.cuh                        81  long_scoreboard: 9, wait: 4, short_scoreboard: 2
+  14         13 kernel.cuh                       600  short_scoreboard: 6, wait: 2, no_instructions: 2, selected: 2, math_pipe_throttle: 1
+  15         11 sm_32_intrinsics.hpp             112  long_scoreboard: 11
+  16         11 kernel.cuh                       102  barrier: 8, wait: 2, selected: 1
+  17         10 swizzle.hpp                       78  no_instructions: 10
+  18          8 kernel.cuh                       634  short_scoreboard: 3, wait: 3, not_selected: 1, no_instructions: 1
+  19          7 kernel.cuh                       137  short_scoreboard: 6, wait: 1
+  20          7 kernel.cuh                       794  wait: 5, not_selected: 1, selected: 1
+  21          6 kernel.cuh                       104  short_scoreboard: 6
+  22          6 kernel.cuh                       192  short_scoreboard: 4, wait: 1, barrier: 1
+  23          6 cuda_fp8.hpp                     572  selected: 3, short_scoreboard: 2, wait: 1
+  24          6 intrinsics.cuh                   223  mio_throttle: 6
+  25          6 gemm.cuh                         138  no_instructions: 3, selected: 2, mio_throttle: 1
+  26          6 copy_sm90_tma.hpp               1484  no_instructions: 6
+  27          6 kernel.cuh                        97  no_instructions: 5, selected: 1
+  28          5 kernel.cuh                        99  short_scoreboard: 5
+  29          5 kernel.cuh                        35  wait: 3, no_instructions: 2
+  30          5 kernel.cuh                       151  wait: 4, selected: 1
+  31          5 kernel.cuh                       101  no_instructions: 5
+  32          4 kernel.cuh                       850  long_scoreboard: 4
+  33          4 kernel.cuh                       256  wait: 2, not_selected: 2
+  34          4 kernel.cuh                       214  selected: 2, math_pipe_throttle: 1, not_selected: 1
+  35          4 kernel.cuh                       613  no_instructions: 3, math_pipe_throttle: 1
+  36          4 kernel.cuh                       629  math_pipe_throttle: 1, not_selected: 1, no_instructions: 1, selected: 1
+  37          3 kernel.cuh                       849  long_scoreboard: 2, wait: 1
+  38          3 kernel.cuh                       149  short_scoreboard: 2, wait: 1
+  39          3 kernel.cuh                       229  short_scoreboard: 3
+
+
+===== Per-stall-type top lines =====
+
+--- long_scoreboard ---
+       239  sm_20_intrinsics.hpp:151
+       217  barrier.h:425
+        24  ?:0
+        20  kernel.cuh:784
+        11  sm_32_intrinsics.hpp:112
+         9  kernel.cuh:81
+         4  kernel.cuh:850
+         2  kernel.cuh:849
+         2  kernel.cuh:545
+         2  intrinsics.cuh:18
+
+--- short_scoreboard ---
+         9  kernel.cuh:809
+         6  barrier.h:425
+         6  kernel.cuh:137
+         6  kernel.cuh:104
+         6  kernel.cuh:600
+         5  kernel.cuh:99
+         4  kernel.cuh:192
+         3  kernel.cuh:229
+         3  kernel.cuh:634
+         2  ?:0
+
+--- wait ---
+        15  ?:0
+        11  intrinsics.cuh:18
+         6  barrier.h:425
+         5  kernel.cuh:794
+         4  kernel.cuh:81
+         4  cuda_fp8.hpp:322
+         4  kernel.cuh:151
+         3  kernel.cuh:634
+         3  kernel.cuh:35
+         3  cuda_bf16.hpp:644
+
+--- math_pipe_throttle ---
+         1  kernel.cuh:600
+         1  cuda_bf16.hpp:644
+         1  kernel.cuh:214
+         1  kernel.cuh:243
+         1  kernel.cuh:613
+         1  kernel.cuh:629
+
+--- mio_throttle ---
+        15  gemm.cuh:41
+         6  intrinsics.cuh:223
+         1  gemm.cuh:138
+         1  kernel.cuh:722
+         1  cuda_bf16.hpp:546
+
+--- not_selected ---
+         2  intrinsics.cuh:18
+         2  kernel.cuh:256
+         1  cuda_fp8.hpp:322
+         1  kernel.cuh:634
+         1  cuda_bf16.hpp:644
+         1  kernel.cuh:794
+         1  kernel.cuh:214
+         1  kernel.cuh:629
+         1  kernel.cuh:244
+         1  kernel.cuh:734
+
+--- dispatch_stall ---
+         1  kernel.cuh:720
+         1  barrier.h:296
+
+--- drain ---
+         1  ?:0
+
+--- no_instructions ---
+        35  ?:0
+        17  kernel.cuh:147
+        10  swizzle.hpp:78
+         9  barrier.h:425
+         6  copy_sm90_tma.hpp:1484
+         5  kernel.cuh:134
+         5  kernel.cuh:101
+         5  kernel.cuh:97
+         3  intrinsics.cuh:18
+         3  cuda_bf16.hpp:644
+
+--- selected ---
+        18  cuda_bf16.hpp:644
+        12  cuda_fp8.hpp:322
+         8  intrinsics.cuh:18
+         5  kernel.cuh:809
+         5  gemm.cuh:41
+         3  ?:0
+         3  cuda_fp8.hpp:572
+         2  kernel.cuh:600
+         2  kernel.cuh:214
+         2  gemm.cuh:138
+
+--- branch_resolving ---
+        23  barrier.h:296
+         8  barrier.h:425
+         3  ?:0
+         1  kernel.cuh:134
+         1  kernel.cuh:96
+         1  kernel.cuh:782
+
+--- barrier ---
+       301  kernel.cuh:96
+        24  kernel.cuh:134
+         8  kernel.cuh:102
+         3  barrier.h:296
+         1  kernel.cuh:192
+         1  kernel.cuh:228
+
+--- sleeping ---
+       132  barrier.h:296
+        26  barrier.h:425
+
+--- misc ---
+         1  barrier.h:296

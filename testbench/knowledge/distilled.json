@@ -1,6 +1,27 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 15,
   "mistakes": [
+    {
+      "class": "synchronization::v32-page64-direct-coordinate",
+      "bottleneck": "synchronization",
+      "technique": "v32-page64-direct-coordinate",
+      "count": 3,
+      "distinct_entries": 3,
+      "ops": [
+        "flashmla_kv_score"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The production kernel is dominated by synchronization and memory dependency stalls, so removing integer coordinate reconstruction did not improve the fused launch.",
+        "The fused kernel remains latency/synchronization limited, while the isolated custom-op call adds eager overhead; all six M16/M32 eager series regressed.",
+        "The coordinate reduction was insufficient for the fused latency/synchronization-limited path: authoritative paired measurements regressed in all six M16/M32 eager series and produced no 3% graph win."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": true
+    },
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
       "bottleneck": "launch-overhead",

@@ -10,7 +10,6 @@ if [[ ! "$ATTEMPT_ID" =~ ^[a-z0-9][a-z0-9._-]*$ ]]; then
   exit 64
 fi
 ATTEMPT_DIR="$RUN_DIR/attempts/$ATTEMPT_ID"
-BUILD_DIR="$RUN_DIR/build"
 ARTIFACT="$RUN_DIR/artifacts/flashmla_goal04_page64_ops.so"
 PY="$KH_ROOT/.venv/bin/python"
 SGL_KERNEL_ROOT="$SGLANG_ROOT_ISOLATED/sgl-kernel"
@@ -21,7 +20,7 @@ export SGLANG_ROOT="$SGLANG_ROOT_ISOLATED"
 export SGLANG_GLM52_OPT=0
 export PYTHONPATH="$SGLANG_ROOT/python:$KH_ROOT:${PYTHONPATH:-}"
 
-if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0" && "${CUDA_VISIBLE_DEVICES:-}" != "1" && "${CUDA_VISIBLE_DEVICES:-}" != "2" && "${CUDA_VISIBLE_DEVICES:-}" != "3" ]]; then
+if [[ ! "${CUDA_VISIBLE_DEVICES:-}" =~ ^[^,[:space:]]+$ ]]; then
   echo "run_candidate_campaign.sh requires one GPU selected by with_flexible_gpu.sh" >&2
   exit 64
 fi
@@ -39,38 +38,27 @@ if [[ "$(git -C "$FLASHMLA_ROOT" rev-parse HEAD)" != "$SOURCE_COMMIT" ]]; then
   exit 64
 fi
 
-mkdir -p "$ATTEMPT_DIR/analysis" "$ATTEMPT_DIR/reports" "$RUN_DIR/artifacts" "$RUN_DIR/source"
+mkdir -p "$ATTEMPT_DIR/analysis" "$ATTEMPT_DIR/reports"
 
 if [[ ! -e "$ARTIFACT" ]]; then
-  "$KH_ROOT/.venv/bin/cmake" \
-    -S "$SGL_KERNEL_ROOT" \
-    -B "$BUILD_DIR" \
-    -G Ninja \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_PREFIX_PATH="$KH_ROOT/.venv/lib/python3.12/site-packages/torch/share/cmake" \
-    -DPython_EXECUTABLE="$PY" \
-    -DPython3_EXECUTABLE="$PY" \
-    -DSKBUILD_SABI_COMPONENT=Development.SABIModule \
-    -DSKBUILD_SABI_VERSION=3.10 \
-    -DFETCHCONTENT_SOURCE_DIR_REPO-FLASHMLA="$FLASHMLA_ROOT" \
-    -DENABLE_BELOW_SM90=OFF \
-    -DSGL_KERNEL_ENABLE_FA3=OFF \
-    -DSGL_KERNEL_COMPILE_THREADS=4 \
-    "-DCMAKE_CUDA_FLAGS=-lineinfo -Xptxas=-v" \
-    '-DCMAKE_CXX_FLAGS=-DSGL_FLASHMLA_TORCH_LIBRARY=sgl_kernel_goal04_page64 -DSGL_FLASHMLA_EXTENSION_NAME=flashmla_goal04_page64_ops' \
-    > "$ATTEMPT_DIR/analysis/cmake_configure.stdout.txt" \
-    2> "$ATTEMPT_DIR/analysis/cmake_configure.stderr.txt"
-  "$KH_ROOT/.venv/bin/cmake" --build "$BUILD_DIR" --target flashmla_ops -j 4 \
-    > "$ATTEMPT_DIR/analysis/cmake_build.stdout.txt" \
-    2> "$ATTEMPT_DIR/analysis/cmake_build.stderr.txt"
-  cp "$BUILD_DIR/flashmla_ops.abi3.so" "$ARTIFACT"
+  echo "candidate artifact is missing; run harness/build_candidate.sh CPU-only first" >&2
+  exit 64
 fi
 
 sha256sum "$ARTIFACT" > "$ATTEMPT_DIR/analysis/candidate_artifact.sha256"
+readelf -dW "$ARTIFACT" > "$ATTEMPT_DIR/analysis/candidate_elf_dynamic.txt"
+readelf -rW "$ARTIFACT" > "$ATTEMPT_DIR/analysis/candidate_elf_relocations.txt"
+if ! grep -q 'SYMBOLIC' "$ATTEMPT_DIR/analysis/candidate_elf_dynamic.txt"; then
+  echo "candidate DSO is not locally bound; refusing potentially interposed evidence" >&2
+  exit 64
+fi
+if grep -q 'run_flash_splitkv_mla_fp8_sparse_kernel' \
+  "$ATTEMPT_DIR/analysis/candidate_elf_relocations.txt"; then
+  echo "candidate sparse-kernel launcher remains dynamically preemptable" >&2
+  exit 64
+fi
 cuobjdump --dump-resource-usage "$ARTIFACT" \
   > "$ATTEMPT_DIR/analysis/candidate_resource_usage.txt"
-git -C "$FLASHMLA_ROOT" format-patch -1 --stdout \
-  > "$RUN_DIR/source/0001-page64-flattened-coordinate.patch"
 
 "$PY" "$RUN_DIR/../dsa-flashmla-score-stock-b200-20260722/harness/collect_identity.py" \
   --output "$ATTEMPT_DIR/analysis/identity_before.json" \
