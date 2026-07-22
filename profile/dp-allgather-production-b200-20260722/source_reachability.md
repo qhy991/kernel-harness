@@ -118,3 +118,29 @@ Consequences for this campaign:
 
 No row may be changed from Pending based only on a static code path or a TP4 result
 standing in for TP8.
+
+## TP4 production-ABI runtime facts
+
+The locked TP4 smoke and decode sessions prove only the four-rank diagnostic
+analog. They do not identify a live GLM layer and cannot clear any TP8 item above.
+
+- Group `tp:0` contains ascending global ranks `[0, 1, 2, 3]`; each rank reports
+  c10d backend `nccl`, a present/available PyNCCL communicator, `libnccl.so.2`,
+  NCCL `2.28.9`, and symmetric memory disabled.
+- On decode graph capture, runtime state selects the graph-enabled PyNCCL branch.
+  The benchmark deliberately leaves `reference_observed=null` until a CUPTI/Nsight
+  trace identifies the NCCL kernel, algorithm, and protocol.
+- Each rank's local tensor is contiguous BF16 `[M, 6144]`; output is a distinct,
+  caller-owned contiguous BF16 `[4*M, 6144]` buffer. Exact rank-pattern values,
+  rank-major order, caller-output aliasing, input immutability, and output poisoning
+  checks pass.
+- The graph captures a producer, collective, and dependent consumer on a dedicated
+  capture stream and replays on the current stream. Three independent ordering
+  replays pass for reference and every completed grouped/direct-PyNCCL candidate.
+- `nvidia-smi topo -m` is stable at SHA-256
+  `5798bf8fdb5c04b1cd5fab8c7f0656fdb0aa2284d8cf8198f0c305edeea44726` and
+  reports `NV18` between every GPU pair on physical GPUs 0-3.
+
+The dependent consumer in this microbenchmark is an exact stream-order sentinel,
+not the full dense MLP. The precise live GLM dense-layer ID, model tensor addresses,
+and containing-region latency therefore remain external validation blockers.
