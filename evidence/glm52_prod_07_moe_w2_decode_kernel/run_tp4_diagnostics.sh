@@ -7,6 +7,7 @@ ROOT=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness
 SGLANG=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang
 PY="$ROOT/.venv/bin/python"
 OVERLAY="$SGLANG/build/deepep-overlay"
+DEEP_GEMM_OVERLAY="$SGLANG/build/deep-gemm-stock-0.1.4.post1"
 OUT="$ROOT/evidence/glm52_prod_07_moe_w2_decode_kernel/tp4_diagnostic"
 
 if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
@@ -27,7 +28,11 @@ MANIFEST="$OUT/manifest.tsv"
 printf 'label\texit_code\tlog\n' > "$MANIFEST"
 export SGLANG_ROOT="$SGLANG"
 export KERNEL_HARNESS_PYTHON="$PY"
-export PYTHONPATH="$OVERLAY:$SGLANG/python:$ROOT"
+export DEEP_GEMM_ROOT="$DEEP_GEMM_OVERLAY"
+export EXPECTED_DEEP_GEMM_VERSION=0.1.4.post1
+export EXPECTED_DEEP_GEMM_EXTENSION_SHA256=cd8beab174071777c972c5948af7706ae2cfb5d2adcdbb7e6fbea253ce3a81bf
+export EXPECTED_DEEP_GEMM_DEVICE_SOURCE_SHA256=9c1e70677ede6ba09ab98e629482da7874182f8227907382efe0a81658da5a37
+export PYTHONPATH="$OVERLAY:$DEEP_GEMM_OVERLAY:$SGLANG/python:$ROOT"
 export SGLANG_GLM52_OPT=0
 
 failures=0

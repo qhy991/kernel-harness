@@ -90,11 +90,18 @@ directly.
 ## Package and cache identity caveat
 
 The repository declares `sgl-deep-gemm==0.1.4.post1`, while the shared harness
-venv currently contains distribution `0.1.4`. Both the installed module and the
-vendored fork lack overlap keywords in their Python grouped-masked signature.
-That mismatch is latent for current B200 routed W2 because overlap is disabled,
-but it prevents this host from certifying an overlap-enabled production lane.
-No installed package will be modified.
+venv contains distribution `0.1.4`. Goal measurements therefore prepend an
+isolated PyPI `0.1.4.post1` overlay under the isolated SGLang worktree; the venv
+is not modified. The peeled upstream tag is
+`edcf77b276965de8f03cdc47c23f01b08bf7c7ab`, and the target SM100 1D1D device
+source has the same SHA256 in the 0.1.4 and 0.1.4.post1 wheels. Full wheel,
+extension, source, and submodule provenance is in
+`stock_deep_gemm_provenance.json`.
+
+The pinned post1 package still lacks overlap keywords in its Python
+grouped-masked signature. That is latent for current B200 routed W2 because
+overlap is disabled, but it prevents this host from certifying an
+overlap-enabled production lane.
 
 Every GPU artifact records the resolved `deep_gemm` Python file, extension path
 and SHA256, JIT cache path, selected config log, generated kernel artifacts, and

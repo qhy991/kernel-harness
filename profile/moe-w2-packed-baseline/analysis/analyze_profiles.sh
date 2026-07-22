@@ -4,6 +4,13 @@ set -euo pipefail
 ROOT=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness
 RUN_DIR="$ROOT/profile/moe-w2-packed-baseline"
 HELPERS=/home/qinhaiyan/kernel-design-agents/skills/ncu-report-skill/helpers
+NCU_PYTHON=/opt/nvidia/nsight-compute/2026.1.1/extras/python
+
+if [[ ! -f "$NCU_PYTHON/ncu_report.py" ]]; then
+    echo "Nsight Compute Python bindings missing: $NCU_PYTHON/ncu_report.py" >&2
+    exit 1
+fi
+export PYTHONPATH="$NCU_PYTHON${PYTHONPATH:+:$PYTHONPATH}"
 
 python3 "$HELPERS/analyze_reports.py" \
     --run-dir "$RUN_DIR" \
