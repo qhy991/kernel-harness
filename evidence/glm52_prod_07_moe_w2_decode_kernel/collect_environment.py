@@ -74,6 +74,10 @@ def main() -> int:
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is required; invoke under with_all_gpus_lock.sh")
     torch.cuda.set_device(0)
+    original_pdl = bool(deep_gemm.get_pdl())
+    deep_gemm.set_pdl(True)
+    if not bool(deep_gemm.get_pdl()):
+        raise RuntimeError("failed to apply SGLang's production DeepGEMM PDL policy")
     properties = torch.cuda.get_device_properties(0)
     package_path = Path(deep_gemm.__file__).resolve()
     distribution_version = importlib.metadata.version("sgl-deep-gemm")
@@ -163,6 +167,8 @@ def main() -> int:
             ),
             "num_sms": int(deep_gemm.get_num_sms()),
             "pdl": bool(deep_gemm.get_pdl()),
+            "pdl_before_production_setup": original_pdl,
+            "pdl_policy": "SGLang default SGLANG_DEEPGEMM_PDL=true",
             "alignment": int(get_mk_alignment_for_contiguous_layout()),
             "theoretical_alignment_expected_m4": int(
                 get_theoretical_mk_alignment_for_contiguous_layout(4)
@@ -188,6 +194,7 @@ def main() -> int:
             for key in (
                 "SGLANG_ROOT",
                 "SGLANG_GLM52_OPT",
+                "SGLANG_DEEPGEMM_PDL",
                 "SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK",
                 "SGLANG_DG_CACHE_DIR",
                 "DG_JIT_CACHE_DIR",

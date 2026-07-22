@@ -52,6 +52,12 @@ WORKLOADS = (
     "moe_w2_grouped_decode_m16_current_source_m5",
     "moe_w2_grouped_decode_m32_current_source_m9",
 )
+EXPECTED_M = {
+    "moe_w2_grouped_decode_m16": 4,
+    "moe_w2_grouped_decode_m32": 8,
+    "moe_w2_grouped_decode_m16_current_source_m5": 5,
+    "moe_w2_grouped_decode_m32_current_source_m9": 9,
+}
 INPUT_KEYS = (
     "activation_fp8",
     "activation_scale",
@@ -62,6 +68,7 @@ INPUT_KEYS = (
 # Keep the stock SGLang replacement disabled and isolate JIT artifacts before
 # importing either SGLang or DeepGEMM.
 os.environ["SGLANG_GLM52_OPT"] = "0"
+os.environ["SGLANG_DEEPGEMM_PDL"] = "1"
 os.environ.setdefault("SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK", "1024")
 os.environ.setdefault("SGLANG_DG_CACHE_DIR", str(DEFAULT_JIT_CACHE))
 os.environ.setdefault("DG_JIT_CACHE_DIR", os.environ["SGLANG_DG_CACHE_DIR"])
@@ -490,6 +497,10 @@ def main() -> int:
     runtime = Runtime(get_workload(args.workload))
     stock_alignment = int(get_mk_alignment_for_contiguous_layout())
     stock_num_sms = int(deep_gemm.get_num_sms())
+    original_pdl = bool(deep_gemm.get_pdl())
+    deep_gemm.set_pdl(True)
+    if not bool(deep_gemm.get_pdl()):
+        raise RuntimeError("failed to apply SGLang's production DeepGEMM PDL policy")
     try:
         params = runtime.workload.params
         geometry = {
@@ -508,6 +519,11 @@ def main() -> int:
             raise AssertionError(
                 f"W2 production geometry drifted: {geometry}; "
                 f"expected {required_geometry}"
+            )
+        if int(params["expected_m"]) != EXPECTED_M[args.workload]:
+            raise AssertionError(
+                f"expected_m drifted for {args.workload}: {params['expected_m']} "
+                f"!= {EXPECTED_M[args.workload]}"
             )
         cases = _edge_cases(params["experts_per_rank"], params["expert_slab"])
         case_results = []
@@ -557,6 +573,7 @@ def main() -> int:
                 "torch_cuda": torch.version.cuda,
                 "python": sys.version,
                 "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
+                "sglang_deepgemm_pdl": os.environ.get("SGLANG_DEEPGEMM_PDL"),
                 "gpu": _nvidia_smi(),
                 "kernel_harness_git": _git_state(HARNESS_ROOT),
                 "sglang_git": _git_state(SGLANG_ROOT),
@@ -568,6 +585,7 @@ def main() -> int:
         args.output.write_text(rendered + "\n")
         return 0 if passed else 2
     finally:
+        deep_gemm.set_pdl(original_pdl)
         deep_gemm.set_num_sms(stock_num_sms)
         set_mk_alignment_for_contiguous_layout(stock_alignment)
         runtime.close()
