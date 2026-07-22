@@ -794,7 +794,7 @@ def _measure_paired(
     candidate_fn: Callable[[], TaskResult],
     warmup: int,
     repeat: int,
-) -> tuple[list[float], list[float]]:
+) -> tuple[list[float], list[float], list[list[str]]]:
     """Interleave A/B samples to reduce clock, cache, and temperature drift."""
     torch = runtime.torch
 
@@ -823,14 +823,17 @@ def _measure_paired(
 
     reference_values: list[float] = []
     candidate_values: list[float] = []
+    measured_order: list[list[str]] = []
     for index in range(repeat):
         if index % 2 == 0:
+            measured_order.append(["reference", "candidate"])
             reference_values.append(one(reference_fn))
             candidate_values.append(one(candidate_fn))
         else:
+            measured_order.append(["candidate", "reference"])
             candidate_values.append(one(candidate_fn))
             reference_values.append(one(reference_fn))
-    return reference_values, candidate_values
+    return reference_values, candidate_values, measured_order
 
 
 def _summary(values: list[float]) -> dict[str, float]:
@@ -873,8 +876,9 @@ def run_task(args: argparse.Namespace) -> int:
                 repeat=args.repeat,
             )
             candidate_values = None
+            measured_order = None
         else:
-            reference_values, candidate_values = _measure_paired(
+            reference_values, candidate_values, measured_order = _measure_paired(
                 runtime,
                 inputs,
                 lambda: runtime.reference(inputs),
@@ -894,9 +898,11 @@ def run_task(args: argparse.Namespace) -> int:
                 else "maximum CUDA-event latency across ranks"
             ),
             "candidate": None,
+            "paired_measurements": None,
         }
         if candidate_module is not None:
             assert candidate_values is not None
+            assert measured_order is not None
             candidate_summary = _summary(candidate_values)
             candidate_summary["path"] = str(Path(args.candidate).expanduser().resolve())
             paired_ratios = [
@@ -915,6 +921,18 @@ def run_task(args: argparse.Namespace) -> int:
                 min(len(ordered_ratios) - 1, max(0, int(0.9 * len(ordered_ratios)) - 1))
             ]
             result["candidate"] = candidate_summary
+            result["paired_measurements"] = {
+                "metric": "rank_max_cuda_event_ms",
+                "samples": [
+                    {
+                        "sample_index": index,
+                        "order": measured_order[index],
+                        "reference_ms": reference_values[index],
+                        "candidate_ms": candidate_values[index],
+                    }
+                    for index in range(len(reference_values))
+                ],
+            }
 
         if runtime.rank == 0:
             rendered = json.dumps(result, indent=2, sort_keys=True)

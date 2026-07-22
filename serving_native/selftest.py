@@ -172,6 +172,9 @@ def main() -> int:
     generic_runner = (HERE / "runner.py").read_text()
     assert 'choices=("eager", "cuda_graph")' not in generic_runner
     assert '"raw_samples"' not in generic_runner
+    assert '"paired_measurements": None' in generic_runner
+    assert '"metric": "rank_max_cuda_event_ms"' in generic_runner
+    assert '"sample_index": index' in generic_runner
 
     allreduce_runner = (HERE / "tp_allreduce_runner.py").read_text()
     for needle in (
