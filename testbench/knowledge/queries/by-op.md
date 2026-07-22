@@ -31,4 +31,5 @@
 
 ## dsa_attn
 
+- `glm52--dsa_prefill_attn--b200--20260722b` [no-win] dsa_attn/prefill — For Blackwell sparse MLA, do not assume that splitting query heads into more CTAs improves an apparently synchronization-limited generated kernel. First compare the vendor's shipped tactic portfolio at the exact physical cache ABI: if occupancy stays fixed while waves and shared-memory synchronization multiply, retain the wider tactic and move optimization effort to a different backend seam.
 - `glm52--dsa_prefill_attn--b200--20260722a` [no-win] dsa_attn/prefill — When a production-only sparse-attention replay lands almost entirely in a proprietary vendor kernel, first prove that a wrapper-level policy knob changes the generated kernel or its stable latency before expanding the dispatch surface. If it does not, keep the vendor default and preserve a fail-closed path until the real multi-rank workload and request distribution can be validated.

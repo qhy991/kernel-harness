@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 13,
+  "generated_from_entries": 14,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -100,6 +100,82 @@
       "recurring": false
     },
     {
+      "class": "synchronization::inherited-pdl-evidence-audit",
+      "bottleneck": "synchronization",
+      "technique": "inherited-pdl-evidence-audit",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "dsa_attn"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The persisted timing files measure the external leaf candidate rather than the temporary SGLang dispatch, so the neutral direct-leaf result cannot be relabeled as integrated SGLang performance."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::four-gpu-rank-local-diagnostic",
+      "bottleneck": "synchronization",
+      "technique": "four-gpu-rank-local-diagnostic",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "dsa_attn"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The diagnostic established stable behavior across the available devices, but it contains no DSA collective and cannot satisfy or weaken the required TP8/DP8/EP8 production acceptance gate."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::flashinfer-shipped-q32-swaps-source-overlay",
+      "bottleneck": "synchronization",
+      "technique": "flashinfer-shipped-q32-swaps-source-overlay",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "dsa_attn"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The smaller query-head split doubled grid waves and global-load instructions, substantially increased shared-memory work and bank conflicts, and left occupancy unchanged, so every paired serving-native series regressed."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::flashinfer-shipped-q16-swaps-source-overlay",
+      "bottleneck": "synchronization",
+      "technique": "flashinfer-shipped-q16-swaps-source-overlay",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "dsa_attn"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The finer split quadrupled grid waves and global-load instructions while increasing shared-memory and synchronization work without an occupancy benefit, producing an even larger regression."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "synchronization::exact-production-abi-leaf-profile",
       "bottleneck": "synchronization",
       "technique": "exact-production-abi-leaf-profile",
@@ -132,6 +208,25 @@
       ],
       "whys": [
         "The isolated paired serving-native records and matching profiler reports under evidence/glm52_prod_03_dsa_prefill_attention and profile/dsa-prefill-trtllm-m4096-pdl-off-20260722 did not show a stable improvement, so the trial was not promoted."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::checkpoint-free-real-backend-fixture",
+      "bottleneck": "synchronization",
+      "technique": "checkpoint-free-real-backend-fixture",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "dsa_attn"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The fixture proves the runtime class, branch, tensor ABI, and containing checkpoint-free region, but its synthetic top-k and identity correctness candidate cannot replace a live checkpoint-backed request or an independent mathematical oracle."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

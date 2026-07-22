@@ -1,25 +1,34 @@
 # Correctness and execution matrix
 
-Every persisted candidate result below passed the serving-native runner's
-mandatory pre-timing tensor comparison (`torch.allclose`, `rtol=2e-2`,
-`atol=2e-2`, finite values required). A failed comparison aborts before JSON is
-written. All runs used physical GPU 3 only, exposed as logical GPU 0.
+Date: 2026-07-22
 
-| Named distribution | M / request packing | Max context | Candidate policy | Mode | Correctness | Artifact |
-|---|---|---:|---|---|---|---|
-| single-sequence scattered top-k | 4096 / 1 × 4096 | 32768 | `enable_pdl=False` | eager, stream 0 | pass | [`correctness_scattered_32k.json`](correctness_scattered_32k.json) |
-| single-sequence trailing top-k | 4096 / 1 × 4096 | 32768 | `enable_pdl=False` | eager, stream 0 | pass | [`correctness_trailing_32k.json`](correctness_trailing_32k.json) |
-| eight-sequence scattered top-k | 4096 / 8 × 512 | 4096 each | fail closed to stock (`None`) | eager, stream 0 | pass | [`correctness_scattered_8seq.json`](correctness_scattered_8seq.json) |
-| exact-shape replay after SGLang rollback | 4096 / 1 × 4096 | 32768 | self-contained PDL-off candidate | eager, stream 0 | pass | [`final_replay_exact_stock_head.json`](final_replay_exact_stock_head.json) |
-| mismatch replay after SGLang rollback | 4096 / 8 × 512 | 4096 each | stock fallback | eager, stream 0 | pass | [`final_replay_fallback_stock_head.json`](final_replay_fallback_stock_head.json) |
+The serving-native runner executes and synchronizes one reference and one
+candidate result before timing. It requires matching tensor structure and shape,
+then casts floating outputs to FP32 and applies
+`torch.allclose(rtol=2e-2, atol=2e-2, equal_nan=False)`; integer outputs require
+exact equality. It does not independently gate matching floating dtype or equal
+infinities. A comparison failure aborts before result JSON is written. The
+backend hit trace separately checks that its stock output is finite BF16.
 
-The actual rank-local runtime trace records
-`is_current_stream_capturing=false`; current production-source resolution makes
-this prefill path eager. No graph-replay result is relabeled as required here.
-The live request distribution, complete DSA region, and eight-rank graph/overlap
-gates remain blocked and unpassed as recorded in
-[`external_validation_blocker.md`](external_validation_blocker.md).
+| Scope / distribution | Candidate | Mode / topology | Result | Evidence |
+|---|---|---|---|---|
+| exact raw pool: one 32K sequence, final M4096, scattered top-k, 513 pages | Q32 Swaps | eager, one B200 | pass in all three paired runs | `profile/dsa-prefill-trtllm-m4096-rawpool-tactic-oracle-20260722/results/rawpool_swaps_q32_*.json` |
+| same exact raw pool | Q16 Swaps | eager, one B200 | pass in all three paired runs | `profile/dsa-prefill-trtllm-m4096-rawpool-tactic-oracle-20260722/results/rawpool_swaps_q16_*.json` |
+| compact 512-page one-sequence trailing top-k | Q32 Swaps | eager, one B200 | pass | `profile/dsa-prefill-trtllm-m4096-tactic-oracle-20260722/results/correctness_q32_trailing.json` |
+| compact 512-page one-sequence trailing top-k | Q16 Swaps | eager, one B200 | pass | `profile/dsa-prefill-trtllm-m4096-tactic-oracle-20260722/results/correctness_q16_trailing.json` |
+| compact eight-request M4096/context4096 mismatch | Q32 overlay | eager, one B200 | pass; exact predicate fails closed to stock | `profile/dsa-prefill-trtllm-m4096-tactic-oracle-20260722/results/correctness_fallback_8seq.json` |
+| real backend-class fixture, generated scattered physical top-k | stock | eager, one B200 | exactly one TRTLLM hit; finite BF16 output | `profile/dsa-backend-prefill-m4096-fixture-20260722/results/backend_hit_trace_zeroed_v2.json` |
+| backend-class stock controls | identity stock candidate | eager, one B200 | pass in three 20-pair runs | `profile/dsa-backend-prefill-m4096-fixture-20260722/results/backend_zeroed_stock_stock_*.json` |
+| corrected raw-pool rank-local leaf on every host GPU | identity stock candidate | eager, DP4 diagnostic, rank-max | pass in three 20-pair runs | `profile/dsa-prefill-trtllm-m4096-dp4-diagnostic-20260722/results/dp4_stock_stock_*.json` |
 
-The scattered and trailing top-k tables are deterministic diagnostic inputs.
-They validate the exact callable and output semantics, but are not a trace of
-the live GLM-5.2 indexer distribution.
+The backend identity candidate proves deterministic runner wiring but is not an
+independent mathematical oracle. The source-tactic rows do compare distinct
+stock and custom generated tactics and passed before every persisted timing
+series.
+
+The backend trace and all source attempts run eager and record no CUDA graph
+capture. No graph-replay result is claimed. The generated scattered/trailing
+tables are diagnostic inputs, not observations of the live GLM-5.2 indexer.
+
+Real-request distribution, model-level accuracy, complete-region correctness,
+and TP8/DP8/EP8 graph/overlap acceptance remain external and unpassed.

@@ -4,116 +4,126 @@ Date: 2026-07-22
 
 ## Decision
 
-The current GLM-5.2/B200 source path selects the FlashInfer wrapper for the
-TRT-LLM generated sparse-MLA prefill kernel when DSA KV cache is FP8 and no
-explicit DSA backend overrides are supplied. The exact rank-local callable and
-ABI were exercised on one B200. A real SGLang request was **not** traced because
-the configured local checkpoint directory is empty, so request distribution,
-full-region behavior, and eight-rank topology remain unconfirmed deployment
-facts. This distinction is preserved throughout the evidence.
+For the current GLM-5.2/B200 default configuration, DSA prefill resolves to the
+FlashInfer wrapper for TRT-LLM generated sparse MLA. A checkpoint-free runtime
+fixture reaches the real `DeepseekSparseAttnBackend.forward_extend` method and
+records the exact leaf ABI with a scoped hit counter.
 
-## Source trace
+A real SGLang request was not possible because the configured model directory
+is empty. Therefore live launch overrides, request/index distributions, full
+model region, scheduler, and eight-rank behavior remain unconfirmed deployment
+facts.
 
-The source trace is against SGLang base `f93f8867b4bc124c9809c9110ec7361ed11b6b4a`.
-The final SGLang head `5a444f66cf5764d2d76003a3a4c4631af152a253`
-restores this stock implementation after the rejected source experiment.
+## Source chain
 
-1. `GlmMoeDsaForCausalLM` inherits `DeepseekV2ForCausalLM` in
-   `/home/qinhaiyan/glm52-goal-runs/03-dsa_prefill_attention/sglang/python/sglang/srt/models/glm4_moe.py:1466`.
-2. `_dsa_kv_cache_dtype_default` resolves an automatic DSA KV cache to
-   `fp8_e4m3` on CUDA major version 10 or newer in
-   `python/sglang/srt/arg_groups/overrides.py:1152-1196`.
-3. `_dsa_split_backend_resolution` resolves both unset DSA split backends to
-   `trtllm` for FP8 KV on Blackwell in
-   `python/sglang/srt/arg_groups/overrides.py:1200-1261`.
-4. `DeepseekSparseAttnBackend` stores the independently resolved prefill backend
-   in `self.dsa_prefill_impl` in
-   `python/sglang/srt/layers/attention/dsa_backend.py:378-381`.
-5. `forward_extend` selects `dsa_prefill_impl`, then calls
-   `_forward_trtllm(..., is_prefill=True)` at
-   `dsa_backend.py:1830-1855`.
-6. `_forward_trtllm` performs the FP8 query/KV RoPE preparation, writes KV to
-   the production cache, transforms the prefill top-k page table, and invokes
+The trace is against the isolated SGLang worktree at
+`5a444f66cf5764d2d76003a3a4c4631af152a253`. Its reached backend file has SHA256
+`c55b55e166bb10407070ecfb00bbf0650d54dd1d804715560ca59a7920b01adb`,
+identical to stock base `f93f8867b4bc124c9809c9110ec7361ed11b6b4a`.
+
+1. `GlmMoeDsaForCausalLM` inherits the DeepSeek MLA model path in
+   `python/sglang/srt/models/glm4_moe.py`.
+2. B200 automatic DSA KV resolution selects FP8 E4M3, and the split backend
+   resolver independently selects `trtllm` for prefill when no explicit
+   override is supplied (`srt/arg_groups/overrides.py`).
+3. `DeepseekSparseAttnBackend.__init__` stores
+   `server_args.dsa_prefill_backend` as `self.dsa_prefill_impl`.
+4. `forward_extend` selects that prefill implementation and calls
+   `_forward_trtllm(..., is_prefill=True)` when `use_mha=false`.
+5. `_forward_trtllm` fuses RoPE and BF16-to-FP8 query/key conversion, writes
+   current K to the raw paged cache, consumes fused physical top-k indices, and
+   invokes
    `flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla` with
-   `backend="trtllm-gen"` at `dsa_backend.py:2656-2801`.
+   `backend="trtllm-gen"`.
 
-This proves which source branch is selected by the current default-resolution
-logic. It does not substitute for a live request proving that a particular
-deployment used no explicit backend override.
+Source resolution proves the no-override default. It does not prove that an
+external deployment passed no override; that still requires the missing real
+request.
 
-## Rank-local runtime ABI
+## Backend-class runtime proof
 
-[`runtime_abi_trace.json`](runtime_abi_trace.json) records an actual call through
-the same installed FlashInfer symbol on the isolated SGLang worktree and logical
-GPU 0 (`CUDA_VISIBLE_DEVICES=3`, physical GPU 3):
+The named `dsa_backend_prefill_m4096_ctx32768_fixture` uses SGLang's test-only
+model-runner seam to build the real backend with GLM dimensions and a raw FP8
+pool. A temporary wrapper around the FlashInfer leaf is installed for exactly
+one call and restored in `finally` before performance timing.
+
+`profile/dsa-backend-prefill-m4096-fixture-20260722/results/
+backend_hit_trace_zeroed_v2.json` records:
 
 | Item | Observed value |
 |---|---|
-| Device | NVIDIA B200, compute capability 10.0 |
-| Query | FP8 E4M3, `[4096, 1, 64, 576]`, contiguous, 128-byte aligned |
-| KV cache | FP8 E4M3, `[512, 1, 64, 576]`, contiguous, 128-byte aligned |
-| Sparse table | int32, `[4096, 1, 2048]`, contiguous |
-| Sequence lengths | int32, `[4096]` |
-| Maximum context | 32768 |
-| Sparse top-k | 2048 |
-| Page size | 64 |
-| BMM1 scale | 0.0625 |
-| Workspace | 384 MiB (`402653184` bytes) |
-| Output contract | BF16 values, 512 value dimensions per head |
-| Execution evidence | eager, stream 0, `is_current_stream_capturing=false` |
+| Python entry | `DeepseekSparseAttnBackend.forward_extend` |
+| selected implementation | prefill `trtllm`, decode `trtllm`, `use_mha=false`, fused top-k |
+| forward mode | extend/prefill |
+| entry Q-nope | BF16 `[4096,64,512]` |
+| entry Q-rope | BF16 `[4096,64,64]` |
+| entry K-nope | BF16 `[4096,1,512]` |
+| entry K-rope | BF16 `[4096,1,64]` |
+| leaf hit count | exactly 1 |
+| leaf backend | `trtllm-gen` |
+| leaf query | FP8 E4M3 `[4096,1,64,576]` |
+| raw paged KV | FP8 E4M3 `[513,1,64,576]` |
+| physical sparse table | int32 `[4096,1,2048]` |
+| clipped sparse lengths | int32 `[4096]`, min=max=2048 |
+| maximum context | 32768 |
+| workspace | 384 MiB, zeroed once before first use |
+| execution | B200 CC10.0, eager, stream 0, not capturing |
+| output | finite BF16 `[4096,1,64,512]` |
 
-The named workload encodes attention TP1/DP8/CP1 inside a TP8/DP8/EP8
-deployment, but deliberately runs with `world_size=1` to isolate one rank's
-call. Those topology values are a fixed intended production contract, not a
-runtime observation of eight ranks.
+The Python stack captured at the leaf contains both `_forward_trtllm` and
+`forward_extend` from the isolated SGLang source.
 
-The single-sequence scattered top-k table is deterministic and causal, but it
-was generated by the workload. It is **not** presented as a trace of the live
-GLM-5.2 indexer's output distribution.
+## Physical page correction
 
-## GPU symbol reached
+`DSATokenToKVPool(size=32768,page_size=64)` allocates `size + page_size`
+physical slots. Page zero is reserved; usable tokens map to slots 64–32831.
+Viewing the pool for TRTLLM therefore yields 513 pages, not 512.
 
-Nsight Systems identified the dominant device symbol as:
+The inherited direct workload used 512 compact pages and token indices starting
+at zero. It remains useful as a compact replay, but it is not labeled the exact
+backend pool. The separately named
+`dsa_trtllm_prefill_m4096_ctx32768_rawpool` reproduces 513 pages, zeroes the
+dummy page, and offsets physical indices by 64.
 
-`fmhaSm100fKernel_QkvE4m3OBfloat16HQk576HV512PagedKvDenseStaticTokenSparseP1VarSeqQ64Kv128PersistentKeepsAbForGen`
+## Graph, stream, and topology
 
-It accounted for 96.0% of GPU kernel time in the stock profile, with 25
-instances averaging 832326.5 ns and a median of 831647 ns. Raw evidence is in
-[`nsys-stock-m4096-fullapp.nsys-rep`](../../profile/dsa-prefill-trtllm-m4096-stock-20260722/reports/nsys-stock-m4096-fullapp.nsys-rep)
-and the extracted table is
-[`nsys-stock-all_cuda_gpu_kern_sum_base.csv`](../../profile/dsa-prefill-trtllm-m4096-stock-20260722/analysis/nsys-stock-all_cuda_gpu_kern_sum_base.csv).
+The backend hit is eager on the current stream and records
+`is_current_stream_capturing=false`. This is consistent with current MLA/DP
+prefill graph policy, but it is not a live server trace of an explicitly
+overridden deployment.
 
-## Graph and stream status
+The rank-local workload encodes attention TP1 inside intended DP8/TP8/EP8. Its
+world-size-1 measurement isolates one rank. A separate world-size-4 workload
+runs the same leaf on all four host B200s and uses maximum-rank timing; it is
+explicitly DP4 diagnostic evidence only.
 
-The exact leaf trace was eager on stream 0. Current source defaults prefill CUDA
-graphs to breakable on CUDA, then disables that path for incompatible MLA/DP
-attention configurations (`server_args.py:3616-3663`); this is consistent with
-the eager leaf evidence. A live SGLang server trace was unavailable, so the
-actual deployment's resolved graph mode and scheduler/auxiliary stream behavior
-are not claimed as observed facts.
+## What the fixture covers and excludes
+
+Covered:
+
+- real backend class and metadata construction;
+- extend-length expansion and top-k clipping;
+- fused RoPE/BF16-to-FP8 conversion;
+- raw 576-byte FP8 paged-cache write;
+- fused physical top-k path;
+- exact TRTLLM-gen sparse MLA leaf and output ABI.
+
+Excluded:
+
+- model Q/K/V and absorbed-query projections;
+- live indexer score and top-k selection;
+- scheduler/request packing and radix-cache reuse;
+- collectives and eight-rank topology;
+- actual server graph/stream overlap and end-to-end latency.
+
+The fixture's deterministic scattered top-k is causal and unique, but is not
+presented as live indexer traffic.
 
 ## Frozen-task representativeness
 
 The frozen `testbench/tasks/glm52/dsa_prefill_attn` task is mathematically
-related but operationally non-representative:
-
-- both compute sparse MLA with 64 heads, QK dimension 576, value dimension 512,
-  and top-k 2048;
-- the frozen task uses BF16 flat `q[M,64,576]` and
-  `kv[65536,1,576]`, and calls `sgl_kernel.flash_mla.flash_mla_sparse_fwd`;
-- the reached leaf uses FP8 E4M3 query and paged KV, a page-64 layout, a 384 MiB
-  workspace, the FlashInfer/TRT-LLM generated kernel, and the rank-local DP8
-  ABI;
-- the frozen task declares DP1/TP1/EP32 rather than the intended
-  TP8/DP8/EP8 deployment.
-
-No synthetic-task latency or speedup is used in the production decision.
-
-## Remaining reachability gap
-
-The checkpoint directory
-`/mnt/OS-oKqEXySb/models/GLM-5.2-NVFP4` exists but contains no model files.
-Consequently, this session could not prove the full live-request chain, actual
-sequence/top-k distribution, all cache-preparation and indexer stages, or the
-eight-rank execution. See
-[`external_validation_blocker.md`](external_validation_blocker.md).
+related but operationally non-representative. It uses flat BF16 Q/KV and
+`sgl_kernel.flash_mla.flash_mla_sparse_fwd`, while the reached path uses FP8
+paged KV, a 384 MiB workspace, physical sparse indices, and FlashInfer's
+TRTLLM-gen kernel. No synthetic latency or speedup is used in this production
+decision.
