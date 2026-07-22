@@ -70,6 +70,12 @@ def git_state(path: Path) -> dict:
     }
 
 
+def atomic_write(path: Path, text: str) -> None:
+    temporary = path.with_name(f".{path.name}.tmp.{os.getpid()}")
+    temporary.write_text(text)
+    os.replace(temporary, path)
+
+
 def main() -> int:
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is required; invoke under with_all_gpus_lock.sh")
@@ -224,7 +230,7 @@ def main() -> int:
     }
     rendered = json.dumps(payload, indent=2, sort_keys=True)
     print(rendered)
-    (Path(__file__).resolve().parent / "environment.json").write_text(rendered + "\n")
+    atomic_write(Path(__file__).resolve().parent / "environment.json", rendered + "\n")
     return 0
 
 

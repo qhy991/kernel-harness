@@ -81,7 +81,10 @@ fi
 
 environment_log="$EVIDENCE/environment_${campaign_id}.log"
 if [[ ! -e "$environment_log" ]]; then
-    "$PYTHON" "$EVIDENCE/collect_environment.py" 2>&1 | tee "$environment_log"
+    environment_log_tmp="${environment_log}.tmp.$$"
+    rm -f "$environment_log_tmp"
+    "$PYTHON" "$EVIDENCE/collect_environment.py" 2>&1 | tee "$environment_log_tmp"
+    mv "$environment_log_tmp" "$environment_log"
 fi
 
 validate_config() {
