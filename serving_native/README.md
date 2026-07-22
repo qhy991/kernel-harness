@@ -97,7 +97,13 @@ consumer/probe buffers before timing. It records both collective-only latency
 and a consumer-inclusive ready-region latency. The latter ends after a
 full-tensor same-stream negation plus a position-sensitive gather; both are
 checked exactly on every sample. This exposes a missing internal-stream join for
-any tensor element. Paired rank-max ready-region p50 is the performance gate.
+any tensor element. After restoration and selected-stream synchronization, the
+four same-host ranks CPU-all-gather monotonic timestamps, choose one common
+deadline 5 ms after the latest arrival, and busy-wait before recording their
+start events. The gathered arrivals, common target, and actual host record
+brackets are persisted; the goal campaign rederives the 5 ms target and rejects
+an actual rank envelope above 0.5 ms. Paired rank-max ready-region p50 is the
+performance gate.
 Raw per-rank samples, input variant, and A/B order are persisted under
 `runs/serving_native/<task>/<run_id>/result.json`. Only the measured repeats are
 enclosed in the stable NVTX range recorded in the JSON. Rank 0 owns that range;

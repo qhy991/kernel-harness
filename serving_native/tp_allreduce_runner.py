@@ -41,6 +41,7 @@ ALLREDUCE_TASKS = (
     "tp4_allreduce_prefill",
 )
 TRACE_ENV = "SGLANG_ALL_REDUCE_TRACE"
+SCHEDULED_START_LEAD_NS = 5_000_000
 DISPATCH_ENV_KEYS = (
     "SGLANG_GLM52_OPT",
     "SGLANG_OPT_USE_CUSTOM_ALL_REDUCE_V2",
@@ -360,6 +361,16 @@ class AllReduceRuntime(GenericRuntime):
 
     def cpu_barrier(self) -> None:
         self.torch.distributed.barrier(group=self.tp_group.cpu_group)
+
+    def align_scheduled_start(self) -> tuple[int, list[int]]:
+        """Return after every same-host rank reaches one common launch deadline."""
+        arrivals_ns = [
+            int(value) for value in self.gather_cpu(time.perf_counter_ns())
+        ]
+        target_ns = max(arrivals_ns) + SCHEDULED_START_LEAD_NS
+        while time.perf_counter_ns() < target_ns:
+            pass
+        return target_ns, arrivals_ns
 
     def candidate_guard_snapshot(self, inputs: dict[str, Any]) -> dict[str, Any]:
         group = self.tp_group
@@ -736,15 +747,22 @@ def _invoke(
             ready_end = torch.cuda.Event(enable_timing=True)
             # A device-group barrier is asynchronous with respect to the host
             # and can leave its cross-rank wait between the start event and the
-            # collective.  Complete restoration first, then align launch
-            # arrival with the blocking TP CPU group.  The host timestamp makes
-            # that alignment independently auditable without assuming equal
-            # CUDA-event durations for asymmetric collective roles.
+            # collective. Complete restoration first. The CPU all-gather then
+            # selects one same-host monotonic deadline five milliseconds after
+            # the latest arrival; each rank busy-waits to avoid scheduler wakeup
+            # jitter. Host brackets keep the actual launch envelope auditable.
             runtime.execution_stream.synchronize()
-            runtime.cpu_barrier()
+            (
+                scheduled_start_target_ns,
+                scheduled_start_arrival_ns_by_rank,
+            ) = runtime.align_scheduled_start()
             start_record_before_ns = time.perf_counter_ns()
             start.record(runtime.execution_stream)
             start_record_after_ns = time.perf_counter_ns()
+            local["scheduled_start_target_ns"] = scheduled_start_target_ns
+            local["scheduled_start_arrival_ns_by_rank"] = (
+                scheduled_start_arrival_ns_by_rank
+            )
             local["start_record_bracket_ns"] = [
                 start_record_before_ns,
                 start_record_after_ns,
@@ -824,10 +842,19 @@ def _invoke(
         [int(value) for value in item["start_record_bracket_ns"]]
         for item in gathered
     ]
+    scheduled_start_targets_ns = [
+        int(item["scheduled_start_target_ns"]) for item in gathered
+    ]
+    scheduled_start_arrivals_ns = [
+        int(value)
+        for value in gathered[0]["scheduled_start_arrival_ns_by_rank"]
+    ]
     sample = {
         "sample_index": sample_index,
         "position": position,
         "variant": variant,
+        "scheduled_start_arrival_ns_by_rank": scheduled_start_arrivals_ns,
+        "scheduled_start_target_ns_by_rank": scheduled_start_targets_ns,
         "start_record_bracket_ns_by_rank": start_record_brackets_ns,
         "start_record_envelope_span_ns": max(
             bracket[1] for bracket in start_record_brackets_ns
@@ -1491,9 +1518,10 @@ def run_task(args: argparse.Namespace) -> int:
                     "before every start event"
                 ),
                 "rank_start_alignment": (
-                    "selected stream synchronized after restoration; blocking TP "
-                    "CPU-group barrier; host timestamps bracket every start-event "
-                    "record call"
+                    "selected stream synchronized after restoration; TP CPU-group "
+                    "all-gather selects a common same-host monotonic deadline 5 ms "
+                    "after latest arrival; ranks busy-wait; host timestamps bracket "
+                    "every start-event record call"
                 ),
             },
             "readiness_probe": {
