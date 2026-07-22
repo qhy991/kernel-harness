@@ -76,6 +76,7 @@ cd "${KH_ROOT}"
 export SGLANG_ROOT
 export PYTHONPATH="${SGLANG_ROOT}/python:${KH_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
 export SGLANG_GLM52_OPT=0
+export SGLANG_DP_USE_GATHERV=0
 
 run_root="${CAMPAIGN_ROOT}/raw/tp4-diagnostic/${session}"
 mkdir -p "${run_root}"

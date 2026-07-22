@@ -28,6 +28,7 @@ export SGLANG_ROOT=${SGLANG_ROOT}
 export PYTHONPATH=${SGLANG_ROOT}/python:${KH_ROOT}
 export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
 export SGLANG_GLM52_OPT=0
+export SGLANG_DP_USE_GATHERV=0
 cd ${KH_ROOT}
 mkdir -p ${CAMPAIGN_ROOT}/raw/tp8-production-external
 EOF

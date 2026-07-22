@@ -125,6 +125,7 @@ class Runtime:
             tensor_model_parallel_size=self.world_size,
             expert_model_parallel_size=self.world_size,
             attention_data_parallel_size=self.world_size,
+            enable_symm_mem=False,
         )
         self.tp_group = get_tp_group()
         self.moe_ep_group = get_moe_ep_group()
@@ -1097,6 +1098,11 @@ def _rank_runtime_metadata(
             "rank_in_group": getattr(coordinator, "rank_in_group", 0),
             "world_size": getattr(coordinator, "world_size", 1),
             "torch_distributed_backend": device_backend,
+            "symmetric_memory_enabled": (
+                bool(coordinator.is_symmetric_memory_enabled())
+                if coordinator is not None
+                else False
+            ),
         },
         "backend": {
             "expected": runtime.workload.expected_backend,
@@ -1166,6 +1172,7 @@ def _run_metadata(
         "CUDA_VISIBLE_DEVICES",
         "SGLANG_ROOT",
         "SGLANG_GLM52_OPT",
+        "SGLANG_DP_USE_GATHERV",
         "SGLANG_NCCL_SO_PATH",
         "NCCL_ALGO",
         "NCCL_PROTO",
