@@ -1825,6 +1825,9 @@ class Runtime:
                 "fix_mega_moe_memory": bool(
                     envs.SGLANG_OPT_FIX_MEGA_MOE_MEMORY.get()
                 ),
+                "swiglu_clamp_fusion": bool(
+                    envs.SGLANG_OPT_SWIGLU_CLAMP_FUSION.get()
+                ),
                 "masked_gemm_fast_act": bool(
                     getattr(moe_deep_gemm, "_MASKED_GEMM_FAST_ACT")
                 ),
@@ -1954,6 +1957,7 @@ class Runtime:
             or key == "SGLANG_DEEPGEMM_PDL"
             or key == "SGLANG_ENABLE_JIT_DEEPGEMM"
             or key == "SGLANG_OPT_USE_JIT_EP_ACTIVATION"
+            or key == "SGLANG_OPT_SWIGLU_CLAMP_FUSION"
             or key == "SGLANG_MASKED_GEMM_FAST_ACT"
             or key == "SGLANG_OPT_FIX_MEGA_MOE_MEMORY"
             or key == "SGLANG_DEEPGEMM_ON_H20"
@@ -1991,6 +1995,11 @@ class Runtime:
                     "sha256": _sha256(candidate_path),
                 }
                 if candidate_path is not None
+                else None
+            ),
+            "candidate_metadata": (
+                getattr(candidate_module, "CANDIDATE_METADATA", None)
+                if candidate_module is not None
                 else None
             ),
             "environment": relevant_environment,
@@ -2135,12 +2144,20 @@ def _measure(
     for _ in range(repeat):
         runtime.prepare_inputs(inputs)
         runtime.barrier()
-        start = torch.cuda.Event(enable_timing=True)
-        end = torch.cuda.Event(enable_timing=True)
-        start.record()
-        fn()
-        end.record()
-        end.synchronize()
+        range_name = (
+            f"serving_native.measure.{runtime.workload.name}.reference."
+            f"sample{len(local_values)}"
+        )
+        torch.cuda.nvtx.range_push(range_name)
+        try:
+            start = torch.cuda.Event(enable_timing=True)
+            end = torch.cuda.Event(enable_timing=True)
+            start.record()
+            fn()
+            end.record()
+            end.synchronize()
+        finally:
+            torch.cuda.nvtx.range_pop()
         local_ms = float(start.elapsed_time(end))
         local_values.append(local_ms)
         rank_max_values.append(runtime.rank_max(local_ms))
@@ -2164,15 +2181,25 @@ def _measure_paired(
     """Interleave A/B samples to reduce clock, cache, and temperature drift."""
     torch = runtime.torch
 
-    def one(fn: Callable[[], TaskResult]) -> tuple[float, float]:
+    def one(
+        fn: Callable[[], TaskResult], *, label: str, sample_index: int
+    ) -> tuple[float, float]:
         runtime.prepare_inputs(inputs)
         runtime.barrier()
-        start = torch.cuda.Event(enable_timing=True)
-        end = torch.cuda.Event(enable_timing=True)
-        start.record()
-        fn()
-        end.record()
-        end.synchronize()
+        range_name = (
+            f"serving_native.measure.{runtime.workload.name}.{label}."
+            f"sample{sample_index}"
+        )
+        torch.cuda.nvtx.range_push(range_name)
+        try:
+            start = torch.cuda.Event(enable_timing=True)
+            end = torch.cuda.Event(enable_timing=True)
+            start.record()
+            fn()
+            end.record()
+            end.synchronize()
+        finally:
+            torch.cuda.nvtx.range_pop()
         local_ms = float(start.elapsed_time(end))
         return local_ms, runtime.rank_max(local_ms)
 
@@ -2198,7 +2225,14 @@ def _measure_paired(
         label: str,
         fn: Callable[[], TaskResult],
     ) -> None:
-        local_ms, rank_max_ms = one(fn)
+        sample_index = (
+            len(reference_local_values)
+            if label == "reference"
+            else len(candidate_local_values)
+        )
+        local_ms, rank_max_ms = one(
+            fn, label=label, sample_index=sample_index
+        )
         if label == "reference":
             reference_local_values.append(local_ms)
             reference_rank_max_values.append(rank_max_ms)
@@ -2335,16 +2369,28 @@ def run_task(args: argparse.Namespace) -> int:
             else None
         )
         provenance = runtime.capture_provenance(candidate_module)
+        deep_ep_provenance = provenance.get("deep_ep")
+        if deep_ep_provenance is None:
+            reference_policy = (
+                "SGLANG_GLM52_OPT=0 stock local compute path; DeepEP is not "
+                "part of this workload"
+            )
+        elif deep_ep_provenance.get("binary_role") == "candidate":
+            reference_policy = (
+                "SGLANG_GLM52_OPT=0 production ABI with candidate DeepEP "
+                "source binary"
+            )
+        else:
+            reference_policy = (
+                "SGLANG_GLM52_OPT=0 production path with audited stock "
+                "DeepEP binary"
+            )
         result: dict[str, Any] = {
             "schema_version": 3,
             "workload": as_dict(workload),
             "evidence_scope": workload.evidence_scope,
             "reference": _summary(reference_values),
-            "reference_policy": (
-                "SGLANG_GLM52_OPT=0 production path with audited stock DeepEP binary"
-                if (provenance.get("deep_ep") or {}).get("binary_role") != "candidate"
-                else "SGLANG_GLM52_OPT=0 production ABI with candidate DeepEP source binary"
-            ),
+            "reference_policy": reference_policy,
             "execution_mode": "eager_cuda_event",
             "timing_contract": (
                 "interleaved paired A/B; maximum CUDA-event latency across ranks"

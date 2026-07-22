@@ -76,6 +76,7 @@ def main() -> int:
         "candidate_requested": args.candidate,
         "scope": "single_gpu_graph_component_not_deepep_or_ep8_acceptance",
         "replays_requested": args.replays,
+        "comparison_tolerances": {"rtol": 0.02, "atol": 0.02},
         "status": "running",
         "replays": [],
         "production_boundary": (
@@ -201,7 +202,7 @@ def main() -> int:
                     "output_poisoned_before_replay": True,
                     "fresh_stock_eager_oracle": True,
                     "repeated_eager_variant_checked": repeated_variant,
-                    "repeated_eager_variant_deterministic": (
+                    "repeated_eager_variant_allclose": (
                         True if repeated_variant else None
                     ),
                     "correctness": "pass",

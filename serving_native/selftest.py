@@ -512,7 +512,11 @@ def main() -> int:
     assert '"schema_version": 3' in runner_source
     assert '"local_samples_ms_by_rank"' in runner_source
     assert '"sample_order"' in runner_source
+    assert "serving_native.measure." in runner_source
+    assert "torch.cuda.nvtx.range_push" in runner_source
+    assert "torch.cuda.nvtx.range_pop" in runner_source
     assert '"provenance": provenance' in runner_source
+    assert '"candidate_metadata"' in runner_source
     assert '"buffer_sizing_configs"' in runner_source
     assert "allocation_envelope" in runner_source
     assert "paired CONFIG A/B requires the audited stock DeepEP binary" in runner_source
@@ -520,10 +524,17 @@ def main() -> int:
 
     direct_source = (HERE / "candidates" / "moe_w2_direct_launch.py").read_text()
     reuse_source = (HERE / "candidates" / "moe_w2_reuse_output_floor.py").read_text()
+    registry_source = (
+        HERE / "candidates" / "moe_w2_registry_integration.py"
+    ).read_text()
     for candidate_source in (direct_source, reuse_source):
         assert "get_mn_major_tma_aligned_packed_ue8m0_tensor" not in candidate_source
         assert "get_mn_major_tma_aligned_tensor" not in candidate_source
     assert 'op_context("moe_down_proj")' in reuse_source
+    assert '"role": "production_registry_integration_trial"' in registry_source
+    assert '"overlap_recipe_policy": "wrapper_fails_closed_to_stock"' in registry_source
+    assert "dispatch.config.is_enabled = _candidate_enabled" in registry_source
+    assert "return runtime.reference(inputs)" in registry_source
 
     graph_source = (HERE / "tools" / "moe_w2_graph_replay_check.py").read_text()
     assert 'parser.add_argument("--candidate")' in graph_source
@@ -536,11 +547,21 @@ def main() -> int:
         HERE / "tools" / "run_moe_w2_decode_pack_launch_campaign.sh"
     ).read_text()
     assert "export SGLANG_GLM52_OPT=0" in campaign_source
+    assert "export SGLANG_DEEPGEMM_PDL=1" in campaign_source
+    assert "export SGLANG_OPT_USE_JIT_EP_ACTIVATION=1" in campaign_source
+    assert "export SGLANG_MASKED_GEMM_FAST_ACT=0" in campaign_source
+    assert "cuda_api_trace" in campaign_source
+    assert "nvidia_smi_state_end" in campaign_source
     assert 'lock_descriptors=(8 9 10 11 12)' in campaign_source
     assert "single_gpu_plan_catalog_shape" in campaign_source
     assert "single_gpu_current_sglang_shape" in campaign_source
     assert 'graph_direct_${workload}' in campaign_source
     assert 'graph_reuse_${workload}' in campaign_source
+    assert 'graph_registry_${workload}' in campaign_source
+    assert 'nsys_registry_${workload}' in campaign_source
+    assert "EXPECTED_DIRECT_CANDIDATE_SHA256" in campaign_source
+    assert '"$PY" "$SUMMARIZER" "$OUTPUT_DIR" --strict' in campaign_source
+    assert "reducer_status" in campaign_source
 
     for path in HERE.glob("*.py"):
         ast.parse(path.read_text(), filename=str(path))

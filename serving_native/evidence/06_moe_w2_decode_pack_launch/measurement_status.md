@@ -67,10 +67,14 @@ Every row must identify both the shape contract and diagnostic candidate; plan
 | plan catalogue 4/8 | M32 | direct launch floor | pending | pending | pending | pending | pending |
 | plan catalogue 4/8 | M16 | output reuse floor | pending | pending | pending | pending | pending |
 | plan catalogue 4/8 | M32 | output reuse floor | pending | pending | pending | pending | pending |
+| plan catalogue 4/8 | M16 | reached registry integration | pending | pending | pending | pending | pending |
+| plan catalogue 4/8 | M32 | reached registry integration | pending | pending | pending | pending | pending |
 | current source 5/9 | M16 | direct launch floor | pending | pending | pending | pending | pending |
 | current source 5/9 | M32 | direct launch floor | pending | pending | pending | pending | pending |
 | current source 5/9 | M16 | output reuse floor | pending | pending | pending | pending | pending |
 | current source 5/9 | M32 | output reuse floor | pending | pending | pending | pending | pending |
+| current source 5/9 | M16 | reached registry integration | pending | pending | pending | pending | pending |
+| current source 5/9 | M32 | reached registry integration | pending | pending | pending | pending | pending |
 
 ## Acceptance matrix
 

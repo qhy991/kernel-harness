@@ -40,12 +40,13 @@ catalogue. `_DeepEPDispatcherImplLowLatency.dispatch_a` computes
 and M32 this selects `expected_m=5` and `9`; this is observed current-source
 behavior and its intent is unknown. The harness keeps the plan's 4/8 names and
 adds explicit `*_current_source_m5`/`*_current_source_m9` workloads. Static
-source establishes that 5/9 is authoritative for this checkout. An EP8 runtime
-trace is still required before calling it deployed production evidence; the
+source establishes 5/9 as the checkout's source-derived behavior, not as a
+deployed-runtime fact. An EP8 runtime trace is still required before calling it
+production evidence; the
 plan-only 4/8 probes are never relabelled current-SGLang evidence.
 
 The available communication topology is EP4. It has 64 local experts and the
-same source formula selects one-slab-headroom `expected_m=3/5`. It is
+same source formula selects one-row-headroom `expected_m=3/5`. It is
 labelled `diagnostic_ep4_not_production` in the serving-native result. Its
 M16/M32 dispatch/combine observations may identify a floor or a regression, but
 they may never enable an EP8 production bucket.

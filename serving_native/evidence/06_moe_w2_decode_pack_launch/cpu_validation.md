@@ -11,6 +11,9 @@ EP8 acceptance claim.
 - `python3 testbench/bin/selftest.py`: `24 tasks, 0 problems`.
 - `SGLANG_ROOT=<isolated-sglang> .venv/bin/python serving_native/selftest.py`:
   `51 fixed workloads`.
+- `.venv/bin/python serving_native/tools/summarize_moe_w2_decode_pack_launch.py
+  --selftest`: pass, including the fixed 215-row campaign inventory and
+  profiler-window correlation fixture.
 - `py_compile`/`compileall` for the changed Python files, `bash -n` for the
   serving-native shell tools, and `git diff --check`: pass.
 - SGLang's changed mocked ABI test module compiles. Its execution is retained in

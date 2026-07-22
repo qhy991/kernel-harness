@@ -19,10 +19,10 @@ four GPUs. Consequently:
 - stock SGLang remains enabled until the unchanged eight-rank correctness,
   graph-replay, full-region, and end-to-end acceptance gates pass externally.
 
-The plan catalogue fixes DeepGEMM `expected_m=4/8`, while the authoritative
-current SGLang checkout computes 5/9. Both are retained under distinct workload
-names. The 4/8 rows are plan-catalogue probes, not current-SGLang evidence; an
-external EP8 runtime trace is still required to validate the deployed checkout.
+The plan catalogue fixes DeepGEMM `expected_m=4/8`, while the current SGLang
+checkout's source formula computes 5/9. Both are retained under distinct
+workload names. The 4/8 rows are plan-catalogue probes and 5/9 is source-derived,
+not a deployed-runtime fact; an external EP8 trace must resolve the difference.
 
 ## Evidence map
 
@@ -36,10 +36,20 @@ external EP8 runtime trace is still required to validate the deployed checkout.
 - `deepep_overlay_provenance.json` identifies the CPU-copied, pinned stock
   DeepEP EP4 dependency by source commit, wheel hash, and extension hash. It is
   not runtime validation or a candidate binary.
+- `deepep_stock_build_record.md` makes the upstream, base commit, build command,
+  artifact chain, isolation, and pending import-resolution gate self-contained.
 - `cpu_validation.md` records passing structural checks and the generated-task
   verifier's no-CUDA projection limitation without claiming GPU evidence.
+- `gpu_lock_attempts.md` records exit-75 scheduler refusals without presenting
+  them as runtime evidence.
+- `ep8_external_acceptance_runbook.md` freezes the unchanged eight-rank
+  production gates and fail-closed policy for the external validation lane.
 - `serving_native/tools/run_moe_w2_decode_pack_launch_campaign.sh` serializes
   the available single-GPU and EP4 measurements under one outer lock.
+- `serving_native/tools/summarize_moe_w2_decode_pack_launch.py` validates the
+  exact campaign inventory and raw samples, reduces paired trials without
+  averaging medians, correlates profiler exports, and always retains the EP8
+  promotion boundary.
 - `serving_native/tools/moe_w2_graph_replay_check.py` alternates graph-static
   inputs, uses a fresh stock eager oracle, poisons captured output before every
   replay, and can check either stock or a named candidate. It explicitly refuses
@@ -55,16 +65,24 @@ Run the campaign only as the direct command owned by the all-GPU wrapper:
 ```bash
 /home/qinhaiyan/glm52-goal-runs/with_all_gpus_lock.sh \
   serving_native/tools/run_moe_w2_decode_pack_launch_campaign.sh \
-  <new-output-directory> [stock-deepep-overlay]
+  <new-output-directory-outside-both-worktrees> [stock-deepep-overlay]
 ```
 
 The script verifies the wrapper-provided `CUDA_VISIBLE_DEVICES=0,1,2,3` and all
 five inherited lock descriptors, refuses to overwrite an output directory,
+refuses output inside either source worktree,
 never acquires a second lock, and continues after individual failures so the
-manifest retains every command status. Command artifacts are marked unsafe to
+manifest retains every command status (except a failed `check_env`, which
+aborts before measurements). Command artifacts are marked unsafe to
 replay bare. If no stock DeepEP overlay is available, it
 records all EP4 runtime/communication commands as skipped and still runs the
 single-GPU plan-catalogue and current-source compute lanes.
+
+The paired arms include two deliberately non-promotable floors (direct launch
+and process-global output reuse) plus the reached SGLang registry integration
+under the exact down-projection allowlist and M filter. A registry row is valid
+only when its log proves the `moe_masked:moe_down_proj:decode:m16|m32` hit;
+silent stock fallback is not counted as a candidate result.
 
 The output manifest carries a topology and evidence-scope label for every row.
 Only values copied from the generated runner JSON may be promoted into

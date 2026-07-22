@@ -274,7 +274,7 @@ def _add_decode_bucket(m: int) -> None:
         grouped_symbol,
         dict(**source_moe, k=2048, n=6144),
         (
-            "Current-source W2 component with DeepEP-LL one-slab expected_m "
+            "Current-source W2 component with DeepEP-LL one-row expected_m "
             "headroom; single GPU and not EP8 communication acceptance."
         ),
     )
@@ -292,7 +292,7 @@ def _add_decode_bucket(m: int) -> None:
         ),
         dict(**source_moe, gate_up=4096, k=2048, n=6144),
         (
-            "Current-source packed handoff with DeepEP-LL one-slab expected_m "
+            "Current-source packed handoff with DeepEP-LL one-row expected_m "
             "headroom; no DeepEP/EP8 acceptance."
         ),
     )

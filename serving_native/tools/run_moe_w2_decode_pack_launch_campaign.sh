@@ -18,10 +18,16 @@ readonly RUNNER="$HARNESS_ROOT/serving_native/run.sh"
 readonly RUNTIME_PROBE="$SCRIPT_DIR/deepep_runtime_probe.py"
 readonly GRAPH_CHECK="$SCRIPT_DIR/moe_w2_graph_replay_check.py"
 readonly OVERLAP_ABI_CHECK="$SCRIPT_DIR/check_moe_overlap_abi.py"
-readonly STOCK_OVERLAY="${2:-$SGLANG_ROOT/build/deepep-overlay}"
+readonly SUMMARIZER="$SCRIPT_DIR/summarize_moe_w2_decode_pack_launch.py"
+readonly STOCK_OVERLAY="$(realpath -m -- "${2:-$SGLANG_ROOT/build/deepep-overlay}")"
 readonly DIRECT_CANDIDATE="$HARNESS_ROOT/serving_native/candidates/moe_w2_direct_launch.py"
 readonly REUSE_CANDIDATE="$HARNESS_ROOT/serving_native/candidates/moe_w2_reuse_output_floor.py"
+readonly REGISTRY_CANDIDATE="$HARNESS_ROOT/serving_native/candidates/moe_w2_registry_integration.py"
 readonly LOCK_ROOT="/home/qinhaiyan/glm52-goal-runs/locks"
+readonly EXPECTED_STOCK_DEEPEP_SHA256="3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0"
+readonly EXPECTED_DIRECT_CANDIDATE_SHA256="adf40fbb62acd5c49a26fa4a67889efb0cd1b921ad7373cd2be3017638d50401"
+readonly EXPECTED_REUSE_CANDIDATE_SHA256="3115a04adf44db60ab09b8f164b71b25864807023560d4b3d3ad12326cfb9e93"
+readonly EXPECTED_REGISTRY_CANDIDATE_SHA256="59530cfdd23531524de0152e97c6bc39fc39b54398d461319637dafa60d99109"
 
 if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
   echo "refusing campaign without wrapper-provided CUDA_VISIBLE_DEVICES=0,1,2,3" >&2
@@ -46,7 +52,13 @@ if [[ -e "$OUTPUT_DIR" ]]; then
   echo "refusing to overwrite campaign directory: $OUTPUT_DIR" >&2
   exit 64
 fi
-if [[ ! -x "$PY" || ! -x "$RUNNER" || ! -x "$GRAPH_CHECK" || ! -x "$OVERLAP_ABI_CHECK" || ! -f "$DIRECT_CANDIDATE" || ! -f "$REUSE_CANDIDATE" ]]; then
+case "$OUTPUT_DIR/" in
+  "$HARNESS_ROOT/"*|"$SGLANG_ROOT/"*)
+    echo "campaign output must be outside both source worktrees: $OUTPUT_DIR" >&2
+    exit 64
+    ;;
+esac
+if [[ ! -x "$PY" || ! -x "$RUNNER" || ! -x "$GRAPH_CHECK" || ! -x "$OVERLAP_ABI_CHECK" || ! -f "$SUMMARIZER" || ! -f "$DIRECT_CANDIDATE" || ! -f "$REUSE_CANDIDATE" || ! -f "$REGISTRY_CANDIDATE" ]]; then
   echo "isolated harness executables are missing" >&2
   exit 64
 fi
@@ -54,6 +66,24 @@ if [[ ! -d "$SGLANG_ROOT/python/sglang" ]]; then
   echo "isolated sibling SGLang source is missing: $SGLANG_ROOT" >&2
   exit 64
 fi
+if ! command -v nsys >/dev/null 2>&1; then
+  echo "nsys is required for the complete campaign" >&2
+  exit 64
+fi
+
+verify_candidate_sha256() {
+  local path="$1"
+  local expected="$2"
+  local actual
+  actual="$(sha256sum "$path" | awk '{print $1}')"
+  if [[ "$actual" != "$expected" ]]; then
+    echo "candidate hash mismatch for $path: $actual (expected $expected)" >&2
+    exit 64
+  fi
+}
+verify_candidate_sha256 "$DIRECT_CANDIDATE" "$EXPECTED_DIRECT_CANDIDATE_SHA256"
+verify_candidate_sha256 "$REUSE_CANDIDATE" "$EXPECTED_REUSE_CANDIDATE_SHA256"
+verify_candidate_sha256 "$REGISTRY_CANDIDATE" "$EXPECTED_REGISTRY_CANDIDATE_SHA256"
 
 mkdir -p "$OUTPUT_DIR/logs" "$OUTPUT_DIR/results" "$OUTPUT_DIR/profiles" \
   "$OUTPUT_DIR/commands"
@@ -67,9 +97,35 @@ export SGLANG_DIR="$SGLANG_ROOT"
 export KERNEL_HARNESS_PYTHON="$PY"
 export DEEPEP_OVERLAY_ROLE=stock
 export SGLANG_GLM52_OPT=0
+export SGLANG_ENABLE_JIT_DEEPGEMM=1
+export SGLANG_DEEPGEMM_PDL=1
+export SGLANG_OPT_USE_JIT_EP_ACTIVATION=1
+export SGLANG_MASKED_GEMM_FAST_ACT=0
+export SGLANG_OPT_FIX_MEGA_MOE_MEMORY=0
+export SGLANG_OPT_SWIGLU_CLAMP_FUSION=1
+export SGLANG_BLACKWELL_OVERLAP_SHARED_EXPERTS_OUTSIDE_SBO=0
+export SGLANG_DEEPGEMM_ON_H20=0
+export SGLANG_DEEPEP_BF16_DISPATCH=0
+export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=128
+export SGLANG_DEEPEP_LL_COMBINE_SEND_NUM_SMS=32
+export SGLANG_GLM52_OPT_HIT_FILE="$OUTPUT_DIR/glm52_opt_hits.json"
 
 deepep_available=0
+deepep_extension=
 if [[ -f "$STOCK_OVERLAY/deep_ep/__init__.py" ]]; then
+  shopt -s nullglob
+  deepep_extensions=("$STOCK_OVERLAY"/deep_ep_cpp*.so)
+  shopt -u nullglob
+  if [[ ${#deepep_extensions[@]} -ne 1 ]]; then
+    echo "expected exactly one stock DeepEP extension in $STOCK_OVERLAY" >&2
+    exit 64
+  fi
+  deepep_extension="${deepep_extensions[0]}"
+  actual_deepep_sha256="$(sha256sum "$deepep_extension" | awk '{print $1}')"
+  if [[ "$actual_deepep_sha256" != "$EXPECTED_STOCK_DEEPEP_SHA256" ]]; then
+    echo "stock DeepEP extension hash mismatch: $actual_deepep_sha256" >&2
+    exit 64
+  fi
   deepep_available=1
   export PYTHONPATH="$STOCK_OVERLAY:$SGLANG_ROOT/python:$HARNESS_ROOT:${PYTHONPATH:-}"
 else
@@ -78,6 +134,7 @@ fi
 
 failures=0
 skipped=0
+last_exit_code=0
 
 write_command_file() {
   local destination="$1"
@@ -100,6 +157,7 @@ run_one() {
   write_command_file "$command_file" "$@"
   "$@" >"$log" 2>&1
   local status=$?
+  last_exit_code=$status
   local manifest_status=PASS
   if [[ $status -ne 0 ]]; then
     manifest_status=FAIL
@@ -147,6 +205,10 @@ capture_source_provenance() {
   "$PY" --version
   echo "stock_deepep_overlay=$STOCK_OVERLAY"
   echo "stock_deepep_overlay_available=$deepep_available"
+  if [[ $deepep_available -eq 1 ]]; then
+    echo "stock_deepep_extension=$deepep_extension"
+    echo "stock_deepep_extension_sha256=$(sha256sum "$deepep_extension" | awk '{print $1}')"
+  fi
   if command -v nsys >/dev/null 2>&1; then
     echo "nsys=$(command -v nsys)"
     nsys --version
@@ -159,6 +221,17 @@ run_one source_provenance setup locked_4gpu_host \
   provenance_not_performance_evidence capture_source_provenance
 run_one check_env setup locked_4gpu_host provenance_not_performance_evidence \
   "$PY" "$HARNESS_ROOT/testbench/bin/check_env.py"
+if [[ $last_exit_code -ne 0 ]]; then
+  {
+    echo "failures=$failures"
+    echo "skipped=$skipped"
+    echo "manifest=$MANIFEST"
+    echo "campaign_aborted=check_env failed before measurements"
+    echo "topology_policy=EP4 rows are diagnostics only; EP8 acceptance remains external"
+  } >"$SUMMARY"
+  echo "campaign aborted after check_env failure; see $MANIFEST" >&2
+  exit 2
+fi
 run_one workload_catalog setup cpu_catalog_under_locked_campaign \
   provenance_not_performance_evidence "$RUNNER" --list
 run_one overlap_abi_check setup cpu_mocked_abi_under_locked_campaign \
@@ -248,6 +321,12 @@ for trial in 1 2 3; do
       "$RUNNER" "$workload" --candidate "$DIRECT_CANDIDATE" \
       --warmup 3 --repeat 10 \
       --output "$OUTPUT_DIR/results/direct_${workload}_trial${trial}.json"
+    run_one "registry_${workload}_trial${trial}" paired_integration \
+      single_gpu_plan_catalog_shape \
+      diagnostic_registry_integration_plan_catalog_not_current_sglang_or_ep8 \
+      "$RUNNER" "$workload" --candidate "$REGISTRY_CANDIDATE" \
+      --warmup 3 --repeat 10 \
+      --output "$OUTPUT_DIR/results/registry_${workload}_trial${trial}.json"
   done
   for workload in "${source_exact_w2_workloads[@]}"; do
     run_one "source_exact_${workload}_trial${trial}" baseline \
@@ -261,6 +340,12 @@ for trial in 1 2 3; do
       "$RUNNER" "$workload" --candidate "$DIRECT_CANDIDATE" \
       --warmup 3 --repeat 10 \
       --output "$OUTPUT_DIR/results/direct_${workload}_trial${trial}.json"
+    run_one "registry_${workload}_trial${trial}" paired_integration \
+      single_gpu_current_sglang_shape \
+      diagnostic_registry_integration_current_source_not_ep8 \
+      "$RUNNER" "$workload" --candidate "$REGISTRY_CANDIDATE" \
+      --warmup 3 --repeat 10 \
+      --output "$OUTPUT_DIR/results/registry_${workload}_trial${trial}.json"
   done
   for workload in "${source_exact_handoff_workloads[@]}"; do
     run_one "source_exact_${workload}_trial${trial}" baseline \
@@ -280,6 +365,12 @@ for trial in 1 2 3; do
       "$RUNNER" "$workload" --candidate "$REUSE_CANDIDATE" \
       --warmup 3 --repeat 10 \
       --output "$OUTPUT_DIR/results/reuse_${workload}_trial${trial}.json"
+    run_one "registry_${workload}_trial${trial}" paired_integration \
+      single_gpu_current_sglang_shape \
+      diagnostic_registry_integration_current_source_not_ep8 \
+      "$RUNNER" "$workload" --candidate "$REGISTRY_CANDIDATE" \
+      --warmup 3 --repeat 10 \
+      --output "$OUTPUT_DIR/results/registry_${workload}_trial${trial}.json"
   done
   for workload in "${source_exact_compute_region_workloads[@]}"; do
     run_one "source_exact_${workload}_trial${trial}" baseline \
@@ -301,6 +392,12 @@ for trial in 1 2 3; do
       "$RUNNER" "$workload" --candidate "$REUSE_CANDIDATE" \
       --warmup 3 --repeat 10 \
       --output "$OUTPUT_DIR/results/reuse_${workload}_trial${trial}.json"
+    run_one "registry_${workload}_trial${trial}" paired_integration \
+      single_gpu_plan_catalog_shape \
+      diagnostic_registry_integration_plan_catalog_not_current_sglang_or_ep8 \
+      "$RUNNER" "$workload" --candidate "$REGISTRY_CANDIDATE" \
+      --warmup 3 --repeat 10 \
+      --output "$OUTPUT_DIR/results/registry_${workload}_trial${trial}.json"
   done
 done
 
@@ -331,6 +428,10 @@ for workload in "${graph_workloads[@]}"; do
       "diagnostic_output_reuse_${graph_scope}_not_concurrency_safe" \
       "$PY" "$GRAPH_CHECK" "$workload" --candidate "$REUSE_CANDIDATE" \
       --replays 5 --output "$OUTPUT_DIR/results/graph_reuse_${workload}.json"
+    run_one "graph_registry_${workload}" graph_replay "$graph_topology" \
+      "diagnostic_registry_integration_${graph_scope}_not_ep8" \
+      "$PY" "$GRAPH_CHECK" "$workload" --candidate "$REGISTRY_CANDIDATE" \
+      --replays 5 --output "$OUTPUT_DIR/results/graph_registry_${workload}.json"
   fi
 done
 
@@ -427,6 +528,14 @@ for workload in "${source_exact_handoff_workloads[@]}"; do
     "$RUNNER" "$workload" --candidate "$REUSE_CANDIDATE" \
     --warmup 1 --repeat 3 \
     --output "$OUTPUT_DIR/results/nsys_reuse_${workload}.json"
+  run_one "nsys_registry_${workload}" profile single_gpu_current_sglang_shape \
+    diagnostic_registry_integration_current_source_not_ep8 \
+    nsys profile --trace=cuda,nvtx,osrt,nccl --cuda-event-trace=true \
+    --sample=none --cpuctxsw=none --force-overwrite=true \
+    --output "$OUTPUT_DIR/profiles/registry_${workload}" \
+    "$RUNNER" "$workload" --candidate "$REGISTRY_CANDIDATE" \
+    --warmup 1 --repeat 3 \
+    --output "$OUTPUT_DIR/results/nsys_registry_${workload}.json"
 done
 
 for workload in "${source_exact_compute_region_workloads[@]}"; do
@@ -488,6 +597,12 @@ else
   done
 fi
 
+# Capture post-campaign clocks and thermal state before CPU-only report export.
+run_one nvidia_smi_state_end teardown physical_4gpu_host \
+  provenance_not_performance_evidence nvidia-smi \
+  --query-gpu=index,uuid,name,pci.bus_id,pstate,clocks.current.sm,clocks.current.memory,power.draw,temperature.gpu \
+  --format=csv
+
 # Export text/CSV summaries from every completed report. These exports are
 # diagnostic; the runner JSON remains the only source for latency claims.
 mkdir -p "$OUTPUT_DIR/profiles/stats"
@@ -497,7 +612,7 @@ for report in "$OUTPUT_DIR"/profiles/*.nsys-rep; do
   run_one "nsys_stats_${base}" profile_export recorded_report \
     profiler_summary_not_benchmark \
     nsys stats --force-export=true --force-overwrite=true \
-    --report cuda_gpu_trace,cuda_gpu_kern_sum,cuda_api_sum,cuda_kern_exec_trace \
+    --report cuda_gpu_trace,cuda_gpu_kern_sum,cuda_api_sum,cuda_api_trace,cuda_kern_exec_trace,nvtx_gpu_proj_trace,nvtx_pushpop_trace \
     --format csv --output "$OUTPUT_DIR/profiles/stats/${base}" "$report"
 done
 shopt -u nullglob
@@ -509,8 +624,12 @@ shopt -u nullglob
   echo "topology_policy=EP4 rows are diagnostics only; EP8 acceptance remains external"
 } >"$SUMMARY"
 
-if [[ $failures -ne 0 ]]; then
-  echo "campaign completed with $failures failed and $skipped skipped commands; see $MANIFEST" >&2
+reducer_status=0
+"$PY" "$SUMMARIZER" "$OUTPUT_DIR" --strict \
+  >"$OUTPUT_DIR/logs/campaign_summary.log" 2>&1 || reducer_status=$?
+
+if [[ $failures -ne 0 || $reducer_status -ne 0 ]]; then
+  echo "campaign completed with $failures failed and $skipped skipped commands; strict reducer exit=$reducer_status; see $MANIFEST" >&2
   exit 2
 fi
-echo "campaign completed successfully with $skipped skipped commands: $OUTPUT_DIR"
+echo "campaign completed successfully with $skipped skipped commands and a strict campaign summary: $OUTPUT_DIR"
