@@ -144,6 +144,26 @@ def main() -> int:
             "dg_jit_cache_dir": os.environ["DG_JIT_CACHE_DIR"],
             "sglang_dg_cache_dir": os.environ["SGLANG_DG_CACHE_DIR"],
             "cuda_visible_devices": os.environ["CUDA_VISIBLE_DEVICES"],
+            "contract_environment": {
+                key: os.environ.get(key)
+                for key in (
+                    "SGLANG_ROOT",
+                    "DEEP_GEMM_ROOT",
+                    "SGLANG_GLM52_OPT",
+                    "SGLANG_DEEPGEMM_PDL",
+                    "SGLANG_JIT_DEEPGEMM_PRECOMPILE",
+                    "SGLANG_JIT_DEEPGEMM_FAST_WARMUP",
+                    "SGL_DG_USE_NVRTC",
+                    "DG_JIT_USE_NVRTC",
+                    "SGLANG_DEEPGEMM_SANITY_CHECK",
+                    "CUDA_VISIBLE_DEVICES",
+                    "DG_JIT_WITH_LINEINFO",
+                    "DG_JIT_PTXAS_VERBOSE",
+                    "DG_JIT_DUMP_ASM",
+                    "DG_PRINT_CONFIGS",
+                    "DG_USE_NVIDIA_TOOLS",
+                )
+            },
             "active_gpu": contract._nvidia_smi()[0],
             "kernel_harness_git": contract._git_state(contract.HARNESS_ROOT),
             "sglang_git": contract._git_state(contract.PINNED_SGLANG_ROOT),

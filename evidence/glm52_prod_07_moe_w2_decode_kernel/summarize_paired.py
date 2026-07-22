@@ -30,6 +30,9 @@ BENCHMARK_HARNESS = (
 CONFIG_HARNESS = (
     ROOT / "profile/moe-w2-packed-baseline/harness/profile_once.py"
 ).resolve()
+GRAPH_HARNESS = (
+    ROOT / "profile/moe-w2-packed-baseline/harness/graph_replay.py"
+).resolve()
 DEFAULT_MANIFEST = EVIDENCE / "alignment_campaign_manifest.json"
 PINNED = {
     "deep_gemm_version": "0.1.4.post1",
@@ -106,6 +109,7 @@ def _manifest_contract() -> dict[str, Any]:
         "harness_sha256": {
             "benchmark": _sha256(BENCHMARK_HARNESS),
             "config_probe": _sha256(CONFIG_HARNESS),
+            "graph": _sha256(GRAPH_HARNESS),
         },
     }
 
@@ -205,10 +209,11 @@ def _check_common_provenance(
     environment: dict[str, Any],
     run_name: str,
     where: str,
+    harness_kind: str = "benchmark",
 ) -> None:
     _expect(
-        harness_sha == manifest["harness_sha256"]["benchmark"],
-        f"{where}: benchmark harness SHA drifted",
+        harness_sha == manifest["harness_sha256"][harness_kind],
+        f"{where}: {harness_kind} harness SHA drifted",
     )
     _expect(
         environment["deep_gemm_distribution_version"] == PINNED["deep_gemm_version"],
@@ -239,6 +244,14 @@ def _check_common_provenance(
     contract_env = environment["contract_environment"]
     _expect(contract_env["SGLANG_GLM52_OPT"] == "0", f"{where}: replacement was enabled")
     _expect(contract_env["SGLANG_DEEPGEMM_PDL"] == "true", f"{where}: PDL policy env drifted")
+    for key in (
+        "SGLANG_JIT_DEEPGEMM_PRECOMPILE",
+        "SGLANG_JIT_DEEPGEMM_FAST_WARMUP",
+        "SGL_DG_USE_NVRTC",
+        "DG_JIT_USE_NVRTC",
+        "SGLANG_DEEPGEMM_SANITY_CHECK",
+    ):
+        _expect(contract_env[key] == "0", f"{where}: {key} must remain disabled")
     for key in (
         "DG_JIT_WITH_LINEINFO",
         "DG_JIT_PTXAS_VERBOSE",
@@ -388,6 +401,28 @@ def validate_config_metadata(
     _check_params(data, workload, where)
     _check_tensor_abi(data, where)
     _expect(data["cuda_visible_devices"] == "0,1,2,3", f"{where}: lock guard missing")
+    contract_env = data["contract_environment"]
+    required_environment = {
+        "SGLANG_ROOT": str(SGLANG_ROOT),
+        "DEEP_GEMM_ROOT": str(DEEP_GEMM_ROOT),
+        "SGLANG_GLM52_OPT": "0",
+        "SGLANG_DEEPGEMM_PDL": "true",
+        "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+        "SGLANG_JIT_DEEPGEMM_FAST_WARMUP": "0",
+        "SGL_DG_USE_NVRTC": "0",
+        "DG_JIT_USE_NVRTC": "0",
+        "SGLANG_DEEPGEMM_SANITY_CHECK": "0",
+        "CUDA_VISIBLE_DEVICES": "0,1,2,3",
+        "DG_JIT_WITH_LINEINFO": "1",
+        "DG_JIT_PTXAS_VERBOSE": "1",
+        "DG_JIT_DUMP_ASM": "1",
+        "DG_PRINT_CONFIGS": "1",
+        "DG_USE_NVIDIA_TOOLS": "1",
+    }
+    _expect(
+        contract_env == required_environment,
+        f"{where}: config-probe environment drifted: {contract_env}",
+    )
     _expect(data["active_gpu"]["index"] == "0", f"{where}: wrong GPU")
     _expect(data["kernel_harness_git"]["head"] == manifest["git_heads"]["kernel_harness"], f"{where}: Kernel-Harness HEAD drifted")
     _expect(data["sglang_git"]["head"] == manifest["git_heads"]["sglang"], f"{where}: SGLang HEAD drifted")
@@ -414,6 +449,94 @@ def validate_config_metadata(
         rf"swap_ab=\d+, block_m={alignment},",
     )
     _expect(pattern.search(text) is not None, f"{where}: selected masked config line missing")
+    return data
+
+
+def validate_graph_result(
+    path: Path,
+    manifest: dict[str, Any],
+    *,
+    workload: str,
+    alignment: int,
+    num_sms: int | None,
+) -> dict[str, Any]:
+    data = json.loads(path.read_text())
+    where = str(path)
+    _expect(data.get("schema_version") == 2, f"{where}: wrong graph schema")
+    _expect(
+        data.get("check") == "glm52_production_moe_w2_graph_replay",
+        f"{where}: wrong graph check identity",
+    )
+    _expect(data.get("campaign_id") == manifest["campaign_id"], f"{where}: mixed campaign")
+    _expect(data.get("workload") == workload, f"{where}: wrong workload")
+    _check_params(data, workload, where)
+    _check_tensor_abi(data, where)
+
+    knobs = data["candidate_knobs"]
+    _expect(knobs["alignment"] == alignment, f"{where}: wrong alignment")
+    _expect(knobs["num_sms"] == num_sms, f"{where}: wrong requested SM allocation")
+    expected_active_sms = data["stock_knobs"]["num_sms"] if num_sms is None else num_sms
+    _expect(
+        knobs["active_num_sms"] == expected_active_sms,
+        f"{where}: wrong active SM allocation",
+    )
+    run_name = _run_name(path)
+    _expect(
+        run_name == _expected_run_name(alignment, num_sms),
+        f"{where}: graph run/config mismatch",
+    )
+    _expect(data["stock_knobs"]["alignment"] == 128, f"{where}: stock alignment drifted")
+    _expect(data["stock_knobs"]["pdl"] is True, f"{where}: PDL disabled")
+    pdl_policy = data["stock_knobs"]["pdl_policy"]
+    _expect(
+        pdl_policy["requested"] is True
+        and pdl_policy["active_during_setup_and_measurement"] is True
+        and pdl_policy["active_before_restore"] is True
+        and pdl_policy["restored"] is True,
+        f"{where}: production PDL policy was not active and restored",
+    )
+
+    assignments = WORKLOAD_SPECS[workload][2]
+    _check_correctness(
+        data["stock_candidate_correctness"],
+        assignments,
+        f"{where}: stock/candidate",
+    )
+    _expect(data["return_contracts"]["matches"] is True, f"{where}: graph return contract changed")
+    _expect(data["capturing_during_launch"] is True, f"{where}: launch was not captured")
+    _expect(data["deterministic"] is True, f"{where}: graph replay was non-deterministic")
+    _expect(data["finite_active_output"] is True, f"{where}: graph output was non-finite")
+    _expect(data["eager_graph_allclose"] is True, f"{where}: eager/graph mismatch")
+    elapsed = [float(value) for value in data["elapsed_ms"]]
+    _expect(data["replays"] == 30 and len(elapsed) == 30, f"{where}: expected 30 replays")
+    _expect(
+        all(math.isfinite(value) and value > 0 for value in elapsed),
+        f"{where}: invalid graph latency",
+    )
+    ordered = sorted(elapsed)
+    _expect(
+        math.isclose(data["median_ms"], statistics.median(elapsed), rel_tol=1e-12),
+        f"{where}: graph median mismatch",
+    )
+    _expect(
+        math.isclose(data["p10_ms"], ordered[int(0.10 * len(ordered))], rel_tol=1e-12)
+        and math.isclose(data["p90_ms"], ordered[int(0.90 * len(ordered))], rel_tol=1e-12),
+        f"{where}: graph percentile mismatch",
+    )
+    log_path = data.get("log_path")
+    _expect(isinstance(log_path, str) and Path(log_path).is_file(), f"{where}: graph log missing")
+    _expect(
+        Path(log_path).resolve().is_relative_to(ROOT / "profile" / run_name / "reports"),
+        f"{where}: graph log escaped run",
+    )
+    _check_common_provenance(
+        manifest=manifest,
+        harness_sha=data["harness_sha256"],
+        environment=data["environment"],
+        run_name=run_name,
+        where=where,
+        harness_kind="graph",
+    )
     return data
 
 
@@ -526,6 +649,7 @@ def main() -> int:
     parser.add_argument("--print-campaign-id", action="store_true")
     parser.add_argument("--validate-artifact", type=Path)
     parser.add_argument("--validate-config-metadata", type=Path)
+    parser.add_argument("--validate-graph-artifact", type=Path)
     parser.add_argument("--expected-workload", choices=tuple(WORKLOAD_SPECS))
     parser.add_argument("--expected-alignment", type=int, choices=(32, 64, 96, 128))
     parser.add_argument("--expected-num-sms", type=int)
@@ -557,6 +681,20 @@ def main() -> int:
             num_sms=args.expected_num_sms,
         )
         print(f"VALID {args.validate_config_metadata}")
+        return 0
+    if args.validate_graph_artifact is not None:
+        _expect(
+            args.expected_workload is not None and args.expected_alignment is not None,
+            "graph validation requires expected workload/alignment",
+        )
+        validate_graph_result(
+            args.validate_graph_artifact,
+            manifest,
+            workload=args.expected_workload,
+            alignment=args.expected_alignment,
+            num_sms=args.expected_num_sms,
+        )
+        print(f"VALID {args.validate_graph_artifact}")
         return 0
     if args.campaign == "all":
         raise RuntimeError("summarize alignment and SMS campaigns separately")

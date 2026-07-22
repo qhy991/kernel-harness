@@ -2,8 +2,25 @@
 set -euo pipefail
 
 ROOT=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness
-RUN_NAME="${MOE_W2_RUN_NAME:-moe-w2-packed-baseline}"
+ALIGNMENT="${MOE_W2_ALIGNMENT:?set MOE_W2_ALIGNMENT to the profiled alignment}"
+ATTEMPT="${MOE_W2_PROFILE_ATTEMPT:?set MOE_W2_PROFILE_ATTEMPT from run_profiles.sh}"
+case "$ALIGNMENT" in
+    32|64|96|128) ;;
+    *) echo "invalid MOE_W2_ALIGNMENT=$ALIGNMENT" >&2; exit 64 ;;
+esac
+if [[ "$ATTEMPT" == */* ]]; then
+    echo "MOE_W2_PROFILE_ATTEMPT must be one directory name" >&2
+    exit 64
+fi
+if [[ "$ALIGNMENT" == 128 ]]; then
+    RUN_NAME=moe-w2-packed-baseline
+else
+    RUN_NAME="moe-w2-alignment${ALIGNMENT}"
+fi
 RUN_DIR="$ROOT/profile/$RUN_NAME"
+REPORT_DIR="$RUN_DIR/reports/$ATTEMPT"
+ATTEMPT_DIR="$RUN_DIR/analysis/profiles/$ATTEMPT"
+DERIVED_DIR="$ATTEMPT_DIR/analysis"
 HELPERS=/home/qinhaiyan/kernel-design-agents/skills/ncu-report-skill/helpers
 NCU_PYTHON=/opt/nvidia/nsight-compute/2026.1.1/extras/python
 
@@ -13,39 +30,49 @@ if [[ ! -f "$NCU_PYTHON/ncu_report.py" ]]; then
 fi
 export PYTHONPATH="$NCU_PYTHON${PYTHONPATH:+:$PYTHONPATH}"
 
+for bucket in m16 m32 m16_current_source_m5 m32_current_source_m9; do
+    for report in "$REPORT_DIR/full_${bucket}.ncu-rep" "$REPORT_DIR/source_${bucket}.ncu-rep"; do
+        if [[ ! -s "$report" ]]; then
+            echo "profile report missing or empty: $report" >&2
+            exit 65
+        fi
+    done
+done
+
 python3 "$HELPERS/analyze_reports.py" \
-    --run-dir "$RUN_DIR" \
-    --report "$RUN_DIR/reports/full_m16.ncu-rep" --tag m16 \
-    --report "$RUN_DIR/reports/full_m32.ncu-rep" --tag m32 \
-    --report "$RUN_DIR/reports/full_m16_current_source_m5.ncu-rep" --tag m16_source_m5 \
-    --report "$RUN_DIR/reports/full_m32_current_source_m9.ncu-rep" --tag m32_source_m9
+    --run-dir "$ATTEMPT_DIR" \
+    --report "$REPORT_DIR/full_m16.ncu-rep" --tag m16 \
+    --report "$REPORT_DIR/full_m32.ncu-rep" --tag m32 \
+    --report "$REPORT_DIR/full_m16_current_source_m5.ncu-rep" --tag m16_source_m5 \
+    --report "$REPORT_DIR/full_m32_current_source_m9.ncu-rep" --tag m32_source_m9
 
 python3 "$HELPERS/extract_stall_hotspots.py" \
-    --run-dir "$RUN_DIR" \
-    --report "$RUN_DIR/reports/source_m16.ncu-rep" --tag m16 \
-    --report "$RUN_DIR/reports/source_m32.ncu-rep" --tag m32 \
-    --report "$RUN_DIR/reports/source_m16_current_source_m5.ncu-rep" --tag m16_source_m5 \
-    --report "$RUN_DIR/reports/source_m32_current_source_m9.ncu-rep" --tag m32_source_m9
+    --run-dir "$ATTEMPT_DIR" \
+    --report "$REPORT_DIR/source_m16.ncu-rep" --tag m16 \
+    --report "$REPORT_DIR/source_m32.ncu-rep" --tag m32 \
+    --report "$REPORT_DIR/source_m16_current_source_m5.ncu-rep" --tag m16_source_m5 \
+    --report "$REPORT_DIR/source_m32_current_source_m9.ncu-rep" --tag m32_source_m9
 
 python3 "$HELPERS/plot_timeline.py" \
-    --run-dir "$RUN_DIR" \
-    --report "$RUN_DIR/reports/full_m16.ncu-rep" --tag m16 \
-    --report "$RUN_DIR/reports/full_m32.ncu-rep" --tag m32 \
-    --report "$RUN_DIR/reports/full_m16_current_source_m5.ncu-rep" --tag m16_source_m5 \
-    --report "$RUN_DIR/reports/full_m32_current_source_m9.ncu-rep" --tag m32_source_m9
+    --run-dir "$ATTEMPT_DIR" \
+    --report "$REPORT_DIR/full_m16.ncu-rep" --tag m16 \
+    --report "$REPORT_DIR/full_m32.ncu-rep" --tag m32 \
+    --report "$REPORT_DIR/full_m16_current_source_m5.ncu-rep" --tag m16_source_m5 \
+    --report "$REPORT_DIR/full_m32_current_source_m9.ncu-rep" --tag m32_source_m9
 
+mkdir -p "$DERIVED_DIR"
 for bucket in m16 m32 m16_current_source_m5 m32_current_source_m9; do
-    ncu --import "$RUN_DIR/reports/full_${bucket}.ncu-rep" --page details \
-        > "$RUN_DIR/analysis/details_${bucket}.txt"
-    ncu --import "$RUN_DIR/reports/full_${bucket}.ncu-rep" --page raw --csv \
-        > "$RUN_DIR/analysis/raw_${bucket}.csv"
-    ncu --import "$RUN_DIR/reports/source_${bucket}.ncu-rep" --page source \
-        > "$RUN_DIR/analysis/source_${bucket}.txt"
+    ncu --import "$REPORT_DIR/full_${bucket}.ncu-rep" --page details \
+        > "$DERIVED_DIR/details_${bucket}.txt"
+    ncu --import "$REPORT_DIR/full_${bucket}.ncu-rep" --page raw --csv \
+        > "$DERIVED_DIR/raw_${bucket}.csv"
+    ncu --import "$REPORT_DIR/source_${bucket}.ncu-rep" --page source \
+        > "$DERIVED_DIR/source_${bucket}.txt"
 done
 
 find "$RUN_DIR/cache" -type f -print | LC_ALL=C sort \
-    > "$RUN_DIR/analysis/jit_cache_files.txt"
+    > "$DERIVED_DIR/jit_cache_files.txt"
 while IFS= read -r artifact; do
     sha256sum "$artifact"
-done < "$RUN_DIR/analysis/jit_cache_files.txt" \
-    > "$RUN_DIR/analysis/jit_cache_sha256.txt"
+done < "$DERIVED_DIR/jit_cache_files.txt" \
+    > "$DERIVED_DIR/jit_cache_sha256.txt"
