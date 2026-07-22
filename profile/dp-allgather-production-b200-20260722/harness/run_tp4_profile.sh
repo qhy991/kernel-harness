@@ -146,6 +146,9 @@ nsys stats \
   --format csv \
   --output "${run_root}/nsys-stats" \
   "${prefix}.sqlite"
+"${CAMPAIGN_ROOT}/analysis/nsys_collective_report.py" \
+  "${prefix}.sqlite" \
+  --output "${run_root}/collective-report.json"
 
 echo "TP4 profiler artifacts: ${run_root}"
 echo "Do not use this trace as TP8 algorithm, protocol, traffic, or latency evidence."
