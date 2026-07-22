@@ -307,6 +307,13 @@ from pathlib import Path
 sglang_root = Path(sys.argv[1]).resolve()
 kh_root = Path(sys.argv[2]).resolve()
 output = Path(sys.argv[3])
+logical_venv = kh_root / ".venv"
+if Path(sys.prefix) != logical_venv:
+    raise SystemExit(
+        f"diagnostic was not launched through the repo-local venv: "
+        f"sys.prefix={sys.prefix}, expected={logical_venv}"
+    )
+runtime_prefix = logical_venv.resolve()
 module_names = ("sglang", "deep_gemm", "sgl_kernel", "flashinfer", "torch", "tvm_ffi")
 package_distributions = importlib.metadata.packages_distributions()
 records = {}
@@ -320,7 +327,11 @@ for module_name in module_names:
     if module_name == "sglang":
         expected_root = sglang_root / "python"
     else:
-        expected_root = kh_root / ".venv"
+        # The repo-local .venv is a symlinked virtual environment on this host.
+        # Compare canonical module origins with its canonical runtime prefix,
+        # while the sys.prefix check above proves the logical launcher was the
+        # required repo-local .venv rather than a directly invoked global Python.
+        expected_root = runtime_prefix
     if not origin.is_relative_to(expected_root):
         raise SystemExit(
             f"module resolved outside pinned root: {module_name} -> {origin}, "
@@ -335,6 +346,7 @@ for module_name in module_names:
         distributions.append({"name": distribution_name, "version": version})
     records[module_name] = {
         "distributions": distributions,
+        "expected_canonical_root": str(expected_root),
         "origin": str(origin),
         "origin_sha256": hashlib.sha256(origin.read_bytes()).hexdigest(),
         "search_locations": [
