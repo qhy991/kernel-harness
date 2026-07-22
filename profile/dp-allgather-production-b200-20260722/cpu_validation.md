@@ -35,6 +35,8 @@ revision, are forbidden for this task, and were not edited. The normal pointer
 audit also reported the absent ignored `runs/index.jsonl` corpus. The
 CUDA-visible verifier was included after the planned combined diagnostic but
 never started: repeated attempts in a bounded required-wrapper retry loop returned
-busy exit 75 and no run directory was created. This local validation gap is recorded in
-`manifest.json` and `paired_summary.md`; no GPU visibility was bypassed and the
-untouched generated mirrors were not modified.
+busy exit 75 and no run directory was created. This local validation gap is
+recorded in `manifest.json` and `paired_summary.md`; no GPU visibility was
+bypassed and the untouched generated mirrors were not modified. The final
+standalone attempt is preserved in `scheduler/final-locked-retry.log` and
+likewise exited 75 before any diagnostic or CUDA-visible verifier could start.

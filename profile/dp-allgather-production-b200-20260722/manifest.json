@@ -167,7 +167,8 @@
     "cpu_validation_script": "harness/validate_cpu.sh",
     "tp4_diagnostic_script": "harness/run_tp4_diagnostic.sh",
     "tp4_profile_script": "harness/run_tp4_profile.sh",
-    "tp8_command_manifest": "harness/print_external_tp8_acceptance.sh"
+    "tp8_command_manifest": "harness/print_external_tp8_acceptance.sh",
+    "final_scheduler_receipt": "scheduler/final-locked-retry.log"
   },
   "external_blocker": {
     "present": true,
@@ -179,6 +180,13 @@
     "prior_retry_summary": "Repeated nonblocking attempts in a bounded wrapper retry loop returned exit 75; exact count and time window are not asserted because its raw console log was not preserved.",
     "exit_code": 75,
     "result_directory_created": false,
+    "final_recorded_attempt": {
+      "started_utc": "2026-07-22T17:01:50Z",
+      "ended_utc": "2026-07-22T17:01:50Z",
+      "exit_code": 75,
+      "wrapper_message": "another four-GPU request is already pending or running",
+      "artifact": "scheduler/final-locked-retry.log"
+    },
     "blocked_work": [
       "post-hardening grouped-broadcast M16 and M32 candidate sessions",
       "default SUM_LEN prefill reference sessions",

@@ -65,6 +65,9 @@ No row below is evidence of a win until its status points to committed raw artif
   process was active. The exact count and time window are not asserted because
   that loop's raw console log was not preserved. No absence or busy result enters
   the oracle.
+- `scheduler/final-locked-retry.log` records the final standalone retry exactly:
+  start/end `2026-07-22T17:01:50Z`, exit 75, and the wrapper message that another
+  four-GPU request was pending or running. It created no result directory.
 
 ## Production enable/fallback policy
 

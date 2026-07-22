@@ -62,7 +62,10 @@ speedups `1.01998596` and `1.03203009` are excluded in full. No grouped M32 or
 prefill value is reported. A post-hardening combined run was retried repeatedly
 through the wrapper in a bounded loop; every observed attempt returned busy status
 75 and no result directory was created. The exact count and time window are not
-asserted because the loop's raw console log was not preserved.
+asserted because the loop's raw console log was not preserved. A separate final
+attempt is auditable in `scheduler/final-locked-retry.log`: at
+`2026-07-22T17:01:50Z` the wrapper returned 75 because another four-GPU request was
+pending or running, again before creating `grouped-auto-all-v3/`.
 
 The strict topology × M × backend oracle consequently has zero eligible
 candidate sessions and enables nothing. See `paired_summary.md` and

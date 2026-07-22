@@ -46,7 +46,10 @@ A clean-source combined rerun was attempted only through
 returned exit 75 because another four-rank request or a foreign CUDA process was
 active. No `grouped-auto-all-v3` directory was created. The exact count and time
 window are not asserted because the loop's raw console log was not preserved;
-the absence is not converted into favorable candidate evidence.
+the absence is not converted into favorable candidate evidence. The final
+standalone retry has an exact receipt in `scheduler/final-locked-retry.log`: it
+started and ended at `2026-07-22T17:01:50Z`, returned 75 because another four-GPU
+request was pending or running, and created no diagnostic directory.
 
 ## Gate result
 
