@@ -29,9 +29,9 @@ for arm in stock psum; do
   ncu --import "${run_dir}/reports/${arm}_full.ncu-rep" \
     --page raw --csv \
     > "${run_dir}/analysis/${arm}_full_raw.csv"
-  # NCU 2026.1's full set already contains SourceCounters as well as
-  # PmSampling; use the same canonical report for source/SASS export.
-  ncu --import "${run_dir}/reports/${arm}_full.ncu-rep" \
+  # SourceCounters are intentionally collected in a separate lineinfo-enabled
+  # report; use that report for source/SASS correlation and stall attribution.
+  ncu --import "${run_dir}/reports/${arm}_source.ncu-rep" \
     --page source --print-source cuda,sass \
     > "${run_dir}/analysis/${arm}_source_cuda_sass.txt"
 done
@@ -59,8 +59,8 @@ PYTHONPATH="${NCU_PY}" .venv/bin/python "${COMPARE}/harness/analyze_reports.py" 
   --report "${PSUM}/reports/psum_full.ncu-rep" --tag psum
 PYTHONPATH="${NCU_PY}" .venv/bin/python "${COMPARE}/harness/extract_stall_hotspots.py" \
   --run-dir "${COMPARE}" \
-  --report "${STOCK}/reports/stock_full.ncu-rep" --tag stock \
-  --report "${PSUM}/reports/psum_full.ncu-rep" --tag psum
+  --report "${STOCK}/reports/stock_source.ncu-rep" --tag stock \
+  --report "${PSUM}/reports/psum_source.ncu-rep" --tag psum
 PYTHONPATH="${NCU_PY}" .venv/bin/python "${COMPARE}/harness/plot_timeline.py" \
   --run-dir "${COMPARE}" \
   --report "${STOCK}/reports/stock_full.ncu-rep" --tag stock \
@@ -70,5 +70,47 @@ test -s "${PAIR}/reports/paired.nsys-rep"
 test -s "${COMPARE}/analysis/compare_stock_vs_psum.txt"
 test -s "${COMPARE}/analysis/stall_hotspots_stock.txt"
 test -s "${COMPARE}/analysis/stall_hotspots_psum.txt"
+rg -q 'Total distinct \(file, line\) entries: [1-9][0-9]*' \
+  "${COMPARE}/analysis/stall_hotspots_stock.txt"
+rg -q 'Total distinct \(file, line\) entries: [1-9][0-9]*' \
+  "${COMPARE}/analysis/stall_hotspots_psum.txt"
+for arm in stock psum; do
+  run_dir=${STOCK}
+  if [[ "${arm}" == psum ]]; then
+    run_dir=${PSUM}
+  fi
+  test -s "${run_dir}/analysis/${arm}_source_cuda_sass.txt"
+  # Reject synthetic `?:0`-only attribution: at least one sampled PC must
+  # resolve to a real source basename and a positive source line.
+  awk '
+    $1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ &&
+      $3 != "?" && $4 ~ /^[1-9][0-9]*$/ { found = 1 }
+    END { exit(found ? 0 : 1) }
+  ' "${COMPARE}/analysis/stall_hotspots_${arm}.txt"
+done
 test -s "${COMPARE}/analysis/pm_timeline_plots.txt"
+
+# A non-empty timeline file can still contain only "no data" placeholders.
+# Require each arm to contain an active base-utilization series and an active
+# WarpStates series; low sample counts remain a qualitative report caveat.
+require_pm_series() {
+  local tag=$1
+  local kind=$2
+  awk -v wanted="${tag}:" -v kind="${kind}" '
+    /^(stock|psum): / {
+      in_tag = ($1 == wanted)
+      metric = ""
+    }
+    in_tag && /^pmsampling:/ { metric = $0 }
+    in_tag && /\(n=[1-9][0-9]* active samples/ {
+      if (kind == "warp" && metric ~ /warps_issue_stalled_/) found = 1
+      if (kind == "base" && metric ~ /(throughput|warps_active)/) found = 1
+    }
+    END { exit(found ? 0 : 1) }
+  ' "${COMPARE}/analysis/pm_timeline_plots.txt"
+}
+for arm in stock psum; do
+  require_pm_series "${arm}" base
+  require_pm_series "${arm}" warp
+done
 test -s "${COMPARE}/analysis/cubin_resource_usage.txt"

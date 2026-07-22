@@ -152,14 +152,29 @@ for arm in stock psum; do
   ncu "${NCU_COMMON[@]}" \
     --kernel-name "${kernel_re}" \
     --set full \
+    --section PmSampling \
     --section PmSampling_WarpStates \
     --log-file "${run_dir}/analysis/${arm}_full.log" \
     --export "${run_dir}/reports/${arm}_full" \
     .venv/bin/python serving_native/runner.py \
     --task "${TASK}" --candidate "${CANDIDATE}" --warmup 3 --repeat 1 \
     --output "${run_dir}/harness/${arm}_full_runner.json"
+
+  # This installed NCU exposes no `source` set; basic plus the explicit
+  # SourceCounters section is the equivalent low-replay source profile.
+  ncu "${NCU_COMMON[@]}" \
+    --kernel-name "${kernel_re}" \
+    --set basic \
+    --section SourceCounters \
+    --log-file "${run_dir}/analysis/${arm}_source.log" \
+    --export "${run_dir}/reports/${arm}_source" \
+    .venv/bin/python serving_native/runner.py \
+    --task "${TASK}" --candidate "${CANDIDATE}" --warmup 3 --repeat 1 \
+    --output "${run_dir}/harness/${arm}_source_runner.json"
 done
 
 test -s "${PAIR}/reports/paired.nsys-rep"
 test -s "${STOCK}/reports/stock_full.ncu-rep"
+test -s "${STOCK}/reports/stock_source.ncu-rep"
 test -s "${PSUM}/reports/psum_full.ncu-rep"
+test -s "${PSUM}/reports/psum_source.ncu-rep"
