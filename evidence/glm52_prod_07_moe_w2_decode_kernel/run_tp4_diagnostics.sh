@@ -8,14 +8,15 @@ SGLANG=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang
 PY="$ROOT/.venv/bin/python"
 OVERLAY="$SGLANG/build/deepep-overlay"
 DEEP_GEMM_OVERLAY="$SGLANG/build/deep-gemm-stock-0.1.4.post1"
-OUT="$ROOT/evidence/glm52_prod_07_moe_w2_decode_kernel/tp4_diagnostic"
+OUT_BASE="$ROOT/evidence/glm52_prod_07_moe_w2_decode_kernel/tp4_diagnostic"
+ATTEMPT="${MOE_W2_TP4_ATTEMPT:-tp4_$(date -u +%Y%m%dT%H%M%SZ)_$$_${RANDOM}}"
 
 if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
     echo "refusing TP4 campaign without the four-GPU wrapper" >&2
     exit 64
 fi
-if [[ -e "$OUT" ]]; then
-    echo "refusing to overwrite TP4 campaign: $OUT" >&2
+if [[ ! "$ATTEMPT" =~ ^tp4_[A-Za-z0-9_.-]+$ ]]; then
+    echo "invalid MOE_W2_TP4_ATTEMPT=$ATTEMPT" >&2
     exit 64
 fi
 if [[ ! -f "$OVERLAY/deep_ep/__init__.py" ]]; then
@@ -23,11 +24,19 @@ if [[ ! -f "$OVERLAY/deep_ep/__init__.py" ]]; then
     exit 64
 fi
 
-mkdir -p "$OUT/logs" "$OUT/results" "$OUT/profiles"
+mkdir -p "$OUT_BASE"
+OUT="$OUT_BASE/$ATTEMPT"
+if ! mkdir "$OUT"; then
+    echo "refusing to overwrite TP4 attempt: $OUT" >&2
+    exit 64
+fi
+mkdir "$OUT/logs" "$OUT/results" "$OUT/profiles"
 MANIFEST="$OUT/manifest.tsv"
 printf 'label\texit_code\tlog\n' > "$MANIFEST"
 export SGLANG_ROOT="$SGLANG"
+export DEEP_EP_ROOT="$OVERLAY"
 export KERNEL_HARNESS_PYTHON="$PY"
+export TP4_ATTEMPT_DIR="$OUT"
 export DEEP_GEMM_ROOT="$DEEP_GEMM_OVERLAY"
 export EXPECTED_DEEP_GEMM_VERSION=0.1.4.post1
 export EXPECTED_DEEP_GEMM_EXTENSION_SHA256=cd8beab174071777c972c5948af7706ae2cfb5d2adcdbb7e6fbea253ce3a81bf
@@ -38,6 +47,7 @@ export SGLANG_DEEPGEMM_PDL=true
 export SGLANG_JIT_DEEPGEMM_PRECOMPILE=0
 export SGLANG_JIT_DEEPGEMM_FAST_WARMUP=0
 export SGL_DG_USE_NVRTC=0
+export DG_JIT_USE_NVRTC=0
 export SGLANG_DEEPGEMM_SANITY_CHECK=0
 export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=128
 export SGLANG_DG_CACHE_DIR="$OUT/deep_gemm_cache"
@@ -47,6 +57,7 @@ export DG_JIT_PTXAS_VERBOSE=1
 export DG_JIT_DUMP_ASM=1
 export DG_PRINT_CONFIGS=1
 export DG_USE_NVIDIA_TOOLS=1
+export PYTHONNOUSERSITE=1
 
 failures=0
 run_one() {
@@ -108,4 +119,5 @@ if [[ $failures -ne 0 ]]; then
     echo "TP4 diagnostic completed with $failures failed commands" >&2
     exit 2
 fi
-echo "TP4 diagnostic completed: $OUT"
+echo "TP4 diagnostic attempt completed: $ATTEMPT"
+echo "artifacts: $OUT"
