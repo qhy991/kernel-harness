@@ -10,6 +10,7 @@ SUPPORTED_FAMILIES = ("allgather",)
 def is_applicable(inputs, runtime):
     return (
         runtime.workload.family in SUPPORTED_FAMILIES
+        and runtime.workload.execution_mode != "cuda_graph_replay"
         and getattr(runtime, "device_group", None) is not None
     )
 

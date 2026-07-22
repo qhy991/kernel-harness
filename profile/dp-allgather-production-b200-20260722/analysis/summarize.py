@@ -146,12 +146,26 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
     candidate_metadata = metadata.get("candidate", {}) if isinstance(metadata, dict) else {}
     git_metadata = metadata.get("git", {}) if isinstance(metadata, dict) else {}
     environment = metadata.get("environment", {}) if isinstance(metadata, dict) else {}
+    runtime_metadata = metadata.get("runtime", {}) if isinstance(metadata, dict) else {}
+    launcher_evidence = (
+        metadata.get("launcher_evidence", {}) if isinstance(metadata, dict) else {}
+    )
     if not isinstance(candidate_metadata, dict):
         candidate_metadata = {}
     if not isinstance(git_metadata, dict):
         git_metadata = {}
     if not isinstance(environment, dict):
         environment = {}
+    if not isinstance(runtime_metadata, dict):
+        runtime_metadata = {}
+    if not isinstance(launcher_evidence, dict):
+        launcher_evidence = {}
+    topology_snapshot = launcher_evidence.get("topology", {})
+    gpu_snapshot = launcher_evidence.get("gpu_snapshot", {})
+    if not isinstance(topology_snapshot, dict):
+        topology_snapshot = {}
+    if not isinstance(gpu_snapshot, dict):
+        gpu_snapshot = {}
     measurement = payload.get("measurement", {})
     if not isinstance(measurement, dict):
         measurement = {}
@@ -195,6 +209,67 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
         if execution_mode == "cuda_graph_replay" and candidate_path
         else True
     )
+    expected_ranks = list(range(world_size)) if isinstance(world_size, int) else []
+    expected_visible_devices = ",".join(str(rank) for rank in expected_ranks)
+    frozen_environment = {
+        "CUDA_VISIBLE_DEVICES": expected_visible_devices,
+        "CUDA_DEVICE_MAX_CONNECTIONS": "8",
+        "CUDA_MODULE_LOADING": "AUTO",
+        "SGLANG_GLM52_OPT": "0",
+        "SGLANG_DP_USE_GATHERV": "0",
+        "NCCL_CUMEM_ENABLE": "0",
+        "NCCL_NVLS_ENABLE": "0",
+    }
+    frozen_environment_ok = all(
+        environment.get(name) == value for name, value in frozen_environment.items()
+    ) and all(
+        environment.get(name) is None
+        for name in (
+            "SGLANG_NCCL_SO_PATH",
+            "NCCL_GRAPH_MIXING_SUPPORT",
+        )
+    )
+    rank_metadata_ok = (
+        len(per_rank_metadata) == world_size
+        and sorted(
+            item.get("global_rank")
+            for item in per_rank_metadata
+            if isinstance(item, dict)
+        )
+        == expected_ranks
+        and all(
+            isinstance(item, dict)
+            and item.get("device_name") == "NVIDIA B200"
+            and isinstance(item.get("group"), dict)
+            and item["group"].get("world_size") == world_size
+            and item["group"].get("ranks") == expected_ranks
+            and item["group"].get("torch_distributed_backend") == "nccl"
+            for item in per_rank_metadata
+        )
+    )
+    dispatch_state_ok = bool(per_rank_metadata) and all(
+        isinstance(item, dict)
+        and isinstance(item.get("backend"), dict)
+        and (
+            item["backend"].get("reference_capture_dispatch_expected")
+            == "pynccl_nccl_graph"
+            and item["backend"].get("pynccl_object_present") is True
+            and item["backend"].get("pynccl_available") is True
+            if execution_mode == "cuda_graph_replay"
+            else item["backend"].get("reference_capture_dispatch_expected")
+            in (
+                "torch_distributed_nccl_eager",
+                "runtime_selected_group_all_reduce_eager",
+            )
+        )
+        for item in per_rank_metadata
+    )
+    launcher_evidence_ok = (
+        topology_snapshot.get("configured") is True
+        and bool(topology_snapshot.get("sha256"))
+        and gpu_snapshot.get("configured") is True
+        and bool(gpu_snapshot.get("sha256"))
+    )
     incomplete_marker = _find_bundle_marker(path, "INCOMPLETE.txt")
     complete_marker = _find_bundle_marker(path, "COMPLETE.txt")
     eligibility_failures: list[str] = []
@@ -208,12 +283,24 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
         eligibility_failures.append("clean pre-session source status not recorded")
     if not loaded_imports_match:
         eligibility_failures.append("loaded import path mismatch or not recorded")
+    if not frozen_environment_ok:
+        eligibility_failures.append("frozen production environment mismatch")
+    if not rank_metadata_ok:
+        eligibility_failures.append("B200 rank/group topology metadata mismatch")
+    if not dispatch_state_ok:
+        eligibility_failures.append("runtime collective dispatch state mismatch")
+    if not launcher_evidence_ok:
+        eligibility_failures.append("launcher topology/GPU evidence missing")
+    if not runtime_metadata.get("nccl"):
+        eligibility_failures.append("runtime NCCL version not recorded")
     if correctness_dict.get("exact") is not True:
         eligibility_failures.append("exact correctness contract not recorded")
     if not graph_correctness:
         eligibility_failures.append("three candidate/reference ordering replays missing")
     if candidate.get("applicable", candidate_metadata.get("applicable")) is not True:
         eligibility_failures.append("candidate not explicitly applicable")
+    if candidate_path and not candidate.get("effective_backend"):
+        eligibility_failures.append("candidate effective backend not recorded")
     if candidate_path and (
         not isinstance(speedup, (int, float))
         or len(_raw_by_kind(payload, "reference")) != repeat_count
@@ -244,6 +331,7 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
         "execution_mode": execution_mode,
         "backend_observed": observed_backend,
         "backend_expected": expected_backend,
+        "dispatch_state_validated": dispatch_state_ok,
         "reference_p50_ms": _median(reference),
         "candidate_p50_ms": _median(candidate),
         "paired_p50_speedup": speedup,
@@ -268,6 +356,10 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
         "kernel_harness_head": git_metadata.get("kernel_harness_head", ""),
         "runner_sha256": runner_source.get("sha256", ""),
         "workloads_sha256": workloads_source.get("sha256", ""),
+        "topology_sha256": topology_snapshot.get("sha256", ""),
+        "gpu_snapshot_sha256": gpu_snapshot.get("sha256", ""),
+        "frozen_environment_validated": frozen_environment_ok,
+        "rank_metadata_validated": rank_metadata_ok,
         "kernel_harness_status": git_metadata.get("kernel_harness_status", []),
         "sglang_head": git_metadata.get("sglang_head", ""),
         "sglang_status": git_metadata.get("sglang_status", []),
@@ -313,6 +405,7 @@ def _oracle_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             row["candidate_sha256"],
             row["nccl_algo_env"] or "auto",
             row["nccl_proto_env"] or "auto",
+            row["topology_sha256"],
             harness_signature,
             row["sglang_head"],
         )
@@ -355,8 +448,9 @@ def _oracle_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "candidate_sha256": key[3],
                 "nccl_algo_env": key[4],
                 "nccl_proto_env": key[5],
-                "harness_signature": key[6],
-                "sglang_head": key[7],
+                "topology_sha256": key[6],
+                "harness_signature": key[7],
+                "sglang_head": key[8],
                 "kernel_harness_heads": sorted(
                     {str(row["kernel_harness_head"]) for row in members}
                 ),

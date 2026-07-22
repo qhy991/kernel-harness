@@ -45,6 +45,7 @@ def _payload(*, repeat: int = 30) -> dict:
         },
         "metadata": {
             "candidate": {"sha256": "abc", "applicable": True},
+            "runtime": {"nccl": [2, 28, 9]},
             "harness_sources": {
                 "runner": {"sha256": "runner-sha"},
                 "workloads": {"sha256": "workloads-sha"},
@@ -52,6 +53,27 @@ def _payload(*, repeat: int = 30) -> dict:
             "imports": {
                 "pynccl": {"loaded": True, "matches_expected": True}
             },
+            "launcher_evidence": {
+                "topology": {"configured": True, "sha256": "topology-sha"},
+                "gpu_snapshot": {"configured": True, "sha256": "gpu-sha"},
+            },
+            "per_rank": [
+                {
+                    "global_rank": rank,
+                    "device_name": "NVIDIA B200",
+                    "group": {
+                        "world_size": 4,
+                        "ranks": [0, 1, 2, 3],
+                        "torch_distributed_backend": "nccl",
+                    },
+                    "backend": {
+                        "reference_capture_dispatch_expected": "pynccl_nccl_graph",
+                        "pynccl_object_present": True,
+                        "pynccl_available": True,
+                    },
+                }
+                for rank in range(4)
+            ],
             "git": {
                 "kernel_harness_head": "kh",
                 "kernel_harness_status": ["?? runtime-output"],
@@ -62,7 +84,19 @@ def _payload(*, repeat: int = 30) -> dict:
                     "sglang": {"lines": []},
                 },
             },
-            "environment": {"NCCL_ALGO": None, "NCCL_PROTO": None},
+            "environment": {
+                "CUDA_VISIBLE_DEVICES": "0,1,2,3",
+                "CUDA_DEVICE_MAX_CONNECTIONS": "8",
+                "CUDA_MODULE_LOADING": "AUTO",
+                "SGLANG_GLM52_OPT": "0",
+                "SGLANG_DP_USE_GATHERV": "0",
+                "NCCL_CUMEM_ENABLE": "0",
+                "NCCL_NVLS_ENABLE": "0",
+                "SGLANG_NCCL_SO_PATH": None,
+                "NCCL_GRAPH_MIXING_SUPPORT": None,
+                "NCCL_ALGO": None,
+                "NCCL_PROTO": None,
+            },
         },
         "raw_samples": [
             {
@@ -77,6 +111,29 @@ def _payload(*, repeat: int = 30) -> dict:
 
 
 class CampaignSummaryEligibilityTest(unittest.TestCase):
+    def test_environment_and_launcher_topology_are_required(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            run_root = Path(temporary)
+            (run_root / "COMPLETE.txt").write_text("status=COMPLETE\n")
+            result_path = run_root / "result.json"
+            payload = _payload()
+            payload["metadata"]["environment"]["CUDA_VISIBLE_DEVICES"] = "0,1"
+            payload["metadata"]["launcher_evidence"]["topology"]["sha256"] = None
+            result_path.write_text(json.dumps(payload))
+
+            row = summary._row(result_path, payload)
+
+        self.assertIsNotNone(row)
+        self.assertFalse(row["oracle_session_eligible"])
+        self.assertIn(
+            "frozen production environment mismatch",
+            row["oracle_ineligibility_reasons"],
+        )
+        self.assertIn(
+            "launcher topology/GPU evidence missing",
+            row["oracle_ineligibility_reasons"],
+        )
+
     def test_repeat_one_probe_cannot_enter_oracle(self):
         with tempfile.TemporaryDirectory() as temporary:
             run_root = Path(temporary)

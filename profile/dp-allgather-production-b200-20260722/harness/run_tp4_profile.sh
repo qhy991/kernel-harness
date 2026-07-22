@@ -152,7 +152,11 @@ export SERVING_NATIVE_SGLANG_STATUS_BEFORE_FILE="${run_root}/sglang.git-status.t
   echo "nccl_proto=${nccl_proto}"
   env | sort | grep -E '^(CUDA|NCCL|NVTE|SGLANG)_' || true
 } > "${run_root}/profile.env"
+nvidia-smi --query-gpu=index,uuid,name,pci.bus_id,driver_version,clocks.current.sm,clocks.current.memory,pstate --format=csv \
+  > "${run_root}/gpu-snapshot.csv"
 nvidia-smi topo -m > "${run_root}/topology.txt"
+export SERVING_NATIVE_GPU_SNAPSHOT_FILE="${run_root}/gpu-snapshot.csv"
+export SERVING_NATIVE_TOPOLOGY_FILE="${run_root}/topology.txt"
 
 prefix="${run_root}/${workload}.${mode}"
 assert_no_external_cuda

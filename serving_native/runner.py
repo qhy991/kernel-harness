@@ -1182,6 +1182,26 @@ def _status_snapshot_from_env(env_name: str) -> dict[str, Any]:
     }
 
 
+def _file_snapshot_from_env(env_name: str) -> dict[str, Any]:
+    """Record a launcher-owned evidence file without embedding its contents."""
+    raw_path = os.environ.get(env_name)
+    if not raw_path:
+        return {"configured": False, "path": None, "sha256": None}
+    path = Path(raw_path).expanduser().resolve()
+    if not path.is_file():
+        return {
+            "configured": True,
+            "path": str(path),
+            "sha256": None,
+            "error": "launcher evidence file does not exist",
+        }
+    return {
+        "configured": True,
+        "path": str(path),
+        "sha256": _file_sha256(path),
+    }
+
+
 def _tensor_metadata(tensor: Any) -> dict[str, Any]:
     return {
         "shape": list(tensor.shape),
@@ -1340,6 +1360,8 @@ def _run_metadata(
         "NCCL_GRAPH_MIXING_SUPPORT",
         "SERVING_NATIVE_KH_STATUS_BEFORE_FILE",
         "SERVING_NATIVE_SGLANG_STATUS_BEFORE_FILE",
+        "SERVING_NATIVE_TOPOLOGY_FILE",
+        "SERVING_NATIVE_GPU_SNAPSHOT_FILE",
     )
     torch = runtime.torch
     try:
@@ -1374,6 +1396,12 @@ def _run_metadata(
                 "path": str((HERE / "workloads.py").resolve()),
                 "sha256": _file_sha256((HERE / "workloads.py").resolve()),
             },
+        },
+        "launcher_evidence": {
+            "topology": _file_snapshot_from_env("SERVING_NATIVE_TOPOLOGY_FILE"),
+            "gpu_snapshot": _file_snapshot_from_env(
+                "SERVING_NATIVE_GPU_SNAPSHOT_FILE"
+            ),
         },
         "candidate": (
             {

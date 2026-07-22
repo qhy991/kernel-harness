@@ -74,7 +74,9 @@ class AllGatherCandidateContractTest(unittest.TestCase):
     def test_c10d_candidate_writes_the_caller_output(self):
         device_group = object()
         runtime = SimpleNamespace(
-            workload=SimpleNamespace(family="allgather"),
+            workload=SimpleNamespace(
+                family="allgather", execution_mode="eager_cuda_event"
+            ),
             device_group=device_group,
         )
         with mock.patch.object(
@@ -86,6 +88,23 @@ class AllGatherCandidateContractTest(unittest.TestCase):
         collective.assert_called_once_with(
             self.output, self.local, group=device_group
         )
+
+    def test_c10d_candidate_fails_closed_for_graph_replay(self):
+        sentinel = object()
+        runtime = SimpleNamespace(
+            workload=SimpleNamespace(
+                family="allgather", execution_mode="cuda_graph_replay"
+            ),
+            device_group=object(),
+            reference=lambda inputs: sentinel,
+        )
+        with mock.patch.object(
+            allgather_torch.torch.distributed, "all_gather_into_tensor"
+        ) as collective:
+            observed = allgather_torch.run(self.inputs, runtime)
+
+        self.assertIs(observed, sentinel)
+        collective.assert_not_called()
 
     def test_missing_pynccl_fails_closed_to_reference(self):
         runtime, sentinel = _runtime(None)
@@ -111,7 +130,9 @@ class AllGatherCandidateContractTest(unittest.TestCase):
         self.assertEqual(communicator.calls, [])
 
         torch_runtime = SimpleNamespace(
-            workload=SimpleNamespace(family="dp_sumlen_gather"),
+            workload=SimpleNamespace(
+                family="dp_sumlen_gather", execution_mode="eager_cuda_event"
+            ),
             reference=lambda inputs: sentinel,
         )
         with mock.patch.object(
