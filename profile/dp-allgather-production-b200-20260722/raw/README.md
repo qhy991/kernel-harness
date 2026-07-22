@@ -12,3 +12,6 @@ finishes. Any early exit writes `INCOMPLETE.txt`; all JSON in that bundle is
 retained for diagnosis but excluded from performance gates. `--workload` limits a
 bundle to one named TP4 workload when scarce lock time should not be spent on all
 four diagnostics.
+`--replicates 1` may be used with three unique session labels; each is still a
+separate torchrun initialization, and the oracle requires all three eligible
+results before considering the local gate.

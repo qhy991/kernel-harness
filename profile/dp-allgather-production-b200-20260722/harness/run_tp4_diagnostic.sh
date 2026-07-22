@@ -40,6 +40,7 @@ assert_no_external_cuda() {
 candidate=""
 warmup=5
 repeat=30
+replicates=3
 session="$(date -u +%Y%m%dT%H%M%SZ)"
 nccl_algo=auto
 nccl_proto=auto
@@ -59,6 +60,11 @@ while [[ $# -gt 0 ]]; do
     --repeat)
       [[ $# -ge 2 ]] || { echo "--repeat requires an integer" >&2; exit 64; }
       repeat="$2"
+      shift 2
+      ;;
+    --replicates)
+      [[ $# -ge 2 ]] || { echo "--replicates requires an integer" >&2; exit 64; }
+      replicates="$2"
       shift 2
       ;;
     --session)
@@ -90,6 +96,7 @@ done
 
 [[ "${warmup}" =~ ^[0-9]+$ ]] || { echo "invalid --warmup: ${warmup}" >&2; exit 64; }
 [[ "${repeat}" =~ ^[1-9][0-9]*$ ]] || { echo "invalid --repeat: ${repeat}" >&2; exit 64; }
+[[ "${replicates}" =~ ^[1-3]$ ]] || { echo "invalid --replicates (expected 1-3): ${replicates}" >&2; exit 64; }
 [[ "${session}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "unsafe --session label: ${session}" >&2; exit 64; }
 [[ "${session}" != "." && "${session}" != ".." ]] || { echo "unsafe --session label: ${session}" >&2; exit 64; }
 [[ "${nccl_algo}" =~ ^(auto|Ring|Tree|NVLS|NVLSTree|CollnetDirect|CollnetChain|PAT)$ ]] || { echo "invalid --nccl-algo: ${nccl_algo}" >&2; exit 64; }
@@ -150,6 +157,7 @@ trap record_incomplete_run EXIT
   echo "candidate=${candidate:-NONE_REFERENCE_ONLY}"
   echo "warmup=${warmup}"
   echo "repeat=${repeat}"
+  echo "replicates=${replicates}"
   echo "nccl_algo=${nccl_algo}"
   echo "nccl_proto=${nccl_proto}"
   echo "selected_workload=${selected_workload:-ALL}"
@@ -184,7 +192,7 @@ for workload in "${workloads[@]}"; do
     candidate_args=(--candidate "${candidate}")
     label=paired
   fi
-  for replicate in 1 2 3; do
+  for ((replicate = 1; replicate <= replicates; replicate++)); do
     assert_no_external_cuda
     result="${run_root}/${workload}.${label}.session${replicate}.json"
     log="${run_root}/${workload}.${label}.session${replicate}.log"

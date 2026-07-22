@@ -46,6 +46,7 @@ profile/dp-allgather-production-b200-20260722/harness/validate_cpu.sh
 # TP4 diagnostics and profiling self-enter the required four-GPU lock wrapper.
 profile/dp-allgather-production-b200-20260722/harness/run_tp4_diagnostic.sh \
   --workload tp4_allgather_decode_m16 \
+  --replicates 1 \
   --candidate serving_native/candidates/allgather_grouped_broadcast.py \
   --session UNIQUE_TP4_SESSION
 profile/dp-allgather-production-b200-20260722/harness/run_tp4_profile.sh \
@@ -71,6 +72,9 @@ results record at least five warmups and 30 repeats, clean pre-session source
 status, matching loaded imports, explicit candidate applicability, and the full
 graph correctness contract. Smoke/profiler runs and any directory containing an
 `INCOMPLETE.txt` marker remain visible but cannot enter the local gate.
+Three separately labeled `--replicates 1` bundles are equivalent to the default
+three-launch bundle and reduce the chance that an unrelated scheduler violation
+invalidates already completed sessions.
 
 The decode AllGather tasks capture and replay the call inside
 `GroupCoordinator.graph_capture`, so the source-expected stock dispatch is PyNCCL
