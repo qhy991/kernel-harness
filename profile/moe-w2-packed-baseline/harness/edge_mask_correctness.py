@@ -497,10 +497,9 @@ def main() -> int:
     runtime = Runtime(get_workload(args.workload))
     stock_alignment = int(get_mk_alignment_for_contiguous_layout())
     stock_num_sms = int(deep_gemm.get_num_sms())
-    original_pdl = bool(deep_gemm.get_pdl())
-    deep_gemm.set_pdl(True)
-    if not bool(deep_gemm.get_pdl()):
-        raise RuntimeError("failed to apply SGLang's production DeepGEMM PDL policy")
+    active_pdl = bool(deep_gemm.get_pdl())
+    if not active_pdl:
+        raise RuntimeError("Runtime did not apply SGLang's production PDL policy")
     try:
         params = runtime.workload.params
         geometry = {
@@ -545,6 +544,9 @@ def main() -> int:
             torch.cuda.empty_cache()
 
         passed = all(case["passed"] for case in case_results)
+        pdl_policy = runtime.restore_production_deep_gemm_pdl()
+        if not pdl_policy.get("restored"):
+            raise RuntimeError("Runtime did not record DeepGEMM PDL restoration")
         result = {
             "schema_version": 1,
             "check": "glm52_production_moe_w2_edge_mask_correctness",
@@ -558,8 +560,9 @@ def main() -> int:
             "stock_config": {
                 "alignment": stock_alignment,
                 "num_sms": stock_num_sms,
-                "pdl": bool(deep_gemm.get_pdl()),
+                "pdl": active_pdl,
             },
+            "deep_gemm_pdl_policy": pdl_policy,
             "required_mask_counts": [0, 31, 32, 33, 127, 1024],
             "correctness_scope": "active rows only",
             "cases": case_results,
@@ -585,7 +588,6 @@ def main() -> int:
         args.output.write_text(rendered + "\n")
         return 0 if passed else 2
     finally:
-        deep_gemm.set_pdl(original_pdl)
         deep_gemm.set_num_sms(stock_num_sms)
         set_mk_alignment_for_contiguous_layout(stock_alignment)
         runtime.close()
