@@ -18,6 +18,7 @@
   },
   "final_source_revisions": {
     "kernel_harness_source_and_oracle": "522a3b832449307c88f523ac418e94bcb22781a4",
+    "kernel_harness_atomic_scheduler_harness": "05d058547495be9c3c4e431fbf86b4415678cf29",
     "sglang": "f93f8867b4bc124c9809c9110ec7361ed11b6b4a",
     "sglang_diff": "EMPTY",
     "note": "Raw evidence is immutable at its recorded per-result revisions; final reports are committed after the source/oracle revision above. Resolve the report-containing branch tip with git log."
@@ -168,7 +169,9 @@
     "tp4_diagnostic_script": "harness/run_tp4_diagnostic.sh",
     "tp4_profile_script": "harness/run_tp4_profile.sh",
     "tp8_command_manifest": "harness/print_external_tp8_acceptance.sh",
-    "final_scheduler_receipt": "scheduler/final-locked-retry.log"
+    "pre_upgrade_scheduler_receipt": "scheduler/final-locked-retry.log",
+    "atomic_scheduler_receipt": "scheduler/atomic-retry-20260722.log",
+    "latest_scheduler_receipt": "scheduler/atomic-retry-20260722.log"
   },
   "external_blocker": {
     "present": true,
@@ -177,6 +180,10 @@
   },
   "local_scheduler_blocker": {
     "present": true,
+    "atomic_scheduler_contract": {
+      "wrapper_sha256": "4e5eaf92abbc082f1c810f435483beefa2c1c9fbc0e6485b0eb2c4621e3864f2",
+      "behavior": "Acquires physical GPU locks 0-3 atomically for one command and returns 75 immediately without retaining a subset when any resource is unavailable."
+    },
     "prior_retry_summary": "Repeated nonblocking attempts in a bounded wrapper retry loop returned exit 75; exact count and time window are not asserted because its raw console log was not preserved.",
     "exit_code": 75,
     "result_directory_created": false,
@@ -186,6 +193,17 @@
       "exit_code": 75,
       "wrapper_message": "another four-GPU request is already pending or running",
       "artifact": "scheduler/final-locked-retry.log"
+    },
+    "post_upgrade_atomic_attempt": {
+      "started_utc": "2026-07-22T17:05:32Z",
+      "ended_utc": "2026-07-22T17:05:32Z",
+      "exit_code": 75,
+      "wrapped_command_executed": false,
+      "ranks_launched": false,
+      "result_directory_created": false,
+      "wrapper_message": "another four-GPU request is already pending or running",
+      "artifact": "scheduler/atomic-retry-20260722.log",
+      "artifact_sha256": "4ceec3479458797b2990a481aafbe66445ca064e2a87abaa14264a1d54898b42"
     },
     "blocked_work": [
       "post-hardening grouped-broadcast M16 and M32 candidate sessions",

@@ -8,7 +8,8 @@ TP8/DP8/EP8 bucket and every unvalidated tuple. Local evidence is TP4/DP4 only
 and cannot promote a production bucket.
 
 Kernel-Harness started at `bcd005409e65786af82c86f621507ebef12b2766`.
-The final source/harness evidence revision before this report is `522a3b8`.
+The final runner/oracle evidence revision is `522a3b8`; the post-upgrade atomic
+launcher hardening is `05d058547495be9c3c4e431fbf86b4415678cf29`.
 SGLang stayed clean and unchanged at
 `f93f8867b4bc124c9809c9110ec7361ed11b6b4a`; its source diff is empty.
 
@@ -66,6 +67,16 @@ asserted because the loop's raw console log was not preserved. A separate final
 attempt is auditable in `scheduler/final-locked-retry.log`: at
 `2026-07-22T17:01:50Z` the wrapper returned 75 because another four-GPU request was
 pending or running, again before creating `grouped-auto-all-v3/`.
+
+After the scheduler was upgraded to atomically acquire all four GPU locks for one
+command, `scheduler/atomic-retry-20260722.log` records a new request at
+`2026-07-22T17:05:32Z`. It returned 75 immediately because another four-GPU request
+was pending or running. The wrapper acquired no GPU subset and did not invoke the
+wrapped command: no ranks, CUDA work, benchmark, or profile ran, and no
+`grouped-auto-all-v4-atomic/` directory was created. This is scheduling provenance
+only and changes no performance, correctness, TP4-success, or TP8 conclusion. Both
+TP4 launchers now require the inherited atomic-intent FD 8 as well as GPU-lock FDs
+9-12, covered by a CPU regression test.
 
 The strict topology × M × backend oracle consequently has zero eligible
 candidate sessions and enables nothing. See `paired_summary.md` and

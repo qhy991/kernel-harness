@@ -51,6 +51,12 @@ standalone retry has an exact receipt in `scheduler/final-locked-retry.log`: it
 started and ended at `2026-07-22T17:01:50Z`, returned 75 because another four-GPU
 request was pending or running, and created no diagnostic directory.
 
+The upgraded atomic scheduler was then retried after the closeout commit.
+`scheduler/atomic-retry-20260722.log` records start/end
+`2026-07-22T17:05:32Z` and immediate exit 75. The wrapper acquired no GPU subset
+and never invoked the wrapped command; no ranks, CUDA work, benchmark, profile, or
+`grouped-auto-all-v4-atomic/` directory exists. It is scheduler evidence only.
+
 ## Gate result
 
 - Local conservative three-session candidate gate: not passed.

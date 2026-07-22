@@ -1,7 +1,9 @@
 # CPU validation
 
 Validated on 2026-07-22 from Kernel-Harness source/oracle revision `522a3b8`
-and the isolated clean SGLang worktree at `f93f8867b4bc124c9809c9110ec7361ed11b6b4a`.
+plus atomic-launcher hardening revision
+`05d058547495be9c3c4e431fbf86b4415678cf29`, and the isolated clean SGLang
+worktree at `f93f8867b4bc124c9809c9110ec7361ed11b6b4a`.
 
 ## Passed
 
@@ -10,9 +12,10 @@ and the isolated clean SGLang worktree at `f93f8867b4bc124c9809c9110ec7361ed11b6
   default SUM_LEN prefill, and MAX_LEN prefill alternate.
 - Launcher `--dry-run` before and after the task name; neither form launches
   ranks.
-- Twenty focused unit tests: eight candidate/helper contracts (including graph-mode
-  c10d fail-closed behavior), ten fail-closed oracle/raw-pair/provenance tests,
-  and two Nsight interpretation/process-correlation tests.
+- Twenty-one focused unit tests: eight candidate/helper contracts (including
+  graph-mode c10d fail-closed behavior), ten fail-closed
+  oracle/raw-pair/provenance tests, two Nsight interpretation/process-correlation
+  tests, and one atomic-intent lock inheritance test covering both TP4 launchers.
 - `testbench/bin/selftest.py`: 24 tasks, zero problems.
 - Python compilation, shell syntax, JSON validation, raw-pair recomputation and
   three-session-oracle tests, and `git diff --check`.

@@ -68,6 +68,12 @@ No row below is evidence of a win until its status points to committed raw artif
 - `scheduler/final-locked-retry.log` records the final standalone retry exactly:
   start/end `2026-07-22T17:01:50Z`, exit 75, and the wrapper message that another
   four-GPU request was pending or running. It created no result directory.
+- `scheduler/atomic-retry-20260722.log` records the first post-upgrade atomic-lock
+  retry exactly: start/end `2026-07-22T17:05:32Z`, exit 75 before rank launch, and
+  no `grouped-auto-all-v4-atomic/` result directory. It is not timing evidence.
+- Revision `05d058547495be9c3c4e431fbf86b4415678cf29` hardens both TP4 launchers to
+  require inherited FD 8 for `all4.intent.lock` before accepting FDs 9-12 as proof
+  of wrapper admission; the CPU regression test passes.
 
 ## Production enable/fallback policy
 
