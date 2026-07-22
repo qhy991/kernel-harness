@@ -80,6 +80,8 @@ A subsequent direct wrapped submission of
 with exit 75 because another four-GPU request was pending. A later retry after
 the evidence and knowledge update was also refused with exit 75 because an
 external or scheduled CUDA process was active. A final pre-commit retry was
-again refused because another four-GPU request was pending or running. These
-refusals are not verifier results. The GPU-capable verifier remains eligible
-for another wrapped retry; it must never be run bare.
+again refused because another four-GPU request was pending or running, and the
+same refusal recurred on the post-commit retry at Kernel-Harness
+`6d65eb72405f3a6db1aea550a16336f8867ecdbe`. These refusals are not verifier
+results. The GPU-capable verifier remains eligible for a future wrapped retry;
+it must never be run bare.
