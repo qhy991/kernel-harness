@@ -15,7 +15,7 @@ import statistics
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any, Callable, Optional
 
 
@@ -49,7 +49,16 @@ def _load_candidate(path: Optional[str]) -> Optional[ModuleType]:
     if spec is None or spec.loader is None:
         raise RuntimeError(f"cannot import candidate: {candidate_path}")
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    # Python 3.12 dataclasses and other import-time introspection resolve the
+    # defining module through sys.modules.  Mirror normal import semantics for
+    # dynamically loaded serving candidates instead of executing an orphaned
+    # module object.
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        sys.modules.pop(spec.name, None)
+        raise
     if not callable(getattr(module, "run", None)):
         raise TypeError(f"{candidate_path} must export run(inputs, runtime)")
     return module
@@ -158,6 +167,8 @@ class Runtime:
             return self._build_moe_swiglu_quant()
         if family == "dsa_trtllm":
             return self._build_dsa_trtllm()
+        if family == "dsa_flashmla_kv":
+            return self._build_dsa_flashmla_kv()
         if family == "allgather":
             return self._build_allgather()
         if family == "allreduce":
@@ -365,6 +376,157 @@ class Runtime:
             "max_seq_len": context,
             "sparse_topk": topk,
             "bmm1_scale": head_dim**-0.5,
+        }
+
+    def _build_dsa_flashmla_kv(self) -> dict[str, Any]:
+        from sgl_kernel.flash_mla import get_mla_metadata
+        from sglang.srt.layers.attention.dsa.transform_index import (
+            transform_index_page_table_decode,
+        )
+        from sglang.srt.layers.attention.dsa.quant_k_cache import quantize_k_cache
+        from sglang.srt.layers.attention.utils import concat_mla_absorb_q_general
+
+        p = self.workload.params
+        batch = p["batch"]
+        local_q_heads = p["local_q_heads"]
+        padded_q_heads = p["padded_q_heads"]
+        absorbed_nope_dim = p["absorbed_nope_dim"]
+        head_dim = p["head_dim"]
+        context = p["context"]
+        topk = p["sparse_topk"]
+        page = p["page_size"]
+        if padded_q_heads != 64 or local_q_heads != padded_q_heads:
+            raise RuntimeError(
+                "GLM-5.2 DP-attention FlashMLA workload requires 64 local Q heads"
+            )
+        if context % page != 0:
+            raise RuntimeError("FlashMLA KV workload requires a whole number of pages")
+
+        # Match the untimed input preparation immediately before
+        # _forward_flashmla_kv. DP attention keeps all 64 heads local, so the
+        # backend's 64-head padding policy does not allocate or copy here.
+        q_nope = (
+            self.torch.randn(
+                (batch, local_q_heads, absorbed_nope_dim),
+                device=self.device,
+                dtype=self.torch.bfloat16,
+                generator=self._generator(14),
+            )
+            * 0.05
+        )
+        q_rope = (
+            self.torch.randn(
+                (batch, local_q_heads, p["qk_rope_head_dim"]),
+                device=self.device,
+                dtype=self.torch.bfloat16,
+                generator=self._generator(17),
+            )
+            * 0.05
+        )
+        query = concat_mla_absorb_q_general(q_nope, q_rope).view(
+            batch, 1, padded_q_heads, head_dim
+        )
+
+        # Production stores MLA latent K in FlashMLA's packed FP8 layout:
+        # 512 FP8 bytes, four FP32 block scales, and 64 BF16 RoPE values.
+        # SGLang reserves slot 0 as the padding/dummy sink.  Keep the whole
+        # first physical page unused so every live request remains page aligned.
+        live_pages = batch * context // page
+        num_pages = live_pages + 1
+        kv_bf16 = (
+            self.torch.randn(
+                (num_pages, page, 1, head_dim),
+                device=self.device,
+                dtype=self.torch.bfloat16,
+                generator=self._generator(15),
+            )
+            * 0.05
+        )
+        # MLATokenToKVPool stores these packed bytes as uint8 because PyTorch's
+        # indexed cache update does not support direct FP8 storage.
+        kv_cache = quantize_k_cache(kv_bf16).view(self.torch.uint8)
+        del kv_bf16, q_nope, q_rope
+
+        # Build an interleaved production page table after the reserved page,
+        # then use SGLang's decode transform to map logical top-k positions to
+        # absolute physical token slots.  The deterministic coprime affine walk
+        # covers the whole 8192-token context without turning the sparse gather
+        # into an artificially contiguous prefix.  This setup is untimed.
+        pages_per_request = context // page
+        physical_pages = self.torch.arange(
+            1, num_pages, dtype=self.torch.int32, device=self.device
+        ).view(pages_per_request, batch).transpose(0, 1)
+        page_offsets = self.torch.arange(
+            page, dtype=self.torch.int32, device=self.device
+        )
+        page_table = (
+            physical_pages[:, :, None] * page + page_offsets[None, None, :]
+        ).reshape(batch, context).contiguous()
+        logical_positions = (
+            self.torch.arange(topk, dtype=self.torch.int64, device=self.device)
+            * 4051
+        ).remainder(context)
+        # The production Triton transform assumes a packed [batch, 2048]
+        # top-k tensor and advances rows by TOPK internally rather than reading
+        # the PyTorch row stride, so materialize the expanded affine pattern.
+        logical_topk = (
+            logical_positions.to(self.torch.int32)
+            .expand(batch, -1)
+            .contiguous()
+        )
+        indices = transform_index_page_table_decode(
+            page_table=page_table,
+            topk_indices=logical_topk,
+            page_size=1,
+        ).unsqueeze(1)
+
+        # The DSA metadata stores sequence lengths clipped to sparse_topk.
+        cache_seqlens = self.torch.full(
+            (batch,), min(context, topk), dtype=self.torch.int32, device=self.device
+        )
+        tile_scheduler_metadata, num_splits = get_mla_metadata(
+            cache_seqlens=cache_seqlens,
+            num_q_tokens_per_head_k=padded_q_heads,
+            num_heads_k=1,
+            num_heads_q=padded_q_heads,
+            is_fp8_kvcache=True,
+            topk=topk,
+        )
+        backend_stub = SimpleNamespace(
+            flashmla_kv_num_q_heads=padded_q_heads,
+            real_page_size=page,
+            kv_cache_dim=kv_cache.shape[-1],
+            dsa_kv_cache_store_fp8=True,
+            dsa_index_topk=topk,
+        )
+        layer_stub = SimpleNamespace(
+            tp_q_head_num=local_q_heads,
+            head_dim=head_dim,
+        )
+        flashmla_metadata_stub = SimpleNamespace(
+            flashmla_metadata=tile_scheduler_metadata,
+            num_splits=num_splits,
+        )
+        metadata_stub = SimpleNamespace(
+            dsa_cache_seqlens_int32=cache_seqlens,
+            flashmla_metadata=flashmla_metadata_stub,
+        )
+        return {
+            "query": query,
+            "kv_cache": kv_cache,
+            "indices": indices,
+            "page_table_1": indices.squeeze(1),
+            "cache_seqlens": cache_seqlens,
+            "tile_scheduler_metadata": tile_scheduler_metadata,
+            "num_splits": num_splits,
+            "backend_stub": backend_stub,
+            "layer_stub": layer_stub,
+            "metadata_stub": metadata_stub,
+            "head_dim_v": p["value_dim"],
+            "softmax_scale": (
+                p["qk_nope_head_dim"] + p["qk_rope_head_dim"]
+            )
+            ** -0.5,
         }
 
     def _build_allgather(self) -> dict[str, Any]:
@@ -575,6 +737,22 @@ class Runtime:
                 backend="trtllm-gen",
             )
             return TaskResult(out.squeeze(1) if out.ndim == 4 and out.shape[1] == 1 else out)
+        if family == "dsa_flashmla_kv":
+            from sglang.srt.layers.attention.dsa_backend import (
+                DeepseekSparseAttnBackend,
+            )
+
+            out = DeepseekSparseAttnBackend._forward_flashmla_kv(
+                inputs["backend_stub"],
+                q_all=inputs["query"],
+                kv_cache=inputs["kv_cache"],
+                v_head_dim=inputs["head_dim_v"],
+                sm_scale=inputs["softmax_scale"],
+                layer=inputs["layer_stub"],
+                metadata=inputs["metadata_stub"],
+                page_table_1=inputs["page_table_1"],
+            )
+            return TaskResult(out)
         if family == "allgather":
             self.tp_group.all_gather_into_tensor(inputs["output"], inputs["local"])
             return TaskResult(inputs["output"])
@@ -679,6 +857,58 @@ class Runtime:
         )
         return float(value.item())
 
+    def runtime_evidence(self, inputs: dict[str, Any]) -> Optional[dict[str, Any]]:
+        """Return untimed reachability/ABI facts for exact production fixtures."""
+        if self.workload.family != "dsa_flashmla_kv":
+            return None
+        split_prefix = inputs["num_splits"].detach().cpu().tolist()
+        return {
+            "selected_backend": "flashmla_kv",
+            "source_entry": (
+                "sglang.srt.layers.attention.dsa_backend."
+                "DeepseekSparseAttnBackend._forward_flashmla_kv"
+            ),
+            "python_symbol": "sgl_kernel.flash_mla.flash_mla_with_kvcache",
+            "torch_op": "sgl_kernel::fwd_kvcache_mla",
+            "reachability_scope": (
+                "model-free production-ABI invocation of the actual unbound backend "
+                "method; not a distributed server trace"
+            ),
+            "sm100_instantiation": "csrc/sm100/decode/head64/instantiations/v32.cu",
+            "main_kernel_pattern": "flash_fwd_splitkv_mla_fp8_sparse_kernel*",
+            "combine_kernel_pattern": "flash_fwd_mla_combine_kernel*",
+            "query": {
+                "shape": list(inputs["query"].shape),
+                "stride": list(inputs["query"].stride()),
+                "dtype": str(inputs["query"].dtype),
+            },
+            "kv_cache": {
+                "shape": list(inputs["kv_cache"].shape),
+                "stride": list(inputs["kv_cache"].stride()),
+                "dtype": str(inputs["kv_cache"].dtype),
+                "bytes_per_token": inputs["kv_cache"].shape[-1],
+                "reserved_physical_page": 0,
+            },
+            "indices": {
+                "shape": list(inputs["indices"].shape),
+                "stride": list(inputs["indices"].stride()),
+                "dtype": str(inputs["indices"].dtype),
+                "minimum_physical_slot": int(inputs["indices"].min().item()),
+                "maximum_physical_slot": int(inputs["indices"].max().item()),
+                "pattern": "coprime affine logical walk over interleaved physical pages",
+            },
+            "cache_seqlens": inputs["cache_seqlens"].detach().cpu().tolist(),
+            "tile_scheduler_metadata_shape": list(
+                inputs["tile_scheduler_metadata"].shape
+            ),
+            "num_splits_prefix": split_prefix,
+            "splits_per_request": [
+                end - begin for begin, end in zip(split_prefix, split_prefix[1:])
+            ],
+            "softmax_scale": inputs["softmax_scale"],
+            "stream": "torch current CUDA stream",
+        }
+
 
 def _iter_pairs(value: Any, prefix: str = "output"):
     if isinstance(value, TaskResult):
@@ -695,7 +925,9 @@ def _iter_pairs(value: Any, prefix: str = "output"):
         yield prefix, value
 
 
-def _compare(reference: TaskResult, candidate: TaskResult) -> None:
+def _compare(
+    reference: TaskResult, candidate: TaskResult, *, family: str | None = None
+) -> None:
     import torch
 
     ref_items = list(_iter_pairs(reference))
@@ -712,11 +944,50 @@ def _compare(reference: TaskResult, candidate: TaskResult) -> None:
                 raise AssertionError(
                     f"{ref_name}: shape {tuple(ref_value.shape)} != {tuple(cand_value.shape)}"
                 )
+            if family == "dsa_flashmla_kv" and ref_value.dtype != cand_value.dtype:
+                raise AssertionError(
+                    f"{ref_name}: dtype {ref_value.dtype} != {cand_value.dtype}"
+                )
             ref_f = ref_value.float() if ref_value.dtype.is_floating_point else ref_value
             cand_f = cand_value.float() if cand_value.dtype.is_floating_point else cand_value
             if ref_value.dtype.is_floating_point:
-                if not torch.allclose(ref_f, cand_f, rtol=2e-2, atol=2e-2, equal_nan=False):
-                    diff = (ref_f - cand_f).abs().max().item()
+                rtol, atol = 2e-2, 2e-2
+                if family == "dsa_flashmla_kv":
+                    if ref_name in ("output", "output[0]"):
+                        rtol, atol = 2.01 / 128, 8e-4
+                    elif ref_name == "output[1]":
+                        rtol, atol = 8.01 / 65536, 1e-6
+                    anomalies = (
+                        torch.isnan(ref_f),
+                        torch.isposinf(ref_f),
+                        torch.isneginf(ref_f),
+                    )
+                    candidate_anomalies = (
+                        torch.isnan(cand_f),
+                        torch.isposinf(cand_f),
+                        torch.isneginf(cand_f),
+                    )
+                    if any(
+                        not torch.equal(ref_mask, cand_mask)
+                        for ref_mask, cand_mask in zip(
+                            anomalies, candidate_anomalies, strict=True
+                        )
+                    ):
+                        raise AssertionError(f"{ref_name}: anomaly positions differ")
+                    finite = torch.isfinite(ref_f)
+                    ref_checked = ref_f[finite]
+                    cand_checked = cand_f[finite]
+                else:
+                    ref_checked = ref_f
+                    cand_checked = cand_f
+                if not torch.allclose(
+                    ref_checked,
+                    cand_checked,
+                    rtol=rtol,
+                    atol=atol,
+                    equal_nan=False,
+                ):
+                    diff = (ref_checked - cand_checked).abs().max().item()
                     raise AssertionError(f"{ref_name}: max abs diff {diff}")
             elif not torch.equal(ref_value, cand_value):
                 raise AssertionError(f"{ref_name}: integer tensor mismatch")
@@ -771,7 +1042,7 @@ def _measure_paired(
     candidate_fn: Callable[[], TaskResult],
     warmup: int,
     repeat: int,
-) -> tuple[list[float], list[float]]:
+) -> tuple[list[float], list[float], list[dict[str, Any]]]:
     """Interleave A/B samples to reduce clock, cache, and temperature drift."""
     torch = runtime.torch
 
@@ -800,14 +1071,28 @@ def _measure_paired(
 
     reference_values: list[float] = []
     candidate_values: list[float] = []
+    paired_samples: list[dict[str, Any]] = []
     for index in range(repeat):
         if index % 2 == 0:
-            reference_values.append(one(reference_fn))
-            candidate_values.append(one(candidate_fn))
+            order = ["reference", "candidate"]
+            reference_ms = one(reference_fn)
+            candidate_ms = one(candidate_fn)
         else:
-            candidate_values.append(one(candidate_fn))
-            reference_values.append(one(reference_fn))
-    return reference_values, candidate_values
+            order = ["candidate", "reference"]
+            candidate_ms = one(candidate_fn)
+            reference_ms = one(reference_fn)
+        reference_values.append(reference_ms)
+        candidate_values.append(candidate_ms)
+        paired_samples.append(
+            {
+                "pair": index,
+                "order": order,
+                "reference_ms": reference_ms,
+                "candidate_ms": candidate_ms,
+                "speedup": reference_ms / candidate_ms,
+            }
+        )
+    return reference_values, candidate_values, paired_samples
 
 
 def _summary(values: list[float]) -> dict[str, float]:
@@ -839,7 +1124,7 @@ def run_task(args: argparse.Namespace) -> int:
             if not isinstance(candidate_once, TaskResult):
                 candidate_once = TaskResult(candidate_once)
             runtime.torch.cuda.synchronize(runtime.device)
-            _compare(reference_snapshot, candidate_once)
+            _compare(reference_snapshot, candidate_once, family=workload.family)
 
         if candidate_module is None:
             reference_values = _measure(
@@ -850,8 +1135,9 @@ def run_task(args: argparse.Namespace) -> int:
                 repeat=args.repeat,
             )
             candidate_values = None
+            paired_samples = None
         else:
-            reference_values, candidate_values = _measure_paired(
+            reference_values, candidate_values, paired_samples = _measure_paired(
                 runtime,
                 inputs,
                 lambda: runtime.reference(inputs),
@@ -859,10 +1145,12 @@ def run_task(args: argparse.Namespace) -> int:
                 warmup=args.warmup,
                 repeat=args.repeat,
             )
+        reference_summary: dict[str, Any] = _summary(reference_values)
+        reference_summary["samples_ms"] = reference_values
         result: dict[str, Any] = {
             "schema_version": 1,
             "workload": as_dict(workload),
-            "reference": _summary(reference_values),
+            "reference": reference_summary,
             "reference_policy": "SGLANG_GLM52_OPT=0 production path",
             "execution_mode": "eager_cuda_event",
             "timing_contract": (
@@ -872,9 +1160,13 @@ def run_task(args: argparse.Namespace) -> int:
             ),
             "candidate": None,
         }
+        runtime_evidence = runtime.runtime_evidence(inputs)
+        if runtime_evidence is not None:
+            result["runtime_evidence"] = runtime_evidence
         if candidate_module is not None:
             assert candidate_values is not None
             candidate_summary = _summary(candidate_values)
+            candidate_summary["samples_ms"] = candidate_values
             candidate_summary["path"] = str(Path(args.candidate).expanduser().resolve())
             paired_ratios = [
                 ref_ms / cand_ms
@@ -892,6 +1184,10 @@ def run_task(args: argparse.Namespace) -> int:
                 min(len(ordered_ratios) - 1, max(0, int(0.9 * len(ordered_ratios)) - 1))
             ]
             result["candidate"] = candidate_summary
+            result["paired_samples"] = paired_samples
+            candidate_evidence = getattr(candidate_module, "candidate_evidence", None)
+            if callable(candidate_evidence):
+                result["candidate_evidence"] = candidate_evidence()
 
         if runtime.rank == 0:
             rendered = json.dumps(result, indent=2, sort_keys=True)

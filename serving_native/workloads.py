@@ -193,6 +193,37 @@ def _add_decode_bucket(m: int) -> None:
         "Blackwell FP8-KV production backend (trtllm-gen), not flash_mla_sparse_fwd.",
     )
 
+    name = f"dsa_flashmla_kv_decode_{suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "dsa_flashmla_kv",
+        "decode",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa_backend.DeepseekSparseAttnBackend."
+            "_forward_flashmla_kv -> sgl_kernel.flash_mla.flash_mla_with_kvcache -> "
+            "torch.ops.sgl_kernel.fwd_kvcache_mla"
+        ),
+        dict(
+            batch=m,
+            local_q_heads=64,
+            padded_q_heads=64,
+            absorbed_nope_dim=512,
+            qk_nope_head_dim=192,
+            qk_rope_head_dim=64,
+            head_dim=576,
+            value_dim=512,
+            context=8192,
+            sparse_topk=2048,
+            page_size=64,
+        ),
+        (
+            "Trace-selected dsa_decode_backend=flashmla_kv: DP attention keeps all "
+            "64 Q heads local (the head-padding policy is a no-op) and reads the "
+            "packed uint8-backed FP8 KV cache."
+        ),
+    )
+
     name = f"dp_allgather_decode_{suffix}"
     WORKLOADS[name] = Workload(
         name,

@@ -27,6 +27,8 @@ def main() -> int:
     assert "linear_indexer_wq_b_decode_m32" in names
     assert "indexer_wk_weights_decode_m16" in names
     assert "dsa_trtllm_decode_m32" in names
+    assert "dsa_flashmla_kv_decode_m16" in names
+    assert "dsa_flashmla_kv_decode_m32" in names
     assert "moe_w13_grouped_decode_m16" in names
     assert "moe_w2_grouped_decode_m32" in names
     assert "deepep_normal_dispatch_prefill" in names
@@ -53,6 +55,23 @@ def main() -> int:
         if workload.family == "dsa_trtllm"
     } == decode_ms
     assert {
+        workload.params["batch"]
+        for workload in WORKLOADS.values()
+        if workload.family == "dsa_flashmla_kv"
+    } == decode_ms
+    for workload in WORKLOADS.values():
+        if workload.family == "dsa_flashmla_kv":
+            assert workload.params["local_q_heads"] == 64
+            assert workload.params["padded_q_heads"] == 64
+            assert workload.params["absorbed_nope_dim"] == 512
+            assert workload.params["qk_nope_head_dim"] == 192
+            assert workload.params["qk_rope_head_dim"] == 64
+            assert workload.params["head_dim"] == 576
+            assert workload.params["value_dim"] == 512
+            assert workload.params["context"] == 8192
+            assert workload.params["sparse_topk"] == 2048
+            assert workload.params["page_size"] == 64
+    assert {
         workload.params["local_tokens"]
         for workload in WORKLOADS.values()
         if workload.family in ("deepep_ll_dispatch", "deepep_ll_combine")
@@ -64,7 +83,13 @@ def main() -> int:
             assert workload.params["expected_m"] == m // 4
             assert workload.params["valid_assignments"] == m * 8
 
-    sglang_root = Path(os.environ.get("SGLANG_ROOT", "/home/qinhaiyan/sglang"))
+    isolated_sglang_root = REPO_ROOT.parent / "sglang"
+    default_sglang_root = (
+        isolated_sglang_root
+        if (isolated_sglang_root / "python/sglang").is_dir()
+        else Path("/home/qinhaiyan/sglang")
+    )
+    sglang_root = Path(os.environ.get("SGLANG_ROOT", default_sglang_root))
     source_checks = {
         "python/sglang/kernels/ops/quantization/fp8_kernel.py": (
             "def w8a8_block_fp8_matmul_deepgemm",
@@ -76,6 +101,16 @@ def main() -> int:
         "python/sglang/srt/layers/attention/dsa_backend.py": (
             "trtllm_batch_decode_with_kv_cache_mla",
             'backend="trtllm-gen"',
+            "def _forward_flashmla_kv(",
+            "flash_mla_with_kvcache(",
+        ),
+        "sgl-kernel/python/sgl_kernel/flash_mla.py": (
+            "def flash_mla_with_kvcache(",
+            "torch.ops.sgl_kernel.fwd_kvcache_mla.default(",
+        ),
+        "sgl-kernel/cmake/flashmla.cmake": (
+            "05e26647fe840b8baedae486c2d86d5ce4efeb7c",
+            "147f5673d0c1c3dcf66f78d677fd647e4a020219",
         ),
         "python/sglang/srt/layers/moe/moe_runner/deep_gemm.py": (
             "def _varlen_deep_gemm_silu_mul_quant",
