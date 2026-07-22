@@ -216,8 +216,9 @@ def main() -> int:
         'start = torch.cuda.Event(enable_timing=True)',
         'runtime.execution_stream.synchronize()',
         'runtime.cpu_barrier()',
-        'launch_timestamp_ns = time.perf_counter_ns()',
+        'start_record_before_ns = time.perf_counter_ns()',
         'start.record(runtime.execution_stream)',
+        'start_record_after_ns = time.perf_counter_ns()',
         'result = _normalize_result(fn())',
     )
     invoke_positions = [invoke_source.index(needle) for needle in invoke_order]

@@ -742,9 +742,13 @@ def _invoke(
             # CUDA-event durations for asymmetric collective roles.
             runtime.execution_stream.synchronize()
             runtime.cpu_barrier()
-            launch_timestamp_ns = time.perf_counter_ns()
-            local["launch_timestamp_ns"] = launch_timestamp_ns
+            start_record_before_ns = time.perf_counter_ns()
             start.record(runtime.execution_stream)
+            start_record_after_ns = time.perf_counter_ns()
+            local["start_record_bracket_ns"] = [
+                start_record_before_ns,
+                start_record_after_ns,
+            ]
             result = _normalize_result(fn())
             collective_end.record(runtime.execution_stream)
             output = result.observed
@@ -816,14 +820,19 @@ def _invoke(
     assert result is not None
     collective_rank_ms = [float(item["collective_ms"]) for item in gathered]
     ready_rank_ms = [float(item["ready_ms"]) for item in gathered]
-    launch_timestamps_ns = [int(item["launch_timestamp_ns"]) for item in gathered]
+    start_record_brackets_ns = [
+        [int(value) for value in item["start_record_bracket_ns"]]
+        for item in gathered
+    ]
     sample = {
         "sample_index": sample_index,
         "position": position,
         "variant": variant,
-        "launch_timestamp_ns_by_rank": launch_timestamps_ns,
-        "launch_timestamp_span_ns": max(launch_timestamps_ns)
-        - min(launch_timestamps_ns),
+        "start_record_bracket_ns_by_rank": start_record_brackets_ns,
+        "start_record_envelope_span_ns": max(
+            bracket[1] for bracket in start_record_brackets_ns
+        )
+        - min(bracket[0] for bracket in start_record_brackets_ns),
         "readiness_probe_exact": True,
         "collective_only": {
             "local_ms": float(local["collective_ms"]),
@@ -1483,8 +1492,8 @@ def run_task(args: argparse.Namespace) -> int:
                 ),
                 "rank_start_alignment": (
                     "selected stream synchronized after restoration; blocking TP "
-                    "CPU-group barrier; host launch timestamp recorded immediately "
-                    "before every start event"
+                    "CPU-group barrier; host timestamps bracket every start-event "
+                    "record call"
                 ),
             },
             "readiness_probe": {
