@@ -33,9 +33,12 @@ kernels are rank barriers from the harness, not the target collective.
 For the twelve timed per-rank graph launches, the host-side `cudaGraphLaunch` API
 duration is 24.697-37.479 us (mean 30.866 us). CUPTI event tracing heavily distorts
 subsequent queue and kernel durations, so the report does not interpret those as
-the unprofiled launch gap. The captured graph has a producer, the RING/LL
-AllGather node, and a dependent consumer; this dependency leaves no independent
-consumer work to overlap inside this exact microbenchmark.
+the unprofiled launch gap. The timed graph (graph id 2) contains the RING/LL
+AllGather operation. A separate off-timing ordering graph (graph id 5) captures
+producer copy, AllGather, and dependent consumer copy; three exact replay checks
+validate that ordering. The ordering graph is correctness evidence, not part of
+the timed samples, and it does not establish a live model consumer or useful
+overlap.
 
 ## NVLink utilization and logical traffic
 
@@ -51,13 +54,15 @@ Correlating them only with the three timed AllGather kernel windows gives:
 
 User-data response fields stayed zero in these coarse samples. Request/user-data
 fields are not summed because Nsight exposes separate protocol categories that can
-overlap semantically. The defensible conclusion is only that the tiny M16 exchange
-does not approach NVLink throughput saturation under the sampled TP4 trace.
+overlap semantically. With no timed-window sample on GPU3 and severe profiler
+perturbation, the defensible conclusion is only that the observed samples are
+consistent with low NVLink utilization for this tiny TP4 M16 exchange.
 
 From the ABI, not a hardware counter: each rank contributes 196,608 logical bytes
 and receives a 786,432-byte output. A four-rank ring sends and receives
-`3 * 196608 = 589824` logical bytes per rank (2,359,296 aggregate directed bytes).
-Protocol and physical wire bytes were not measured and are not inferred.
+`3 * 196608 = 589824` logical send bytes per rank and the same receive volume
+(2,359,296 aggregate logical send bytes). Protocol and physical wire bytes were
+not measured and are not inferred.
 
 ## Optimization consequence
 

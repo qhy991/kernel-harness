@@ -142,9 +142,11 @@ analog. They do not identify a live GLM layer and cannot clear any TP8 item abov
   caller-owned contiguous BF16 `[4*M, 6144]` buffer. Exact rank-pattern values,
   rank-major order, caller-output aliasing, input immutability, and output poisoning
   checks pass.
-- The graph captures a producer, collective, and dependent consumer on a dedicated
-  capture stream and replays on the current stream. Three independent ordering
-  replays pass for reference and every completed grouped/direct-PyNCCL candidate.
+- The timed graph contains the collective. A separately captured off-timing
+  producer, collective, and dependent-consumer ordering graph uses the
+  coordinator capture stream and replays from the current stream. Three exact
+  ordering replays pass for reference and every completed grouped/direct-PyNCCL
+  candidate.
 - `nvidia-smi topo -m` is stable at SHA-256
   `5798bf8fdb5c04b1cd5fab8c7f0656fdb0aa2284d8cf8198f0c305edeea44726` and
   reports `NV18` between every GPU pair on physical GPUs 0-3.

@@ -3,7 +3,11 @@
 -- serving_native:reference:* NVTX ranges, then joins B200 NVLink utilization
 -- samples to the matching device and kernel window.
 WITH timed_launches AS (
-    SELECT runtime.correlationId
+    SELECT
+        runtime.correlationId,
+        -- Nsight encodes globalPid in the upper bits of globalTid. CUPTI
+        -- correlation IDs are process-local, so both fields are required.
+        ((runtime.globalTid >> 24) << 24) AS globalPid
     FROM CUPTI_ACTIVITY_KIND_RUNTIME AS runtime
     JOIN StringIds AS runtime_name ON runtime_name.id = runtime.nameId
     JOIN NVTX_EVENTS AS nvtx
@@ -16,7 +20,9 @@ target_kernels AS (
     SELECT kernel.deviceId, kernel.start, kernel.end
     FROM CUPTI_ACTIVITY_KIND_KERNEL AS kernel
     JOIN StringIds AS kernel_name ON kernel_name.id = kernel.shortName
-    JOIN timed_launches ON timed_launches.correlationId = kernel.correlationId
+    JOIN timed_launches
+      ON timed_launches.correlationId = kernel.correlationId
+     AND timed_launches.globalPid = kernel.globalPid
     WHERE kernel_name.value LIKE 'ncclDevKernel_AllGather%'
 ),
 distinct_nvlink_types AS (
