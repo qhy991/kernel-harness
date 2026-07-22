@@ -80,7 +80,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workload", choices=contract.WORKLOADS, required=True)
     parser.add_argument(
-        "--alignment", type=int, choices=(32, 64, 96, 128), required=True
+        "--alignment", type=int, choices=(16, 32, 64, 96, 128), required=True
     )
     parser.add_argument("--num-sms", type=int)
     parser.add_argument("--replays", type=int, default=30)

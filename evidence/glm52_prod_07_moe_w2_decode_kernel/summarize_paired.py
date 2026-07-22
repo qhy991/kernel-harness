@@ -65,8 +65,8 @@ TENSOR_ABI = {
     "out": ([32, 1024, 6144], [6291456, 6144, 1], "torch.bfloat16", True),
     "masked_m": ([32], [1], "torch.int32", True),
 }
-ALIGNMENT_RUN = re.compile(r"moe-w2-(?:packed-baseline|alignment(?:32|64|96|128))$")
-SMS_RUN = re.compile(r"moe-w2-alignment(?:32|64|96|128)-sms\d+$")
+ALIGNMENT_RUN = re.compile(r"moe-w2-(?:packed-baseline|alignment(?:16|32|64|96|128))$")
+SMS_RUN = re.compile(r"moe-w2-alignment(?:16|32|64|96|128)-sms\d+$")
 
 
 def _sha256(path: Path) -> str:
@@ -102,7 +102,7 @@ def _manifest_contract() -> dict[str, Any]:
             "sessions": 3,
             "warmup": 5,
             "repeat": 30,
-            "alignments": [128, 32, 64, 96],
+            "alignments": [128, 16, 32, 64, 96],
             "workloads": list(WORKLOAD_SPECS),
         },
         "pinned": PINNED,
@@ -632,7 +632,7 @@ def _summarize(args: argparse.Namespace, manifest: dict[str, Any]) -> int:
     _expect(bool(rows), f"no {args.campaign} paired artifacts found")
     if not args.allow_incomplete:
         if args.campaign == "alignment":
-            expected = {(workload, alignment, None) for workload in WORKLOAD_SPECS for alignment in (32, 64, 96, 128)}
+            expected = {(workload, alignment, None) for workload in WORKLOAD_SPECS for alignment in (16, 32, 64, 96, 128)}
         else:
             alignments = {row["alignment"] for row in rows}
             _expect(len(alignments) == 1, "SMS campaign mixed alignments")
@@ -693,7 +693,7 @@ def main() -> int:
     parser.add_argument("--validate-config-metadata", type=Path)
     parser.add_argument("--validate-graph-artifact", type=Path)
     parser.add_argument("--expected-workload", choices=tuple(WORKLOAD_SPECS))
-    parser.add_argument("--expected-alignment", type=int, choices=(32, 64, 96, 128))
+    parser.add_argument("--expected-alignment", type=int, choices=(16, 32, 64, 96, 128))
     parser.add_argument("--expected-num-sms", type=int)
     parser.add_argument("--allow-incomplete", action="store_true")
     parser.add_argument("--output-prefix")

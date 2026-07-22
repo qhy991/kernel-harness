@@ -51,14 +51,18 @@ while `masked_m` is the per-expert work count.
 
 ## Attempt 1 — DeepGEMM alignment portfolio
 
-- **Hypothesis:** `PENDING(profile diagnosis)`.
+- **Hypothesis:** all production test-mask counts are at most 14, so masked-only
+  BM16 can remove padded activation/tensor-core/epilogue work relative to stock
+  BM128 without increasing this workload's one-M-tile-per-expert CTA count.
 - **Baseline evidence:** `PENDING(three uncontended paired stock controls and
   runtime-selected config for all four named workloads)`.
 - **Exact delta:** the prepared isolated experiment compares DeepGEMM alignment
-  values 32, 64, 96, and stock 128 without changing tensor data, valid rows,
+  values 16, 32, 64, 96, and stock 128 without changing tensor data, valid rows,
   recipes, or overlap work.
-- **Expected low-level effect:** `PENDING(selected config, CTA-wave/tail, TMA,
-  register, PTX, and SASS prediction)`.
+- **Expected low-level effect:** BM16 should preserve 1536 CTA tiles, 11
+  scheduler iterations on 148 SMs, and a 56-tile last wave while changing
+  UMMA-N from 128 (stock) to 16 and reducing padded M work; the generated
+  config, TMA traffic, registers, PTX, and SASS remain runtime/profile gates.
 - **Correctness:** `PENDING(pre-timing and fresh-input post-timing checks with
   separately allocated, NaN-poisoned outputs)`.
 - **Paired result:** `PENDING(profile/moe-w2-*/analysis/microbench/*.json and

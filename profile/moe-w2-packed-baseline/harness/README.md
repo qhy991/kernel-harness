@@ -24,7 +24,7 @@ alignment/SM configuration. It rebuilds independent deterministic stock and
 candidate inputs for every case, requires the pinned `sgl-deep-gemm==0.1.4.post1`
 overlay and its recorded Python/extension/device-source hashes, NaN-poisons both
 fresh outputs, and compares active rows for sparse masks containing empty experts
-and counts `31`, `32`, `33`, `127`, and the full `1024`-row slab. Run it only
+and counts `15`, `16`, `17`, `31`, `32`, `33`, `127`, and the full `1024`-row slab. Run it only
 through the four-GPU scheduler even though the checker itself uses logical GPU 0:
 
 ```bash

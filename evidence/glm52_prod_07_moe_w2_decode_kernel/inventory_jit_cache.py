@@ -189,7 +189,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dirs", nargs="+", type=Path)
     parser.add_argument(
-        "--expected-alignment", type=int, choices=(32, 64, 96, 128), required=True
+        "--expected-alignment", type=int, choices=(16, 32, 64, 96, 128), required=True
     )
     parser.add_argument("--campaign-id", required=True)
     parser.add_argument("--require-asm", action="store_true")

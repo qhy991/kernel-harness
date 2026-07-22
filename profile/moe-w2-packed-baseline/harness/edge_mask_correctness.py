@@ -320,15 +320,17 @@ def _edge_cases(experts: int, slab: int) -> list[dict[str, Any]]:
             "scattered_boundaries_with_empty_ends",
             {1: 1024, 7: 127, 15: 33, 23: 32, 30: 31},
         ),
+        (
+            "small_tile_boundaries_15_16_17",
+            {2: 15, 11: 16, 27: 17},
+        ),
     )
     cases = []
-    required_counts = {0, 31, 32, 33, 127, 1024}
+    required_counts = {0, 15, 16, 17, 31, 32, 33, 127, 1024}
     for name, nonzero in placements:
         counts = [0] * experts
         for expert, count in nonzero.items():
             counts[expert] = count
-        if not required_counts.issubset(set(counts)):
-            raise AssertionError(f"{name} does not cover every required edge count")
         if any(count < 0 or count > slab for count in counts):
             raise AssertionError(f"{name} contains a count outside slab={slab}")
         cases.append(
@@ -339,6 +341,11 @@ def _edge_cases(experts: int, slab: int) -> list[dict[str, Any]]:
                     expert for expert, count in enumerate(counts) if count == 0
                 ],
             }
+        )
+    observed_counts = {count for case in cases for count in case["counts"]}
+    if not required_counts.issubset(observed_counts):
+        raise AssertionError(
+            f"edge suite misses required counts: {sorted(required_counts-observed_counts)}"
         )
     return cases
 
@@ -530,7 +537,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workload", choices=WORKLOADS, required=True)
     parser.add_argument(
-        "--alignment", type=int, choices=(32, 64, 96, 128), required=True
+        "--alignment", type=int, choices=(16, 32, 64, 96, 128), required=True
     )
     parser.add_argument("--num-sms", type=int)
     parser.add_argument("--output", type=Path, required=True)
@@ -614,7 +621,7 @@ def main() -> int:
                 "pdl": active_pdl,
             },
             "deep_gemm_pdl_policy": pdl_policy,
-            "required_mask_counts": [0, 31, 32, 33, 127, 1024],
+            "required_mask_counts": [0, 15, 16, 17, 31, 32, 33, 127, 1024],
             "correctness_scope": "active rows only",
             "cases": case_results,
             "passes_all_cases": passed,

@@ -48,7 +48,7 @@ workloads=(
     moe_w2_grouped_decode_m16_current_source_m5
     moe_w2_grouped_decode_m32_current_source_m9
 )
-alignments=(128 32 64 96)
+alignments=(128 16 32 64 96)
 
 # A new manifest may only adopt an empty authoritative artifact set. Existing
 # complete rows are resumable under their manifest; unrelated stale caches or

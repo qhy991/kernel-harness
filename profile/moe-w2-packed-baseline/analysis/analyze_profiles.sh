@@ -5,7 +5,7 @@ ROOT=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness
 ALIGNMENT="${MOE_W2_ALIGNMENT:?set MOE_W2_ALIGNMENT to the profiled alignment}"
 ATTEMPT="${MOE_W2_PROFILE_ATTEMPT:?set MOE_W2_PROFILE_ATTEMPT from run_profiles.sh}"
 case "$ALIGNMENT" in
-    32|64|96|128) ;;
+    16|32|64|96|128) ;;
     *) echo "invalid MOE_W2_ALIGNMENT=$ALIGNMENT" >&2; exit 64 ;;
 esac
 if [[ ! "$ATTEMPT" =~ ^profile_[A-Za-z0-9_.-]+$ ]]; then

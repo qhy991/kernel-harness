@@ -20,7 +20,7 @@ if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
     exit 64
 fi
 case "$ALIGNMENT" in
-    32|64|96|128) ;;
+    16|32|64|96|128) ;;
     *) echo "invalid MOE_W2_ALIGNMENT=$ALIGNMENT" >&2; exit 64 ;;
 esac
 if [[ -n "${MOE_W2_NUM_SMS:-}" ]]; then

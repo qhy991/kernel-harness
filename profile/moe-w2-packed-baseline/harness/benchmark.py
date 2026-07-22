@@ -475,7 +475,7 @@ def _tensor_meta(tensor: torch.Tensor) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workload", choices=WORKLOADS, required=True)
-    parser.add_argument("--alignment", type=int, choices=(32, 64, 96, 128), required=True)
+    parser.add_argument("--alignment", type=int, choices=(16, 32, 64, 96, 128), required=True)
     parser.add_argument("--num-sms", type=int)
     parser.add_argument("--warmup", type=int, default=5)
     parser.add_argument("--repeat", type=int, default=30)
