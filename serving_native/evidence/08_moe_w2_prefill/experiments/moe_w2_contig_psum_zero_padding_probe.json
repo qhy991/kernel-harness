@@ -1,0 +1,293 @@
+{
+  "candidate": {
+    "median_ms": 0.31944000720977783,
+    "metadata": {
+      "compiled_dims": "nk",
+      "control": "use_psum_layout",
+      "ensure_zero_padding": true,
+      "expected_m_for_psum_layout": 1024
+    },
+    "min_ms": 0.31833600997924805,
+    "p95_ms": 0.3205440044403076,
+    "paired_p10_speedup": 1.050629107726229,
+    "paired_p90_speedup": 1.060916714225156,
+    "paired_speedups": [
+      1.10932474530172,
+      1.0579957776422102,
+      1.057587934402317,
+      1.051848149580263,
+      1.050629107726229,
+      1.0505191360941617,
+      1.0509134157307884,
+      1.0575590087098072,
+      1.0510132700216221,
+      1.060916714225156
+    ],
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/08-moe_w2_prefill/kernel-harness/serving_native/candidates/moe_w2_contig_psum_zero_padding.py",
+    "preflight": {
+      "active": true,
+      "expected_m_for_psum_layout": 1024,
+      "fallback": false,
+      "layout_elements": 32,
+      "mk_alignment": 128
+    },
+    "samples_ms": [
+      0.3184640109539032,
+      0.31836798787117004,
+      0.31839999556541443,
+      0.3203200101852417,
+      0.32044801115989685,
+      0.32051199674606323,
+      0.3205440044403076,
+      0.31856000423431396,
+      0.3205440044403076,
+      0.31833600997924805
+    ],
+    "sha256": "1c65e8a227e53a9e4a8b78823dc9283985c39ab550f1bcf6e855c09524f2032b",
+    "source_sha256": {
+      "/home/qinhaiyan/glm52-goal-runs/08-moe_w2_prefill/kernel-harness/serving_native/candidates/_moe_w2_contig_psum.py": "3a69773eb7ac6f669acf848282542d62e5e31a56cb1fd12436434e5b633df54f",
+      "/home/qinhaiyan/glm52-goal-runs/08-moe_w2_prefill/kernel-harness/serving_native/candidates/moe_w2_contig_psum_zero_padding.py": "1c65e8a227e53a9e4a8b78823dc9283985c39ab550f1bcf6e855c09524f2032b"
+    },
+    "speedup": 1.054703579145035
+  },
+  "correctness": {
+    "checked_before_timing": true,
+    "comparison_scope": "valid per-expert rows consumed by ep_gather",
+    "status": "passed"
+  },
+  "environment": {
+    "compute_capability": [
+      10,
+      0
+    ],
+    "deep_gemm_import": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+    "gpu_name": "NVIDIA B200",
+    "multiprocessor_count": 148,
+    "sglang_root": "/home/qinhaiyan/glm52-goal-runs/08-moe_w2_prefill/sglang",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "total_memory_bytes": 191490555904
+  },
+  "execution_mode": "eager_cuda_event",
+  "input_abi": {
+    "activation_fp8": {
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "is_contiguous": true,
+      "shape": [
+        35200,
+        2048
+      ],
+      "stride": [
+        2048,
+        1
+      ]
+    },
+    "activation_scale": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "is_contiguous": false,
+      "shape": [
+        35200,
+        4
+      ],
+      "stride": [
+        1,
+        35200
+      ]
+    },
+    "m_indices": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "is_contiguous": true,
+      "shape": [
+        35200
+      ],
+      "stride": [
+        1
+      ]
+    },
+    "out": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        35200,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    },
+    "psum_layout": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "is_contiguous": true,
+      "shape": [
+        32
+      ],
+      "stride": [
+        1
+      ]
+    },
+    "recipe_a": null,
+    "recipe_b": null,
+    "weight_fp8": {
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "is_contiguous": true,
+      "shape": [
+        32,
+        6144,
+        2048
+      ],
+      "stride": [
+        12582912,
+        2048,
+        1
+      ]
+    },
+    "weight_scale": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "is_contiguous": false,
+      "shape": [
+        32,
+        6144,
+        4
+      ],
+      "stride": [
+        24576,
+        1,
+        6144
+      ]
+    }
+  },
+  "reference": {
+    "median_ms": 0.33687999844551086,
+    "min_ms": 0.33667200803756714,
+    "p95_ms": 0.33772799372673035,
+    "samples_ms": [
+      0.3532800078392029,
+      0.3368319869041443,
+      0.3367359936237335,
+      0.33692800998687744,
+      0.33667200803756714,
+      0.33670398592948914,
+      0.33686399459838867,
+      0.33689600229263306,
+      0.33689600229263306,
+      0.33772799372673035
+    ]
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "runtime_config": {
+    "current_stream": 0,
+    "deep_gemm": {
+      "mk_alignment": 128,
+      "num_sms": 148,
+      "pdl": true,
+      "supports_psum_layout": true,
+      "tc_util": 100.0
+    }
+  },
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "moe_grouped_contig",
+    "name": "moe_w2_grouped_prefill_m4096",
+    "notes": "Single-GPU W2 component reached by normal DeepEP prefill. Uses the worst aligned rank from a provisional EP8 router-contract replay; live checkpoint-derived EP8 capture remains required.",
+    "params": {
+      "aligned_m": [
+        1152,
+        1024,
+        1024,
+        1152,
+        1152,
+        1152,
+        1024,
+        1152,
+        1152,
+        1152,
+        1152,
+        1152,
+        1152,
+        1024,
+        1024,
+        1024,
+        1152,
+        1152,
+        1152,
+        1024,
+        1024,
+        1024,
+        1024,
+        1024,
+        1152,
+        1152,
+        1152,
+        1024,
+        1024,
+        1152,
+        1152,
+        1152
+      ],
+      "all_tokens": 35200,
+      "capture_status": "provisional_ep8_router_contract_replay_not_live",
+      "expected_m_per_expert": 1024,
+      "expert_alignment": 128,
+      "experts_per_rank": 32,
+      "fixture": "serving_native/fixtures/moe_w2_grouped_prefill_m4096_ep8_contract.json",
+      "fixture_sha256": "0c3e692e15db1641c673a55512cfd007dc489f7edc4ed6344711d24d23b36a4c",
+      "group_size": 128,
+      "k": 2048,
+      "local_prefill_tokens": 4096,
+      "n": 6144,
+      "production_world_size": 8,
+      "raw_m": [
+        1061,
+        975,
+        985,
+        1046,
+        1044,
+        1049,
+        1016,
+        1027,
+        1043,
+        1059,
+        1065,
+        1038,
+        1045,
+        1014,
+        995,
+        1015,
+        1104,
+        1051,
+        1047,
+        996,
+        1023,
+        999,
+        995,
+        984,
+        1073,
+        1029,
+        1053,
+        997,
+        1021,
+        1050,
+        1030,
+        1053
+      ],
+      "source_ep_rank": 5,
+      "topk": 8,
+      "total_experts": 256,
+      "valid_tokens": 32982
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.srt.layers.deep_gemm_wrapper.entrypoint.grouped_gemm_nt_f8f8bf16_contig",
+    "world_size": 1
+  }
+}
