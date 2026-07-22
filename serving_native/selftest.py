@@ -200,6 +200,7 @@ def main() -> int:
         "excluded_generated_files",
         "all_gather_object",
         "nvtx.range_push",
+        "if runtime.rank == 0:",
         "get_all_reduce_trace_failure_counts",
         "cuda_graph requires --stream nondefault",
     ):

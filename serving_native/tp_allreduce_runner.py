@@ -963,7 +963,12 @@ def _run_measurements(
 
     runtime.execution_stream.synchronize()
     runtime.cpu_barrier()
-    runtime.torch.cuda.nvtx.range_push(nvtx_range)
+    # One rank owns the process-tree capture trigger. A second CPU-group
+    # barrier ensures every rank begins only after rank 0 has entered the
+    # range; the final barrier keeps rank 0 from ending it early.
+    if runtime.rank == 0:
+        runtime.torch.cuda.nvtx.range_push(nvtx_range)
+    runtime.cpu_barrier()
     try:
         for index in range(repeat):
             pair = (
@@ -999,7 +1004,8 @@ def _run_measurements(
     finally:
         runtime.execution_stream.synchronize()
         runtime.cpu_barrier()
-        runtime.torch.cuda.nvtx.range_pop()
+        if runtime.rank == 0:
+            runtime.torch.cuda.nvtx.range_pop()
     return reference_samples, candidate_samples, order
 
 
@@ -1444,7 +1450,8 @@ def run_task(args: argparse.Namespace) -> int:
                 ),
                 "nvtx_measurement_range": nvtx_range,
                 "nvtx_rank_synchronization": (
-                    "TP CPU-group barrier immediately before range push and before pop"
+                    "rank 0 push after a TP CPU-group barrier; all ranks wait at a "
+                    "second barrier before measurement and before rank 0 pop"
                 ),
             },
             "timing_contract": {

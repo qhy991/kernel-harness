@@ -100,7 +100,9 @@ checked exactly on every sample. This exposes a missing internal-stream join for
 any tensor element. Paired rank-max ready-region p50 is the performance gate.
 Raw per-rank samples, input variant, and A/B order are persisted under
 `runs/serving_native/<task>/<run_id>/result.json`. Only the measured repeats are
-enclosed in the stable NVTX range recorded in the JSON.
+enclosed in the stable NVTX range recorded in the JSON. Rank 0 owns that range;
+CPU-group barriers after its push and before its pop make it a single process-
+tree profiler trigger that encloses work from all four ranks.
 
 For a short reachability run, set `SGLANG_ALL_REDUCE_TRACE` before launch to an
 explicit evidence-directory path. Buffered per-rank traces are flushed only
