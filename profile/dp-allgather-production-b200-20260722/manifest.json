@@ -3,8 +3,8 @@
   "campaign_id": "dp-allgather-production-b200-20260722",
   "objective": "Evaluate production-reachable GLM-5.2 DP AllGather changes without promoting four-rank evidence into the TP8/DP8/EP8 production lane.",
   "created_utc": "2026-07-22",
-  "status": "LOCAL_DIAGNOSTICS_IN_PROGRESS",
-  "disposition": "PENDING; stock SGLang remains the only enabled production path",
+  "status": "COMPLETE_NO_REPLACEMENT_WITH_RECORDED_LOCAL_AND_EXTERNAL_BLOCKERS",
+  "disposition": "NO_REPLACEMENT; stock SGLang remains the only enabled production path",
   "promotion_allowed": false,
   "roots": {
     "kernel_harness": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness",
@@ -15,6 +15,12 @@
     "kernel_harness": "bcd005409e65786af82c86f621507ebef12b2766",
     "sglang": "f93f8867b4bc124c9809c9110ec7361ed11b6b4a",
     "note": "Capture final revisions and complete git status in each committed result bundle; active goal edits may be present after these starting SHAs."
+  },
+  "final_source_revisions": {
+    "kernel_harness_source_and_oracle": "522a3b832449307c88f523ac418e94bcb22781a4",
+    "sglang": "f93f8867b4bc124c9809c9110ec7361ed11b6b4a",
+    "sglang_diff": "EMPTY",
+    "note": "Raw evidence is immutable at its recorded per-result revisions; final reports are committed after the source/oracle revision above. Resolve the report-containing branch tip with git log."
   },
   "deployment_contract": {
     "target_hardware": "NVIDIA B200 / SM100",
@@ -73,7 +79,7 @@
       "phase": "decode",
       "local_shape": [16, 6144],
       "execution_mode": "cuda_graph_replay",
-      "status": "THREE_VALID_REFERENCE_SESSIONS; CANDIDATE_ORACLE_IN_PROGRESS"
+      "status": "THREE_COMPLETE_REFERENCE_SESSIONS; ZERO_ELIGIBLE_CANDIDATE_ORACLE_SESSIONS"
     },
     {
       "name": "tp4_allgather_decode_m32",
@@ -82,7 +88,7 @@
       "phase": "decode",
       "local_shape": [32, 6144],
       "execution_mode": "cuda_graph_replay",
-      "status": "THREE_VALID_REFERENCE_SESSIONS; VALID_CANDIDATE_PENDING"
+      "status": "THREE_COMPLETE_REFERENCE_SESSIONS; ZERO_ELIGIBLE_CANDIDATE_ORACLE_SESSIONS"
     },
     {
       "name": "tp4_allgather_prefill",
@@ -92,7 +98,7 @@
       "local_shape": [8192, 6144],
       "execution_mode": "eager_cuda_event",
       "path_mode": "explicit_MAX_LEN_AllGather_only",
-      "status": "PENDING_LOCKED_RUN; DEFAULT_SUM_LEN_PREFILL_IS_NOT_THIS_PATH"
+      "status": "UNMEASURED_LOCAL_SCHEDULER_BLOCKER; DEFAULT_SUM_LEN_PREFILL_IS_NOT_THIS_PATH"
     },
     {
       "name": "tp4_dp_sumlen_gather_prefill",
@@ -102,19 +108,19 @@
       "local_shape": [8192, 6144],
       "global_buffer_shape": [32768, 6144],
       "execution_mode": "eager_SUM_LEN_zero_copy_AllReduce",
-      "status": "PENDING_LOCKED_RUN"
+      "status": "UNMEASURED_LOCAL_SCHEDULER_BLOCKER"
     }
   ],
   "reachability": {
     "static_source_audit": "COMPLETE; see source_reachability.md",
-    "live_server_trace": "PENDING",
-    "runtime_group_membership": "TP4 PROVED [0,1,2,3]; TP8 LIVE SERVER PENDING",
-    "runtime_backend_and_nccl_algorithm_protocol": "TP4 PROVED PYNCCL/NCCL 2.28.9 AND AUTO 32-CHANNEL RING/LL FOR M16; TP8 PENDING",
-    "runtime_stream_graph_and_pointer_identity": "TP4 PROVED CALLER-OWNED DISTINCT CONTIGUOUS BF16 BUFFERS AND THREE ORDERED GRAPH REPLAYS; TP8 PENDING",
-    "runtime_immediate_consumer": "PENDING"
+    "live_server_trace": "EXTERNAL_NOT_EXECUTED; model artifact and request fixture unavailable",
+    "runtime_group_membership": "TP4 PROVED [0,1,2,3]; TP8 EXTERNAL_NOT_EXECUTED",
+    "runtime_backend_and_nccl_algorithm_protocol": "TP4 PROVED PYNCCL/NCCL 2.28.9 AND AUTO 32-CHANNEL RING/LL FOR M16; TP8 EXTERNAL_NOT_EXECUTED",
+    "runtime_stream_graph_and_pointer_identity": "TP4 PROVED CALLER-OWNED DISTINCT CONTIGUOUS BF16 BUFFERS AND THREE ORDERED GRAPH REPLAYS; TP8 EXTERNAL_NOT_EXECUTED",
+    "runtime_immediate_consumer": "SOURCE-MAPPED DENSE SELF.MLP; EXACT LIVE LAYER/CONSUMER TRACE EXTERNAL_NOT_EXECUTED"
   },
   "evidence": {
-    "cpu_validation": "SERVING_NATIVE_PASS; repository verifier awaits locked CUDA-visible rerun; see cpu_validation.md",
+    "cpu_validation": "SERVING_NATIVE_PASS; CUDA-visible repository verifier blocked by the same four-GPU contention; see cpu_validation.md",
     "tp4_baselines": [
       "raw/tp4-diagnostic/baseline-auto-m16-s1",
       "raw/tp4-diagnostic/baseline-auto-m16-s2",
@@ -127,6 +133,7 @@
     "tp4_non_oracle_controls": [
       "raw/tp4-diagnostic/pynccl-auto-m16"
     ],
+    "tp4_strict_oracle_candidate_sessions": 0,
     "tp4_invalid_or_interrupted_runs": [
       "raw/tp4-diagnostic/baseline-auto",
       "raw/tp4-diagnostic/baseline-auto-m16-s3",
@@ -150,6 +157,9 @@
     "source_reachability": "source_reachability.md",
     "cpu_validation": "cpu_validation.md",
     "profiler_analysis": "profiler_analysis.md",
+    "paired_summary_markdown": "paired_summary.md",
+    "paired_summary_csv": "paired_summary.csv",
+    "final_report": "FINAL_REPORT.md",
     "raw_results": "raw/",
     "profiler_results": "profiler/",
     "summary_program": "analysis/summarize.py",
@@ -163,5 +173,18 @@
     "present": true,
     "reason": "This host exposes only four B200 GPUs. Production promotion requires uncontended TP8/DP8/EP8 correctness, paired latency, containing-region, and end-to-end evidence.",
     "fallback": "Stock SGLang remains active for every production bucket."
+  },
+  "local_scheduler_blocker": {
+    "present": true,
+    "prior_retry_summary": "Repeated nonblocking attempts in a bounded wrapper retry loop returned exit 75; exact count and time window are not asserted because its raw console log was not preserved.",
+    "exit_code": 75,
+    "result_directory_created": false,
+    "blocked_work": [
+      "post-hardening grouped-broadcast M16 and M32 candidate sessions",
+      "default SUM_LEN prefill reference sessions",
+      "MAX_LEN prefill alternate sessions",
+      "CUDA-visible repository verifier rerun"
+    ],
+    "policy": "No blocked or absent measurement is treated as a favorable result."
   }
 }

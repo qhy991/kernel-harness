@@ -70,8 +70,9 @@ This trace supports a small-message launch/coordination diagnosis, not a bandwid
 kernel rewrite. The stock library already selects RING/LL across all 32 channels.
 No device code was changed, so Nsight Compute, PTX, SASS, and ptxas evidence are not
 applicable. A custom kernel remains unjustified unless a graph-safe candidate first
-shows a reproducible paired gain; grouped broadcasts remain the active configuration
-experiment, with stock PyNCCL as rollback.
+shows a reproducible paired gain. Grouped broadcasts were the final configuration
+experiment, but no clean post-hardening session entered the oracle; stock PyNCCL is
+the final enabled path.
 
 The whole-process `collective-report.json` totals deliberately retain setup and
 correctness traffic. Kernel-window values above came from the exported SQLite by

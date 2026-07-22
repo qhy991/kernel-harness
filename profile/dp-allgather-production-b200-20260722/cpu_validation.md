@@ -1,6 +1,7 @@
 # CPU validation
 
-Validated on 2026-07-22 from the isolated worktrees.
+Validated on 2026-07-22 from Kernel-Harness source/oracle revision `522a3b8`
+and the isolated clean SGLang worktree at `f93f8867b4bc124c9809c9110ec7361ed11b6b4a`.
 
 ## Passed
 
@@ -9,12 +10,12 @@ Validated on 2026-07-22 from the isolated worktrees.
   default SUM_LEN prefill, and MAX_LEN prefill alternate.
 - Launcher `--dry-run` before and after the task name; neither form launches
   ranks.
-- Twelve focused unit tests: eight candidate/helper contracts (including graph-mode
-  c10d fail-closed behavior), three oracle eligibility/provenance tests, and one
-  Nsight NVLink interpretation test.
+- Twenty focused unit tests: eight candidate/helper contracts (including graph-mode
+  c10d fail-closed behavior), ten fail-closed oracle/raw-pair/provenance tests,
+  and two Nsight interpretation/process-correlation tests.
 - `testbench/bin/selftest.py`: 24 tasks, zero problems.
-- Python compilation, shell syntax, JSON validation, summary-program schema-2
-  and three-session-oracle smoke tests, and `git diff --check`.
+- Python compilation, shell syntax, JSON validation, raw-pair recomputation and
+  three-session-oracle tests, and `git diff --check`.
 - Campaign scripts pin the isolated venv, production engine NCCL/CUDA defaults,
   non-symmetric storage, and default-prefill gatherv-off policy; candidate
   applicability/fallback and expected-versus-observed backends remain separate.
@@ -26,11 +27,14 @@ Validated on 2026-07-22 from the isolated worktrees.
 
 ## Repository-wide verifier caveat
 
-The CPU-only `testbench/bin/verify_harness.py` run reached its configured-venv
+The final CPU-only `testbench/bin/verify_harness.py` run reached its configured-venv
 mirror check, where `sync_glm52_tasks.py --check` reported all 48 generated
 `problem.json`/`README.md` mirrors stale because CUDA was unavailable and tensor
 tables were omitted. Those files predate this goal, were clean at the starting
 revision, are forbidden for this task, and were not edited. The normal pointer
-audit also reported the absent ignored `runs/index.jsonl` corpus. The verifier
-must be rerun under the required GPU lock before final evidence is committed;
-no GPU visibility was bypassed to make this CPU run pass.
+audit also reported the absent ignored `runs/index.jsonl` corpus. The
+CUDA-visible verifier was included after the planned combined diagnostic but
+never started: repeated attempts in a bounded required-wrapper retry loop returned
+busy exit 75 and no run directory was created. This local validation gap is recorded in
+`manifest.json` and `paired_summary.md`; no GPU visibility was bypassed and the
+untouched generated mirrors were not modified.
