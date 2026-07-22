@@ -10,9 +10,9 @@ production SGLang or DeepEP symbol with the production dtype/layout. FP8 GEMMs
 use packed int32 UE8M0 scales; DSA uses FlashInfer TRT-LLM; the indexer uses
 `wq_b` and fused `wk_weights_proj`; MoE exposes the real fused W13, SwiGLU+quant,
 and W2 stages; and communication includes both DP AllGather and both DeepEP modes.
-Decode AllGather is source-mapped and harnessed as graph-replayed PyNCCL; the
-observed backend still requires a CUPTI/NCCL runtime trace. Default eager prefill
-is represented
+Decode AllGather is source-mapped and harnessed as graph-replayed PyNCCL. A
+committed TP4 M16 CUPTI/NCCL trace observes that diagnostic backend; TP8 and all
+other production-runtime identities still require their own trace. Default eager prefill is represented
 separately by the SUM_LEN zero/copy/AllReduce bridge; prefill AllGather is an
 explicitly labeled, non-default MAX_LEN diagnostic.
 
@@ -108,9 +108,10 @@ timing. The reference candidate is intentionally neutral and is useful for
 validating a target node.
 
 The AllGather examples all use the caller-provided output: `allgather_torch.py`
-tests c10d NCCL graph capture, `allgather_pynccl_native.py` is a neutral direct
-PyNCCL control, and `allgather_grouped_broadcast.py` compares PyNCCL's grouped
-broadcast path without an allocation or copy adapter.
+is an eager-only c10d probe and fails closed for CUDA Graph replay,
+`allgather_pynccl_native.py` is a neutral direct PyNCCL control, and
+`allgather_grouped_broadcast.py` compares PyNCCL's grouped broadcast path without
+an allocation or copy adapter.
 
 Treat wins below 3% as noise unless the target deployment has established a
 tighter paired noise floor. A candidate is not serving-ready until the complete
