@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "status": "failed_correctness_before_timing",
+  "task": "dsa_flashmla_kv_decode_m16",
+  "candidate": "serving_native/candidates/dsa_flashmla_kv_bank_layout.py",
+  "physical_gpu": 1,
+  "gpu_uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54",
+  "source_campaign_error": {
+    "type": "CUDA misaligned address",
+    "reported_at": "csrc/smxx/decode/combine/combine.cu:197",
+    "interpretation": "the next CUDA API surfaced an asynchronous fault from the preceding main-kernel launch"
+  },
+  "memcheck_diagnosis": {
+    "kernel": "flash_fwd_splitkv_mla_fp8_sparse_kernel<ModelType::V32>",
+    "thread": [160, 0, 0],
+    "observed_blocks": [[0, 6, 0], [0, 37, 0]],
+    "pc_offset": "+0xa420",
+    "sass_instruction": "UTMALDG.2D.GATHER4",
+    "first_aligned_destination": "0x24000",
+    "next_faulting_destination": "0x24810",
+    "destination_stride_bytes": 2064,
+    "required_shared_alignment_bytes": 128,
+    "error_summary": 130
+  },
+  "persisted_memcheck_reproduction": {
+    "run": "runs/memcheck1",
+    "physical_gpu": 0,
+    "gpu_uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417",
+    "log": "runs/memcheck1/compute-sanitizer.log",
+    "log_sha256": "4b02d7187248e0182663b2432048dafa9c10ef669c46e12947ff538d589ca4fd",
+    "outcome": "same main-kernel +0xa420 misaligned shared/local address; 130 errors"
+  },
+  "correctness_output_produced": false,
+  "paired_timing_collected": false,
+  "candidate_profiler_collected": false,
+  "decision": "reject",
+  "rollback": "FlashMLA 05e26647fe840b8baedae486c2d86d5ce4efeb7c"
+}

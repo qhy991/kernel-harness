@@ -1,0 +1,170 @@
+==PROF== Connected to process 819443 (/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "void smxx::decode::flash_fwd_mla_combine_kernel<cutlass::bfloat16_t, (int)512, (int)8, (int)160, (int)256>(CombineParams)": 0%....50%....100% - 40 passes
+{
+  "candidate": null,
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "1",
+    "SGLANG_GLM52_OPT": "0",
+    "SGLANG_ROOT": "/home/qinhaiyan/glm52-goal-runs/02-dsa_decode_attention/sglang"
+  },
+  "execution_mode": "eager, current PyTorch CUDA stream",
+  "identity": {
+    "device": "NVIDIA B200",
+    "extension": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/flashmla_ops.abi3.so",
+    "extension_sha256": "d8d97150bd86381c73406603cb7d6b682767535e0526053f04e3acefadb13316",
+    "flash_mla_module": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/flash_mla.py",
+    "sgl_kernel_distribution": "0.4.4",
+    "sm_count": 148
+  },
+  "label": "stock",
+  "launch_contract": "explicit --dsa-prefill-backend flashmla_sparse --dsa-decode-backend flashmla_kv --kv-cache-dtype fp8_e4m3",
+  "metadata_values": {
+    "cache_seqlens_unique": [
+      2048
+    ],
+    "num_splits": [
+      0,
+      8,
+      16,
+      24,
+      32,
+      40,
+      48,
+      56,
+      64,
+      72,
+      80,
+      88,
+      96,
+      104,
+      112,
+      120,
+      128
+    ]
+  },
+  "native_op": "torch.ops.sgl_kernel.fwd_kvcache_mla",
+  "observed_call": {
+    "head_dim_v": 512,
+    "is_fp8_kvcache": true,
+    "softmax_scale": 0.0625,
+    "tensors": {
+      "block_table": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          16,
+          0
+        ],
+        "stride": [
+          1,
+          1
+        ]
+      },
+      "cache_seqlens": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          16
+        ],
+        "stride": [
+          1
+        ]
+      },
+      "indices": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          16,
+          1,
+          2048
+        ],
+        "stride": [
+          2048,
+          2048,
+          1
+        ]
+      },
+      "k_cache": {
+        "device": "cuda:0",
+        "dtype": "torch.uint8",
+        "shape": [
+          2049,
+          64,
+          1,
+          656
+        ],
+        "stride": [
+          41984,
+          656,
+          656,
+          1
+        ]
+      },
+      "num_splits": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          17
+        ],
+        "stride": [
+          1
+        ]
+      },
+      "q": {
+        "device": "cuda:0",
+        "dtype": "torch.bfloat16",
+        "shape": [
+          16,
+          1,
+          64,
+          576
+        ],
+        "stride": [
+          36864,
+          36864,
+          576,
+          1
+        ]
+      },
+      "tile_scheduler_metadata": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          148,
+          8
+        ],
+        "stride": [
+          8,
+          1
+        ]
+      }
+    }
+  },
+  "output": {
+    "device": "cuda:0",
+    "dtype": "torch.bfloat16",
+    "shape": [
+      16,
+      1,
+      64,
+      512
+    ],
+    "stride": [
+      32768,
+      32768,
+      512,
+      1
+    ]
+  },
+  "reachability_scope": "model-free production-ABI invocation of the actual unbound backend method; not a distributed server trace",
+  "reached_symbol": "sgl_kernel.flash_mla.flash_mla_with_kvcache",
+  "schema_version": 1,
+  "source_entry": "DeepseekSparseAttnBackend._forward_flashmla_kv",
+  "task": "dsa_flashmla_kv_decode_m16",
+  "world_size": 1
+}
+==PROF== Disconnected from process 819443
+==PROF== Report: /home/qinhaiyan/glm52-goal-runs/02-dsa_decode_attention/kernel-harness/profile/dsa_flashmla_kv_scheduler_campaign_20260722/runs/screen3/reports/ncu_stock_m16_combine.ncu-rep

@@ -1,0 +1,186 @@
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-fe9f.qdstrm'
+[1/1] [0%                          ] nsys_stock_m32.nsys-repProcessing events...
+[1/1] [0%                          ] nsys_stock_m32.nsys-rep[1/1] [==========49%               ] nsys_stock_m32.nsys-rep[1/1] [========================98% ] nsys_stock_m32.nsys-rep[1/1] [========================100%] nsys_stock_m32.nsys-rep[1/1] [========================100%] nsys_stock_m32.nsys-rep
+{
+  "candidate": null,
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "1",
+    "SGLANG_GLM52_OPT": "0",
+    "SGLANG_ROOT": "/home/qinhaiyan/glm52-goal-runs/02-dsa_decode_attention/sglang"
+  },
+  "execution_mode": "eager, current PyTorch CUDA stream",
+  "identity": {
+    "device": "NVIDIA B200",
+    "extension": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/flashmla_ops.abi3.so",
+    "extension_sha256": "d8d97150bd86381c73406603cb7d6b682767535e0526053f04e3acefadb13316",
+    "flash_mla_module": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/flash_mla.py",
+    "sgl_kernel_distribution": "0.4.4",
+    "sm_count": 148
+  },
+  "label": "stock",
+  "launch_contract": "explicit --dsa-prefill-backend flashmla_sparse --dsa-decode-backend flashmla_kv --kv-cache-dtype fp8_e4m3",
+  "metadata_values": {
+    "cache_seqlens_unique": [
+      2048
+    ],
+    "num_splits": [
+      0,
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      28,
+      32,
+      36,
+      40,
+      44,
+      48,
+      52,
+      56,
+      60,
+      64,
+      68,
+      72,
+      76,
+      80,
+      84,
+      88,
+      92,
+      96,
+      100,
+      104,
+      108,
+      112,
+      116,
+      120,
+      124,
+      128
+    ]
+  },
+  "native_op": "torch.ops.sgl_kernel.fwd_kvcache_mla",
+  "observed_call": {
+    "head_dim_v": 512,
+    "is_fp8_kvcache": true,
+    "softmax_scale": 0.0625,
+    "tensors": {
+      "block_table": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          32,
+          0
+        ],
+        "stride": [
+          1,
+          1
+        ]
+      },
+      "cache_seqlens": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          32
+        ],
+        "stride": [
+          1
+        ]
+      },
+      "indices": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          32,
+          1,
+          2048
+        ],
+        "stride": [
+          2048,
+          2048,
+          1
+        ]
+      },
+      "k_cache": {
+        "device": "cuda:0",
+        "dtype": "torch.uint8",
+        "shape": [
+          4097,
+          64,
+          1,
+          656
+        ],
+        "stride": [
+          41984,
+          656,
+          656,
+          1
+        ]
+      },
+      "num_splits": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          33
+        ],
+        "stride": [
+          1
+        ]
+      },
+      "q": {
+        "device": "cuda:0",
+        "dtype": "torch.bfloat16",
+        "shape": [
+          32,
+          1,
+          64,
+          576
+        ],
+        "stride": [
+          36864,
+          36864,
+          576,
+          1
+        ]
+      },
+      "tile_scheduler_metadata": {
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          148,
+          8
+        ],
+        "stride": [
+          8,
+          1
+        ]
+      }
+    }
+  },
+  "output": {
+    "device": "cuda:0",
+    "dtype": "torch.bfloat16",
+    "shape": [
+      32,
+      1,
+      64,
+      512
+    ],
+    "stride": [
+      32768,
+      32768,
+      512,
+      1
+    ]
+  },
+  "reachability_scope": "model-free production-ABI invocation of the actual unbound backend method; not a distributed server trace",
+  "reached_symbol": "sgl_kernel.flash_mla.flash_mla_with_kvcache",
+  "schema_version": 1,
+  "source_entry": "DeepseekSparseAttnBackend._forward_flashmla_kv",
+  "task": "dsa_flashmla_kv_decode_m32",
+  "world_size": 1
+}
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/02-dsa_decode_attention/kernel-harness/profile/dsa_flashmla_kv_scheduler_campaign_20260722/runs/screen3/reports/nsys_stock_m32.nsys-rep

@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -75,6 +75,44 @@
       ],
       "whys": [
         "Correctness passed, but repeat-3 regressed/noised out: geomean speedup 1.002 and conservative min speedup 0.8679. Keep routing_method_type=2 for this task."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::flashmla-v32-group-major-raw-nope-bank-rotation",
+      "bottleneck": "synchronization",
+      "technique": "flashmla-v32-group-major-raw-nope-bank-rotation",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "dsa_attn"
+      ],
+      "outcomes": [
+        "error"
+      ],
+      "whys": [
+        "The padded group stride violated the SM100 gather4 TMA destination alignment contract and faulted before output; an aligned pad exceeds the shared-memory cap while zero padding removes the intended rotation."
+      ],
+      "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::flashmla-useful-split-partition-reduction",
+      "bottleneck": "synchronization",
+      "technique": "flashmla-useful-split-partition-reduction",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "dsa_attn"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Combine traffic and duration fell, but reduced split parallelism slowed the dominant main kernel and every repeated eager paired series regressed in both buckets."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

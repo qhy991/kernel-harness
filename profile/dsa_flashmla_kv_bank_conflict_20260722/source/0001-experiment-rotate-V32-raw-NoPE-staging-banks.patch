@@ -1,0 +1,157 @@
+From beeba02f55bc577786737c2d8addad204ebccf50 Mon Sep 17 00:00:00 2001
+From: qhy991 <846726600@qq.com>
+Date: Wed, 22 Jul 2026 14:52:22 +0000
+Subject: [PATCH] experiment: rotate V32 raw NoPE staging banks
+
+---
+ csrc/sm100/decode/head64/config.h   | 27 +++++++++++-
+ csrc/sm100/decode/head64/kernel.cuh | 64 ++++++++++++++++++++---------
+ 2 files changed, 69 insertions(+), 22 deletions(-)
+
+diff --git a/csrc/sm100/decode/head64/config.h b/csrc/sm100/decode/head64/config.h
+index a7ba1f6..6da87ee 100644
+--- a/csrc/sm100/decode/head64/config.h
++++ b/csrc/sm100/decode/head64/config.h
+@@ -51,6 +51,29 @@ static constexpr int NUM_INDEX_BUFS = MODEL_TYPE == ModelType::V32 ? 2 : 4;    /
+ static constexpr int NUM_THREADS = 128*3;  // 128 exp + 1/32 utcmma + 1/32 raw KV producer + 1/32 rope producer + 32 index+scale+valid_mask producer + 128 dequant
+ static constexpr float MAX_INIT_VAL = -1e30f;  // To avoid (-inf) - (-inf) = NaN
+ 
++// V32's dequant warpgroup consumes four token rows per eight-thread group. Stage
++// those rows together and rotate successive groups by 16B; MODEL1 remains row-major.
++static constexpr int RAW_NOPE_THREADS_PER_TOKEN = 8;
++static constexpr int RAW_NOPE_DEQUANT_THREADS = 128;
++static constexpr int RAW_NOPE_NUM_GROUPS = RAW_NOPE_DEQUANT_THREADS / RAW_NOPE_THREADS_PER_TOKEN;
++static constexpr int RAW_NOPE_ROWS_PER_GROUP = B_TOPK / RAW_NOPE_NUM_GROUPS;
++static constexpr int RAW_NOPE_GROUP_PADDING_BYTES = MODEL_TYPE == ModelType::V32 ? 16 : 0;
++static constexpr int RAW_NOPE_GROUP_STRIDE = RAW_NOPE_ROWS_PER_GROUP * D_NOPE + RAW_NOPE_GROUP_PADDING_BYTES;
++static constexpr int RAW_NOPE_BUFFER_ELEMENTS = RAW_NOPE_NUM_GROUPS * RAW_NOPE_GROUP_STRIDE;
++static constexpr int RAW_NOPE_CONSUMER_GROUP_STRIDE =
++    MODEL_TYPE == ModelType::V32 ? RAW_NOPE_GROUP_STRIDE : D_NOPE;
++static constexpr int RAW_NOPE_CONSUMER_ROW_STRIDE =
++    MODEL_TYPE == ModelType::V32 ? D_NOPE : RAW_NOPE_NUM_GROUPS * D_NOPE;
++static_assert(sizeof(e4m3) == 1);
++static_assert(RAW_NOPE_DEQUANT_THREADS % RAW_NOPE_THREADS_PER_TOKEN == 0);
++static_assert(B_TOPK % RAW_NOPE_NUM_GROUPS == 0);
++static_assert(D_NOPE % (RAW_NOPE_THREADS_PER_TOKEN * 8) == 0);
++static_assert(RAW_NOPE_GROUP_STRIDE % 16 == 0);  // TMA gather destinations stay 16B aligned.
++static_assert(MODEL_TYPE != ModelType::V32 || RAW_NOPE_GROUP_STRIDE % 128 == 16);
++static_assert(MODEL_TYPE == ModelType::V32 || RAW_NOPE_BUFFER_ELEMENTS == B_TOPK * D_NOPE);
++static_assert(RAW_NOPE_BUFFER_ELEMENTS ==
++              B_TOPK * D_NOPE + RAW_NOPE_NUM_GROUPS * RAW_NOPE_GROUP_PADDING_BYTES);
++
+ static constexpr int D_Q_SW128 = 512;
+ static constexpr int D_Q_SW64 = MODEL_TYPE == ModelType::V32 ? 64 : 0;
+ static_assert(D_Q_SW128 + D_Q_SW64 == D_Q);
+@@ -174,7 +197,7 @@ struct SharedMemoryPlan {
+                 array_aligned<bf16, B_H*D_ROPE> rope; // RoPE part, dequantized. SW64 in v32 mode, SW128 in MODEL1 mode
+             } dequant[NUM_BUFS];
+             static_assert(sizeof(dequant) >= sizeof(bf16) * (B_H*D_Q)); // So that Q does not covers raw_nope
+-            array_aligned<e4m3, B_H*D_NOPE> raw_nope[NUM_BUFS];  // Raw (quantized) NoPE part
++            array_aligned<e4m3, RAW_NOPE_BUFFER_ELEMENTS> raw_nope[NUM_BUFS];  // Raw (quantized) NoPE part
+         } kv;
+     } u;
+     union {
+@@ -211,4 +234,4 @@ static void run(const SparseAttnDecodeParams &params);
+ 
+ };
+ 
+-}
+\ No newline at end of file
++}
+diff --git a/csrc/sm100/decode/head64/kernel.cuh b/csrc/sm100/decode/head64/kernel.cuh
+index b1a26a7..6679891 100644
+--- a/csrc/sm100/decode/head64/kernel.cuh
++++ b/csrc/sm100/decode/head64/kernel.cuh
+@@ -592,21 +592,43 @@ KernelTemplate<MODEL_TYPE>
+                 for (int block_idx = args.start_block_idx; block_idx < args.end_block_idx; ++block_idx) {
+                     plan.bar_valid_coord_scale_ready[rs.index_buf_idx].wait(rs.index_bar_phase);
+                     plan.bar_raw_free[rs.buf_idx].wait(rs.bar_phase^1);
+-                    int4 cur_indices = *(int4*)(plan.tma_coord[rs.index_buf_idx] + 0);
+-                    int4 nxt_cur_indices;
+-                    CUTE_UNROLL
+-                    for (int row = 0; row < B_TOPK; row += 4) {
+-                        if (row+4 < B_TOPK)
+-                            nxt_cur_indices = *(int4*)(plan.tma_coord[rs.index_buf_idx] + row + 4);
+-                        ku::tma_gather4(
+-                            block_idx >= args.num_orig_kv_blocks ? &tma_params.tensor_map_extra_kv_nope : &tma_params.tensor_map_kv_nope,
+-                            plan.bar_raw_ready[rs.buf_idx],
+-                            plan.u.kv.raw_nope[rs.buf_idx].data() + D_NOPE*row,
+-                            0,
+-                            cur_indices,
+-                            (int64_t)TMA::CacheHintSm90::EVICT_LAST
+-                        );
+-                        cur_indices = nxt_cur_indices;
++                    if constexpr (MODEL_TYPE == ModelType::V32) {
++                        // Gather the four rows consumed by one dequant thread group into one
++                        // padded slab: {group, group + 16, group + 32, group + 48}.
++                        static_assert(RAW_NOPE_ROWS_PER_GROUP == 4);
++                        CUTE_UNROLL
++                        for (int group_idx = 0; group_idx < RAW_NOPE_NUM_GROUPS; ++group_idx) {
++                            int4 group_indices;
++                            group_indices.x = plan.tma_coord[rs.index_buf_idx][group_idx + 0 * RAW_NOPE_NUM_GROUPS];
++                            group_indices.y = plan.tma_coord[rs.index_buf_idx][group_idx + 1 * RAW_NOPE_NUM_GROUPS];
++                            group_indices.z = plan.tma_coord[rs.index_buf_idx][group_idx + 2 * RAW_NOPE_NUM_GROUPS];
++                            group_indices.w = plan.tma_coord[rs.index_buf_idx][group_idx + 3 * RAW_NOPE_NUM_GROUPS];
++                            ku::tma_gather4(
++                                block_idx >= args.num_orig_kv_blocks ? &tma_params.tensor_map_extra_kv_nope : &tma_params.tensor_map_kv_nope,
++                                plan.bar_raw_ready[rs.buf_idx],
++                                plan.u.kv.raw_nope[rs.buf_idx].data() + RAW_NOPE_GROUP_STRIDE * group_idx,
++                                0,
++                                group_indices,
++                                (int64_t)TMA::CacheHintSm90::EVICT_LAST
++                            );
++                        }
++                    } else {
++                        int4 cur_indices = *(int4*)(plan.tma_coord[rs.index_buf_idx] + 0);
++                        int4 nxt_cur_indices;
++                        CUTE_UNROLL
++                        for (int row = 0; row < B_TOPK; row += 4) {
++                            if (row+4 < B_TOPK)
++                                nxt_cur_indices = *(int4*)(plan.tma_coord[rs.index_buf_idx] + row + 4);
++                            ku::tma_gather4(
++                                block_idx >= args.num_orig_kv_blocks ? &tma_params.tensor_map_extra_kv_nope : &tma_params.tensor_map_kv_nope,
++                                plan.bar_raw_ready[rs.buf_idx],
++                                plan.u.kv.raw_nope[rs.buf_idx].data() + D_NOPE*row,
++                                0,
++                                cur_indices,
++                                (int64_t)TMA::CacheHintSm90::EVICT_LAST
++                            );
++                            cur_indices = nxt_cur_indices;
++                        }
+                     }
+                     plan.bar_raw_ready[rs.buf_idx].arrive_and_expect_tx(B_TOPK*D_NOPE*sizeof(e4m3));
+                     plan.bar_valid_coord_scale_free[rs.index_buf_idx].arrive();
+@@ -751,13 +773,16 @@ KernelTemplate<MODEL_TYPE>
+         cutlass::arch::warpgroup_reg_alloc<208>();
+ 
+         // 8 threads per token
+-        constexpr int GROUP_SIZE = 8, NUM_GROUPS = 128/8, ROWS_PER_GROUP = B_TOPK / NUM_GROUPS, COLS_PER_GROUP = D_NOPE/(GROUP_SIZE*8);
++        constexpr int GROUP_SIZE = RAW_NOPE_THREADS_PER_TOKEN;
++        constexpr int NUM_GROUPS = RAW_NOPE_NUM_GROUPS;
++        constexpr int ROWS_PER_GROUP = RAW_NOPE_ROWS_PER_GROUP;
++        constexpr int COLS_PER_GROUP = D_NOPE/(GROUP_SIZE*8);
+         int group_idx = idx_in_warpgroup/GROUP_SIZE, idx_in_group = idx_in_warpgroup%GROUP_SIZE;
+         Tensor nope0 = make_tensor(make_smem_ptr(plan.u.kv.dequant[0].nope.data()), SmemLayoutKTiles_SW128<D_NOPE/64>{});
+         bf16* nope0_base = &nope0(group_idx, idx_in_group*8);
+         bf16* nope1_base = nope0_base + (plan.u.kv.dequant[1].nope.data() - plan.u.kv.dequant[0].nope.data());
+-        e4m3* raw_nope0_base = plan.u.kv.raw_nope[rs.buf_idx].data() + group_idx*D_NOPE + idx_in_group*8;
+-        e4m3* raw_nope1_base = raw_nope0_base + B_H*D_NOPE;
++        e4m3* raw_nope0_base = plan.u.kv.raw_nope[0].data() + group_idx*RAW_NOPE_CONSUMER_GROUP_STRIDE + idx_in_group*8;
++        e4m3* raw_nope1_base = plan.u.kv.raw_nope[1].data() + group_idx*RAW_NOPE_CONSUMER_GROUP_STRIDE + idx_in_group*8;
+ 
+         run_main_loop([&](const MainLoopArgs &args) {
+             // plan.bar_last_store_done.wait(args.bar_phase_batch_rel); // No need to wait since the raw nope producer must wait
+@@ -777,9 +802,8 @@ KernelTemplate<MODEL_TYPE>
+                     );  // We have this `asm volatile` here, otherwise the compiler generates ST.E instead of STS
+                 };
+                 auto get_raw_fp8 = [&](int local_row_idx, int local_col_idx) -> uint64_t {
+-                    return *(uint64_t*)(raw_nope_base + local_row_idx*NUM_GROUPS*D_NOPE + local_col_idx*(GROUP_SIZE*8));
++                    return *(uint64_t*)(raw_nope_base + local_row_idx*RAW_NOPE_CONSUMER_ROW_STRIDE + local_col_idx*(GROUP_SIZE*8));
+                 };
+-                // The following code suffers from a 2-way bank conflict when reading from SMEM.
+                 if constexpr (MODEL_TYPE == ModelType::V32) {
+                     CUTE_UNROLL
+                     for (int local_row_idx = 0; local_row_idx < ROWS_PER_GROUP; ++local_row_idx) {
+-- 
+2.43.0
+

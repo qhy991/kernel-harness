@@ -1,0 +1,201 @@
+{
+  "abi": {
+    "cache_seqlens_unique": [
+      2048
+    ],
+    "inputs": {
+      "cache_seqlens": {
+        "contiguous": true,
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          32
+        ],
+        "stride": [
+          1
+        ]
+      },
+      "indices": {
+        "contiguous": true,
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          32,
+          1,
+          2048
+        ],
+        "stride": [
+          2048,
+          2048,
+          1
+        ]
+      },
+      "kv_cache": {
+        "contiguous": true,
+        "device": "cuda:0",
+        "dtype": "torch.uint8",
+        "shape": [
+          4097,
+          64,
+          1,
+          656
+        ],
+        "stride": [
+          41984,
+          656,
+          656,
+          1
+        ]
+      },
+      "num_splits": {
+        "contiguous": true,
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          33
+        ],
+        "stride": [
+          1
+        ]
+      },
+      "page_table_1": {
+        "contiguous": true,
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          32,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ]
+      },
+      "query": {
+        "contiguous": true,
+        "device": "cuda:0",
+        "dtype": "torch.bfloat16",
+        "shape": [
+          32,
+          1,
+          64,
+          576
+        ],
+        "stride": [
+          36864,
+          36864,
+          576,
+          1
+        ]
+      },
+      "tile_scheduler_metadata": {
+        "contiguous": true,
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "shape": [
+          148,
+          8
+        ],
+        "stride": [
+          8,
+          1
+        ]
+      }
+    },
+    "num_splits": [
+      0,
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      28,
+      32,
+      36,
+      40,
+      44,
+      48,
+      52,
+      56,
+      60,
+      64,
+      68,
+      72,
+      76,
+      80,
+      84,
+      88,
+      92,
+      96,
+      100,
+      104,
+      108,
+      112,
+      116,
+      120,
+      124,
+      128
+    ],
+    "output": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        32,
+        1,
+        64,
+        512
+      ],
+      "stride": [
+        32768,
+        32768,
+        512,
+        1
+      ]
+    },
+    "softmax_scale": 0.0625,
+    "splits_per_request": 4
+  },
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "1",
+    "SGLANG_GLM52_OPT": "0",
+    "SGLANG_ROOT": "/home/qinhaiyan/glm52-goal-runs/02-dsa_decode_attention/sglang"
+  },
+  "graph": {
+    "max_ms": 0.05939200147986412,
+    "median_ms": 0.036031998693943024,
+    "min_ms": 0.034591998904943466,
+    "mutated_output_max_change": 0.0016632080078125,
+    "repeat": 100,
+    "status": "pass"
+  },
+  "identity": {
+    "capability": [
+      10,
+      0
+    ],
+    "cuda": "13.0",
+    "device": "NVIDIA B200",
+    "flash_mla_module": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/flash_mla.py",
+    "flashmla_extension": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/flashmla_ops.abi3.so",
+    "flashmla_extension_sha256": "d8d97150bd86381c73406603cb7d6b682767535e0526053f04e3acefadb13316",
+    "sgl_kernel_distribution": "0.4.4",
+    "sglang_module": "/home/qinhaiyan/glm52-goal-runs/02-dsa_decode_attention/sglang/python/sglang/__init__.py",
+    "sm_count": 148,
+    "torch": "2.11.0+cu130"
+  },
+  "invalid_indices": null,
+  "oracle": {
+    "diff": {
+      "output": {
+        "max_abs_diff": 3.0517578125e-05,
+        "mean_abs_diff": 2.7138025870954152e-06
+      }
+    },
+    "status": "pass"
+  },
+  "schema_version": 1,
+  "status": "pass",
+  "task": "dsa_flashmla_kv_decode_m32"
+}

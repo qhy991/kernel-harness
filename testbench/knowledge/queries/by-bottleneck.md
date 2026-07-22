@@ -26,5 +26,6 @@
 
 ## synchronization
 
+- `glm52--dsa_attn_decode--b200--20260722a` [no-win] dsa_attn/decode — For one-wave FlashMLA sparse decode, fewer split partitions can reduce combine bytes yet still lose because main-kernel parallelism is more valuable.  Any bank-rotation layout for bulk tensor gather must satisfy the instruction's shared-address alignment and the full dynamic-shared-memory budget before GPU testing; source-level logical mapping and compilation are not enough.
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714c` [win] Routed Expert Gate+Up NVFP4/decode — For fixed-shape GLM-5.2 NVFP4 MoE decode harness tasks, do not pass small CUDA scalar tensors through .item() in solution.py. If values are fixed by task.json/definition axes, use Python constants or shape-derived Python ints so the timed call contains the real FlashInfer work instead of device-host synchronization. Validate each FlashInfer routing knob with repeat-3 because several correct API choices differ mostly by noise.

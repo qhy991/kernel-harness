@@ -1,0 +1,46 @@
+2026-07-22T15:07:45+00:00
+run_label=source1
+CUDA_VISIBLE_DEVICES=1
+SGLANG_ROOT=/home/qinhaiyan/glm52-goal-runs/02-dsa_decode_attention/sglang
+SGLANG_GLM52_OPT=0
+kernel_harness_head=bcd005409e65786af82c86f621507ebef12b2766
+sglang_head=5db482acd95020a3113ff4c1d65e8406d71f5a14
+flashmla_candidate_head=beeba02f55bc577786737c2d8addad204ebccf50
+candidate_sha256=1e10f8f4b4fe76acd19014a6c14f0996877d0249451777c988aa38625b2232e9
+runner_sha256=b52c5dcb0c423c7ad636c5bde9577f556a7da9a54401d2a29b5f9d188c7cb930
+index, uuid, name, pstate, clocks.current.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W]
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, P0, 742 MHz, 3996 MHz, 37, 149.07 W
+	[4mGPU0	GPU1	GPU2	GPU3	CPU Affinity	NUMA Affinity	GPU NUMA ID[0m
+GPU0	 X 	NV18	NV18	NV18	0-119	0		N/A
+GPU1	NV18	 X 	NV18	NV18	0-119	0		N/A
+GPU2	NV18	NV18	 X 	NV18	0-119	0		N/A
+GPU3	NV18	NV18	NV18	 X 	0-119	0		N/A
+
+Legend:
+
+  X    = Self
+  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)
+  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node
+  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)
+  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)
+  PIX  = Connection traversing at most a single PCIe bridge
+  NV#  = Connection traversing a bonded set of # NVLinks
+ M serving_native/README.md
+ M serving_native/run.sh
+ M serving_native/runner.py
+ M serving_native/selftest.py
+ M serving_native/workloads.py
+?? profile/
+?? serving_native/candidates/dsa_direct_trtllm.py
+?? serving_native/candidates/dsa_flashmla_kv_bank_layout.py
+?? serving_native/candidates/dsa_flashmla_kv_sched_override.py
+?? serving_native/candidates/dsa_pdl_disabled.py
+?? serving_native/candidates/dsa_preallocated_out.py
+?? serving_native/candidates/dsa_split9/
+?? serving_native/candidates/dsa_tensor_bmm1_scale.py
+?? serving_native/evidence/
+?? serving_native/flashmla_kv_graph_ab.py
+?? serving_native/flashmla_kv_profile.py
+?? serving_native/flashmla_kv_validate.py
+?? serving_native/test_dsa_flashmla_kv_sched_override.py
+?? third_party/FlashMLA-goal02/

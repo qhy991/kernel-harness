@@ -1,0 +1,17 @@
+Artifact: artifacts/flashmla_goal02_ops.so
+Artifact SHA-256: a978dd3f307a5d25dc90595b2b2cb832fdc726c1094df32a7179ac6e82e83560
+Function: sm100::decode::head64::flash_fwd_splitkv_mla_fp8_sparse_kernel<ModelType::V32>
+
+Relevant cuobjdump --dump-sass excerpt:
+
+/*a2c0*/ UIADD3 UR8,  UPT, UPT, UR15, 0x24000, URZ ;
+/*a300*/ UIADD3 UR16, UPT, UPT, UR15, 0x24810, URZ ;
+/*a370*/ UTMALDG.2D.GATHER4 [UR8],  [UR4], desc[UR24] ;
+/*a3c0*/ UIADD3 UR8,  UPT, UPT, UR15, 0x25020, URZ ;
+/*a420*/ UTMALDG.2D.GATHER4 [UR16], [UR4], desc[UR24] ;
+/*a470*/ UIADD3 UR16, UPT, UPT, UR15, 0x25830, URZ ;
+
+Compute Sanitizer reports the misaligned shared/local address at +0xa420.
+The destination increment is 0x810 (2064 bytes): 0x24000 is 128-byte aligned,
+but 0x24810 is not.  This maps the dynamic fault directly to the experiment's
+RAW_NOPE_GROUP_STRIDE.
