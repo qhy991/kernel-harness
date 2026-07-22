@@ -76,11 +76,33 @@ while `masked_m` is the per-expert work count.
 
 ## Attempt 2 — evidence-directed kernel or SM variant
 
-- **Hypothesis:** `PENDING(only after Attempt 1 profile evidence)`.
-- **Exact source/config delta and reproducible build:** `PENDING`.
-- **Correctness and paired distribution:** `PENDING`.
-- **Profiler and PTX/SASS delta:** `PENDING`.
-- **Risk and decision:** `PENDING`.
+- **Source diagnosis before device profiling:** in the pinned SM100 grouped-masked
+  heuristic, `expected_m` does not select among layouts. For these masks every
+  expert is nonempty and the maximum count is 14, so BM16/32/64/96/128 all
+  schedule one M tile per expert: `32 * (6144/128) = 1536` CTA tiles, 11
+  static-stride iterations on 148 SMs, and a 56-tile final wave. The 4/5 and
+  8/9 hints therefore cannot change code or tile count by themselves.
+- **Ranked portfolio:** (1) exact masked BM16, now included in Attempt 1; (2)
+  a header-only BM32 dynamic effective-M tail in
+  `deep_gemm/include/deep_gemm/scheduler/gemm.cuh`; (3) exact local SM
+  reservation only if region overlap evidence supports it; (4) cluster-N=1
+  only if NCU shows cooperative-cluster synchronization dominates; and (5)
+  static-M compilation as a low-upside constant-folding probe. A CLC rewrite
+  is rejected before implementation because the equal-cost workload already
+  supplies more than ten waves.
+- **Static oracle contract if a source candidate is justified:** require SM100
+  with 148 SMs; masked 1D1D E32/slab1024/N6144/K2048; packed int32 UE8M0
+  scales; no accumulation, recipe, or overlap; and SGLang decode W2 pairs
+  `(forward_m,expected_m)=(16,4),(16,5),(32,8),(32,9)`. Never dispatch from a
+  host read of `masked_m`. Unsupported ABI, topology, recipe, overlap, or M
+  stays on stock.
+- **Exact source/config delta and reproducible build:** `PENDING(profile-backed
+  selection; no source overlay is built speculatively)`.
+- **Correctness, paired distribution, profiler, and PTX/SASS delta:** `PENDING`.
+- **Risk and decision:** BM16 reloads the full B tile when a live expert has
+  17--32 rows, so the edge suite now includes 15/16/17 in addition to the
+  original boundaries. No source variant or SM reservation is enabled without
+  measured support.
 - **Rollback point:** isolated stock post1 overlay.
 
 ## Containing-region and serving acceptance
