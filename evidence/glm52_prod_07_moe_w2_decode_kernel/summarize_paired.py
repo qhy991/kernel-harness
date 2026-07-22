@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
+import re
 import statistics
 from pathlib import Path
 
@@ -18,11 +20,45 @@ def percentile(values: list[float], fraction: float) -> float:
     return ordered[min(len(ordered) - 1, int(fraction * len(ordered)))]
 
 
+ALIGNMENT_RUN = re.compile(r"moe-w2-(?:packed-baseline|alignment(?:32|64|96|128))$")
+SMS_RUN = re.compile(r"moe-w2-alignment(?:32|64|96|128)-sms\d+$")
+WORKLOADS = {
+    "moe_w2_grouped_decode_m16",
+    "moe_w2_grouped_decode_m32",
+    "moe_w2_grouped_decode_m16_current_source_m5",
+    "moe_w2_grouped_decode_m32_current_source_m9",
+}
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--campaign", choices=("alignment", "sms", "all"), default="alignment"
+    )
+    parser.add_argument("--allow-incomplete", action="store_true")
+    parser.add_argument("--output-prefix")
+    args = parser.parse_args()
+
     rows = []
+    provenance = {
+        "harness_sha256": set(),
+        "deep_gemm_extension_sha256": set(),
+        "deep_gemm_device_source_sha256": set(),
+        "kernel_harness_head": set(),
+        "sglang_head": set(),
+    }
     pattern = "profile/moe-w2-*/analysis/microbench/*.json"
     for path in sorted(ROOT.glob(pattern)):
+        run_name = path.relative_to(ROOT).parts[1]
+        if args.campaign == "alignment" and not ALIGNMENT_RUN.fullmatch(run_name):
+            continue
+        if args.campaign == "sms" and not SMS_RUN.fullmatch(run_name):
+            continue
         data = json.loads(path.read_text())
+        if data.get("benchmark") != "glm52_production_moe_w2_grouped_decode":
+            raise RuntimeError(f"wrong benchmark identity: {path}")
+        if data["workload"] not in WORKLOADS:
+            raise RuntimeError(f"unexpected workload in {path}: {data['workload']}")
         ratios = [
             float(value)
             for session in data["sessions"]
@@ -39,9 +75,20 @@ def main() -> int:
             for value in session["candidate_ms"]
         ]
         knobs = data["candidate_knobs"]
+        env = data["environment"]
+        provenance["harness_sha256"].add(data["harness_sha256"])
+        provenance["deep_gemm_extension_sha256"].add(
+            env["deep_gemm_extension_sha256"]
+        )
+        provenance["deep_gemm_device_source_sha256"].add(
+            env["deep_gemm_device_source_sha256"]
+        )
+        provenance["kernel_harness_head"].add(env["kernel_harness_git"]["head"])
+        provenance["sglang_head"].add(env["sglang_git"]["head"])
         rows.append(
             {
                 "artifact": str(path.relative_to(ROOT)),
+                "run_name": run_name,
                 "workload": data["workload"],
                 "alignment": knobs["alignment"],
                 "num_sms": knobs["num_sms"],
@@ -61,9 +108,31 @@ def main() -> int:
             }
         )
 
-    (EVIDENCE / "paired_summary.json").write_text(
-        json.dumps({"schema_version": 1, "rows": rows}, indent=2, sort_keys=True)
-        + "\n"
+    if not rows:
+        raise RuntimeError(f"no {args.campaign} paired artifacts found")
+    if args.campaign == "alignment" and not args.allow_incomplete:
+        observed = {(row["workload"], row["alignment"]) for row in rows}
+        expected = {(workload, alignment) for workload in WORKLOADS for alignment in (32, 64, 96, 128)}
+        if observed != expected or len(rows) != len(expected):
+            missing = sorted(expected - observed)
+            extra = sorted(observed - expected)
+            raise RuntimeError(
+                f"incomplete alignment campaign: rows={len(rows)} "
+                f"missing={missing} extra={extra}"
+            )
+    inconsistent = {key: sorted(values) for key, values in provenance.items() if len(values) != 1}
+    if inconsistent:
+        raise RuntimeError(f"mixed provenance in paired campaign: {inconsistent}")
+
+    prefix = args.output_prefix or f"paired_{args.campaign}_summary"
+    summary = {
+        "schema_version": 2,
+        "campaign": args.campaign,
+        "provenance": {key: next(iter(values)) for key, values in provenance.items()},
+        "rows": rows,
+    }
+    (EVIDENCE / f"{prefix}.json").write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + "\n"
     )
     columns = list(rows[0]) if rows else [
         "artifact",
@@ -80,7 +149,7 @@ def main() -> int:
         "correct_before",
         "correct_fresh",
     ]
-    with (EVIDENCE / "paired_summary.csv").open("w", newline="") as handle:
+    with (EVIDENCE / f"{prefix}.csv").open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns)
         writer.writeheader()
         writer.writerows(rows)
@@ -98,8 +167,18 @@ def main() -> int:
             "{paired_p10:.6f}x | {paired_p50:.6f}x | {paired_p90:.6f}x | "
             "{passes_3pct} |".format(**row)
         )
-    (EVIDENCE / "paired_summary.md").write_text("\n".join(lines) + "\n")
-    print(json.dumps({"artifacts": len(rows), "output": str(EVIDENCE)}, indent=2))
+    (EVIDENCE / f"{prefix}.md").write_text("\n".join(lines) + "\n")
+    print(
+        json.dumps(
+            {
+                "artifacts": len(rows),
+                "campaign": args.campaign,
+                "output_prefix": prefix,
+                "output": str(EVIDENCE),
+            },
+            indent=2,
+        )
+    )
     return 0
 
 

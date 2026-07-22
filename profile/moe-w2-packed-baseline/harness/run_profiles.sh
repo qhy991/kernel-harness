@@ -5,7 +5,10 @@ set -euo pipefail
 ROOT=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness
 SGLANG=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang
 DEEP_GEMM_OVERLAY="$SGLANG/build/deep-gemm-stock-0.1.4.post1"
-RUN_DIR="$ROOT/profile/moe-w2-packed-baseline"
+RUN_NAME="${MOE_W2_RUN_NAME:-moe-w2-packed-baseline}"
+ALIGNMENT="${MOE_W2_ALIGNMENT:-128}"
+NUM_SMS="${MOE_W2_NUM_SMS:-}"
+RUN_DIR="$ROOT/profile/$RUN_NAME"
 PYTHON="$ROOT/.venv/bin/python"
 TARGET="$RUN_DIR/harness/profile_once.py"
 KERNEL_REGEX='regex:sm100_fp8_fp4_gemm_1d1d'
@@ -29,6 +32,13 @@ mkdir -p "$RUN_DIR/cache" "$RUN_DIR/reports" "$RUN_DIR/analysis"
 
 for bucket in m16 m32 m16_current_source_m5 m32_current_source_m9; do
     workload="moe_w2_grouped_decode_${bucket}"
+    target_args=(
+        --workload "$workload"
+        --alignment "$ALIGNMENT"
+    )
+    if [[ -n "$NUM_SMS" ]]; then
+        target_args+=(--num-sms "$NUM_SMS")
+    fi
 
     nsys profile \
         --force-overwrite=true \
@@ -37,8 +47,7 @@ for bucket in m16 m32 m16_current_source_m5 m32_current_source_m9; do
         --capture-range-end=stop \
         --output="$RUN_DIR/reports/nsys_${bucket}" \
         "$PYTHON" "$TARGET" \
-        --workload "$workload" \
-        --alignment 128 \
+        "${target_args[@]}" \
         --metadata "$RUN_DIR/analysis/profile_metadata_${bucket}.json" \
         2>&1 | tee "$RUN_DIR/reports/nsys_${bucket}.log"
 
@@ -52,8 +61,7 @@ for bucket in m16 m32 m16_current_source_m5 m32_current_source_m9; do
         --launch-count 1 \
         --export "$RUN_DIR/reports/full_${bucket}" \
         "$PYTHON" "$TARGET" \
-        --workload "$workload" \
-        --alignment 128 \
+        "${target_args[@]}" \
         --metadata "$RUN_DIR/analysis/ncu_full_metadata_${bucket}.json" \
         2>&1 | tee "$RUN_DIR/reports/full_${bucket}.log"
 
@@ -65,8 +73,7 @@ for bucket in m16 m32 m16_current_source_m5 m32_current_source_m9; do
         --launch-count 1 \
         --export "$RUN_DIR/reports/source_${bucket}" \
         "$PYTHON" "$TARGET" \
-        --workload "$workload" \
-        --alignment 128 \
+        "${target_args[@]}" \
         --metadata "$RUN_DIR/analysis/ncu_source_metadata_${bucket}.json" \
         2>&1 | tee "$RUN_DIR/reports/source_${bucket}.log"
 done

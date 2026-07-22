@@ -451,6 +451,8 @@ def main() -> int:
         result = {
             "schema_version": 1,
             "benchmark": "glm52_production_moe_w2_grouped_decode",
+            "harness_path": str(Path(__file__).resolve()),
+            "harness_sha256": _sha256(Path(__file__).resolve()),
             "workload": args.workload,
             "params": runtime.workload.params,
             "masked_m": counts,

@@ -2,7 +2,8 @@
 set -euo pipefail
 
 ROOT=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness
-RUN_DIR="$ROOT/profile/moe-w2-packed-baseline"
+RUN_NAME="${MOE_W2_RUN_NAME:-moe-w2-packed-baseline}"
+RUN_DIR="$ROOT/profile/$RUN_NAME"
 HELPERS=/home/qinhaiyan/kernel-design-agents/skills/ncu-report-skill/helpers
 NCU_PYTHON=/opt/nvidia/nsight-compute/2026.1.1/extras/python
 
