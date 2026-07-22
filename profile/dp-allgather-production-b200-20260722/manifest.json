@@ -3,7 +3,7 @@
   "campaign_id": "dp-allgather-production-b200-20260722",
   "objective": "Evaluate production-reachable GLM-5.2 DP AllGather changes without promoting four-rank evidence into the TP8/DP8/EP8 production lane.",
   "created_utc": "2026-07-22",
-  "status": "PENDING_RUNTIME_EVIDENCE",
+  "status": "LOCAL_DIAGNOSTICS_IN_PROGRESS",
   "disposition": "PENDING; stock SGLang remains the only enabled production path",
   "promotion_allowed": false,
   "roots": {
@@ -72,7 +72,7 @@
       "phase": "decode",
       "local_shape": [16, 6144],
       "execution_mode": "cuda_graph_replay",
-      "status": "PENDING_LOCKED_RUN"
+      "status": "THREE_VALID_REFERENCE_SESSIONS; CANDIDATE_ORACLE_IN_PROGRESS"
     },
     {
       "name": "tp4_allgather_decode_m32",
@@ -81,7 +81,7 @@
       "phase": "decode",
       "local_shape": [32, 6144],
       "execution_mode": "cuda_graph_replay",
-      "status": "PENDING_LOCKED_RUN"
+      "status": "THREE_VALID_REFERENCE_SESSIONS; VALID_CANDIDATE_PENDING"
     },
     {
       "name": "tp4_allgather_prefill",
@@ -106,15 +106,31 @@
   "reachability": {
     "static_source_audit": "COMPLETE; see source_reachability.md",
     "live_server_trace": "PENDING",
-    "runtime_group_membership": "PENDING",
-    "runtime_backend_and_nccl_algorithm_protocol": "PENDING",
-    "runtime_stream_graph_and_pointer_identity": "PENDING",
+    "runtime_group_membership": "TP4 PROVED [0,1,2,3]; TP8 LIVE SERVER PENDING",
+    "runtime_backend_and_nccl_algorithm_protocol": "TP4 PYNCCL RUNTIME STATE AND NCCL 2.28.9 PROVED; KERNEL/ALGORITHM/PROTOCOL TRACE PENDING; TP8 PENDING",
+    "runtime_stream_graph_and_pointer_identity": "TP4 PROVED CALLER-OWNED DISTINCT CONTIGUOUS BF16 BUFFERS AND THREE ORDERED GRAPH REPLAYS; TP8 PENDING",
     "runtime_immediate_consumer": "PENDING"
   },
   "evidence": {
     "cpu_validation": "SERVING_NATIVE_PASS; repository verifier awaits locked CUDA-visible rerun; see cpu_validation.md",
-    "tp4_baselines": [],
-    "tp4_candidate_runs": [],
+    "tp4_baselines": [
+      "raw/tp4-diagnostic/baseline-auto-m16-s1",
+      "raw/tp4-diagnostic/baseline-auto-m16-s2",
+      "raw/tp4-diagnostic/baseline-auto-m16-s3b",
+      "raw/tp4-diagnostic/baseline-auto-m32-s1",
+      "raw/tp4-diagnostic/baseline-auto-m32-s2",
+      "raw/tp4-diagnostic/baseline-auto-m32-s3"
+    ],
+    "tp4_candidate_runs": [
+      "raw/tp4-diagnostic/pynccl-auto-m16"
+    ],
+    "tp4_invalid_or_interrupted_runs": [
+      "raw/tp4-diagnostic/baseline-auto",
+      "raw/tp4-diagnostic/baseline-auto-m16-s3",
+      "raw/tp4-diagnostic/grouped-auto-m16",
+      "raw/tp4-diagnostic/grouped-auto-m16-s1",
+      "raw/tp4-diagnostic/grouped-auto-m16-v2-s1"
+    ],
     "nsight_systems_reports": [],
     "nvlink_counter_captures": [],
     "tp8_production_runs": [],
