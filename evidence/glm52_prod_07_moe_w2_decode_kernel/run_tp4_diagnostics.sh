@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# The caller must hold with_all_gpus_lock.sh for this entire script. Every
+# result is TP4/DP4/EP4 diagnostic evidence, never TP8/DP8/EP8 acceptance.
+ROOT=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness
+SGLANG=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang
+PY="$ROOT/.venv/bin/python"
+OVERLAY="$SGLANG/build/deepep-overlay"
+OUT="$ROOT/evidence/glm52_prod_07_moe_w2_decode_kernel/tp4_diagnostic"
+
+if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
+    echo "refusing TP4 campaign without the four-GPU wrapper" >&2
+    exit 64
+fi
+if [[ -e "$OUT" ]]; then
+    echo "refusing to overwrite TP4 campaign: $OUT" >&2
+    exit 64
+fi
+if [[ ! -f "$OVERLAY/deep_ep/__init__.py" ]]; then
+    echo "DeepEP overlay missing: $OVERLAY" >&2
+    exit 64
+fi
+
+mkdir -p "$OUT/logs" "$OUT/results" "$OUT/profiles"
+MANIFEST="$OUT/manifest.tsv"
+printf 'label\texit_code\tlog\n' > "$MANIFEST"
+export SGLANG_ROOT="$SGLANG"
+export KERNEL_HARNESS_PYTHON="$PY"
+export PYTHONPATH="$OVERLAY:$SGLANG/python:$ROOT"
+export SGLANG_GLM52_OPT=0
+
+failures=0
+run_one() {
+    local label="$1"
+    shift
+    local log="$OUT/logs/${label}.log"
+    "$@" >"$log" 2>&1
+    local status=$?
+    printf '%s\t%s\t%s\n' "$label" "$status" "$log" >> "$MANIFEST"
+    if [[ $status -ne 0 ]]; then
+        failures=$((failures + 1))
+    fi
+    return 0
+}
+
+run_one runtime_probe \
+    "$PY" "$ROOT/evidence/glm52_prod_07_moe_w2_decode_kernel/deepep_runtime_probe.py" \
+    "$OUT/runtime_probe.json"
+run_one topology nvidia-smi topo -m
+run_one nvlink nvidia-smi nvlink --status
+
+workloads=(
+    ep4_deepep_ll_dispatch_decode_m16
+    ep4_deepep_ll_combine_decode_m16
+    ep4_deepep_ll_dispatch_decode_m32
+    ep4_deepep_ll_combine_decode_m32
+)
+for trial in 1 2 3; do
+    for workload in "${workloads[@]}"; do
+        run_one "${workload}_trial${trial}" \
+            "$ROOT/serving_native/run.sh" "$workload" \
+            --warmup 3 --repeat 10 \
+            --output "$OUT/results/${workload}_trial${trial}.json"
+    done
+done
+
+for workload in "${workloads[@]}"; do
+    run_one "nsys_${workload}" \
+        nsys profile \
+        --trace=cuda,nvtx,osrt,nccl \
+        --cuda-event-trace=true \
+        --sample=none \
+        --cpuctxsw=none \
+        --force-overwrite=true \
+        --output "$OUT/profiles/${workload}" \
+        "$ROOT/serving_native/run.sh" "$workload" \
+        --warmup 1 --repeat 3 \
+        --output "$OUT/results/nsys_${workload}.json"
+done
+
+printf 'failures\t%s\n' "$failures" >> "$MANIFEST"
+if [[ $failures -ne 0 ]]; then
+    echo "TP4 diagnostic completed with $failures failed commands" >&2
+    exit 2
+fi
+echo "TP4 diagnostic completed: $OUT"

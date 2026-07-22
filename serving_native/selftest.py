@@ -29,6 +29,8 @@ def main() -> int:
     assert "dsa_trtllm_decode_m32" in names
     assert "moe_w13_grouped_decode_m16" in names
     assert "moe_w2_grouped_decode_m32" in names
+    assert "moe_w2_grouped_decode_m16_current_source_m5" in names
+    assert "moe_w2_grouped_decode_m32_current_source_m9" in names
     assert "deepep_normal_dispatch_prefill" in names
     assert "deepep_ll_combine_decode_m16" in names
     assert "deepep_ll_combine_decode_m32" in names
@@ -61,8 +63,22 @@ def main() -> int:
         if workload.family in ("moe_grouped_masked", "moe_swiglu_quant"):
             m = workload.params["decode_m"]
             assert m in decode_ms
-            assert workload.params["expected_m"] == m // 4
+            expected_m = m // 4 + (
+                1
+                if workload.params.get("current_source_expected_m_headroom")
+                else 0
+            )
+            assert workload.params["expected_m"] == expected_m
             assert workload.params["valid_assignments"] == m * 8
+
+    for m in decode_ms:
+        expected_m = m // 4 + 1
+        source = WORKLOADS[
+            f"moe_w2_grouped_decode_m{m}_current_source_m{expected_m}"
+        ]
+        assert source.params["current_source_expected_m_headroom"] is True
+        assert source.params["expected_m"] == expected_m
+        assert "Current-source" in source.notes
 
     sglang_root = Path(os.environ.get("SGLANG_ROOT", "/home/qinhaiyan/sglang"))
     source_checks = {
@@ -91,6 +107,9 @@ def main() -> int:
             "buffer.combine(",
             "buffer.low_latency_dispatch(",
             "buffer.low_latency_combine(",
+            "hidden_states.shape[0] * buffer.group_size * topk_ids.shape[1]",
+            "+ self.num_experts",
+            ") // self.num_experts",
         ),
         "python/sglang/srt/distributed/parallel_state.py": (
             "def all_gather_into_tensor",

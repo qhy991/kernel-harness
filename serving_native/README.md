@@ -18,7 +18,8 @@ and W2 stages; and communication includes both DP AllGather and both DeepEP mode
 | decode | `M=16` and `M=32` on every DP rank | observed production CUDA-graph buckets; DP8 does not divide M |
 | prefill | `M=4096` per DP rank | 32768-token balanced chunk split across DP8 |
 | DeepEP buffer | max dispatch 128 per rank | current SGLang production default |
-| DeepEP-LL MoE | E=32, slab=1024, expected M=4/8 | EP8 packed receive layout at decode M=16/32 |
+| DeepEP-LL MoE plan catalogue | E=32, slab=1024, expected M=4/8 | fixed goal workloads at decode M=16/32 |
+| DeepEP-LL current source | same geometry, expected M=5/9 | separately named probes preserve the caller's extra-denominator headroom |
 | topology | 8 ranks | official single-node B200 TP8/DP8/EP8 lane |
 | diagnostic topology | 4 ranks | separate TP4/DP4/EP4 lane; not equivalent to TP8/EP8 |
 | model | hidden 6144, 256 experts, top-k 8 | GLM-5.2 FP8 |

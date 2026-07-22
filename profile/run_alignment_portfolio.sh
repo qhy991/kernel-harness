@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# The caller must hold with_all_gpus_lock.sh for this entire script.
+ROOT=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness
+SGLANG=/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang
+PYTHON="$ROOT/.venv/bin/python"
+BENCH="$ROOT/profile/moe-w2-packed-baseline/harness/benchmark.py"
+SESSIONS="${MOE_W2_SESSIONS:-3}"
+WARMUP="${MOE_W2_WARMUP:-5}"
+REPEAT="${MOE_W2_REPEAT:-30}"
+
+export SGLANG_ROOT="$SGLANG"
+export PYTHONPATH="$SGLANG/python:$ROOT"
+export SGLANG_GLM52_OPT=0
+export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=1024
+export DG_JIT_WITH_LINEINFO=1
+export DG_JIT_PTXAS_VERBOSE=1
+export DG_JIT_DUMP_ASM=1
+export DG_PRINT_CONFIGS=1
+
+mkdir -p "$ROOT/profile/moe-w2-packed-baseline/cache"
+export SGLANG_DG_CACHE_DIR="$ROOT/profile/moe-w2-packed-baseline/cache"
+"$PYTHON" \
+    "$ROOT/evidence/glm52_prod_07_moe_w2_decode_kernel/collect_environment.py" \
+    2>&1 | tee "$ROOT/evidence/glm52_prod_07_moe_w2_decode_kernel/environment.log"
+
+run_one() {
+    local alignment="$1"
+    local workload="$2"
+    local bucket="${workload#moe_w2_grouped_decode_}"
+    local run_name
+    if [[ "$alignment" == "128" ]]; then
+        run_name=moe-w2-packed-baseline
+    else
+        run_name="moe-w2-alignment${alignment}"
+    fi
+    local run_dir="$ROOT/profile/$run_name"
+    mkdir -p "$run_dir/harness" "$run_dir/reports" "$run_dir/analysis/microbench" "$run_dir/cache"
+    export SGLANG_DG_CACHE_DIR="$run_dir/cache"
+    "$PYTHON" "$BENCH" \
+        --workload "$workload" \
+        --alignment "$alignment" \
+        --sessions "$SESSIONS" \
+        --warmup "$WARMUP" \
+        --repeat "$REPEAT" \
+        --output "$run_dir/analysis/microbench/${bucket}_alignment${alignment}.json" \
+        2>&1 | tee "$run_dir/reports/${bucket}_alignment${alignment}.log"
+}
+
+for alignment in 128 32 64 96; do
+    run_one "$alignment" moe_w2_grouped_decode_m16
+    run_one "$alignment" moe_w2_grouped_decode_m32
+    run_one "$alignment" moe_w2_grouped_decode_m16_current_source_m5
+    run_one "$alignment" moe_w2_grouped_decode_m32_current_source_m9
+done

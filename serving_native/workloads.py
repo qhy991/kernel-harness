@@ -175,6 +175,34 @@ def _add_decode_bucket(m: int) -> None:
             name, family, "decode", 1, symbol, params, notes
         )
 
+    # Preserve the plan-fixed 4/8 catalogue above. Current DeepEP-LL source
+    # adds one full expert denominator before integer division, so exactly
+    # divisible EP8 M16/M32 traffic reaches W2 with expected_m=5/9. Keep that
+    # reachability result under explicit, separately named workloads.
+    source_expected_m = (
+        m * 8 * _COMMON["topk"] + _COMMON["experts"]
+    ) // _COMMON["experts"]
+    source_suffix = f"{suffix}_current_source_m{source_expected_m}"
+    source_name = f"moe_w2_grouped_decode_{source_suffix}"
+    WORKLOADS[source_name] = Workload(
+        source_name,
+        "moe_grouped_masked",
+        "decode",
+        1,
+        grouped_symbol,
+        {
+            **moe,
+            "expected_m": source_expected_m,
+            "current_source_expected_m_headroom": True,
+            "k": 2048,
+            "n": 6144,
+        },
+        (
+            "Current-source W2 component with DeepEP-LL one-denominator "
+            "expected_m headroom; single GPU and not EP8 acceptance."
+        ),
+    )
+
     name = f"dsa_trtllm_decode_{suffix}"
     WORKLOADS[name] = Workload(
         name,
