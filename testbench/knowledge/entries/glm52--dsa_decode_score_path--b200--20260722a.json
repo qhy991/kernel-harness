@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "id": "glm52--dsa_decode_score_path--b200--20260722a",
+  "date": "2026-07-22",
+  "model": "glm52",
+  "task": "glm52/dsa_decode_score_path",
+  "op": "flashmla_kv_score",
+  "family": "fused-sparse-attention",
+  "phase": "decode",
+  "shapes": {
+    "M_sweep": [
+      16,
+      32
+    ],
+    "context": 8192,
+    "sparse_topk": 2048
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "d33ad5bf4aa06c7aaf6d6c5dc66770a521719921",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "FlashMLA V32 split-KV plus combine",
+  "bottleneck": {
+    "kind": "synchronization",
+    "evidence": "NCU candidate reports show low eligible warps with long-scoreboard and barrier stalls; direct coordinate removal did not reduce end-to-end latency"
+  },
+  "approaches": [
+    {
+      "technique": "v32-page64-direct-coordinate",
+      "summary": "Use physical sparse index directly as TMA coordinate and index*656 scale offset for the original cache ABI",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The production kernel is dominated by synchronization and memory dependency stalls, so removing integer coordinate reconstruction did not improve the fused launch."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": 3,
+    "integrate": "no-recipe"
+  },
+  "lesson": "In fused FlashMLA decode, a plausible score-path instruction reduction is insufficient when split-KV synchronization and combine overhead dominate. Preserve exact stock fallback until paired production-ABI measurements show a bucket win.",
+  "transfers_to": [
+    "FlashMLA sparse decode on B200",
+    "small-M split-KV attention"
+  ],
+  "caveats": [
+    "Candidate profiler reports were not collected in the same wrapper as stock profiler reports, so no direct profiler delta is claimed",
+    "Eight-rank production acceptance was unavailable on the four-GPU host"
+  ]
+}

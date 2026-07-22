@@ -1,0 +1,50 @@
+From 5fa2b1f63aa74a72f2db0e3797ee0ffa867d38cd Mon Sep 17 00:00:00 2001
+From: qhy991 <846726600@qq.com>
+Date: Wed, 22 Jul 2026 14:47:21 +0000
+Subject: [PATCH] experiment: flatten V32 page64 sparse coordinates
+
+---
+ csrc/sm100/decode/head64/kernel.cuh | 24 +++++++++++++++++++-----
+ 1 file changed, 19 insertions(+), 5 deletions(-)
+
+diff --git a/csrc/sm100/decode/head64/kernel.cuh b/csrc/sm100/decode/head64/kernel.cuh
+index b1a26a7..7795dec 100644
+--- a/csrc/sm100/decode/head64/kernel.cuh
++++ b/csrc/sm100/decode/head64/kernel.cuh
+@@ -695,14 +695,28 @@ KernelTemplate<MODEL_TYPE>
+                     char valid_mask = 0;
+                     CUTE_UNROLL
+                     for (int i = 0; i < 2; ++i) {
+-                        int block_idx, idx_in_block;
+-                        block_idx = (unsigned int)my_indices[i] / cur_block_size;
+-                        idx_in_block = (unsigned int)my_indices[i] % cur_block_size;
+                         bool is_token_valid = my_indices[i] != -1 && (abs_pos+i < (IS_EXTRA_BLOCK?args.extra_topk_length:args.topk_length));
+                         valid_mask |= is_token_valid << i;
+-                        tma_coords[i] = is_token_valid ? block_idx*cur_tma_coords_step_per_block + idx_in_block*tma_coords_step_per_token : -1; // If the token is invalid because it topk position exceeds topk_length, we must manually fill tma_coords with -1 to avoid copying-in NaN.
++                        int block_idx = 0, idx_in_block = 0;
++                        if constexpr (!IS_EXTRA_BLOCK && MODEL_TYPE == ModelType::V32) {
++                            // The production flashmla_kv V32 cache uses a fixed
++                            // 64-token physical page and a 656-byte TMA stride,
++                            // so a physical token index is already the flattened
++                            // TMA coordinate. Avoid runtime divide/remainder and
++                            // block/row address reconstruction in the producer.
++                            tma_coords[i] = is_token_valid ? my_indices[i] : -1;
++                        } else {
++                            block_idx = (unsigned int)my_indices[i] / cur_block_size;
++                            idx_in_block = (unsigned int)my_indices[i] % cur_block_size;
++                            tma_coords[i] = is_token_valid ? block_idx*cur_tma_coords_step_per_block + idx_in_block*tma_coords_step_per_token : -1; // If the token is invalid because it topk position exceeds topk_length, we must manually fill tma_coords with -1 to avoid copying-in NaN.
++                        }
+                         if constexpr (MODEL_TYPE == ModelType::V32) {
+-                            int64_t offset = is_token_valid ? block_idx*cur_k_block_stride + idx_in_block*cur_k_row_stride : 0;
++                            int64_t offset;
++                            if constexpr (!IS_EXTRA_BLOCK) {
++                                offset = is_token_valid ? int64_t(my_indices[i])*TMA_K_STRIDE : 0;
++                            } else {
++                                offset = is_token_valid ? block_idx*cur_k_block_stride + idx_in_block*cur_k_row_stride : 0;
++                            }
+                             float4 cur_scale_fp32 = __ldg((float4*)(cur_k_scales_ptr + offset));
+                             __nv_bfloat16 res[4];
+                             res[0] = __float2bfloat16(cur_scale_fp32.x);
+-- 
+2.43.0
+
