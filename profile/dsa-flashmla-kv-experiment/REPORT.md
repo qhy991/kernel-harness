@@ -7,7 +7,10 @@ the 3% paired-p50 gate.  No candidate dispatch was added; stock
 
 ## Reachability and fixed ABI
 
-The actual SGLang class is
+The user-supplied production B300 trace contains
+`flash_fwd_splitkv_mla*` followed by the FlashMLA combine kernel, which selects
+the `flashmla_kv` path rather than TRT-LLM.  In the current SGLang source, the
+plan's `DSAAttentionBackend` entry label corresponds to the literal class
 `DeepseekSparseAttnBackend`; its `_forward_flashmla_kv` method imports and calls
 `sgl_kernel.flash_mla.flash_mla_with_kvcache`.  The explicit deployment launch
 must include:
@@ -25,9 +28,20 @@ selects the incompatible raw 576-byte cache.  With no backend flags, current
 SM100 FP8 resolution selects TRT-LLM; the retained
 `../dsa-trtllm-stock-v0612/` trace is negative evidence, not a target result.
 
-The runtime traces in
+The added workloads are separately named `dsa_flashmla_kv_decode_m16` and
+`dsa_flashmla_kv_decode_m32`.  The extracted TRT-LLM workload block and runner
+block are byte-identical to parent commit `245ff19^` (SHA-256
+`ad396ee98906637c389edfba46bfafa3cee31847f21edf91e41ad311af42a83a` and
+`4f7474be37a6b0edb86f84ec5c4bb8ff1034b4d09d94606ba04c60c932229c21`,
+respectively); TRT-LLM was neither relabelled nor optimized.
+
+The local traces in
 `../dsa-flashmla-kv-stock/analysis/nsys_driver_m16.json` and
-`../dsa-flashmla-kv-stock/analysis/nsys_driver_m32.json` prove the exact calls:
+`../dsa-flashmla-kv-stock/analysis/nsys_driver_m32.json` directly invoke that
+production symbol and freeze its exact M16/M32 ABI.  They do not themselves
+claim a full exact-shape SGLang backend-method hit; that reachability comes from
+the supplied production trace, current code mapping, and the separate SGLang
+backend-hit regression described below.  The direct calls are:
 
 | Tensor/value | M16 | M32 |
 |---|---:|---:|

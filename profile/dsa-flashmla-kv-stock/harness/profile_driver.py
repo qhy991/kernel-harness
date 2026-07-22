@@ -107,7 +107,11 @@ def main() -> int:
             "explicit --dsa-prefill-backend flashmla_sparse "
             "--dsa-decode-backend flashmla_kv --kv-cache-dtype fp8_e4m3"
         ),
-        "source_entry": "DSAAttentionBackend._forward_flashmla_kv",
+        # This driver calls the reached operator directly to freeze the exact
+        # production ABI.  It is not itself a full backend-method hit trace.
+        "trace_scope": "direct serving-native production-symbol call",
+        "source_entry": "DeepseekSparseAttnBackend._forward_flashmla_kv",
+        "plan_entry_label": "DSAAttentionBackend._forward_flashmla_kv",
         "reached_symbol": "sgl_kernel.flash_mla.flash_mla_with_kvcache",
         "execution_mode": "eager, current PyTorch CUDA stream",
         "cuda_graph_mode": False,
