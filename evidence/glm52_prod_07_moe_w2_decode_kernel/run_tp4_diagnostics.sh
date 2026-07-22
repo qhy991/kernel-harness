@@ -114,6 +114,10 @@ done
 
 run_one gpu_state_after nvidia-smi --query-gpu="$gpu_query" --format=csv,noheader,nounits
 
+run_one validate_tp4 \
+    "$PY" "$ROOT/evidence/glm52_prod_07_moe_w2_decode_kernel/validate_tp4_diagnostic.py" \
+    "$OUT"
+
 printf 'failures\t%s\n' "$failures" >> "$MANIFEST"
 if [[ $failures -ne 0 ]]; then
     echo "TP4 diagnostic completed with $failures failed commands" >&2
