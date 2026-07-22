@@ -1,0 +1,268 @@
+From b03db3f648f9db5b9264638716d20adacc510d6e Mon Sep 17 00:00:00 2001
+From: qhy991 <846726600@qq.com>
+Date: Wed, 22 Jul 2026 13:41:02 +0000
+Subject: [PATCH] perf(glm52): trial exact DSA prefill PDL policy
+
+---
+ .../srt/layers/attention/dsa_backend.py       | 49 ++++++++++++
+ python/sglang/srt/layers/glm52_opt/config.py  | 15 ++++
+ .../srt/layers/glm52_opt/dsa_prefill.py       | 47 ++++++++++++
+ .../kernels/test_glm52_opt_registry.py        | 74 +++++++++++++++++++
+ 4 files changed, 185 insertions(+)
+ create mode 100644 python/sglang/srt/layers/glm52_opt/dsa_prefill.py
+
+diff --git a/python/sglang/srt/layers/attention/dsa_backend.py b/python/sglang/srt/layers/attention/dsa_backend.py
+index 38436c5f0..726b53011 100644
+--- a/python/sglang/srt/layers/attention/dsa_backend.py
++++ b/python/sglang/srt/layers/attention/dsa_backend.py
+@@ -52,6 +52,10 @@ from sglang.srt.layers.attention.utils import (
+     mla_quantize_and_rope_for_fp8,
+     seqlens_expand_triton,
+ )
++from sglang.srt.layers.glm52_opt.config import explicit_shape_trial_buckets
++from sglang.srt.layers.glm52_opt.dsa_prefill import (
++    select_trtllm_prefill_enable_pdl,
++)
+ from sglang.srt.layers.utils.cp_utils import (
+     cp_all_gather_rerange_output,
+     cp_split_and_rebuild_position,
+@@ -449,6 +453,35 @@ class DeepseekSparseAttnBackend(
+         self.device_sm_major = self.device_capability[0]
+         self.kv_cache_dtype = model_runner.kv_cache_dtype
+ 
++        hf_architectures = tuple(
++            getattr(model_runner.model_config.hf_config, "architectures", ()) or ()
++        )
++        parallel = get_parallel()
++        prefill_graph_backend = model_runner.server_args.cuda_graph_config.prefill.backend
++        glm52_dsa_prefill_static_abi = (
++            hf_architectures == ("GlmMoeDsaForCausalLM",)
++            and self.dsa_prefill_impl == "trtllm"
++            and self.device_capability == (10, 0)
++            and self.kv_cache_dtype == torch.float8_e4m3fn
++            and self.dsa_kv_cache_store_fp8
++            and self.real_page_size == 64
++            and self.num_q_heads == 64
++            and self.qk_nope_head_dim == 192
++            and self.kv_lora_rank == 512
++            and self.qk_rope_head_dim == 64
++            and self.v_head_dim == 512
++            and self.dsa_index_topk == 2048
++            and parallel.attn_tp_size == 1
++            and parallel.attn_cp_size == 1
++            and parallel.attn_dp_size == 8
++            and prefill_graph_backend == "disabled"
++        )
++        self._glm52_dsa_prefill_pdl_off_ms = (
++            explicit_shape_trial_buckets("dsa_prefill_attn")
++            if glm52_dsa_prefill_static_abi
++            else frozenset()
++        )
++
+         # Allocate global workspace buffer for TRT-LLM kernels (ragged attention on SM100/B200, or trtllm decode)
+         if self.device_sm_major >= 10 or self.dsa_decode_impl == "trtllm":
+             self.workspace_buffer = get_buffer(
+@@ -2782,6 +2815,21 @@ class DeepseekSparseAttnBackend(
+             seq_chunks = list(torch.split(seq_lens, cp_meta.split_list, dim=0))
+             seq_lens = torch.cat([seq_chunks[i] for i in cp_meta.zigzag_index], dim=0)
+ 
++        enable_pdl = None
++        if self._glm52_dsa_prefill_pdl_off_ms:
++            enable_pdl = select_trtllm_prefill_enable_pdl(
++                allowed_m=self._glm52_dsa_prefill_pdl_off_ms,
++                is_plain_extend=forward_batch.forward_mode == ForwardMode.EXTEND,
++                is_prefill=is_prefill,
++                q_shape=q.shape,
++                kv_shape=kv.shape,
++                block_tables_shape=block_tables.shape,
++                seq_lens_shape=seq_lens.shape,
++                max_seq_len=metadata.max_seq_len_k,
++                q_is_fp8_e4m3=q.dtype == torch.float8_e4m3fn,
++                kv_is_fp8_e4m3=kv.dtype == torch.float8_e4m3fn,
++            )
++
+         out = flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla(
+             query=q,
+             kv_cache=kv,
+@@ -2795,6 +2843,7 @@ class DeepseekSparseAttnBackend(
+             sparse_mla_top_k=self.dsa_index_topk,
+             bmm1_scale=bmm1_scale,
+             backend="trtllm-gen",
++            enable_pdl=enable_pdl,
+             skip_softmax_threshold_scale_factor=envs.SGLANG_SKIP_SOFTMAX_DECODE_THRESHOLD_SCALE_FACTOR.get(),
+         )
+ 
+diff --git a/python/sglang/srt/layers/glm52_opt/config.py b/python/sglang/srt/layers/glm52_opt/config.py
+index 60cdf1ff8..cd92ca4e8 100644
+--- a/python/sglang/srt/layers/glm52_opt/config.py
++++ b/python/sglang/srt/layers/glm52_opt/config.py
+@@ -187,6 +187,21 @@ def opt_m_buckets() -> dict[str, frozenset[int]]:
+     return {op: frozenset(values) for op, values in parsed.items()}
+ 
+ 
++def explicit_shape_trial_buckets(op: str) -> frozenset[int]:
++    """Return buckets only for an explicit serving-safe operator trial.
++
++    Call-option experiments are not archive replacements and therefore do not
++    belong in the kernel registry.  They still fail closed unless every master,
++    profile, operator, and shape switch is explicit.
++    """
++    if not is_enabled() or profile_name() != "serving_safe":
++        return frozenset()
++    allow = opt_ops_allowlist()
++    if allow is None or op not in allow:
++        return frozenset()
++    return opt_m_buckets().get(op, frozenset())
++
++
+ def allow_abi_adapter() -> bool:
+     """Allow packed-UE8M0 -> f32 adapters for legacy harness candidates.
+ 
+diff --git a/python/sglang/srt/layers/glm52_opt/dsa_prefill.py b/python/sglang/srt/layers/glm52_opt/dsa_prefill.py
+new file mode 100644
+index 000000000..bca2c78a5
+--- /dev/null
++++ b/python/sglang/srt/layers/glm52_opt/dsa_prefill.py
+@@ -0,0 +1,47 @@
++"""Pure predicates for fail-closed GLM-5.2 DSA prefill trials."""
++
++from __future__ import annotations
++
++from collections.abc import Collection, Sequence
++from typing import Optional
++
++
++def select_trtllm_prefill_enable_pdl(
++    *,
++    allowed_m: Collection[int],
++    is_plain_extend: bool,
++    is_prefill: bool,
++    q_shape: Sequence[int],
++    kv_shape: Sequence[int],
++    block_tables_shape: Sequence[int],
++    seq_lens_shape: Sequence[int],
++    max_seq_len: int,
++    q_is_fp8_e4m3: bool,
++    kv_is_fp8_e4m3: bool,
++) -> Optional[bool]:
++    """Select PDL-off only for the measured M4096/context32768 leaf ABI.
++
++    ``None`` preserves FlashInfer's stock device-dependent selection.  The
++    caller additionally gates the static model, backend, graph, topology, and
++    head/page dimensions once during backend initialization.
++    """
++    q_shape = tuple(q_shape)
++    kv_shape = tuple(kv_shape)
++    block_tables_shape = tuple(block_tables_shape)
++    seq_lens_shape = tuple(seq_lens_shape)
++    m = q_shape[0] if q_shape else 0
++    if (
++        m not in allowed_m
++        or not is_plain_extend
++        or not is_prefill
++        or q_shape != (4096, 1, 64, 576)
++        or len(kv_shape) != 4
++        or kv_shape[1:] != (1, 64, 576)
++        or block_tables_shape != (4096, 1, 2048)
++        or seq_lens_shape != (4096,)
++        or max_seq_len != 32768
++        or not q_is_fp8_e4m3
++        or not kv_is_fp8_e4m3
++    ):
++        return None
++    return False
+diff --git a/test/registered/kernels/test_glm52_opt_registry.py b/test/registered/kernels/test_glm52_opt_registry.py
+index 5075b4fcd..f6127f66f 100644
+--- a/test/registered/kernels/test_glm52_opt_registry.py
++++ b/test/registered/kernels/test_glm52_opt_registry.py
+@@ -12,6 +12,10 @@ from sglang.srt.layers.glm52_opt.context import (
+     prefix_to_op_name,
+     set_forward_mode,
+ )
++from sglang.srt.layers.glm52_opt.config import explicit_shape_trial_buckets
++from sglang.srt.layers.glm52_opt.dsa_prefill import (
++    select_trtllm_prefill_enable_pdl,
++)
+ from sglang.srt.layers.glm52_opt.phase import infer_glm52_phase
+ from sglang.srt.layers.glm52_opt.registry import lookup
+ from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
+@@ -100,6 +104,76 @@ def test_m_bucket_selectively_falls_back():
+                 os.environ[key] = old_value
+ 
+ 
++def test_explicit_shape_trial_buckets_fail_closed():
++    old = {
++        key: os.environ.get(key)
++        for key in (
++            "SGLANG_GLM52_OPT",
++            "SGLANG_GLM52_OPT_PROFILE",
++            "SGLANG_GLM52_OPT_OPS",
++            "SGLANG_GLM52_OPT_M_BUCKETS",
++        )
++    }
++    try:
++        os.environ["SGLANG_GLM52_OPT"] = "0"
++        os.environ["SGLANG_GLM52_OPT_PROFILE"] = "serving_safe"
++        os.environ["SGLANG_GLM52_OPT_OPS"] = "dsa_prefill_attn"
++        os.environ["SGLANG_GLM52_OPT_M_BUCKETS"] = "dsa_prefill_attn:4096"
++        assert not explicit_shape_trial_buckets("dsa_prefill_attn")
++
++        os.environ["SGLANG_GLM52_OPT"] = "1"
++        os.environ["SGLANG_GLM52_OPT_PROFILE"] = "full"
++        assert not explicit_shape_trial_buckets("dsa_prefill_attn")
++
++        os.environ["SGLANG_GLM52_OPT_PROFILE"] = "serving_safe"
++        os.environ["SGLANG_GLM52_OPT_OPS"] = "q_b_proj"
++        assert not explicit_shape_trial_buckets("dsa_prefill_attn")
++
++        os.environ["SGLANG_GLM52_OPT_OPS"] = "dsa_prefill_attn"
++        os.environ.pop("SGLANG_GLM52_OPT_M_BUCKETS")
++        assert not explicit_shape_trial_buckets("dsa_prefill_attn")
++
++        os.environ["SGLANG_GLM52_OPT_M_BUCKETS"] = "dsa_prefill_attn:4096"
++        assert explicit_shape_trial_buckets("dsa_prefill_attn") == frozenset({4096})
++    finally:
++        for key, value in old.items():
++            if value is None:
++                os.environ.pop(key, None)
++            else:
++                os.environ[key] = value
++
++
++def test_dsa_prefill_pdl_trial_exact_abi_only():
++    exact = dict(
++        allowed_m=frozenset({4096}),
++        is_plain_extend=True,
++        is_prefill=True,
++        q_shape=(4096, 1, 64, 576),
++        kv_shape=(512, 1, 64, 576),
++        block_tables_shape=(4096, 1, 2048),
++        seq_lens_shape=(4096,),
++        max_seq_len=32768,
++        q_is_fp8_e4m3=True,
++        kv_is_fp8_e4m3=True,
++    )
++    assert select_trtllm_prefill_enable_pdl(**exact) is False
++    for key, value in (
++        ("allowed_m", frozenset()),
++        ("is_plain_extend", False),
++        ("is_prefill", False),
++        ("q_shape", (2048, 1, 64, 576)),
++        ("kv_shape", (512, 1, 64, 512)),
++        ("block_tables_shape", (4096, 1, 1024)),
++        ("seq_lens_shape", (1,)),
++        ("max_seq_len", 16384),
++        ("q_is_fp8_e4m3", False),
++        ("kv_is_fp8_e4m3", False),
++    ):
++        mismatch = dict(exact)
++        mismatch[key] = value
++        assert select_trtllm_prefill_enable_pdl(**mismatch) is None
++
++
+ def test_forward_m_context_tracks_local_bucket():
+     try:
+         set_forward_mode(None, 16)
+-- 
+2.43.0
+

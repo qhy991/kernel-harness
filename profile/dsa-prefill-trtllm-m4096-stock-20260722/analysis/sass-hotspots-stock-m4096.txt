@@ -1,0 +1,117 @@
+Kernel: fmhaSm100fKernel_QkvE4m3OBfloat16HQk576HV512PagedKvDenseStaticTokenSparseP1VarSeqQ64Kv128PersistentKeepsAbForGen
+All samples: 54575
+Source mapping available: False
+
+Stall totals:
+  long_scoreboard             33094   60.639%
+  short_scoreboard             5865   10.747%
+  selected                     5596   10.254%
+  wait                         5416    9.924%
+  not_selected                 1355    2.483%
+  no_instructions              1171    2.146%
+  mio_throttle                 1152    2.111%
+  dispatch_stall                376    0.689%
+  math_pipe_throttle            287    0.526%
+  branch_resolving              184    0.337%
+  misc                           68    0.125%
+  barrier                        11    0.020%
+
+Top PCs by all stall samples:
+  0x70d084e1cf40   7459 ( 13.67%) @P0   BRA 0x70d084e1cf70 [long_scoreboard=7444, selected=8, wait=7]
+  0x70d084e1f680   3732 (  6.84%) @P2   BRA 0x70d084e1f6b0 [long_scoreboard=3724, no_instructions=5, selected=2, not_selected=1]
+  0x70d084e1f530   3663 (  6.71%) @P1   BRA 0x70d084e1f560 [long_scoreboard=3656, wait=4, not_selected=2, selected=1]
+  0x70d084e26520   2732 (  5.01%) @!P0  NANOSLEEP.SYNCS 0x989680 [long_scoreboard=2730, wait=1, selected=1]
+  0x70d084e26370   2676 (  4.90%) @!P1  NANOSLEEP.SYNCS 0x989680 [long_scoreboard=2672, wait=3, selected=1]
+  0x70d084e14e00   1955 (  3.58%) @P0   BRA 0x70d084e14e30 [long_scoreboard=1952, not_selected=2, no_instructions=1]
+  0x70d084e14c80   1190 (  2.18%) @P0   BRA 0x70d084e14cb0 [long_scoreboard=1186, no_instructions=3, dispatch_stall=1]
+  0x70d084e1e430    739 (  1.35%) @P0   BRA 0x70d084e1e460 [long_scoreboard=733, not_selected=3, selected=2, dispatch_stall=1]
+  0x70d084e22930    686 (  1.26%) @!P0  BRA 0x70d084e25dd0 [long_scoreboard=685, selected=1]
+  0x70d084e24670    469 (  0.86%) @!P1  BRA 0x70d084e26340 [long_scoreboard=469]
+  0x70d084e1fbf0    461 (  0.84%) FMUL2 R68, R68.F32x2.HI_LO, R0.F32 [short_scoreboard=453, not_selected=3, selected=3, wait=2]
+  0x70d084e24b90    445 (  0.82%) @!P0  BRA 0x70d084e26500 [long_scoreboard=445]
+  0x70d084e20aa0    432 (  0.79%) IADD3 R4, P2, PT, R38, UR5, RZ [long_scoreboard=427, wait=2, selected=2, not_selected=1]
+  0x70d084e1f9b0    422 (  0.77%) FMUL2 R4, R4.F32x2.HI_LO, R0.F32 [short_scoreboard=416, selected=4, wait=2]
+  0x70d084e1fe30    415 (  0.76%) FMUL2 R4, R4.F32x2.HI_LO, R0.F32 [short_scoreboard=408, selected=3, wait=2, not_selected=2]
+  0x70d084e235f0    395 (  0.72%) @!P0  BRA 0x70d084e26010 [long_scoreboard=391, not_selected=3, selected=1]
+  0x70d084e20da0    385 (  0.71%) ISETP.GE.AND P1, PT, R44, R0, PT [long_scoreboard=382, selected=2, dispatch_stall=1]
+  0x70d084e20380    372 (  0.68%) @P1   LDC.64 R2, c[0x0][0x720] [long_scoreboard=371, no_instructions=1]
+  0x70d084e1d010    341 (  0.62%) FMNMX3.FTZ R69, R2, R6, R10, !PT [short_scoreboard=330, wait=8, selected=2, not_selected=1]
+  0x70d084e23720    292 (  0.54%) @!P0  BRA 0x70d084e26090 [long_scoreboard=291, selected=1]
+  0x70d084e20710    290 (  0.53%) IADD3 R4, P2, PT, R38, UR5, RZ [long_scoreboard=288, wait=2]
+  0x70d084e20a10    280 (  0.51%) ISETP.GE.AND P1, PT, R44, R0, PT [long_scoreboard=279, selected=1]
+  0x70d084e1a4f0    266 (  0.49%) @!P2  BRA 0x70d084e253a0 [long_scoreboard=251, wait=6, selected=6, dispatch_stall=2, not_selected=1]
+  0x70d084e1f770    259 (  0.47%) FMUL2 R68, R68.F32x2.HI_LO, R0.F32 [short_scoreboard=248, selected=5, wait=4, dispatch_stall=1, not_selected=1]
+  0x70d084e20060    234 (  0.43%) SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R136+URZ+0x359f8], RZ [short_scoreboard=215, no_instructions=12, wait=3, not_selected=2, selected=1, branch_resolving=1]
+  0x70d084e20e80    217 (  0.40%) IMAD.U32 R4, R0, -0x80000000, RZ [long_scoreboard=215, selected=2]
+  0x70d084e18eb0    211 (  0.39%) @!P2  BRA 0x70d084e25240 [long_scoreboard=200, wait=6, selected=4, dispatch_stall=1]
+  0x70d084e19900    191 (  0.35%) @!P2  BRA 0x70d084e25330 [long_scoreboard=185, selected=4, wait=1, no_instructions=1]
+  0x70d084e1a3d0    181 (  0.33%) R2UR UR14, R23 [short_scoreboard=167, wait=6, math_pipe_throttle=6, selected=2]
+  0x70d084e1da90    170 (  0.31%) FMNMX.FTZ R3, R69, R70, !PT [short_scoreboard=159, wait=4, math_pipe_throttle=4, selected=2, not_selected=1]
+
+Actual SASS opcode counts (one entry per unique PC):
+  UIADD3                  563
+  UMOV                    393
+  FMUL2                   158
+  R2UR                    144
+  UTMALDG                 124
+  IMAD                    117
+  BRA                      89
+  SYNCS                    77
+  ULEA                     70
+  MUFU                     67
+  USEL                     65
+  UISETP                   63
+  F2FP                     58
+  ULOP3                    49
+  LDS                      36
+  FADD2                    35
+  FMNMX3                   33
+  FFMA2                    31
+  UTCQMMA                  26
+  LOP3                     24
+  USHF                     23
+  LDCU                     22
+  LDTM                     20
+  LDC                      19
+  ISETP                    18
+  LEA                      17
+  STTM                     14
+  UIMAD                    12
+  LDL                      12
+  UTCBAR                   12
+  VIADD                    11
+  LDG                      10
+  NOP                       8
+  SEL                       8
+  STG                       8
+  S2UR                      7
+  IADD3                     7
+  FENCE                     7
+  PLOP3                     7
+  VOTEU                     5
+  UPRMT                     5
+  FADD                      5
+  LDGSTS                    4
+  PRMT                      4
+  FFMA                      4
+  FMUL                      4
+  NANOSLEEP                 4
+  SHFL                      3
+  ELECT                     3
+  ACQBULK                   3
+  EXIT                      3
+  S2R                       3
+  FSETP                     3
+  VIMNMX                    3
+  SHF                       3
+  I2FP                      2
+  VIADDMNMX                 2
+  ARRIVES                   2
+  FMNMX                     2
+  MOV                       1
+  WARPSYNC                  1
+  MEMBAR                    1
+  VOTE                      1
+  STL                       1
+  UGETNEXTWORKID            1
+  BPT                       1

@@ -1,0 +1,114 @@
+Kernel: fmhaSm100fKernel_QkvE4m3OBfloat16HQk576HV512PagedKvDenseStaticTokenSparseP1VarSeqQ64Kv128PersistentKeepsAbForGen
+All samples: 54565
+Source mapping available: False
+
+Stall totals:
+  long_scoreboard             33047   60.564%
+  short_scoreboard             5789   10.609%
+  selected                     5635   10.327%
+  wait                         5541   10.155%
+  not_selected                 1288    2.360%
+  no_instructions              1176    2.155%
+  mio_throttle                 1124    2.060%
+  dispatch_stall                381    0.698%
+  math_pipe_throttle            296    0.542%
+  branch_resolving              207    0.379%
+  misc                           64    0.117%
+  barrier                        17    0.031%
+
+Top PCs by all stall samples:
+  0x7ea224e1cf40   7448 ( 13.65%) @P0   BRA 0x7ea224e1cf70 [long_scoreboard=7436, selected=8, wait=2, not_selected=2]
+  0x7ea224e1f530   3700 (  6.78%) @P1   BRA 0x7ea224e1f560 [long_scoreboard=3684, selected=8, wait=6, not_selected=2]
+  0x7ea224e1f680   3698 (  6.78%) @P2   BRA 0x7ea224e1f6b0 [long_scoreboard=3692, selected=4, no_instructions=2]
+  0x7ea224e26520   2722 (  4.99%) @!P0  NANOSLEEP.SYNCS 0x989680 [long_scoreboard=2719, wait=1, dispatch_stall=1, selected=1]
+  0x7ea224e26370   2680 (  4.91%) @!P1  NANOSLEEP.SYNCS 0x989680 [long_scoreboard=2679, wait=1]
+  0x7ea224e14e00   1970 (  3.61%) @P0   BRA 0x7ea224e14e30 [long_scoreboard=1968, no_instructions=2]
+  0x7ea224e14c80   1157 (  2.12%) @P0   BRA 0x7ea224e14cb0 [long_scoreboard=1149, no_instructions=5, dispatch_stall=1, not_selected=1, selected=1]
+  0x7ea224e1e430    750 (  1.37%) @P0   BRA 0x7ea224e1e460 [long_scoreboard=739, not_selected=5, selected=5, dispatch_stall=1]
+  0x7ea224e22930    696 (  1.28%) @!P0  BRA 0x7ea224e25dd0 [long_scoreboard=694, not_selected=1, selected=1]
+  0x7ea224e1f9b0    479 (  0.88%) FMUL2 R4, R4.F32x2.HI_LO, R0.F32 [short_scoreboard=462, wait=10, selected=5, dispatch_stall=1, not_selected=1]
+  0x7ea224e1fe30    479 (  0.88%) FMUL2 R4, R4.F32x2.HI_LO, R0.F32 [short_scoreboard=473, wait=4, selected=2]
+  0x7ea224e24b90    466 (  0.85%) @!P0  BRA 0x7ea224e26500 [long_scoreboard=466]
+  0x7ea224e24670    459 (  0.84%) @!P1  BRA 0x7ea224e26340 [long_scoreboard=459]
+  0x7ea224e1fbf0    417 (  0.76%) FMUL2 R68, R68.F32x2.HI_LO, R0.F32 [short_scoreboard=408, wait=5, selected=2, dispatch_stall=1, not_selected=1]
+  0x7ea224e20aa0    411 (  0.75%) IADD3 R4, P2, PT, R38, UR5, RZ [long_scoreboard=407, selected=3, wait=1]
+  0x7ea224e235f0    410 (  0.75%) @!P0  BRA 0x7ea224e26010 [long_scoreboard=410]
+  0x7ea224e20da0    385 (  0.71%) ISETP.GE.AND P1, PT, R44, R0, PT [long_scoreboard=383, wait=1, not_selected=1]
+  0x7ea224e20380    334 (  0.61%) @P1   LDC.64 R2, c[0x0][0x720] [long_scoreboard=333, selected=1]
+  0x7ea224e1d010    325 (  0.60%) FMNMX3.FTZ R69, R2, R6, R10, !PT [short_scoreboard=318, wait=4, not_selected=2, selected=1]
+  0x7ea224e20710    311 (  0.57%) IADD3 R4, P2, PT, R38, UR5, RZ [long_scoreboard=311]
+  0x7ea224e20a10    278 (  0.51%) ISETP.GE.AND P1, PT, R44, R0, PT [long_scoreboard=275, wait=2, not_selected=1]
+  0x7ea224e23720    277 (  0.51%) @!P0  BRA 0x7ea224e26090 [long_scoreboard=277]
+  0x7ea224e1a4f0    249 (  0.46%) @!P2  BRA 0x7ea224e253a0 [long_scoreboard=234, selected=9, wait=6]
+  0x7ea224e20060    249 (  0.46%) SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R136+URZ+0x359f8], RZ [short_scoreboard=225, no_instructions=13, wait=4, selected=3, branch_resolving=3, not_selected=1]
+  0x7ea224e1f770    228 (  0.42%) FMUL2 R68, R68.F32x2.HI_LO, R0.F32 [short_scoreboard=220, wait=5, selected=2, not_selected=1]
+  0x7ea224e19900    216 (  0.40%) @!P2  BRA 0x7ea224e25330 [long_scoreboard=207, no_instructions=3, wait=2, selected=2, dispatch_stall=1, not_selected=1]
+  0x7ea224e18eb0    211 (  0.39%) @!P2  BRA 0x7ea224e25240 [long_scoreboard=204, wait=6, selected=1]
+  0x7ea224e20e80    205 (  0.38%) IMAD.U32 R4, R0, -0x80000000, RZ [long_scoreboard=205]
+  0x7ea224e1a3d0    189 (  0.35%) R2UR UR14, R23 [short_scoreboard=177, wait=9, selected=3]
+  0x7ea224e17aa0    172 (  0.32%) @!P2  BRA 0x7ea224e25160 [long_scoreboard=163, selected=5, wait=4]
+
+Actual SASS opcode counts (one entry per unique PC):
+  UIADD3                  583
+  UMOV                    400
+  FMUL2                   158
+  R2UR                    146
+  UTMALDG                 121
+  IMAD                    110
+  BRA                      88
+  SYNCS                    78
+  ULEA                     70
+  MUFU                     67
+  UISETP                   65
+  USEL                     63
+  F2FP                     58
+  ULOP3                    47
+  LDS                      38
+  FADD2                    35
+  FMNMX3                   33
+  FFMA2                    31
+  ISETP                    28
+  USHF                     25
+  LDCU                     24
+  LOP3                     24
+  LDC                      23
+  UTCQMMA                  23
+  LDTM                     21
+  STTM                     14
+  NOP                      13
+  LEA                      13
+  UTCBAR                   13
+  UIMAD                    11
+  LDG                      10
+  IADD3                    10
+  FENCE                    10
+  LDL                      10
+  S2UR                      9
+  VIADD                     8
+  STG                       8
+  PLOP3                     6
+  ELECT                     5
+  VOTEU                     5
+  S2R                       5
+  FADD                      5
+  PRMT                      5
+  SEL                       5
+  VIADDMNMX                 4
+  LDGSTS                    4
+  EXIT                      4
+  UPRMT                     4
+  FFMA                      4
+  FMUL                      4
+  NANOSLEEP                 4
+  FSETP                     3
+  SHF                       3
+  SHFL                      2
+  ACQBULK                   2
+  FMNMX                     2
+  VIMNMX                    2
+  MOV                       2
+  BAR                       1
+  ARRIVES                   1
+  MEMBAR                    1
+  VOTE                      1
+  STL                       1
