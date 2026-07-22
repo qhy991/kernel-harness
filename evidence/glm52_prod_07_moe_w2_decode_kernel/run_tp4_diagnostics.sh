@@ -54,6 +54,8 @@ run_one runtime_probe \
     "$OUT/runtime_probe.json"
 run_one topology nvidia-smi topo -m
 run_one nvlink nvidia-smi nvlink --status
+gpu_query='index,uuid,name,pci.bus_id,pstate,clocks.current.sm,clocks.current.memory,power.draw,temperature.gpu,driver_version'
+run_one gpu_state_before nvidia-smi --query-gpu="$gpu_query" --format=csv,noheader,nounits
 
 workloads=(
     ep4_deepep_ll_dispatch_decode_m16
@@ -85,6 +87,8 @@ for workload in "${workloads[@]}"; do
         --warmup 1 --repeat 3 \
         --output "$OUT/results/nsys_${workload}.json"
 done
+
+run_one gpu_state_after nvidia-smi --query-gpu="$gpu_query" --format=csv,noheader,nounits
 
 printf 'failures\t%s\n' "$failures" >> "$MANIFEST"
 if [[ $failures -ne 0 ]]; then
