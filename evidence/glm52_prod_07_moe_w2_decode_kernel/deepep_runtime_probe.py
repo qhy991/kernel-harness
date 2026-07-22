@@ -79,6 +79,16 @@ def main() -> int:
             "device_source_sha256": sha256(deep_gemm_device_source),
             "pdl_before_worker_runtime_setup": bool(deep_gemm.get_pdl()),
             "pdl_environment_policy": os.environ.get("SGLANG_DEEPGEMM_PDL"),
+            "precompile_environment_policy": os.environ.get(
+                "SGLANG_JIT_DEEPGEMM_PRECOMPILE"
+            ),
+            "fast_warmup_environment_policy": os.environ.get(
+                "SGLANG_JIT_DEEPGEMM_FAST_WARMUP"
+            ),
+            "nvrtc_environment_policy": os.environ.get("SGL_DG_USE_NVRTC"),
+            "sanity_check_environment_policy": os.environ.get(
+                "SGLANG_DEEPGEMM_SANITY_CHECK"
+            ),
             "sglang_dg_cache_dir": os.environ.get("SGLANG_DG_CACHE_DIR"),
             "dg_jit_cache_dir": os.environ.get("DG_JIT_CACHE_DIR"),
         },

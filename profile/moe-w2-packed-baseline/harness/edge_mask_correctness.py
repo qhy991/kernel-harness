@@ -69,6 +69,10 @@ INPUT_KEYS = (
 # importing either SGLang or DeepGEMM.
 os.environ["SGLANG_GLM52_OPT"] = "0"
 os.environ["SGLANG_DEEPGEMM_PDL"] = "1"
+os.environ["SGLANG_JIT_DEEPGEMM_PRECOMPILE"] = "0"
+os.environ["SGLANG_JIT_DEEPGEMM_FAST_WARMUP"] = "0"
+os.environ["SGL_DG_USE_NVRTC"] = "0"
+os.environ["SGLANG_DEEPGEMM_SANITY_CHECK"] = "0"
 os.environ.setdefault("SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK", "1024")
 os.environ.setdefault("SGLANG_DG_CACHE_DIR", str(DEFAULT_JIT_CACHE))
 os.environ.setdefault("DG_JIT_CACHE_DIR", os.environ["SGLANG_DG_CACHE_DIR"])
@@ -577,6 +581,16 @@ def main() -> int:
                 "python": sys.version,
                 "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
                 "sglang_deepgemm_pdl": os.environ.get("SGLANG_DEEPGEMM_PDL"),
+                "sglang_jit_deepgemm_precompile": os.environ.get(
+                    "SGLANG_JIT_DEEPGEMM_PRECOMPILE"
+                ),
+                "sglang_jit_deepgemm_fast_warmup": os.environ.get(
+                    "SGLANG_JIT_DEEPGEMM_FAST_WARMUP"
+                ),
+                "sgl_dg_use_nvrtc": os.environ.get("SGL_DG_USE_NVRTC"),
+                "sglang_deepgemm_sanity_check": os.environ.get(
+                    "SGLANG_DEEPGEMM_SANITY_CHECK"
+                ),
                 "gpu": _nvidia_smi(),
                 "kernel_harness_git": _git_state(HARNESS_ROOT),
                 "sglang_git": _git_state(SGLANG_ROOT),
