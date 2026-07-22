@@ -42,6 +42,13 @@ from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (  # noqa: E402
 )
 
 
+def _deep_gemm_extension_path() -> Path:
+    path = Path(deep_gemm.__file__).resolve().parent / "_C.so"
+    if not path.is_file():
+        raise FileNotFoundError(f"DeepGEMM extension missing: {path}")
+    return path
+
+
 def _active(out: torch.Tensor, counts: list[int]) -> torch.Tensor:
     return torch.cat(
         [out[expert, :count] for expert, count in enumerate(counts) if count], dim=0
@@ -144,7 +151,7 @@ def main() -> int:
             "max_abs": max_abs,
             "calc_diff": calc_diff,
             "deep_gemm_import": str(Path(deep_gemm.__file__).resolve()),
-            "deep_gemm_extension": str(Path(deep_gemm._C.__file__).resolve()),
+            "deep_gemm_extension": str(_deep_gemm_extension_path()),
             "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
         }
         rendered = json.dumps(result, indent=2, sort_keys=True)

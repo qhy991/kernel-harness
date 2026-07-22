@@ -64,7 +64,9 @@ def main() -> int:
     torch.cuda.set_device(0)
     properties = torch.cuda.get_device_properties(0)
     package_path = Path(deep_gemm.__file__).resolve()
-    extension_path = Path(deep_gemm._C.__file__).resolve()
+    extension_path = package_path.parent / "_C.so"
+    if not extension_path.is_file():
+        raise FileNotFoundError(f"DeepGEMM extension missing: {extension_path}")
     sglang_path = Path(sglang.__file__).resolve()
     if SGLANG_ROOT not in sglang_path.parents:
         raise RuntimeError(f"wrong SGLang import: {sglang_path}")

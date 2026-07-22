@@ -41,6 +41,13 @@ from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (  # noqa: E402
 )
 
 
+def _deep_gemm_extension_path() -> Path:
+    path = Path(deep_gemm.__file__).resolve().parent / "_C.so"
+    if not path.is_file():
+        raise FileNotFoundError(f"DeepGEMM extension missing: {path}")
+    return path
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workload", choices=WORKLOADS, required=True)
@@ -89,7 +96,7 @@ def main() -> int:
             "num_sms": int(deep_gemm.get_num_sms()),
             "pdl": bool(deep_gemm.get_pdl()),
             "deep_gemm_import": str(Path(deep_gemm.__file__).resolve()),
-            "deep_gemm_extension": str(Path(deep_gemm._C.__file__).resolve()),
+            "deep_gemm_extension": str(_deep_gemm_extension_path()),
             "dg_jit_cache_dir": os.environ.get("DG_JIT_CACHE_DIR"),
             "sglang_dg_cache_dir": os.environ.get("SGLANG_DG_CACHE_DIR"),
         }

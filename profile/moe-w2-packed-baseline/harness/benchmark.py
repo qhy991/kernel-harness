@@ -95,6 +95,15 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _deep_gemm_extension_path() -> Path:
+    # sgl-deep-gemm 0.1.4 exposes _C as a tvm_ffi.Module rather than a Python
+    # extension module, so `_C.__file__` does not exist.
+    path = Path(deep_gemm.__file__).resolve().parent / "_C.so"
+    if not path.is_file():
+        raise FileNotFoundError(f"DeepGEMM extension missing: {path}")
+    return path
+
+
 def _git_state(path: Path) -> dict[str, Any]:
     head = subprocess.run(
         ["git", "rev-parse", "HEAD"],
@@ -380,7 +389,7 @@ def main() -> int:
 
         all_ratios = [value for session in sessions for value in session["paired_speedup"]]
         package_path = Path(deep_gemm.__file__).resolve()
-        extension_path = Path(deep_gemm._C.__file__).resolve()
+        extension_path = _deep_gemm_extension_path()
         result = {
             "schema_version": 1,
             "benchmark": "glm52_production_moe_w2_grouped_decode",
