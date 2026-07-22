@@ -67,6 +67,8 @@ record_incomplete_run() {
 trap record_incomplete_run EXIT
 nvidia-smi topo -m > ${run_root}/topology.txt
 nvidia-smi --query-gpu=index,uuid,name,pci.bus_id,driver_version,clocks.current.sm,clocks.current.memory,pstate --format=csv > ${run_root}/gpu-snapshot.csv
+export SERVING_NATIVE_TOPOLOGY_FILE=${run_root}/topology.txt
+export SERVING_NATIVE_GPU_SNAPSHOT_FILE=${run_root}/gpu-snapshot.csv
 ${KH_ROOT}/.venv/bin/python testbench/bin/check_env.py > ${run_root}/check-env.txt 2>&1
 EOF
 
