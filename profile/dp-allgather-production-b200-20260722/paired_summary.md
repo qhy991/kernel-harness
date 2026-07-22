@@ -62,6 +62,11 @@ and never invoked the wrapped command; no ranks, CUDA work, benchmark, profile, 
 external or scheduled CUDA process was active; the wrapped command did not run
 and no `grouped-auto-all-v5-atomic/` directory exists.
 
+After CPU validation and committing that receipt,
+`scheduler/atomic-retry3-20260722.log` records the same immediate exit 75 from a
+clean `4df0157` tree at `2026-07-22T17:11:38Z`. No wrapped command, ranks, CUDA
+work, or `grouped-auto-all-v6-atomic/` directory exists.
+
 ## Gate result
 
 - Local conservative three-session candidate gate: not passed.

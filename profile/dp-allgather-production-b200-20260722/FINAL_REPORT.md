@@ -84,6 +84,12 @@ clean-tree request from `5e8a81a` at `2026-07-22T17:10:09Z`. The wrapper returne
 not invoke the wrapped command and created no `grouped-auto-all-v5-atomic/`
 directory, so it likewise contributes no measurement evidence.
 
+After the intervening CPU validation and evidence commit,
+`scheduler/atomic-retry3-20260722.log` records another clean-tree request from
+`4df0157` at `2026-07-22T17:11:38Z`. It received the same immediate external-or-
+scheduled-CUDA exit 75, did not invoke the wrapped command, and created no
+`grouped-auto-all-v6-atomic/` directory.
+
 The strict topology × M × backend oracle consequently has zero eligible
 candidate sessions and enables nothing. See `paired_summary.md` and
 `paired_summary.csv` for the complete concise ledger and exclusions.

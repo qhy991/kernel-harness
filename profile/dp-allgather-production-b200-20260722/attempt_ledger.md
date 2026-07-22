@@ -78,6 +78,10 @@ No row below is evidence of a win until its status points to committed raw artif
   `5e8a81a`: start/end `2026-07-22T17:10:09Z`, immediate exit 75 because an
   external or scheduled CUDA process was active, no wrapped command, and no
   `grouped-auto-all-v5-atomic/` directory.
+- `scheduler/atomic-retry3-20260722.log` records the post-validation clean-tree
+  request from `4df0157`: start/end `2026-07-22T17:11:38Z`, the same immediate
+  external-or-scheduled-CUDA exit 75, no wrapped command, and no
+  `grouped-auto-all-v6-atomic/` directory.
 
 ## Production enable/fallback policy
 
