@@ -1160,6 +1160,28 @@ def _git_status(path: Path) -> list[str]:
     return completed.stdout.splitlines()
 
 
+def _status_snapshot_from_env(env_name: str) -> dict[str, Any]:
+    """Read a launcher-captured pre-session status without hiding live dirtiness."""
+    raw_path = os.environ.get(env_name)
+    if not raw_path:
+        return {"configured": False, "path": None, "sha256": None, "lines": None}
+    path = Path(raw_path).expanduser().resolve()
+    if not path.is_file():
+        return {
+            "configured": True,
+            "path": str(path),
+            "sha256": None,
+            "lines": None,
+            "error": "status snapshot file does not exist",
+        }
+    return {
+        "configured": True,
+        "path": str(path),
+        "sha256": _file_sha256(path),
+        "lines": [line for line in path.read_text().splitlines() if line],
+    }
+
+
 def _tensor_metadata(tensor: Any) -> dict[str, Any]:
     return {
         "shape": list(tensor.shape),
@@ -1316,6 +1338,8 @@ def _run_metadata(
         "NCCL_CUMEM_ENABLE",
         "NCCL_NVLS_ENABLE",
         "NCCL_GRAPH_MIXING_SUPPORT",
+        "SERVING_NATIVE_KH_STATUS_BEFORE_FILE",
+        "SERVING_NATIVE_SGLANG_STATUS_BEFORE_FILE",
     )
     torch = runtime.torch
     try:
@@ -1361,6 +1385,14 @@ def _run_metadata(
             "kernel_harness_status": _git_status(REPO_ROOT),
             "sglang_head": _git_head(SGLANG_ROOT),
             "sglang_status": _git_status(SGLANG_ROOT),
+            "session_start": {
+                "kernel_harness": _status_snapshot_from_env(
+                    "SERVING_NATIVE_KH_STATUS_BEFORE_FILE"
+                ),
+                "sglang": _status_snapshot_from_env(
+                    "SERVING_NATIVE_SGLANG_STATUS_BEFORE_FILE"
+                ),
+            },
         },
         "environment": {name: os.environ.get(name) for name in env_names},
     }
@@ -1651,6 +1683,11 @@ def run_task(args: argparse.Namespace) -> int:
                 if candidate_module is not None
                 else "ordered per-rank CUDA-event latency and rank maximum"
             ),
+            "measurement": {
+                "warmup": args.warmup,
+                "repeat": args.repeat,
+                "process_scope": "one independent torchrun initialization",
+            },
             "correctness_contract": {
                 "exact": exact_gather,
                 "caller_output_alias": exact_gather,

@@ -43,6 +43,15 @@ No row below is evidence of a win until its status points to committed raw artif
 | A06 | TP4 decode M16/M32 | A persistent/custom path is useful only if NCCL launch latency is the measured limit. | Unspecified until A00 profiler evidence; device-code changes require NCU and PTX/SASS evidence. | Launch reduction without extra copy or synchronization. | Pending | Pending | Pending | Existing SM100 multimem kernel has a different hidden-shard ABI and TP4 multicast limits. | Pending | BLOCKED_ON_A00_EVIDENCE |
 | A07 | Live containing region | Producer/consumer overlap is useful only if the traced dependency permits it. | Unspecified until caller, stream, and immediate consumer are observed live. | Communication overlaps independent useful work; region latency falls. | Pending | Pending | Pending | Stream/event and tensor-lifetime hazards; stock synchronous path remains fallback. | Pending | BLOCKED_ON_LIVE_TRACE |
 
+## Invalid or interrupted bundles
+
+- `raw/tp4-diagnostic/baseline-auto/` is retained but excluded. The first M16
+  reference result completed, then the guard detected PID 1150919
+  (`python -m omoe.gate_llama 128 --negative-control`) using CUDA while the
+  four-card lock was still held. The launcher exited 75 before session 2 and the
+  directory carries `INCOMPLETE.txt`; none of its latency samples enter A00 or the
+  oracle.
+
 ## Production enable/fallback policy
 
 Current policy: no replacement is enabled. A future implementation must dispatch

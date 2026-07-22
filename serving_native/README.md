@@ -45,10 +45,13 @@ profile/dp-allgather-production-b200-20260722/harness/validate_cpu.sh
 
 # TP4 diagnostics and profiling self-enter the required four-GPU lock wrapper.
 profile/dp-allgather-production-b200-20260722/harness/run_tp4_diagnostic.sh \
+  --workload tp4_allgather_decode_m16 \
   --candidate serving_native/candidates/allgather_grouped_broadcast.py \
   --session UNIQUE_TP4_SESSION
 profile/dp-allgather-production-b200-20260722/harness/run_tp4_profile.sh \
-  tp4_allgather_decode_m16
+  tp4_allgather_decode_m16 \
+  serving_native/candidates/allgather_grouped_broadcast.py \
+  --nccl-proto LL
 
 # Print, but do not execute here, the external eight-B200 acceptance manifest.
 profile/dp-allgather-production-b200-20260722/harness/print_external_tp8_acceptance.sh \
@@ -62,6 +65,12 @@ CUDA-event latency across all ranks. The target environment must provide the
 same `deep_ep` package as the SGLang image; the lightweight Kernel-Harness venv
 may not contain it. Point `KERNEL_HARNESS_PYTHON` at that environment when
 needed.
+
+The campaign oracle admits only completed three-session bundles whose individual
+results record at least five warmups and 30 repeats, clean pre-session source
+status, matching loaded imports, explicit candidate applicability, and the full
+graph correctness contract. Smoke/profiler runs and any directory containing an
+`INCOMPLETE.txt` marker remain visible but cannot enter the local gate.
 
 The decode AllGather tasks capture and replay the call inside
 `GroupCoordinator.graph_capture`, so the source-expected stock dispatch is PyNCCL

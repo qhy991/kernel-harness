@@ -43,6 +43,7 @@ repeat=30
 session="$(date -u +%Y%m%dT%H%M%SZ)"
 nccl_algo=auto
 nccl_proto=auto
+selected_workload=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --candidate)
@@ -75,6 +76,11 @@ while [[ $# -gt 0 ]]; do
       nccl_proto="$2"
       shift 2
       ;;
+    --workload)
+      [[ $# -ge 2 ]] || { echo "--workload requires a name" >&2; exit 64; }
+      selected_workload="$2"
+      shift 2
+      ;;
     *)
       echo "unknown argument: $1" >&2
       exit 64
@@ -88,6 +94,10 @@ done
 [[ "${session}" != "." && "${session}" != ".." ]] || { echo "unsafe --session label: ${session}" >&2; exit 64; }
 [[ "${nccl_algo}" =~ ^(auto|Ring|Tree|NVLS|NVLSTree|CollnetDirect|CollnetChain|PAT)$ ]] || { echo "invalid --nccl-algo: ${nccl_algo}" >&2; exit 64; }
 [[ "${nccl_proto}" =~ ^(auto|Simple|LL|LL128)$ ]] || { echo "invalid --nccl-proto: ${nccl_proto}" >&2; exit 64; }
+case "${selected_workload}" in
+  ""|tp4_allgather_decode_m16|tp4_allgather_decode_m32|tp4_dp_sumlen_gather_prefill|tp4_allgather_prefill) ;;
+  *) echo "invalid --workload: ${selected_workload}" >&2; exit 64 ;;
+esac
 if [[ -n "${candidate}" && ! -f "${candidate}" && ! -d "${candidate}" ]]; then
   echo "candidate not found: ${candidate}" >&2
   exit 66
@@ -116,6 +126,22 @@ run_root="${CAMPAIGN_ROOT}/raw/tp4-diagnostic/${session}"
 [[ ! -e "${run_root}" ]] || { echo "refusing existing run directory: ${run_root}" >&2; exit 73; }
 mkdir -p "${run_root}"
 
+record_incomplete_run() {
+  status=$?
+  if [[ ${status} -ne 0 ]]; then
+    {
+      echo "status=INCOMPLETE_INVALID_FOR_PERFORMANCE_CLAIMS"
+      echo "exit_code=${status}"
+      echo "detected_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      echo "reason=the locked diagnostic bundle exited before every requested session completed"
+      echo "compute_processes_at_exit:"
+      nvidia-smi --query-compute-apps=pid,process_name,used_gpu_memory \
+        --format=csv,noheader,nounits 2>&1 || true
+    } > "${run_root}/INCOMPLETE.txt"
+  fi
+}
+trap record_incomplete_run EXIT
+
 {
   echo "lane=diagnostic_tp4_not_production_tp8"
   echo "kernel_harness_sha=$(git rev-parse HEAD)"
@@ -126,9 +152,12 @@ mkdir -p "${run_root}"
   echo "repeat=${repeat}"
   echo "nccl_algo=${nccl_algo}"
   echo "nccl_proto=${nccl_proto}"
+  echo "selected_workload=${selected_workload:-ALL}"
 } > "${run_root}/session.env"
 printf '%s\n' "${kernel_harness_status_before}" > "${run_root}/kernel-harness.git-status.txt"
 printf '%s\n' "${sglang_status_before}" > "${run_root}/sglang.git-status.txt"
+export SERVING_NATIVE_KH_STATUS_BEFORE_FILE="${run_root}/kernel-harness.git-status.txt"
+export SERVING_NATIVE_SGLANG_STATUS_BEFORE_FILE="${run_root}/sglang.git-status.txt"
 nvidia-smi --query-gpu=index,uuid,name,pci.bus_id,driver_version,clocks.current.sm,clocks.current.memory,pstate --format=csv \
   > "${run_root}/gpu-snapshot.csv"
 nvidia-smi topo -m > "${run_root}/topology.txt"
@@ -139,12 +168,16 @@ assert_no_external_cuda
 # Three separate harness initializations are retained as separate sessions per
 # bucket. The runner records rank-max latency; its raw JSON must also retain the
 # per-rank samples before any campaign claim is made.
-for workload in \
-  tp4_allgather_decode_m16 \
-  tp4_allgather_decode_m32 \
-  tp4_dp_sumlen_gather_prefill \
+workloads=(
+  tp4_allgather_decode_m16
+  tp4_allgather_decode_m32
+  tp4_dp_sumlen_gather_prefill
   tp4_allgather_prefill
-do
+)
+if [[ -n "${selected_workload}" ]]; then
+  workloads=("${selected_workload}")
+fi
+for workload in "${workloads[@]}"; do
   candidate_args=()
   label=reference
   if [[ -n "${candidate}" && "${workload}" != tp4_dp_sumlen_gather_prefill ]]; then
@@ -165,6 +198,12 @@ do
   done
 done
 assert_no_external_cuda
+
+trap - EXIT
+{
+  echo "status=COMPLETE"
+  echo "completed_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+} > "${run_root}/COMPLETE.txt"
 
 echo "TP4 diagnostic artifacts: ${run_root}"
 echo "These artifacts cannot satisfy or be relabeled as TP8 production acceptance."

@@ -71,6 +71,51 @@ def _nvtx_rows(connection: sqlite3.Connection) -> list[dict[str, Any]]:
     ]
 
 
+def _gpu_metric_rows(connection: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Summarize exported NVLink utilization samples by Nsight metric type."""
+    tables = set(_tables(connection))
+    required = {"GPU_METRICS", "TARGET_INFO_GPU_METRICS"}
+    if not required.issubset(tables):
+        return []
+    query = """
+        SELECT definition.typeId,
+               definition.metricName,
+               COUNT(*) AS samples,
+               MIN(metric.value) AS min_value,
+               AVG(metric.value) AS mean_value,
+               MAX(metric.value) AS max_value
+        FROM GPU_METRICS AS metric
+        JOIN TARGET_INFO_GPU_METRICS AS definition
+          ON definition.metricId = metric.metricId
+         AND definition.typeId = metric.typeId
+        WHERE lower(definition.metricName) LIKE '%nvlink%'
+        GROUP BY definition.typeId, definition.metricName
+        ORDER BY definition.typeId, definition.metricName
+    """
+    names = [column[0] for column in connection.execute(query).description]
+    return [dict(zip(names, row)) for row in connection.execute(query)]
+
+
+def _gpu_metric_window(connection: sqlite3.Connection) -> dict[str, Any] | None:
+    if "GPU_METRICS" not in set(_tables(connection)):
+        return None
+    row = connection.execute(
+        "SELECT MIN(timestamp), MAX(timestamp), COUNT(*) FROM GPU_METRICS"
+    ).fetchone()
+    if row is None:
+        return None
+    return {
+        "start_ns": row[0],
+        "end_ns": row[1],
+        "duration_ms": (
+            (row[1] - row[0]) / 1_000_000.0
+            if row[0] is not None and row[1] is not None
+            else None
+        ),
+        "all_metric_samples": row[2],
+    }
+
+
 def build_report(database: Path) -> dict[str, Any]:
     uri = f"file:{database.resolve()}?mode=ro"
     with sqlite3.connect(uri, uri=True) as connection:
@@ -104,6 +149,14 @@ def build_report(database: Path) -> dict[str, Any]:
             "collective_kernels": collective_kernels,
             "top_kernels": kernels[:50],
             "nvtx_ranges": _nvtx_rows(connection),
+            "gpu_metric_window": _gpu_metric_window(connection),
+            "nvlink_metric_summaries": _gpu_metric_rows(connection),
+            "nvlink_metric_interpretation": (
+                "The gb10x fields are sampled throughput/utilization percentages "
+                "of peak sustained elapsed over the full trace, grouped by Nsight "
+                "typeId. They are not byte counters and are not isolated to one "
+                "collective unless correlated with the exported timestamps."
+            ),
             "evidence_tables": {
                 table: {
                     "columns": _columns(connection, table),

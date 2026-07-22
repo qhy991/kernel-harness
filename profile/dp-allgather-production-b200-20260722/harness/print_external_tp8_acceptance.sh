@@ -55,6 +55,16 @@ git rev-parse HEAD > ${run_root}/kernel-harness.sha
 printf '%s\n' "\${kernel_harness_status_before}" > ${run_root}/kernel-harness.git-status.txt
 git -C ${SGLANG_ROOT} rev-parse HEAD > ${run_root}/sglang.sha
 printf '%s\n' "\${sglang_status_before}" > ${run_root}/sglang.git-status.txt
+export SERVING_NATIVE_KH_STATUS_BEFORE_FILE=${run_root}/kernel-harness.git-status.txt
+export SERVING_NATIVE_SGLANG_STATUS_BEFORE_FILE=${run_root}/sglang.git-status.txt
+record_incomplete_run() {
+  status=\$?
+  if [[ \${status} -ne 0 ]]; then
+    printf 'status=INCOMPLETE_INVALID_FOR_PERFORMANCE_CLAIMS\nexit_code=%s\n' "\${status}" \
+      > ${run_root}/INCOMPLETE.txt
+  fi
+}
+trap record_incomplete_run EXIT
 nvidia-smi topo -m > ${run_root}/topology.txt
 nvidia-smi --query-gpu=index,uuid,name,pci.bus_id,driver_version,clocks.current.sm,clocks.current.memory,pstate --format=csv > ${run_root}/gpu-snapshot.csv
 ${KH_ROOT}/.venv/bin/python testbench/bin/check_env.py > ${run_root}/check-env.txt 2>&1
@@ -83,6 +93,11 @@ for replicate in 1 2 3; do
     "${run_root}/dp_sumlen_gather_prefill.reference.session${replicate}.json" \
     "${run_root}/dp_sumlen_gather_prefill.reference.session${replicate}.log"
 done
+
+cat <<EOF
+trap - EXIT
+printf 'status=COMPLETE\ncompleted_utc=%s\n' "\$(date -u +%Y-%m-%dT%H:%M:%SZ)" > ${run_root}/COMPLETE.txt
+EOF
 
 cat <<'EOF'
 

@@ -38,12 +38,39 @@ assert_no_external_cuda() {
   fi
 }
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
-  echo "usage: bash $0 WORKLOAD [CANDIDATE]" >&2
+if [[ $# -lt 1 ]]; then
+  echo "usage: bash $0 WORKLOAD [CANDIDATE] [--nccl-algo VALUE] [--nccl-proto VALUE]" >&2
   exit 64
 fi
 workload="$1"
-candidate="${2:-}"
+shift
+candidate=""
+nccl_algo=auto
+nccl_proto=auto
+if [[ $# -gt 0 && "$1" != --* ]]; then
+  candidate="$1"
+  shift
+fi
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --nccl-algo)
+      [[ $# -ge 2 ]] || { echo "--nccl-algo requires a value" >&2; exit 64; }
+      nccl_algo="$2"
+      shift 2
+      ;;
+    --nccl-proto)
+      [[ $# -ge 2 ]] || { echo "--nccl-proto requires a value" >&2; exit 64; }
+      nccl_proto="$2"
+      shift 2
+      ;;
+    *)
+      echo "unknown argument: $1" >&2
+      exit 64
+      ;;
+  esac
+done
+[[ "${nccl_algo}" =~ ^(auto|Ring|Tree|NVLS|NVLSTree|CollnetDirect|CollnetChain|PAT)$ ]] || { echo "invalid --nccl-algo: ${nccl_algo}" >&2; exit 64; }
+[[ "${nccl_proto}" =~ ^(auto|Simple|LL|LL128)$ ]] || { echo "invalid --nccl-proto: ${nccl_proto}" >&2; exit 64; }
 case "${workload}" in
   tp4_allgather_decode_m16|tp4_allgather_decode_m32|tp4_dp_sumlen_gather_prefill|tp4_allgather_prefill) ;;
   *)
@@ -74,6 +101,8 @@ export NCCL_NVLS_ENABLE=0
 export CUDA_DEVICE_MAX_CONNECTIONS=8
 export CUDA_MODULE_LOADING=AUTO
 unset NCCL_ALGO NCCL_PROTO SGLANG_NCCL_SO_PATH NCCL_GRAPH_MIXING_SUPPORT
+if [[ "${nccl_algo}" != auto ]]; then export NCCL_ALGO="${nccl_algo}"; fi
+if [[ "${nccl_proto}" != auto ]]; then export NCCL_PROTO="${nccl_proto}"; fi
 export NCCL_DEBUG=TRACE
 export NCCL_DEBUG_SUBSYS=INIT,GRAPH,COLL,TUNING,REG,NVLS
 
@@ -89,9 +118,27 @@ fi
 run_root="${CAMPAIGN_ROOT}/profiler/tp4/${session}-${workload}-${mode}"
 [[ ! -e "${run_root}" ]] || { echo "refusing existing run directory: ${run_root}" >&2; exit 73; }
 mkdir -p "${run_root}"
+
+record_incomplete_run() {
+  status=$?
+  if [[ ${status} -ne 0 ]]; then
+    {
+      echo "status=INCOMPLETE_INVALID_FOR_PERFORMANCE_CLAIMS"
+      echo "exit_code=${status}"
+      echo "detected_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      echo "reason=the locked profiler bundle exited before export and analysis completed"
+      echo "compute_processes_at_exit:"
+      nvidia-smi --query-compute-apps=pid,process_name,used_gpu_memory \
+        --format=csv,noheader,nounits 2>&1 || true
+    } > "${run_root}/INCOMPLETE.txt"
+  fi
+}
+trap record_incomplete_run EXIT
 export NCCL_DEBUG_FILE="${run_root}/nccl.%h.%p.log"
 printf '%s\n' "${kernel_harness_status_before}" > "${run_root}/kernel-harness.git-status.txt"
 printf '%s\n' "${sglang_status_before}" > "${run_root}/sglang.git-status.txt"
+export SERVING_NATIVE_KH_STATUS_BEFORE_FILE="${run_root}/kernel-harness.git-status.txt"
+export SERVING_NATIVE_SGLANG_STATUS_BEFORE_FILE="${run_root}/sglang.git-status.txt"
 
 {
   echo "lane=diagnostic_tp4_not_production_tp8"
@@ -101,6 +148,8 @@ printf '%s\n' "${sglang_status_before}" > "${run_root}/sglang.git-status.txt"
   echo "kernel_harness_sha=$(git rev-parse HEAD)"
   echo "sglang_sha=$(git -C "${SGLANG_ROOT}" rev-parse HEAD)"
   echo "cuda_visible_devices=${CUDA_VISIBLE_DEVICES:-UNSET}"
+  echo "nccl_algo=${nccl_algo}"
+  echo "nccl_proto=${nccl_proto}"
   env | sort | grep -E '^(CUDA|NCCL|NVTE|SGLANG)_' || true
 } > "${run_root}/profile.env"
 nvidia-smi topo -m > "${run_root}/topology.txt"
@@ -133,6 +182,19 @@ timeout --signal=TERM --kill-after=30s 900s \
     "${candidate_args[@]}" 2>&1 | tee "${run_root}/${workload}.${mode}.log"
 assert_no_external_cuda
 
+shopt -s nullglob
+nccl_logs=("${run_root}"/nccl.*.log)
+{
+  echo "# NCCL TRACE decision lines; inspect the original logs for full context."
+  if [[ ${#nccl_logs[@]} -eq 0 ]]; then
+    echo "NO_NCCL_LOGS_FOUND"
+  else
+    grep -hE 'AllGather|algorithm|protocol|Algo|Proto|TUNING|Channel|NVLS|P2P' \
+      "${nccl_logs[@]}" || true
+  fi
+} > "${run_root}/nccl-decisions.txt"
+shopt -u nullglob
+
 nsys export \
   --type=sqlite \
   --include-json=true \
@@ -149,6 +211,12 @@ nsys stats \
 "${CAMPAIGN_ROOT}/analysis/nsys_collective_report.py" \
   "${prefix}.sqlite" \
   --output "${run_root}/collective-report.json"
+
+trap - EXIT
+{
+  echo "status=COMPLETE"
+  echo "completed_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+} > "${run_root}/COMPLETE.txt"
 
 echo "TP4 profiler artifacts: ${run_root}"
 echo "Do not use this trace as TP8 algorithm, protocol, traffic, or latency evidence."

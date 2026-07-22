@@ -6,3 +6,9 @@ runs write timestamped subdirectories here. External TP8 runs must use the separ
 
 Commit JSON, stdout/stderr logs, environment/import facts, topology, and git status
 together. Do not hand-edit benchmark JSON.
+
+The locked launcher writes `COMPLETE.txt` only after every requested replicate
+finishes. Any early exit writes `INCOMPLETE.txt`; all JSON in that bundle is
+retained for diagnosis but excluded from performance gates. `--workload` limits a
+bundle to one named TP4 workload when scarce lock time should not be spent on all
+four diagnostics.

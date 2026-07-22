@@ -94,6 +94,16 @@ def _per_rank_samples(payload: dict[str, Any], kind: str) -> list[Any]:
     ]
 
 
+def _find_bundle_marker(path: Path, marker: str) -> Path | None:
+    for parent in (path.parent, *path.parents):
+        candidate = parent / marker
+        if candidate.is_file():
+            return candidate
+        if parent == CAMPAIGN_ROOT:
+            break
+    return None
+
+
 def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
     workload = payload.get("workload")
     if not isinstance(workload, dict) or "name" not in workload:
@@ -136,6 +146,73 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
     candidate_metadata = metadata.get("candidate", {}) if isinstance(metadata, dict) else {}
     git_metadata = metadata.get("git", {}) if isinstance(metadata, dict) else {}
     environment = metadata.get("environment", {}) if isinstance(metadata, dict) else {}
+    if not isinstance(candidate_metadata, dict):
+        candidate_metadata = {}
+    if not isinstance(git_metadata, dict):
+        git_metadata = {}
+    if not isinstance(environment, dict):
+        environment = {}
+    measurement = payload.get("measurement", {})
+    if not isinstance(measurement, dict):
+        measurement = {}
+    warmup_count = measurement.get("warmup")
+    repeat_count = measurement.get("repeat")
+    session_start = git_metadata.get("session_start", {})
+    if not isinstance(session_start, dict):
+        session_start = {}
+    kh_start = session_start.get("kernel_harness", {})
+    sg_start = session_start.get("sglang", {})
+    if not isinstance(kh_start, dict):
+        kh_start = {}
+    if not isinstance(sg_start, dict):
+        sg_start = {}
+    imports = metadata.get("imports", {}) if isinstance(metadata, dict) else {}
+    loaded_imports_match = bool(imports) and all(
+        isinstance(item, dict)
+        and (not item.get("loaded") or item.get("matches_expected") is True)
+        for item in imports.values()
+    )
+    correctness_dict = (
+        explicit_correctness if isinstance(explicit_correctness, dict) else {}
+    )
+    execution_mode = payload.get(
+        "execution_mode", workload.get("execution_mode", "")
+    )
+    graph_correctness = (
+        correctness_dict.get("reference_graph_ordering_replays") == 3
+        and correctness_dict.get("candidate_graph_ordering_replays") == 3
+        if execution_mode == "cuda_graph_replay" and candidate_path
+        else True
+    )
+    incomplete_marker = _find_bundle_marker(path, "INCOMPLETE.txt")
+    complete_marker = _find_bundle_marker(path, "COMPLETE.txt")
+    eligibility_failures: list[str] = []
+    if not candidate_path:
+        eligibility_failures.append("reference-only result")
+    if not isinstance(warmup_count, int) or warmup_count < 5:
+        eligibility_failures.append("warmup below 5 or not recorded")
+    if not isinstance(repeat_count, int) or repeat_count < 30:
+        eligibility_failures.append("repeat below 30 or not recorded")
+    if kh_start.get("lines") != [] or sg_start.get("lines") != []:
+        eligibility_failures.append("clean pre-session source status not recorded")
+    if not loaded_imports_match:
+        eligibility_failures.append("loaded import path mismatch or not recorded")
+    if correctness_dict.get("exact") is not True:
+        eligibility_failures.append("exact correctness contract not recorded")
+    if not graph_correctness:
+        eligibility_failures.append("three candidate/reference ordering replays missing")
+    if candidate.get("applicable", candidate_metadata.get("applicable")) is not True:
+        eligibility_failures.append("candidate not explicitly applicable")
+    if candidate_path and (
+        not isinstance(speedup, (int, float))
+        or len(_raw_by_kind(payload, "reference")) != repeat_count
+        or len(_raw_by_kind(payload, "candidate")) != repeat_count
+    ):
+        eligibility_failures.append("complete paired raw sample set not recorded")
+    if incomplete_marker is not None:
+        eligibility_failures.append(f"incomplete bundle marker: {incomplete_marker}")
+    if complete_marker is None:
+        eligibility_failures.append("complete bundle marker missing")
     observed_backend = ""
     expected_backend = workload.get("expected_backend", "")
     if per_rank_metadata and isinstance(per_rank_metadata[0], dict):
@@ -153,9 +230,7 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
         "local_m": workload.get("params", {}).get("local_tokens"),
         "world_size": world_size,
         "evidence_lane": lane,
-        "execution_mode": payload.get(
-            "execution_mode", workload.get("execution_mode", "")
-        ),
+        "execution_mode": execution_mode,
         "backend_observed": observed_backend,
         "backend_expected": expected_backend,
         "reference_p50_ms": _median(reference),
@@ -172,6 +247,8 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
         ),
         "candidate_effective_backend": candidate.get("effective_backend", ""),
         "candidate_sha256": candidate_metadata.get("sha256", ""),
+        "measurement_warmup": warmup_count,
+        "measurement_repeat": repeat_count,
         # A result is persisted only after every rank passes the pre-timing
         # correctness probes. Keep the contract separate from that outcome.
         "correctness_status": "pass",
@@ -181,6 +258,13 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
         "kernel_harness_status": git_metadata.get("kernel_harness_status", []),
         "sglang_head": git_metadata.get("sglang_head", ""),
         "sglang_status": git_metadata.get("sglang_status", []),
+        "kernel_harness_session_start_status": kh_start.get("lines"),
+        "sglang_session_start_status": sg_start.get("lines"),
+        "loaded_imports_match": loaded_imports_match,
+        "bundle_complete": complete_marker is not None,
+        "bundle_incomplete": incomplete_marker is not None,
+        "oracle_session_eligible": not eligibility_failures,
+        "oracle_ineligibility_reasons": eligibility_failures,
         "nccl_algo_env": environment.get("NCCL_ALGO"),
         "nccl_proto_env": environment.get("NCCL_PROTO"),
         "reference_rank_max_samples_ms": (
@@ -218,27 +302,30 @@ def _oracle_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     oracle: list[dict[str, Any]] = []
     for key, members in grouped.items():
+        eligible_members = [
+            row for row in members if row["oracle_session_eligible"]
+        ]
         speedups = [
             float(row["paired_p50_speedup"])
-            for row in members
+            for row in eligible_members
             if isinstance(row["paired_p50_speedup"], (int, float))
         ]
         reference_p50 = [
             float(row["reference_p50_ms"])
-            for row in members
+            for row in eligible_members
             if isinstance(row["reference_p50_ms"], (int, float))
         ]
         candidate_p50 = [
             float(row["candidate_p50_ms"])
-            for row in members
+            for row in eligible_members
             if isinstance(row["candidate_p50_ms"], (int, float))
         ]
         paired_sessions = len(speedups)
         local_gate = (
             paired_sessions >= 3
             and all(speedup >= 1.03 for speedup in speedups)
-            and all(row["candidate_applicable"] is not False for row in members)
-            and all(row["correctness_status"] == "pass" for row in members)
+            and all(row["candidate_applicable"] is True for row in eligible_members)
+            and all(row["correctness_status"] == "pass" for row in eligible_members)
         )
         oracle.append(
             {
@@ -254,6 +341,8 @@ def _oracle_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "sglang_head": key[7],
                 "sessions": len(members),
                 "paired_sessions": paired_sessions,
+                "oracle_eligible_sessions": len(eligible_members),
+                "excluded_sessions": len(members) - len(eligible_members),
                 "reference_session_p50_median_ms": (
                     statistics.median(reference_p50) if reference_p50 else None
                 ),
@@ -266,11 +355,11 @@ def _oracle_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "min_session_paired_speedup": min(speedups) if speedups else None,
                 "max_session_paired_speedup": max(speedups) if speedups else None,
                 "all_candidate_applicable": all(
-                    row["candidate_applicable"] is not False for row in members
-                ),
+                    row["candidate_applicable"] is True for row in eligible_members
+                ) if eligible_members else False,
                 "all_correct": all(
-                    row["correctness_status"] == "pass" for row in members
-                ),
+                    row["correctness_status"] == "pass" for row in eligible_members
+                ) if eligible_members else False,
                 "backend_observed": sorted(
                     {
                         str(row["backend_observed"])
@@ -285,6 +374,14 @@ def _oracle_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     row["kernel_harness_status"] for row in members
                 ],
                 "sglang_statuses": [row["sglang_status"] for row in members],
+                "excluded_session_reasons": [
+                    {
+                        "artifact": row["artifact"],
+                        "reasons": row["oracle_ineligibility_reasons"],
+                    }
+                    for row in members
+                    if not row["oracle_session_eligible"]
+                ],
                 "passes_conservative_local_3_session_gate": local_gate,
                 "promotion_eligible": False,
                 "artifact_count": len(members),
@@ -322,6 +419,7 @@ def _markdown(
         "paired_p50_speedup",
         "candidate_effective_backend",
         "passes_3pct_micro_gate",
+        "oracle_session_eligible",
         "correctness_status",
         "promotion_eligible",
         "artifact",

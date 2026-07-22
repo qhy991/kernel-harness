@@ -20,5 +20,10 @@ Profiler timing is not benchmark evidence: NCCL TRACE, CUDA graph node tracing,
 event tracing, and 10 kHz GPU metrics all perturb latency. The report is used for
 kernel identity, algorithm/protocol, launch/event gaps, and overlap only.
 
+Use `--nccl-algo` and `--nccl-proto` on the profiler helper to reproduce one
+forced configuration from the diagnostic lane. The exact values are persisted in
+`profile.env`; `auto` first unsets both variables. Failed/intruded profiler bundles
+carry `INCOMPLETE.txt` and are not trace evidence.
+
 TP4 traces remain diagnostic and cannot establish TP8 algorithm, protocol, traffic,
 or latency behavior.
