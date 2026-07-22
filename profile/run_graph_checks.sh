@@ -56,7 +56,7 @@ export DG_PRINT_CONFIGS=1
 export DG_USE_NVIDIA_TOOLS=1
 
 campaign_id=$("$PYTHON" "$SUMMARIZER" \
-    --manifest "$MANIFEST" --print-campaign-id)
+    --manifest "$MANIFEST" --print-campaign-id --require-measurement-head)
 mkdir -p "$RUN_DIR/analysis/graph" "$RUN_DIR/reports"
 
 # Graph evidence must consume the already inventoried candidate cache rather

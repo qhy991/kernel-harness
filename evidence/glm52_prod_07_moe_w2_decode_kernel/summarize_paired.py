@@ -33,6 +33,15 @@ CONFIG_HARNESS = (
 GRAPH_HARNESS = (
     ROOT / "profile/moe-w2-packed-baseline/harness/graph_replay.py"
 ).resolve()
+EDGE_HARNESS = (
+    ROOT / "profile/moe-w2-packed-baseline/harness/edge_mask_correctness.py"
+).resolve()
+INVENTORY_HARNESS = (EVIDENCE / "inventory_jit_cache.py").resolve()
+ALIGNMENT_DRIVER = (ROOT / "profile/run_alignment_portfolio.sh").resolve()
+PROFILE_DRIVER = (
+    ROOT / "profile/moe-w2-packed-baseline/harness/run_profiles.sh"
+).resolve()
+GRAPH_DRIVER = (ROOT / "profile/run_graph_checks.sh").resolve()
 DEFAULT_MANIFEST = EVIDENCE / "alignment_campaign_manifest.json"
 PINNED = {
     "deep_gemm_version": "0.1.4.post1",
@@ -110,19 +119,47 @@ def _manifest_contract() -> dict[str, Any]:
             "benchmark": _sha256(BENCHMARK_HARNESS),
             "config_probe": _sha256(CONFIG_HARNESS),
             "graph": _sha256(GRAPH_HARNESS),
+            "edge": _sha256(EDGE_HARNESS),
+            "summarizer": _sha256(Path(__file__).resolve()),
+            "inventory": _sha256(INVENTORY_HARNESS),
+            "alignment_driver": _sha256(ALIGNMENT_DRIVER),
+            "profile_driver": _sha256(PROFILE_DRIVER),
+            "graph_driver": _sha256(GRAPH_DRIVER),
         },
     }
 
 
-def _init_or_load_manifest(path: Path, *, create: bool) -> dict[str, Any]:
+def _init_or_load_manifest(
+    path: Path, *, create: bool, require_measurement_head: bool
+) -> dict[str, Any]:
     expected = _manifest_contract()
     if path.exists():
         manifest = json.loads(path.read_text())
         for key, value in expected.items():
+            if key == "git_heads":
+                continue
             if manifest.get(key) != value:
                 raise RuntimeError(
                     f"campaign manifest drift for {key}: {manifest.get(key)!r} != {value!r}"
                 )
+        manifest_heads = manifest.get("git_heads", {})
+        if manifest_heads.get("sglang") != expected["git_heads"]["sglang"]:
+            raise RuntimeError(
+                "campaign manifest drift for SGLang HEAD: "
+                f"{manifest_heads.get('sglang')!r} != "
+                f"{expected['git_heads']['sglang']!r}"
+            )
+        if (
+            require_measurement_head
+            and manifest_heads.get("kernel_harness")
+            != expected["git_heads"]["kernel_harness"]
+        ):
+            raise RuntimeError(
+                "current Kernel-Harness HEAD differs from the measurement HEAD; "
+                "new/resumed GPU artifacts are forbidden. Post-collection audit may "
+                "omit --require-measurement-head because artifact HEADs and exact "
+                "harness hashes remain validated."
+            )
         campaign_id = manifest.get("campaign_id")
         if not isinstance(campaign_id, str) or not campaign_id:
             raise RuntimeError("campaign manifest has no valid campaign_id")
@@ -646,6 +683,11 @@ def main() -> int:
     parser.add_argument("--campaign", choices=("alignment", "sms", "all"), default="alignment")
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--init-manifest", action="store_true")
+    parser.add_argument(
+        "--require-measurement-head",
+        action="store_true",
+        help="fail unless current Kernel-Harness HEAD is the manifest measurement HEAD",
+    )
     parser.add_argument("--print-campaign-id", action="store_true")
     parser.add_argument("--validate-artifact", type=Path)
     parser.add_argument("--validate-config-metadata", type=Path)
@@ -656,7 +698,11 @@ def main() -> int:
     parser.add_argument("--allow-incomplete", action="store_true")
     parser.add_argument("--output-prefix")
     args = parser.parse_args()
-    manifest = _init_or_load_manifest(args.manifest, create=args.init_manifest)
+    manifest = _init_or_load_manifest(
+        args.manifest,
+        create=args.init_manifest,
+        require_measurement_head=args.require_measurement_head,
+    )
     if args.init_manifest or args.print_campaign_id:
         print(manifest["campaign_id"])
         return 0

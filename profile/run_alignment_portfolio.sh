@@ -73,7 +73,8 @@ if [[ ! -e "$MANIFEST" ]]; then
     done
 fi
 
-campaign_id=$("$PYTHON" "$SUMMARIZER" --manifest "$MANIFEST" --init-manifest)
+campaign_id=$("$PYTHON" "$SUMMARIZER" \
+    --manifest "$MANIFEST" --init-manifest --require-measurement-head)
 if [[ -z "$campaign_id" ]]; then
     echo "failed to initialize campaign identity" >&2
     exit 65
