@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 14,
+  "generated_from_entries": 15,
   "mistakes": [
     {
       "class": "launch-overhead::sglang-cutedsl-tgv-direct",
@@ -230,6 +230,101 @@
       ],
       "whys": [
         "The direct grid removed prefix-scan work but scalar conversion and store code measured 47.2 us on M=16, still slower than SGLang's vectorized production kernel."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "none-identified::sglang-cutedsl-tgv-direct",
+      "bottleneck": "none-identified",
+      "technique": "sglang-cutedsl-tgv-direct",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_wk_weights_fused"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The immutable paired fused prepare/store results are 0.564382x, 0.562612x, and 0.553539x, while isolated results are 0.329284x, 0.322368x, and 0.361148x; every 60-pair repetition regresses decisively."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "none-identified::profiler-fidelity-audit",
+      "bottleneck": "none-identified",
+      "technique": "profiler-fidelity-audit",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_wk_weights_fused"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Nsys inflated the region by more than 6.2x, so its absolute gaps and idle fraction are retained only as instrumented-trace data and the launch-overhead bottleneck label is withdrawn."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "none-identified::flashinfer-bf16-backend-sweep",
+      "bottleneck": "none-identified",
+      "technique": "flashinfer-bf16-backend-sweep",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_wk_weights_fused"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Every isolated backend is slower at 0.109375x to 0.315262x, so none can plausibly recover its adapter and kernel loss in the target prepare/store subregion."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "none-identified::exact-stock-linear-single-stream-control",
+      "bottleneck": "none-identified",
+      "technique": "exact-stock-linear-single-stream-control",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_wk_weights_fused"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Immutable fused prepare/store results are 1.012753x, 0.985414x, and 0.978400x, so no repetition clears 1.03x; the matched capture serializes all four operations on one stream but is too perturbed for its timing to replace the unprofiled result."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "none-identified::aten-torch-mm-direct",
+      "bottleneck": "none-identified",
+      "technique": "aten-torch-mm-direct",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_wk_weights_fused"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Immutable isolated results are 0.984024x, 0.995630x, and 0.996183x; immutable fused prepare/store results are 1.003540x, 1.032630x, and 1.002945x, so only one repetition clears 1.03x."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

@@ -1,6 +1,24 @@
 {
   "campaigns": [
     {
+      "campaign_id": "immutable_hardened_campaign",
+      "expected_result_count": 23,
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "missing_profiler_artifacts": [],
+      "missing_result_files": [],
+      "present_result_count": 23,
+      "status_file": "evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/status.txt",
+      "status_lines": [
+        "2026-07-22T17:58:08Z\tSTART immutable same-GPU validation",
+        "2026-07-22T18:02:57Z\tdisposition=PASS_NO_REPLACEMENT_INNER_GATE exit_code=0"
+      ],
+      "wrapper_log": "evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/environment.txt"
+    },
+    {
       "campaign_id": "superseded_fp8_wq_backend_campaign",
       "expected_result_count": 20,
       "gpu": {
@@ -109,7 +127,7 @@
     "cross_campaign_warning": "campaigns used different locked physical GPUs; compare only paired ratios recorded within each result file",
     "marginal_latency_warning": "reference and candidate latency medians are descriptive marginal medians; their quotient is not reported as a paired speedup"
   },
-  "result_file_count": 51,
+  "result_file_count": 74,
   "results": [
     {
       "campaign_id": "exact_bf16_wq_campaign",
@@ -1030,6 +1048,1089 @@
       "reference_policy": "SGLANG_GLM52_OPT=0 production path",
       "series_id": "region_single_stream",
       "source_file": "region_single_stream_03.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "reference",
+      "candidate_latency_ms": {
+        "median": 0.02566399984061718,
+        "min": 0.023104000836610794,
+        "p95": 0.028543999418616295,
+        "sample_count": 60
+      },
+      "candidate_metadata": null,
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/reference.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_cuda_event",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.02566399984061718,
+        "reference": 0.02521600015461445
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.9906994765815653,
+        "p10": 0.923718755008183,
+        "p90": 1.1620111702776987,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.02521600015461445,
+        "min": 0.022784000262618065,
+        "p95": 0.03580800071358681,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "isolated_identity",
+      "source_file": "isolated_identity.json",
+      "source_symbol": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "bf16_linear",
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "stock_reference_only",
+      "candidate_latency_ms": null,
+      "candidate_metadata": null,
+      "candidate_path": null,
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_cuda_event",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": null,
+        "reference": 0.03129600081592798
+      },
+      "measurement_kind": "reference_only",
+      "paired_speedup": null,
+      "reference_latency_ms": {
+        "median": 0.03129600081592798,
+        "min": 0.027744000777602196,
+        "p95": 0.043776001781225204,
+        "sample_count": 30
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "isolated_stock",
+      "source_file": "isolated_stock_01.json",
+      "source_symbol": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear",
+      "timing_contract": "maximum CUDA-event latency across ranks",
+      "workload_family": "bf16_linear",
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "stock_reference_only",
+      "candidate_latency_ms": null,
+      "candidate_metadata": null,
+      "candidate_path": null,
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_cuda_event",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": null,
+        "reference": 0.026319999247789383
+      },
+      "measurement_kind": "reference_only",
+      "paired_speedup": null,
+      "reference_latency_ms": {
+        "median": 0.026319999247789383,
+        "min": 0.02319999970495701,
+        "p95": 0.029152000322937965,
+        "sample_count": 30
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "isolated_stock",
+      "source_file": "isolated_stock_02.json",
+      "source_symbol": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear",
+      "timing_contract": "maximum CUDA-event latency across ranks",
+      "workload_family": "bf16_linear",
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "stock_reference_only",
+      "candidate_latency_ms": null,
+      "candidate_metadata": null,
+      "candidate_path": null,
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_cuda_event",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": null,
+        "reference": 0.02588800061494112
+      },
+      "measurement_kind": "reference_only",
+      "paired_speedup": null,
+      "reference_latency_ms": {
+        "median": 0.02588800061494112,
+        "min": 0.02380800060927868,
+        "p95": 0.031039999797940254,
+        "sample_count": 30
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "isolated_stock",
+      "source_file": "isolated_stock_03.json",
+      "source_symbol": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear",
+      "timing_contract": "maximum CUDA-event latency across ranks",
+      "workload_family": "bf16_linear",
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "sglang_cutedsl_tgv_direct",
+      "candidate_latency_ms": {
+        "median": 0.09356799721717834,
+        "min": 0.08137600123882294,
+        "p95": 0.11641599982976913,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "sglang_cutedsl_tgv_direct",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ]
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_wk_cutedsl_tgv.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_cuda_event",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.09356799721717834,
+        "reference": 0.03175999969244003
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.3292837941664354,
+        "p10": 0.2486424589789881,
+        "p90": 0.4348777936386521,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.03175999969244003,
+        "min": 0.02611199952661991,
+        "p95": 0.040192000567913055,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "isolated_tgv",
+      "source_file": "isolated_tgv_01.json",
+      "source_symbol": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "bf16_linear",
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "sglang_cutedsl_tgv_direct",
+      "candidate_latency_ms": {
+        "median": 0.09563199803233147,
+        "min": 0.0806720033288002,
+        "p95": 0.12403199821710587,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "sglang_cutedsl_tgv_direct",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ]
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_wk_cutedsl_tgv.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_cuda_event",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.09563199803233147,
+        "reference": 0.033136000856757164
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.3223677442303878,
+        "p10": 0.2535714384706907,
+        "p90": 0.4539900763824998,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.033136000856757164,
+        "min": 0.025887999683618546,
+        "p95": 0.04403200000524521,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "isolated_tgv",
+      "source_file": "isolated_tgv_02.json",
+      "source_symbol": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "bf16_linear",
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "sglang_cutedsl_tgv_direct",
+      "candidate_latency_ms": {
+        "median": 0.09318400174379349,
+        "min": 0.08086399734020233,
+        "p95": 0.11993599683046341,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "sglang_cutedsl_tgv_direct",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ]
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_wk_cutedsl_tgv.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_cuda_event",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.09318400174379349,
+        "reference": 0.03300799988210201
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.36114773315918514,
+        "p10": 0.2473639178185447,
+        "p90": 0.4599463481108056,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.03300799988210201,
+        "min": 0.02566399984061718,
+        "p95": 0.05158400163054466,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "isolated_tgv",
+      "source_file": "isolated_tgv_03.json",
+      "source_symbol": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "bf16_linear",
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "torch_mm_direct",
+      "candidate_latency_ms": {
+        "median": 0.026560000143945217,
+        "min": 0.024159999564290047,
+        "p95": 0.042399998754262924,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "torch_mm_direct",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ]
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_wk_torch_mm.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_cuda_event",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.026560000143945217,
+        "reference": 0.02587199956178665
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.9840240578040619,
+        "p10": 0.7208029619627794,
+        "p90": 1.055989552937895,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.02587199956178665,
+        "min": 0.023423999547958374,
+        "p95": 0.033663999289274216,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "isolated_torch_mm",
+      "source_file": "isolated_torch_mm_01.json",
+      "source_symbol": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "bf16_linear",
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "torch_mm_direct",
+      "candidate_latency_ms": {
+        "median": 0.025760000571608543,
+        "min": 0.023360000923275948,
+        "p95": 0.03497600182890892,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "torch_mm_direct",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ]
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_wk_torch_mm.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_cuda_event",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.025760000571608543,
+        "reference": 0.02571200020611286
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.9956304778593068,
+        "p10": 0.92825109626169,
+        "p90": 1.2946210642139373,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.02571200020611286,
+        "min": 0.023391999304294586,
+        "p95": 0.04064000025391579,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "isolated_torch_mm",
+      "source_file": "isolated_torch_mm_02.json",
+      "source_symbol": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "bf16_linear",
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "torch_mm_direct",
+      "candidate_latency_ms": {
+        "median": 0.025936000049114227,
+        "min": 0.024032000452280045,
+        "p95": 0.030208000913262367,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "torch_mm_direct",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ]
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_wk_torch_mm.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_cuda_event",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.025936000049114227,
+        "reference": 0.025728000327944756
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.9961832140212037,
+        "p10": 0.879049698970221,
+        "p90": 1.0732356994785803,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.025728000327944756,
+        "min": 0.02364799939095974,
+        "p95": 0.03001599945127964,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "isolated_torch_mm",
+      "source_file": "isolated_torch_mm_03.json",
+      "source_symbol": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "bf16_linear",
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "reference",
+      "candidate_latency_ms": {
+        "median": 0.13553600013256073,
+        "min": 0.1303039938211441,
+        "p95": 0.15839999914169312,
+        "sample_count": 60
+      },
+      "candidate_metadata": null,
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/reference.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.13553600013256073,
+        "reference": 0.13598399609327316
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.9976252563320965,
+        "p10": 0.8883149485482882,
+        "p90": 1.166065947534597,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.13598399609327316,
+        "min": 0.13068799674510956,
+        "p95": 0.16044799983501434,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_identity",
+      "source_file": "region_identity.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "stock_bf16_single_stream_schedule",
+      "candidate_latency_ms": {
+        "median": 0.13996800035238266,
+        "min": 0.132192000746727,
+        "p95": 0.1807360053062439,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "stock_bf16_single_stream_schedule",
+        "delta": "Indexer._fused_q_prepare_and_store(enable_dual_stream=False)",
+        "execution_mode": "eager_single_stream_trial",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ],
+        "wk_backend": "stock ReplicatedLinear -> UnquantizedLinearMethod"
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_single_stream.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.13996800035238266,
+        "reference": 0.13921599835157394
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 1.0127525513021622,
+        "p10": 0.8927887483716467,
+        "p90": 1.192307708807047,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.13921599835157394,
+        "min": 0.13132800161838531,
+        "p95": 0.2019519954919815,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_single_stream",
+      "source_file": "region_single_stream_01.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "stock_bf16_single_stream_schedule",
+      "candidate_latency_ms": {
+        "median": 0.13607999682426453,
+        "min": 0.13148799538612366,
+        "p95": 0.16124799847602844,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "stock_bf16_single_stream_schedule",
+        "delta": "Indexer._fused_q_prepare_and_store(enable_dual_stream=False)",
+        "execution_mode": "eager_single_stream_trial",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ],
+        "wk_backend": "stock ReplicatedLinear -> UnquantizedLinearMethod"
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_single_stream.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.13607999682426453,
+        "reference": 0.13603200018405914
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.9854136469809146,
+        "p10": 0.8438967033511582,
+        "p90": 1.0742597398034304,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.13603200018405914,
+        "min": 0.12825599312782288,
+        "p95": 0.15014399588108063,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_single_stream",
+      "source_file": "region_single_stream_02.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "stock_bf16_single_stream_schedule",
+      "candidate_latency_ms": {
+        "median": 0.14369600266218185,
+        "min": 0.13728000223636627,
+        "p95": 0.17097599804401398,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "stock_bf16_single_stream_schedule",
+        "delta": "Indexer._fused_q_prepare_and_store(enable_dual_stream=False)",
+        "execution_mode": "eager_single_stream_trial",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ],
+        "wk_backend": "stock ReplicatedLinear -> UnquantizedLinearMethod"
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_single_stream.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.14369600266218185,
+        "reference": 0.14025600254535675
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.9784003277996749,
+        "p10": 0.825092946166266,
+        "p90": 1.1701419791803536,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.14025600254535675,
+        "min": 0.13222399353981018,
+        "p95": 0.16864000260829926,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_single_stream",
+      "source_file": "region_single_stream_03.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "stock_reference_only",
+      "candidate_latency_ms": null,
+      "candidate_metadata": null,
+      "candidate_path": null,
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": null,
+        "reference": 0.14404799789190292
+      },
+      "measurement_kind": "reference_only",
+      "paired_speedup": null,
+      "reference_latency_ms": {
+        "median": 0.14404799789190292,
+        "min": 0.1329279989004135,
+        "p95": 0.1719360053539276,
+        "sample_count": 30
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_stock",
+      "source_file": "region_stock_01.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "stock_reference_only",
+      "candidate_latency_ms": null,
+      "candidate_metadata": null,
+      "candidate_path": null,
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": null,
+        "reference": 0.1436159983277321
+      },
+      "measurement_kind": "reference_only",
+      "paired_speedup": null,
+      "reference_latency_ms": {
+        "median": 0.1436159983277321,
+        "min": 0.1329279989004135,
+        "p95": 0.16624000668525696,
+        "sample_count": 30
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_stock",
+      "source_file": "region_stock_02.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "stock_reference_only",
+      "candidate_latency_ms": null,
+      "candidate_metadata": null,
+      "candidate_path": null,
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": null,
+        "reference": 0.1751680001616478
+      },
+      "measurement_kind": "reference_only",
+      "paired_speedup": null,
+      "reference_latency_ms": {
+        "median": 0.1751680001616478,
+        "min": 0.13468800485134125,
+        "p95": 0.28271999955177307,
+        "sample_count": 30
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_stock",
+      "source_file": "region_stock_03.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "sglang_cutedsl_tgv_direct",
+      "candidate_latency_ms": {
+        "median": 0.2795040011405945,
+        "min": 0.23286400735378265,
+        "p95": 0.3442560136318207,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "sglang_cutedsl_tgv_direct",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ]
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_wk_cutedsl_tgv.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.2795040011405945,
+        "reference": 0.15350400656461716
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.5643817942754059,
+        "p10": 0.45465994605210325,
+        "p90": 0.6317603911709779,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.15350400656461716,
+        "min": 0.13225600123405457,
+        "p95": 0.20204800367355347,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_tgv",
+      "source_file": "region_tgv_01.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "sglang_cutedsl_tgv_direct",
+      "candidate_latency_ms": {
+        "median": 0.28462401032447815,
+        "min": 0.24617600440979004,
+        "p95": 0.3489280045032501,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "sglang_cutedsl_tgv_direct",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ]
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_wk_cutedsl_tgv.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.28462401032447815,
+        "reference": 0.15833600610494614
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.562611927630759,
+        "p10": 0.44187228842953896,
+        "p90": 0.7000614298901684,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.15833600610494614,
+        "min": 0.13417600095272064,
+        "p95": 0.21315200626850128,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_tgv",
+      "source_file": "region_tgv_02.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "sglang_cutedsl_tgv_direct",
+      "candidate_latency_ms": {
+        "median": 0.26848000288009644,
+        "min": 0.23254400491714478,
+        "p95": 0.32121598720550537,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "sglang_cutedsl_tgv_direct",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ]
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_wk_cutedsl_tgv.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.26848000288009644,
+        "reference": 0.14792000502347946
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 0.5535389751688682,
+        "p10": 0.4682117617145048,
+        "p90": 0.7054097519998244,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.14792000502347946,
+        "min": 0.1327040046453476,
+        "p95": 0.19855999946594238,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_tgv",
+      "source_file": "region_tgv_03.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "torch_mm_direct",
+      "candidate_latency_ms": {
+        "median": 0.13409599661827087,
+        "min": 0.12908799946308136,
+        "p95": 0.1510400027036667,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "torch_mm_direct",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ]
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_wk_torch_mm.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.13409599661827087,
+        "reference": 0.13449600338935852
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 1.003540299840511,
+        "p10": 0.899364382219908,
+        "p90": 1.106194703434527,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.13449600338935852,
+        "min": 0.13043199479579926,
+        "p95": 0.15078400075435638,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_torch_mm",
+      "source_file": "region_torch_mm_01.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "torch_mm_direct",
+      "candidate_latency_ms": {
+        "median": 0.14550399780273438,
+        "min": 0.12969599664211273,
+        "p95": 0.21011200547218323,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "torch_mm_direct",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ]
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_wk_torch_mm.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.14550399780273438,
+        "reference": 0.14123199880123138
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 1.032630373610381,
+        "p10": 0.8199393051655922,
+        "p90": 1.173849971592405,
+        "passes_3pct_median_gate": true,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.14123199880123138,
+        "min": 0.13228799402713776,
+        "p95": 0.2621760070323944,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_torch_mm",
+      "source_file": "region_torch_mm_02.json",
+      "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+      "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+      "workload_family": "indexer_fused_prepare_store",
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "torch_mm_direct",
+      "candidate_latency_ms": {
+        "median": 0.14243199676275253,
+        "min": 0.1318719983100891,
+        "p95": 0.17824000120162964,
+        "sample_count": 60
+      },
+      "candidate_metadata": {
+        "backend": "torch_mm_direct",
+        "shape_guard_intended": [
+          4096,
+          160,
+          6144
+        ]
+      },
+      "candidate_path": "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/source/indexer_wk_torch_mm.py",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "execution_mode": "eager_dual_stream",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "m": 4096,
+      "marginal_latency_medians_ms": {
+        "candidate": 0.14243199676275253,
+        "reference": 0.14100799709558487
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "median": 1.0029454436064635,
+        "p10": 0.796409291689894,
+        "p90": 1.2293132710643655,
+        "passes_3pct_median_gate": false,
+        "sample_count": 60
+      },
+      "reference_latency_ms": {
+        "median": 0.14100799709558487,
+        "min": 0.13238400220870972,
+        "p95": 0.17404800653457642,
+        "sample_count": 60
+      },
+      "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+      "series_id": "region_torch_mm",
+      "source_file": "region_torch_mm_03.json",
       "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
       "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
       "workload_family": "indexer_fused_prepare_store",
@@ -2496,14 +3597,22 @@
   "schema_version": 1,
   "separate_validation_lanes": {
     "corrected_tp4_dp4_ep4_live_trace": {
-      "status": "pending"
+      "attempt_artifact": "evidence/glm52_prod_05_indexer_k_weights_prefill/tp4_live/20260722T181018Z-canonical_scheduler_blocker.json",
+      "diagnostic_executed": false,
+      "status": "blocked by shared four-GPU scheduler after 180 exit-75 attempts",
+      "terminal_exit_code": 75
     },
     "exact_fixed_model_qk_ncu": {
-      "status": "pending"
+      "attempt_artifacts": [
+        "evidence/glm52_prod_05_indexer_k_weights_prefill/wrapper_exact_ncu_campaign_attempt1.log",
+        "evidence/glm52_prod_05_indexer_k_weights_prefill/wrapper_exact_ncu_campaign_attempt2.log",
+        "evidence/glm52_prod_05_indexer_k_weights_prefill/wrapper_exact_ncu_campaign_attempt3.log"
+      ],
+      "status": "blocked after three scheduler exit-75 attempts"
     },
     "hardened_same_gpu": {
-      "run_dir": null,
-      "status": "pending"
+      "run_dir": "evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable",
+      "status": "validated"
     }
   },
   "series": [
@@ -2862,6 +3971,419 @@
         "region_single_stream_01.json",
         "region_single_stream_02.json",
         "region_single_stream_03.json"
+      ],
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "reference",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "marginal_latency_medians_ms": {
+        "candidate_per_run": [
+          0.02566399984061718
+        ],
+        "reference_per_run": [
+          0.02521600015461445
+        ]
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "across_run_median_of_recorded_medians": 0.9906994765815653,
+        "all_runs_pass_3pct_gate": false,
+        "passes_3pct_median_gate_per_run": [
+          false
+        ],
+        "per_run_medians": [
+          0.9906994765815653
+        ],
+        "per_run_p10": [
+          0.923718755008183
+        ],
+        "per_run_p90": [
+          1.1620111702776987
+        ]
+      },
+      "run_count": 1,
+      "series_id": "isolated_identity",
+      "source_files": [
+        "isolated_identity.json"
+      ],
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "stock_reference_only",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "marginal_latency_medians_ms": {
+        "candidate_per_run": [],
+        "reference_per_run": [
+          0.03129600081592798,
+          0.026319999247789383,
+          0.02588800061494112
+        ]
+      },
+      "measurement_kind": "reference_only",
+      "paired_speedup": null,
+      "run_count": 3,
+      "series_id": "isolated_stock",
+      "source_files": [
+        "isolated_stock_01.json",
+        "isolated_stock_02.json",
+        "isolated_stock_03.json"
+      ],
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "sglang_cutedsl_tgv_direct",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "marginal_latency_medians_ms": {
+        "candidate_per_run": [
+          0.09356799721717834,
+          0.09563199803233147,
+          0.09318400174379349
+        ],
+        "reference_per_run": [
+          0.03175999969244003,
+          0.033136000856757164,
+          0.03300799988210201
+        ]
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "across_run_median_of_recorded_medians": 0.3292837941664354,
+        "all_runs_pass_3pct_gate": false,
+        "passes_3pct_median_gate_per_run": [
+          false,
+          false,
+          false
+        ],
+        "per_run_medians": [
+          0.3292837941664354,
+          0.3223677442303878,
+          0.36114773315918514
+        ],
+        "per_run_p10": [
+          0.2486424589789881,
+          0.2535714384706907,
+          0.2473639178185447
+        ],
+        "per_run_p90": [
+          0.4348777936386521,
+          0.4539900763824998,
+          0.4599463481108056
+        ]
+      },
+      "run_count": 3,
+      "series_id": "isolated_tgv",
+      "source_files": [
+        "isolated_tgv_01.json",
+        "isolated_tgv_02.json",
+        "isolated_tgv_03.json"
+      ],
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "torch_mm_direct",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "marginal_latency_medians_ms": {
+        "candidate_per_run": [
+          0.026560000143945217,
+          0.025760000571608543,
+          0.025936000049114227
+        ],
+        "reference_per_run": [
+          0.02587199956178665,
+          0.02571200020611286,
+          0.025728000327944756
+        ]
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "across_run_median_of_recorded_medians": 0.9956304778593068,
+        "all_runs_pass_3pct_gate": false,
+        "passes_3pct_median_gate_per_run": [
+          false,
+          false,
+          false
+        ],
+        "per_run_medians": [
+          0.9840240578040619,
+          0.9956304778593068,
+          0.9961832140212037
+        ],
+        "per_run_p10": [
+          0.7208029619627794,
+          0.92825109626169,
+          0.879049698970221
+        ],
+        "per_run_p90": [
+          1.055989552937895,
+          1.2946210642139373,
+          1.0732356994785803
+        ]
+      },
+      "run_count": 3,
+      "series_id": "isolated_torch_mm",
+      "source_files": [
+        "isolated_torch_mm_01.json",
+        "isolated_torch_mm_02.json",
+        "isolated_torch_mm_03.json"
+      ],
+      "workload_name": "indexer_wk_weights_prefill_m4096"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "reference",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "marginal_latency_medians_ms": {
+        "candidate_per_run": [
+          0.13553600013256073
+        ],
+        "reference_per_run": [
+          0.13598399609327316
+        ]
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "across_run_median_of_recorded_medians": 0.9976252563320965,
+        "all_runs_pass_3pct_gate": false,
+        "passes_3pct_median_gate_per_run": [
+          false
+        ],
+        "per_run_medians": [
+          0.9976252563320965
+        ],
+        "per_run_p10": [
+          0.8883149485482882
+        ],
+        "per_run_p90": [
+          1.166065947534597
+        ]
+      },
+      "run_count": 1,
+      "series_id": "region_identity",
+      "source_files": [
+        "region_identity.json"
+      ],
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "stock_bf16_single_stream_schedule",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "marginal_latency_medians_ms": {
+        "candidate_per_run": [
+          0.13996800035238266,
+          0.13607999682426453,
+          0.14369600266218185
+        ],
+        "reference_per_run": [
+          0.13921599835157394,
+          0.13603200018405914,
+          0.14025600254535675
+        ]
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "across_run_median_of_recorded_medians": 0.9854136469809146,
+        "all_runs_pass_3pct_gate": false,
+        "passes_3pct_median_gate_per_run": [
+          false,
+          false,
+          false
+        ],
+        "per_run_medians": [
+          1.0127525513021622,
+          0.9854136469809146,
+          0.9784003277996749
+        ],
+        "per_run_p10": [
+          0.8927887483716467,
+          0.8438967033511582,
+          0.825092946166266
+        ],
+        "per_run_p90": [
+          1.192307708807047,
+          1.0742597398034304,
+          1.1701419791803536
+        ]
+      },
+      "run_count": 3,
+      "series_id": "region_single_stream",
+      "source_files": [
+        "region_single_stream_01.json",
+        "region_single_stream_02.json",
+        "region_single_stream_03.json"
+      ],
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "stock_reference_only",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "marginal_latency_medians_ms": {
+        "candidate_per_run": [],
+        "reference_per_run": [
+          0.14404799789190292,
+          0.1436159983277321,
+          0.1751680001616478
+        ]
+      },
+      "measurement_kind": "reference_only",
+      "paired_speedup": null,
+      "run_count": 3,
+      "series_id": "region_stock",
+      "source_files": [
+        "region_stock_01.json",
+        "region_stock_02.json",
+        "region_stock_03.json"
+      ],
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "sglang_cutedsl_tgv_direct",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "marginal_latency_medians_ms": {
+        "candidate_per_run": [
+          0.2795040011405945,
+          0.28462401032447815,
+          0.26848000288009644
+        ],
+        "reference_per_run": [
+          0.15350400656461716,
+          0.15833600610494614,
+          0.14792000502347946
+        ]
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "across_run_median_of_recorded_medians": 0.562611927630759,
+        "all_runs_pass_3pct_gate": false,
+        "passes_3pct_median_gate_per_run": [
+          false,
+          false,
+          false
+        ],
+        "per_run_medians": [
+          0.5643817942754059,
+          0.562611927630759,
+          0.5535389751688682
+        ],
+        "per_run_p10": [
+          0.45465994605210325,
+          0.44187228842953896,
+          0.4682117617145048
+        ],
+        "per_run_p90": [
+          0.6317603911709779,
+          0.7000614298901684,
+          0.7054097519998244
+        ]
+      },
+      "run_count": 3,
+      "series_id": "region_tgv",
+      "source_files": [
+        "region_tgv_01.json",
+        "region_tgv_02.json",
+        "region_tgv_03.json"
+      ],
+      "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
+    },
+    {
+      "campaign_id": "immutable_hardened_campaign",
+      "candidate_label": "torch_mm_direct",
+      "evidence_scope": "authoritative_fixed_model_immutable",
+      "gpu": {
+        "logical_ordinal": 0,
+        "physical_ordinal": 0,
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      "marginal_latency_medians_ms": {
+        "candidate_per_run": [
+          0.13409599661827087,
+          0.14550399780273438,
+          0.14243199676275253
+        ],
+        "reference_per_run": [
+          0.13449600338935852,
+          0.14123199880123138,
+          0.14100799709558487
+        ]
+      },
+      "measurement_kind": "paired_candidate",
+      "paired_speedup": {
+        "across_run_median_of_recorded_medians": 1.003540299840511,
+        "all_runs_pass_3pct_gate": false,
+        "passes_3pct_median_gate_per_run": [
+          false,
+          true,
+          false
+        ],
+        "per_run_medians": [
+          1.003540299840511,
+          1.032630373610381,
+          1.0029454436064635
+        ],
+        "per_run_p10": [
+          0.899364382219908,
+          0.8199393051655922,
+          0.796409291689894
+        ],
+        "per_run_p90": [
+          1.106194703434527,
+          1.173849971592405,
+          1.2293132710643655
+        ]
+      },
+      "run_count": 3,
+      "series_id": "region_torch_mm",
+      "source_files": [
+        "region_torch_mm_01.json",
+        "region_torch_mm_02.json",
+        "region_torch_mm_03.json"
       ],
       "workload_name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream"
     },

@@ -1,11 +1,12 @@
 # Paired result summary
 
-`candidate.speedup` is the runner-recorded median of interleaved per-pair `reference_ms / candidate_ms` ratios. The latency medians below are marginal medians and are not divided to manufacture a speedup. Reference-only baseline files are descriptive only. Results from different campaign GPUs are never combined into a comparison. The three `superseded_fp8_wq_*` campaigns used a non-production FP8 wq_b and generic RoPE in their prepare/store-subregion rows; only their isolated BF16 projection rows remain valid.
+`candidate.speedup` is the runner-recorded median of interleaved per-pair `reference_ms / candidate_ms` ratios. The latency medians below are marginal medians and are not divided to manufacture a speedup. Reference-only baseline files are descriptive only. Results from different campaign GPUs are never combined into a comparison. The `immutable_hardened_campaign` is authoritative. The three `superseded_fp8_wq_*` campaigns used a non-production FP8 wq_b and generic RoPE in their prepare/store-subregion rows; only their isolated BF16 projection rows remain valid.
 
 ## Campaign provenance
 
 | Campaign | Physical GPU | UUID | Results | Missing results | Missing profiler artifacts |
 |---|---:|---|---:|---:|---:|
+| immutable_hardened_campaign | 0 | GPU-30b619de-87f2-1862-0d07-a595da8fe417 | 23/23 | 0 | 0 |
 | superseded_fp8_wq_backend_campaign | 2 | GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99 | 20/20 | 0 | 0 |
 | superseded_fp8_wq_schedule_ncu_campaign | 1 | GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54 | 9/9 | 0 | 0 |
 | superseded_fp8_wq_post_revert_smoke | 0 | GPU-30b619de-87f2-1862-0d07-a595da8fe417 | 2/2 | 0 | 0 |
@@ -24,6 +25,15 @@
 | exact_bf16_wq_campaign / 1 | fixed_model_bf16_wq_exact_config | region_tgv | sglang_cutedsl_tgv_direct | 3 | 0.200160, 0.149440, 0.329024 | 0.353056, 0.260080, 0.640032 | 0.568669, 0.567336, 0.517108 | 0.567336 | no |
 | exact_bf16_wq_campaign / 1 | fixed_model_bf16_wq_exact_config | region_torch_mm | torch_mm_direct | 3 | 0.162368, 0.173568, 0.135040 | 0.154448, 0.176432, 0.135472 | 1.009863, 0.980541, 0.997941 | 0.997941 | no |
 | exact_single_stream_campaign / 2 | fixed_model_preliminary_single_stream_with_linear_adapter | region_single_stream | stock_bf16_single_stream_schedule | 3 | 0.143696, 0.378416, 0.140160 | 0.148112, 0.262608, 0.148256 | 0.974558, 1.201739, 0.971418 | 0.974558 | no |
+| immutable_hardened_campaign / 0 | authoritative_fixed_model_immutable | isolated_identity | reference | 1 | 0.025216 | 0.025664 | 0.990699 | 0.990699 | no |
+| immutable_hardened_campaign / 0 | authoritative_fixed_model_immutable | isolated_stock | stock_reference_only | 3 | 0.031296, 0.026320, 0.025888 | - | - | - | - |
+| immutable_hardened_campaign / 0 | authoritative_fixed_model_immutable | isolated_tgv | sglang_cutedsl_tgv_direct | 3 | 0.031760, 0.033136, 0.033008 | 0.093568, 0.095632, 0.093184 | 0.329284, 0.322368, 0.361148 | 0.329284 | no |
+| immutable_hardened_campaign / 0 | authoritative_fixed_model_immutable | isolated_torch_mm | torch_mm_direct | 3 | 0.025872, 0.025712, 0.025728 | 0.026560, 0.025760, 0.025936 | 0.984024, 0.995630, 0.996183 | 0.995630 | no |
+| immutable_hardened_campaign / 0 | authoritative_fixed_model_immutable | region_identity | reference | 1 | 0.135984 | 0.135536 | 0.997625 | 0.997625 | no |
+| immutable_hardened_campaign / 0 | authoritative_fixed_model_immutable | region_single_stream | stock_bf16_single_stream_schedule | 3 | 0.139216, 0.136032, 0.140256 | 0.139968, 0.136080, 0.143696 | 1.012753, 0.985414, 0.978400 | 0.985414 | no |
+| immutable_hardened_campaign / 0 | authoritative_fixed_model_immutable | region_stock | stock_reference_only | 3 | 0.144048, 0.143616, 0.175168 | - | - | - | - |
+| immutable_hardened_campaign / 0 | authoritative_fixed_model_immutable | region_tgv | sglang_cutedsl_tgv_direct | 3 | 0.153504, 0.158336, 0.147920 | 0.279504, 0.284624, 0.268480 | 0.564382, 0.562612, 0.553539 | 0.562612 | no |
+| immutable_hardened_campaign / 0 | authoritative_fixed_model_immutable | region_torch_mm | torch_mm_direct | 3 | 0.134496, 0.141232, 0.141008 | 0.134096, 0.145504, 0.142432 | 1.003540, 1.032630, 1.002945 | 1.003540 | no |
 | superseded_fp8_wq_backend_campaign / 2 | production_exact_isolated_bf16_projection | isolated_baseline | stock_reference_only | 3 | 0.024960, 0.025952, 0.025904 | - | - | - | - |
 | superseded_fp8_wq_backend_campaign / 2 | production_exact_isolated_bf16_projection | isolated_best | sglang_cutedsl_tgv_direct | 3 | 0.101456, 0.035120, 0.037088 | 0.245136, 0.094432, 0.121392 | 0.405225, 0.344080, 0.314668 | 0.344080 | no |
 | superseded_fp8_wq_backend_campaign / 2 | production_exact_isolated_bf16_projection | isolated_cutedsl_sweep | sglang_cutedsl_tgv_direct | 1 | 0.034400 | 0.093520 | 0.370204 | 0.370204 | no |
@@ -44,10 +54,10 @@
 
 ## Separate validation lanes
 
-- Immutable hardened same-GPU rerun: pending
-- Exact fixed-model Q/K NCU: pending after three scheduler exit-75 attempts.
-- Corrected live TP4/DP4/EP4 trace: pending; this is not the TP8 gate.
+- Immutable hardened same-GPU rerun: validated (`evidence/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable`)
+- Exact fixed-model Q/K NCU: blocked after three scheduler exit-75 attempts.
+- Corrected live TP4/DP4/EP4 trace: blocked by shared four-GPU scheduler after 180 exit-75 attempts (`evidence/glm52_prod_05_indexer_k_weights_prefill/tp4_live/20260722T181018Z-canonical_scheduler_blocker.json`); this is not the TP8 gate.
 
 ## Missing or unclassified artifacts
 
-All artifacts expected by the completed single-GPU campaign specs are present. The separately listed hardened, Q/K NCU, and TP4 lanes are not entries in those historical specs.
+All artifacts expected by the completed single-GPU campaign specs are present. Q/K NCU and TP4 remain separate validation lanes.

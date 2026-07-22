@@ -67,7 +67,7 @@ def _campaign_specs(evidence_dir: Path) -> dict[str, dict[str, Any]]:
         *(f"exact_bf16_wq/region_torch_mm_{run}.json" for run in ("01", "02", "03")),
         *(f"exact_bf16_wq/region_tgv_{run}.json" for run in ("01", "02", "03")),
     ]
-    return {
+    specs: dict[str, dict[str, Any]] = {
         "superseded_fp8_wq_backend_campaign": {
             "wrapper_log": evidence_dir / "wrapper_single_gpu_campaign.log",
             "status_file": evidence_dir / "sweep_status.txt",
@@ -158,6 +158,46 @@ def _campaign_specs(evidence_dir: Path) -> dict[str, dict[str, Any]]:
             ],
         },
     }
+    hardened_root = evidence_dir / "hardened_runs"
+    hardened_dirs = (
+        sorted(path for path in hardened_root.iterdir() if path.is_dir())
+        if hardened_root.is_dir()
+        else []
+    )
+    if hardened_dirs:
+        hardened_dir = hardened_dirs[-1]
+        prefix = str(hardened_dir.relative_to(evidence_dir))
+        hardened_results = [
+            *(f"{prefix}/results/isolated_stock_{run}.json" for run in ("01", "02", "03")),
+            *(f"{prefix}/results/region_stock_{run}.json" for run in ("01", "02", "03")),
+            f"{prefix}/results/isolated_identity.json",
+            f"{prefix}/results/region_identity.json",
+            *(f"{prefix}/results/isolated_tgv_{run}.json" for run in ("01", "02", "03")),
+            *(f"{prefix}/results/region_tgv_{run}.json" for run in ("01", "02", "03")),
+            *(f"{prefix}/results/isolated_torch_mm_{run}.json" for run in ("01", "02", "03")),
+            *(f"{prefix}/results/region_torch_mm_{run}.json" for run in ("01", "02", "03")),
+            *(f"{prefix}/results/region_single_stream_{run}.json" for run in ("01", "02", "03")),
+        ]
+        specs = {
+            "immutable_hardened_campaign": {
+                "wrapper_log": hardened_dir / "environment.txt",
+                "status_file": hardened_dir / "status.txt",
+                "expected_results": hardened_results,
+                "patterns": [],
+                "expected_profiler_artifacts": [
+                    hardened_dir / "validation.json",
+                    hardened_dir / "source_manifest.sha256",
+                    hardened_dir / "profiles/nsys-stock.nsys-rep",
+                    hardened_dir / "profiles/nsys-torch-mm.nsys-rep",
+                    hardened_dir / "profiles/nsys-single-stream.nsys-rep",
+                    hardened_dir / "profiles/abi-stock.json",
+                    hardened_dir / "profiles/abi-torch-mm.json",
+                    hardened_dir / "profiles/abi-single-stream.json",
+                ],
+            },
+            **specs,
+        }
+    return specs
 
 
 def _relative(path: Path, root: Path) -> str:
@@ -170,17 +210,28 @@ def _relative(path: Path, root: Path) -> str:
 def _parse_gpu(wrapper_log: Path) -> dict[str, Any] | None:
     if not wrapper_log.is_file():
         return None
+    contents = wrapper_log.read_text(errors="replace")
     match = re.search(
         r"allocated physical GPU\s+(\d+)\s+\((GPU-[^)]+)\)\s+"
         r"as logical GPU\s+(\d+)",
-        wrapper_log.read_text(errors="replace"),
+        contents,
     )
-    if match is None:
+    if match is not None:
+        return {
+            "physical_ordinal": int(match.group(1)),
+            "uuid": match.group(2),
+            "logical_ordinal": int(match.group(3)),
+        }
+    ordinal = re.search(r"^selected_physical_gpu=(\d+)$", contents, re.MULTILINE)
+    identity = re.search(
+        r"^(\d+),\s*(GPU-[^,]+),\s*NVIDIA B200,", contents, re.MULTILINE
+    )
+    if ordinal is None or identity is None or ordinal.group(1) != identity.group(1):
         return None
     return {
-        "physical_ordinal": int(match.group(1)),
-        "uuid": match.group(2),
-        "logical_ordinal": int(match.group(3)),
+        "physical_ordinal": int(ordinal.group(1)),
+        "uuid": identity.group(2),
+        "logical_ordinal": 0,
     }
 
 
@@ -215,6 +266,8 @@ def _candidate_label(candidate: dict[str, Any] | None) -> str:
 
 
 def _find_campaign(path: Path, specs: dict[str, dict[str, Any]]) -> str:
+    if "hardened_runs" in path.parts:
+        return "immutable_hardened_campaign"
     if "exact_bf16_wq" in path.parts:
         return "exact_bf16_wq_campaign"
     if "exact_single_stream" in path.parts:
@@ -243,6 +296,8 @@ def _row(
             if workload.get("family") == "bf16_linear"
             else "superseded_wrong_fp8_wq_and_rope_region"
         )
+    elif campaign_id == "immutable_hardened_campaign":
+        evidence_scope = "authoritative_fixed_model_immutable"
     elif campaign_id == "exact_bf16_wq_campaign":
         evidence_scope = "fixed_model_bf16_wq_exact_config"
     elif campaign_id == "exact_single_stream_campaign":
@@ -441,7 +496,7 @@ def _write_csv(path: Path, aggregates: list[dict[str, Any]]) -> None:
         "source_files",
     ]
     with path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         for item in aggregates:
             gpu = item["gpu"] or {}
@@ -494,6 +549,8 @@ def _write_markdown(
     aggregates: list[dict[str, Any]],
     unclassified: list[str],
     hardened_lane: dict[str, Any],
+    qk_ncu_lane: dict[str, Any],
+    tp4_lane: dict[str, Any],
 ) -> None:
     lines = [
         "# Paired result summary",
@@ -503,6 +560,7 @@ def _write_markdown(
         "are marginal medians and are not divided to manufacture a speedup. "
         "Reference-only baseline files are descriptive only. Results from "
         "different campaign GPUs are never combined into a comparison. The "
+        "`immutable_hardened_campaign` is authoritative. The "
         "three `superseded_fp8_wq_*` campaigns used a non-production FP8 wq_b "
         "and generic RoPE in their prepare/store-subregion rows; only their isolated BF16 "
         "projection rows remain valid.",
@@ -581,8 +639,14 @@ def _write_markdown(
                 if hardened_lane.get("run_dir")
                 else ""
             ),
-            "- Exact fixed-model Q/K NCU: pending after three scheduler exit-75 attempts.",
-            "- Corrected live TP4/DP4/EP4 trace: pending; this is not the TP8 gate.",
+            f"- Exact fixed-model Q/K NCU: {qk_ncu_lane['status']}.",
+            f"- Corrected live TP4/DP4/EP4 trace: {tp4_lane['status']}"
+            + (
+                f" (`{tp4_lane['attempt_artifact']}`)"
+                if tp4_lane.get("attempt_artifact")
+                else ""
+            )
+            + "; this is not the TP8 gate.",
         ]
     )
 
@@ -598,8 +662,7 @@ def _write_markdown(
     if not missing_results and not missing_profiles and not unclassified:
         lines.append(
             "All artifacts expected by the completed single-GPU campaign specs are "
-            "present. The separately listed hardened, Q/K NCU, and TP4 lanes are "
-            "not entries in those historical specs."
+            "present. Q/K NCU and TP4 remain separate validation lanes."
         )
     else:
         for label, names in (
@@ -636,8 +699,6 @@ def main() -> int:
         if path.name in SUMMARY_NAMES:
             continue
         if any("failed_attempt" in part for part in path.parts):
-            continue
-        if "hardened_runs" in path.parts:
             continue
         try:
             payload = json.loads(path.read_text())
@@ -681,6 +742,46 @@ def main() -> int:
                 if validation.get("status") == "PASS"
                 else "failed validation"
             )
+    qk_ncu_lane: dict[str, Any] = {
+        "status": "blocked after three scheduler exit-75 attempts",
+        "attempt_artifacts": [
+            _relative(
+                evidence_dir / f"wrapper_exact_ncu_campaign_attempt{attempt}.log",
+                root,
+            )
+            for attempt in (1, 2, 3)
+        ],
+    }
+    tp4_lane: dict[str, Any] = {"status": "pending"}
+    tp4_blockers = sorted((evidence_dir / "tp4_live").glob("*_scheduler_blocker.json"))
+    if tp4_blockers:
+        blocker_path = tp4_blockers[-1]
+        try:
+            blocker = json.loads(blocker_path.read_text())
+        except (OSError, json.JSONDecodeError):
+            tp4_lane = {
+                "status": "incomplete scheduler-blocker artifact",
+                "attempt_artifact": _relative(blocker_path, root),
+            }
+        else:
+            blocker_valid = (
+                blocker.get("terminal_exit_code") == 75
+                and blocker.get("diagnostic_executed") is False
+                and blocker.get("run_directory_created") is False
+                and isinstance(blocker.get("attempts"), int)
+                and blocker["attempts"] > 0
+            )
+            tp4_lane = {
+                "status": (
+                    "blocked by shared four-GPU scheduler after "
+                    f"{blocker.get('attempts')} exit-75 attempts"
+                    if blocker_valid
+                    else "invalid scheduler-blocker artifact"
+                ),
+                "attempt_artifact": _relative(blocker_path, root),
+                "diagnostic_executed": blocker.get("diagnostic_executed"),
+                "terminal_exit_code": blocker.get("terminal_exit_code"),
+            }
     summary = {
         "schema_version": 1,
         "metric_semantics": {
@@ -703,8 +804,8 @@ def main() -> int:
         "unclassified_result_files": unclassified,
         "separate_validation_lanes": {
             "hardened_same_gpu": hardened_lane,
-            "exact_fixed_model_qk_ncu": {"status": "pending"},
-            "corrected_tp4_dp4_ep4_live_trace": {"status": "pending"},
+            "exact_fixed_model_qk_ncu": qk_ncu_lane,
+            "corrected_tp4_dp4_ep4_live_trace": tp4_lane,
         },
         "series": aggregates,
         "results": rows,
@@ -716,7 +817,13 @@ def main() -> int:
     json_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     _write_csv(csv_path, aggregates)
     _write_markdown(
-        markdown_path, campaigns, aggregates, unclassified, hardened_lane
+        markdown_path,
+        campaigns,
+        aggregates,
+        unclassified,
+        hardened_lane,
+        qk_ncu_lane,
+        tp4_lane,
     )
     print(json.dumps({
         "result_files": len(rows),

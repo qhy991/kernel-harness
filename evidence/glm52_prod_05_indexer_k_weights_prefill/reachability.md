@@ -96,7 +96,17 @@ execution.
 The corrected locked bundle uses TP4/DP4/EP4, DP attention, DeepEP, a global
 chunk size of 16384 (4096 per DP rank), four explicitly routed concurrent
 4096-token requests, and an Nsys trace gate that requires the local-M4096
-wq/wk/Q/K grid and dual-stream mapping on all four devices. Its retry remains
-pending, so the failed first attempt provides no live-routing evidence. The
-production TP8/DP8/EP8 request gate requires eight B200s and cannot be weakened
-or relabeled on this four-GPU host.
+wq/wk/Q/K grid and dual-stream mapping on all four devices. One corrected
+allocation failed closed before CUDA server launch because a provenance check
+compared a logical repo-venv path with its canonical installed-package path;
+commit `95060f3` fixes that comparison while preserving the repo-local origin
+gate. A fresh corrected request then made 180 locked wrapper attempts, all
+returned exit 75 under shared-host contention, and never executed. The blocker
+record is `tp4_live/20260722T181018Z-canonical_scheduler_blocker.json`.
+
+Consequently, this report has no live TP4 route, score/top-k, attention, graph,
+or performance evidence. The immutable world-size-1 campaign confirms the real
+unbound callable and stream contract with exact synthetic tensors, not a live
+request. The production TP8/DP8/EP8 request gate requires eight B200s and cannot
+be weakened or relabeled on this four-GPU host. No candidate passed the prior
+rank-local region gate, and stock fallback remains active.

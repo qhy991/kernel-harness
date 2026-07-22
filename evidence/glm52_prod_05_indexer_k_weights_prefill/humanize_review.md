@@ -36,56 +36,62 @@ Those standards caused a material pre-finalization correction: the initial
 campaign had assumed FP8 `indexer.wq_b` plus generic RoPE. Official pinned
 config and safetensors evidence proves BF16 wq with max-position/base
 1048576/8000000. The old region evidence is preserved but explicitly
-superseded; all final performance conclusions use the corrected campaign.
+superseded; all final performance conclusions use the source-hashed immutable
+campaign.
 
 ## Findings
 
 ### Blocker: no reproducible performance win
 
-- Direct ATen fused prepare/store paired medians are 1.009863x, 0.980541x, and
-  0.997941x.
-- Direct TGV medians are 0.568669x, 0.567336x, and 0.517108x.
-- The preliminary single-stream trial is 0.974558x, 1.201739x, and 0.971418x;
-  its single favorable run is contradicted by two regressions and very wide
-  tails. It also changed the linear-method adapter, so an immutable exact-stock
-  schedule control is required before schedule attribution.
+- Direct ATen fused prepare/store paired medians are 1.003540x, 1.032630x, and
+  1.002945x.
+- Direct TGV medians are 0.564382x, 0.562612x, and 0.553539x.
+- The exact stock-linear single-stream control is 1.012753x, 0.985414x, and
+  0.978400x. All four captured kernels serialize on one stream.
 
 None meets the shared requirement of stable >=1.03x repeated improvement.
+Every row passed pre-timing and post-timing correctness, and the immutable
+validator recomputed the raw paired ratios and source/JIT hashes.
 
 ### Blocker: containing/topology acceptance is unavailable
 
 The measured workload ends at fused prepare/store and does not include
 score/top-k or the selected DSA attention backend. The first all-GPU dummy run
-also used an invalid TP4/DP1/EP1 script and stopped in distributed
-initialization before health/request/profile. The script is corrected to
-TP4/DP4/EP4, DP attention, DeepEP, and explicitly routed local-M4096 requests,
-but has no successful retry yet. The production TP8/DP8/EP8 gate cannot run on
-this four-GPU host.
+used invalid TP4/DP1/EP1 topology and stopped during initialization. A corrected
+TP4/DP4/EP4 allocation later failed closed before CUDA server launch on an
+overly literal logical-versus-canonical venv-origin check; commit `95060f3`
+fixes that check without relaxing repo-local provenance. A fresh corrected
+retry made 180 locked wrapper attempts, all returned exit 75 under shared-host
+contention, and never executed. Therefore no live TP4 routing or performance
+claim is made. The production TP8/DP8/EP8 gate cannot run on this four-GPU
+host and is not relabeled.
 
 ### Major: zero observed overlap does not justify single stream
 
-Corrected stock Nsys launches four kernels and observes zero device-kernel
-overlap inside the capture. Its CUDA-event time is 0.885728 ms versus
-0.135856-0.140880 ms unprofiled, so absolute gaps and spans are too perturbed
-for a production bottleneck claim. Under the same instrumentation,
-preliminary single-stream span grows 402.942 -> 757.310 us and host range
-1072.645 -> 1581.976 us. The serialized device order is real, but the candidate
-also changed host linear dispatch; the relative result therefore motivates the
-exact-stock rerun and does not independently measure a production schedule tax.
+Immutable stock Nsys launches four kernels and observes zero device-kernel
+overlap inside the capture. Its CUDA-event time is 1.085568 ms versus
+0.143616-0.175168 ms unprofiled, so absolute gaps and spans are too perturbed
+for a production bottleneck claim. Under the same instrumentation, the exact
+stock-linear single-stream control changes projected span 532.223 -> 501.918 us
+and host range 1445.249 -> 1349.585 us. The serialized stream assignment is
+real, but those sixfold-perturbed timings are not the promotion metric; the
+three unprofiled schedule-only ratios reject the change.
 
 The exact source dependency graph is two max-gated stages. Capture-local
-durations put wq_b and Q on the longer branches (79.136 us combined, 79.6% of
-profiled kernel sum), with wk and K on the shorter branches. That is the
+durations put wq_b and Q on the longer branches (78.368 us combined), with wk
+and K on the shorter branches. That is the
 supportable critical-path statement; unprofiled launch overhead is not proven.
 
 ### Major: correctness scope must stay precise
 
-Each saved result compares reference/candidate once before timing on the same fixed
-deterministic tensors. Floating Q/gates use rtol/atol 2e-2; shape and dtype are
-exact. The entire re-poisoned uint8 cache is byte-exact. This is adequate for
-the recorded pre-check but is not fresh-input or post-timing validation. The
-runner now adds a post-series fresh-seed replay; a new GPU artifact is required
-before associating that stronger contract with a performance series.
+Each immutable result compares reference/candidate before and after timing.
+Fused-region post-checks rebuild all inputs from a fresh deterministic seed;
+isolated projection post-checks reuse their deterministic inputs. Floating
+region Q/gates use rtol/atol 2e-2; shape and dtype are exact. Reference caches use independent
+`A5`/`5A` poison and candidates use `3C`/`C3`; the complete uint8 page-64 cache,
+including scale bytes, is byte-exact. This gives both write-coverage and
+post-timing mutation checks. It remains a synthetic rank-local reconstruction,
+not live-checkpoint TP8 numerical validation.
 
 ### Warning: LoRA is not validated
 
@@ -96,10 +102,10 @@ fix and test it separately.
 
 ## Recommendation
 
-Do not promote a kernel, backend, or schedule. Keep stock dual-stream SGLang as
-the unconditional fallback. A future attempt needs lower-overhead critical-path
+Do not promote a kernel, backend, or schedule from the validated rank-local
+inner gate. Keep stock dual-stream SGLang as the unconditional fallback. A future attempt needs lower-overhead critical-path
 evidence before choosing whole-region fusion or another device kernel, followed
-by fixed-checkpoint correctness, score/top-k + attention containment, and TP8
-end-to-end validation. The reverted K-before-Q source commit is historical evidence only;
-its original measurements used the superseded ABI and are not a production
+by live fixed-checkpoint correctness, score/top-k + attention containment, and
+TP8 end-to-end validation. The reverted K-before-Q source commit is historical
+evidence only; its measurements used the superseded ABI and are not a production
 performance claim.
