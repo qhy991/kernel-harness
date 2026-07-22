@@ -102,7 +102,7 @@ def _manifest_contract() -> dict[str, Any]:
             "sessions": 3,
             "warmup": 5,
             "repeat": 30,
-            "alignments": [128, 16, 32, 64, 96],
+            "alignments": [128, 32, 64, 96, 16],
             "workloads": list(WORKLOAD_SPECS),
         },
         "pinned": PINNED,
