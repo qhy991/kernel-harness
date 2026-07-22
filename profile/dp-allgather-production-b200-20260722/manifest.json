@@ -107,7 +107,7 @@
     "static_source_audit": "COMPLETE; see source_reachability.md",
     "live_server_trace": "PENDING",
     "runtime_group_membership": "TP4 PROVED [0,1,2,3]; TP8 LIVE SERVER PENDING",
-    "runtime_backend_and_nccl_algorithm_protocol": "TP4 PYNCCL RUNTIME STATE AND NCCL 2.28.9 PROVED; KERNEL/ALGORITHM/PROTOCOL TRACE PENDING; TP8 PENDING",
+    "runtime_backend_and_nccl_algorithm_protocol": "TP4 PROVED PYNCCL/NCCL 2.28.9 AND AUTO 32-CHANNEL RING/LL FOR M16; TP8 PENDING",
     "runtime_stream_graph_and_pointer_identity": "TP4 PROVED CALLER-OWNED DISTINCT CONTIGUOUS BF16 BUFFERS AND THREE ORDERED GRAPH REPLAYS; TP8 PENDING",
     "runtime_immediate_consumer": "PENDING"
   },
@@ -131,8 +131,13 @@
       "raw/tp4-diagnostic/grouped-auto-m16-s1",
       "raw/tp4-diagnostic/grouped-auto-m16-v2-s1"
     ],
-    "nsight_systems_reports": [],
-    "nvlink_counter_captures": [],
+    "nsight_systems_reports": [
+      "profiler/tp4/20260722T154605Z-tp4_allgather_decode_m16-reference"
+    ],
+    "nvlink_counter_captures": [
+      "profiler/tp4/20260722T154605Z-tp4_allgather_decode_m16-reference/collective-report.json",
+      "analysis/nvlink_kernel_window.sql"
+    ],
     "tp8_production_runs": [],
     "containing_region_runs": [],
     "end_to_end_runs": []
@@ -141,6 +146,7 @@
     "attempt_ledger": "attempt_ledger.md",
     "source_reachability": "source_reachability.md",
     "cpu_validation": "cpu_validation.md",
+    "profiler_analysis": "profiler_analysis.md",
     "raw_results": "raw/",
     "profiler_results": "profiler/",
     "summary_program": "analysis/summarize.py",
