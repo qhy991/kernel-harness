@@ -30,6 +30,14 @@ fi
   exit 75
 }
 
+assert_no_external_cuda() {
+  if nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits 2>/dev/null \
+      | grep -q '[0-9]'; then
+    echo "foreign CUDA process appeared while the four-GPU lock was held" >&2
+    exit 75
+  fi
+}
+
 if [[ $# -lt 1 || $# -gt 2 ]]; then
   echo "usage: bash $0 WORKLOAD [CANDIDATE]" >&2
   exit 64
@@ -98,6 +106,7 @@ printf '%s\n' "${sglang_status_before}" > "${run_root}/sglang.git-status.txt"
 nvidia-smi topo -m > "${run_root}/topology.txt"
 
 prefix="${run_root}/${workload}.${mode}"
+assert_no_external_cuda
 timeout --signal=TERM --kill-after=30s 900s \
   nsys profile \
   --trace=cuda,nvtx,nccl \
@@ -122,6 +131,7 @@ timeout --signal=TERM --kill-after=30s 900s \
     --repeat 10 \
     --output "${run_root}/${workload}.${mode}.json" \
     "${candidate_args[@]}" 2>&1 | tee "${run_root}/${workload}.${mode}.log"
+assert_no_external_cuda
 
 nsys export \
   --type=sqlite \

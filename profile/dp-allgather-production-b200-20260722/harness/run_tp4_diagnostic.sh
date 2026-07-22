@@ -29,6 +29,14 @@ fi
   exit 75
 }
 
+assert_no_external_cuda() {
+  if nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits 2>/dev/null \
+      | grep -q '[0-9]'; then
+    echo "foreign CUDA process appeared while the four-GPU lock was held" >&2
+    exit 75
+  fi
+}
+
 candidate=""
 warmup=5
 repeat=30
@@ -126,6 +134,7 @@ nvidia-smi --query-gpu=index,uuid,name,pci.bus_id,driver_version,clocks.current.
 nvidia-smi topo -m > "${run_root}/topology.txt"
 "${KH_ROOT}/.venv/bin/python" testbench/bin/check_env.py \
   > "${run_root}/check-env.txt" 2>&1
+assert_no_external_cuda
 
 # Three separate harness initializations are retained as separate sessions per
 # bucket. The runner records rank-max latency; its raw JSON must also retain the
@@ -143,6 +152,7 @@ do
     label=paired
   fi
   for replicate in 1 2 3; do
+    assert_no_external_cuda
     result="${run_root}/${workload}.${label}.session${replicate}.json"
     log="${run_root}/${workload}.${label}.session${replicate}.log"
     echo "Running ${workload} session ${replicate}; TP4 diagnostic only" | tee "${log}"
@@ -154,6 +164,7 @@ do
         "${candidate_args[@]}" 2>&1 | tee -a "${log}"
   done
 done
+assert_no_external_cuda
 
 echo "TP4 diagnostic artifacts: ${run_root}"
 echo "These artifacts cannot satisfy or be relabeled as TP8 production acceptance."
