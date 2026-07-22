@@ -264,7 +264,12 @@ def _add_four_gpu_lane() -> None:
                 hidden=_COMMON["hidden"],
                 dtype="bfloat16",
             ),
-            "TP4/DP4 balanced 32768-token prefill lane.",
+            (
+                "Standalone TP4/DP4 balanced 32768-token diagnostic; "
+                "production caller/ABI not yet proven."
+                if family == "allreduce"
+                else "TP4/DP4 balanced 32768-token prefill lane."
+            ),
         )
 
     deepep_prefill = dict(
@@ -325,7 +330,12 @@ def _add_four_gpu_lane() -> None:
                 world_size,
                 symbol,
                 dict(local_tokens=m, hidden=_COMMON["hidden"], dtype="bfloat16"),
-                f"TP4/DP4 decode bucket: local M={m}; {detail}",
+                (
+                    f"TP4/DP4 decode bucket: local M={m}; {detail} "
+                    "Standalone diagnostic; production caller/ABI not yet proven."
+                    if family == "allreduce"
+                    else f"TP4/DP4 decode bucket: local M={m}; {detail}"
+                ),
             )
 
         deepep_decode = dict(

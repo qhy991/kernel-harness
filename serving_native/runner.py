@@ -21,8 +21,19 @@ from typing import Any, Callable, Optional
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
-SGLANG_ROOT = Path(os.environ.get("SGLANG_ROOT", "/home/qinhaiyan/sglang")).resolve()
+
+
+def _default_sglang_root() -> Path:
+    sibling = REPO_ROOT.parent / "sglang"
+    if (sibling / "python" / "sglang").is_dir():
+        return sibling
+    return Path("/home/qinhaiyan/sglang")
+
+
+SGLANG_ROOT = Path(os.environ.get("SGLANG_ROOT", str(_default_sglang_root()))).resolve()
 SGLANG_PYTHON = SGLANG_ROOT / "python"
+if not (SGLANG_PYTHON / "sglang").is_dir():
+    raise RuntimeError(f"SGLANG_ROOT does not contain python/sglang: {SGLANG_ROOT}")
 if str(SGLANG_PYTHON) not in sys.path:
     sys.path.insert(0, str(SGLANG_PYTHON))
 if str(REPO_ROOT) not in sys.path:
@@ -58,6 +69,7 @@ def _load_candidate(path: Optional[str]) -> Optional[ModuleType]:
 class Runtime:
     def __init__(self, workload: Workload):
         import torch
+        import sglang
 
         # A stale side-channel glm52_opt.env must not turn the reference into
         # another candidate.  Apply it once (matching worker startup), then pin
@@ -67,7 +79,18 @@ class Runtime:
         ensure_glm52_env()
         os.environ["SGLANG_GLM52_OPT"] = "0"
 
+        imported_sglang = Path(sglang.__file__).resolve()
+        expected_package = (SGLANG_PYTHON / "sglang").resolve()
+        try:
+            imported_sglang.relative_to(expected_package)
+        except ValueError as exc:
+            raise RuntimeError(
+                "sglang import escaped SGLANG_ROOT: "
+                f"imported={imported_sglang}, expected_under={expected_package}"
+            ) from exc
+
         self.torch = torch
+        self.imported_sglang = imported_sglang
         self.workload = workload
         self.rank = int(os.environ.get("RANK", "0"))
         self.local_rank = int(os.environ.get("LOCAL_RANK", "0"))

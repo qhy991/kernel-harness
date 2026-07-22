@@ -51,10 +51,12 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
 # Four-GPU SGLang AllReduce, independently at M16 and M32
 CUDA_VISIBLE_DEVICES=0,1,2,3 \
   serving_native/run.sh tp4_allreduce_decode_m16 \
-  --candidate serving_native/candidates/allreduce_torch.py
+  --candidate serving_native/candidates/reference.py \
+  --execution-mode eager --stream nondefault
 CUDA_VISIBLE_DEVICES=0,1,2,3 \
   serving_native/run.sh tp4_allreduce_decode_m32 \
-  --candidate serving_native/candidates/allreduce_torch.py
+  --candidate serving_native/candidates/reference.py \
+  --execution-mode cuda_graph --stream nondefault
 
 # Four-GPU DeepEP low-latency dispatch/combine
 CUDA_VISIBLE_DEVICES=0,1,2,3 \
@@ -70,11 +72,43 @@ same `deep_ep` package as the SGLang image; the lightweight Kernel-Harness venv
 may not contain it. Point `KERNEL_HARNESS_PYTHON` at that environment when
 needed.
 
-The TP4 communication tasks call the production SGLang coordinator but this
-standalone runner measures eager execution. Decode AllReduce backend promotion
-still requires a CUDA-graph SGLang replay and end-to-end confirmation, because
-the coordinator intentionally selects different backends in eager and graph
-modes.
+The three TP4 AllReduce names are routed to the narrow
+`tp_allreduce_runner.py`; the other 36 workloads retain the generic runner's
+existing behavior. These direct coordinator calls are standalone TP4
+diagnostics, not proof of a reachable GLM serving caller/ABI and never TP8
+evidence. CUDA Graph mode fails closed unless `--stream nondefault` is explicit.
+
+The AllReduce runner alternates two bounded signed BF16 variants of a 127-period
+two-dimensional row/column hash (including a cross term) with independently
+computed exact sums. TP4 partial and final sums stay in BF16's
+consecutive-integer range, so the oracle is exact for every reduction order.
+Changing every element between consecutive calls prevents a persistent graph
+output from passing with a stale prior result. The runner requires exact values,
+dtype, device, shape, stride, immutable source state, destructive-input
+poststate, and the reference input/output alias
+contract. Candidate inputs are a read-only mapping; candidate setup hooks are
+forbidden, and input/coordinator/probe state is guarded after import and every
+candidate call. Directory candidates receive a full recursive manifest in the
+result, excluding only generated `__pycache__` directories and `.pyc` files;
+compiled artifacts and all other files remain included.
+
+Every AllReduce sample restores its selected variant and poisons preallocated
+consumer/probe buffers before timing. It records both collective-only latency
+and a consumer-inclusive ready-region latency. The latter ends after a
+full-tensor same-stream negation plus a position-sensitive gather; both are
+checked exactly on every sample. This exposes a missing internal-stream join for
+any tensor element. Paired rank-max ready-region p50 is the performance gate.
+Raw per-rank samples, input variant, and A/B order are persisted under
+`runs/serving_native/<task>/<run_id>/result.json`. Only the measured repeats are
+enclosed in the stable NVTX range recorded in the JSON.
+
+For a short reachability run, set `SGLANG_ALL_REDUCE_TRACE` before launch to an
+explicit evidence-directory path. Buffered per-rank traces are flushed only
+after measurement. Trace-enabled timings are ineligible for the performance
+gate, and the reachability artifact exits nonzero after persisting its result if
+any rank has no records or reports a trace-hook failure. Python observes graph
+capture, not replay; correlate the recorded NVTX range and kernel names in
+Nsight Systems for replay proof.
 
 The runner pins the reference process to `SGLANG_GLM52_OPT=0` after consuming
 any worker side-channel env file, so a stale deployment configuration cannot
@@ -88,6 +122,12 @@ A candidate exports:
 def run(inputs, runtime):
     return runtime.reference(inputs)
 ```
+
+For the three TP4 AllReduce tasks specifically, `inputs` is read-only at the
+mapping level and no `setup` hook is accepted. One untimed correctness call is
+guaranteed before measurement for lazy candidate initialization. A candidate
+directory must use `candidate.py` as its entry point and is recorded as a full
+manifest.
 
 `runtime.reference(inputs, config=...)` keeps the exact production call while
 allowing a DeepEP `Config` dictionary to be tuned. A replacement collective or
