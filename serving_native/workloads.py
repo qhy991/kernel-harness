@@ -193,6 +193,33 @@ def _add_decode_bucket(m: int) -> None:
         "Blackwell FP8-KV production backend (trtllm-gen), not flash_mla_sparse_fwd.",
     )
 
+    name = f"dsa_flashmla_kv_decode_{suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "dsa_flashmla_kv",
+        "decode",
+        1,
+        "sgl_kernel.flash_mla.flash_mla_with_kvcache",
+        dict(
+            batch=m,
+            heads=64,
+            head_dim=576,
+            value_head_dim=512,
+            kv_lora_rank=512,
+            kv_cache_row_bytes=656,
+            qk_nope_head_dim=192,
+            qk_rope_head_dim=64,
+            context=8192,
+            sparse_topk=2048,
+            page_size=64,
+        ),
+        (
+            "Explicit --dsa-prefill-backend flashmla_sparse and "
+            "--dsa-decode-backend flashmla_kv path with the production 656-byte "
+            "scaled FP8 KV-cache layout; distinct from TRT-LLM."
+        ),
+    )
+
     name = f"dp_allgather_decode_{suffix}"
     WORKLOADS[name] = Workload(
         name,

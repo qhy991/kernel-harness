@@ -27,6 +27,8 @@ def main() -> int:
     assert "linear_indexer_wq_b_decode_m32" in names
     assert "indexer_wk_weights_decode_m16" in names
     assert "dsa_trtllm_decode_m32" in names
+    assert "dsa_flashmla_kv_decode_m16" in names
+    assert "dsa_flashmla_kv_decode_m32" in names
     assert "moe_w13_grouped_decode_m16" in names
     assert "moe_w2_grouped_decode_m32" in names
     assert "deepep_normal_dispatch_prefill" in names
@@ -50,8 +52,22 @@ def main() -> int:
     assert {
         workload.params["batch"]
         for workload in WORKLOADS.values()
-        if workload.family == "dsa_trtllm"
+        if workload.family in ("dsa_trtllm", "dsa_flashmla_kv")
     } == decode_ms
+    flashmla_workloads = [
+        workload
+        for workload in WORKLOADS.values()
+        if workload.family == "dsa_flashmla_kv"
+    ]
+    assert all(workload.params["head_dim"] == 576 for workload in flashmla_workloads)
+    assert all(workload.params["value_head_dim"] == 512 for workload in flashmla_workloads)
+    assert all(workload.params["kv_lora_rank"] == 512 for workload in flashmla_workloads)
+    assert all(workload.params["kv_cache_row_bytes"] == 656 for workload in flashmla_workloads)
+    assert all(workload.params["qk_nope_head_dim"] == 192 for workload in flashmla_workloads)
+    assert all(workload.params["qk_rope_head_dim"] == 64 for workload in flashmla_workloads)
+    assert all(workload.params["context"] == 8192 for workload in flashmla_workloads)
+    assert all(workload.params["sparse_topk"] == 2048 for workload in flashmla_workloads)
+    assert all(workload.params["page_size"] == 64 for workload in flashmla_workloads)
     assert {
         workload.params["local_tokens"]
         for workload in WORKLOADS.values()
@@ -76,6 +92,13 @@ def main() -> int:
         "python/sglang/srt/layers/attention/dsa_backend.py": (
             "trtllm_batch_decode_with_kv_cache_mla",
             'backend="trtllm-gen"',
+            "def _forward_flashmla_kv",
+            "flash_mla_with_kvcache",
+        ),
+        "sgl-kernel/python/sgl_kernel/flash_mla.py": (
+            "def get_mla_metadata",
+            "def flash_mla_with_kvcache",
+            "torch.ops.sgl_kernel.fwd_kvcache_mla.default",
         ),
         "python/sglang/srt/layers/moe/moe_runner/deep_gemm.py": (
             "def _varlen_deep_gemm_silu_mul_quant",

@@ -158,6 +158,8 @@ class Runtime:
             return self._build_moe_swiglu_quant()
         if family == "dsa_trtllm":
             return self._build_dsa_trtllm()
+        if family == "dsa_flashmla_kv":
+            return self._build_dsa_flashmla_kv()
         if family == "allgather":
             return self._build_allgather()
         if family == "allreduce":
@@ -365,6 +367,72 @@ class Runtime:
             "max_seq_len": context,
             "sparse_topk": topk,
             "bmm1_scale": head_dim**-0.5,
+        }
+
+    def _build_dsa_flashmla_kv(self) -> dict[str, Any]:
+        from sgl_kernel.flash_mla import get_mla_metadata
+        from sglang.srt.layers.attention.dsa.quant_k_cache import quantize_k_cache
+
+        p = self.workload.params
+        batch, heads, head_dim = p["batch"], p["heads"], p["head_dim"]
+        context, topk, page = p["context"], p["sparse_topk"], p["page_size"]
+        tokens_per_seq = ((context + page - 1) // page) * page
+        num_pages = batch * tokens_per_seq // page
+
+        query = self.torch.randn(
+            (batch, 1, heads, head_dim),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(14),
+        ) * 0.05
+        raw_kv = self.torch.randn(
+            (num_pages, page, 1, head_dim),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(15),
+        ) * 0.05
+        k_cache = quantize_k_cache(raw_kv)
+        del raw_kv
+
+        indices = self.torch.full(
+            (batch, 1, topk), -1, dtype=self.torch.int32, device=self.device
+        )
+        effective = min(context, topk)
+        for batch_idx in range(batch):
+            base = batch_idx * tokens_per_seq
+            indices[batch_idx, 0, :effective] = self.torch.arange(
+                base, base + effective, dtype=self.torch.int32, device=self.device
+            )
+        # DSA metadata represents the compact selected-token list, not the
+        # original physical context.  The production backend clamps sequence
+        # lengths to index_topk before constructing FlashMLA metadata.
+        selected_len = min(context, topk)
+        cache_seqlens = self.torch.full(
+            (batch,), selected_len, dtype=self.torch.int32, device=self.device
+        )
+        tile_scheduler_metadata, num_splits = get_mla_metadata(
+            cache_seqlens=cache_seqlens,
+            num_q_tokens_per_head_k=heads,
+            num_heads_k=1,
+            num_heads_q=heads,
+            is_fp8_kvcache=True,
+            topk=topk,
+        )
+        return {
+            "query": query,
+            "k_cache": k_cache,
+            "block_table": self.torch.empty(
+                (batch, 0), dtype=self.torch.int32, device=self.device
+            ),
+            "cache_seqlens": cache_seqlens,
+            "head_dim_v": p["value_head_dim"],
+            "tile_scheduler_metadata": tile_scheduler_metadata,
+            "num_splits": num_splits,
+            "softmax_scale": (
+                p["qk_nope_head_dim"] + p["qk_rope_head_dim"]
+            )
+            ** -0.5,
+            "indices": indices,
         }
 
     def _build_allgather(self) -> dict[str, Any]:
@@ -575,6 +643,22 @@ class Runtime:
                 backend="trtllm-gen",
             )
             return TaskResult(out.squeeze(1) if out.ndim == 4 and out.shape[1] == 1 else out)
+        if family == "dsa_flashmla_kv":
+            from sgl_kernel.flash_mla import flash_mla_with_kvcache
+
+            out, _ = flash_mla_with_kvcache(
+                q=inputs["query"],
+                k_cache=inputs["k_cache"],
+                block_table=inputs["block_table"],
+                cache_seqlens=inputs["cache_seqlens"],
+                head_dim_v=inputs["head_dim_v"],
+                tile_scheduler_metadata=inputs["tile_scheduler_metadata"],
+                num_splits=inputs["num_splits"],
+                softmax_scale=inputs["softmax_scale"],
+                indices=inputs["indices"],
+                is_fp8_kvcache=True,
+            )
+            return TaskResult(out)
         if family == "allgather":
             self.tp_group.all_gather_into_tensor(inputs["output"], inputs["local"])
             return TaskResult(inputs["output"])
