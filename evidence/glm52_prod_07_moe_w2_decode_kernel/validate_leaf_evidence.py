@@ -416,7 +416,9 @@ def check_case(case: dict[str, Any], name: str, expected_m: int, where: str) -> 
         f"{where}: stock/candidate return semantics differ",
     )
     stream = case.get("stream")
-    expect(isinstance(stream, int) and not isinstance(stream, bool) and stream > 0, f"{where}: invalid stream")
+    # cudaStream_t == 0 is the valid legacy default stream.  The edge harness
+    # separately proves that the current stream is unchanged across both calls.
+    expect(isinstance(stream, int) and not isinstance(stream, bool) and stream >= 0, f"{where}: invalid stream")
     expect(case.get("passed") is True, f"{where}: case did not pass")
     return stream
 
