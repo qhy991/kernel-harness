@@ -74,6 +74,10 @@ No row below is evidence of a win until its status points to committed raw artif
 - Revision `05d058547495be9c3c4e431fbf86b4415678cf29` hardens both TP4 launchers to
   require inherited FD 8 for `all4.intent.lock` before accepting FDs 9-12 as proof
   of wrapper admission; the CPU regression test passes.
+- `scheduler/atomic-retry2-20260722.log` records the next clean-tree request from
+  `5e8a81a`: start/end `2026-07-22T17:10:09Z`, immediate exit 75 because an
+  external or scheduled CUDA process was active, no wrapped command, and no
+  `grouped-auto-all-v5-atomic/` directory.
 
 ## Production enable/fallback policy
 

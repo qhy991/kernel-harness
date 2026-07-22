@@ -78,6 +78,12 @@ only and changes no performance, correctness, TP4-success, or TP8 conclusion. Bo
 TP4 launchers now require the inherited atomic-intent FD 8 as well as GPU-lock FDs
 9-12, covered by a CPU regression test.
 
+A second post-upgrade receipt, `scheduler/atomic-retry2-20260722.log`, records a
+clean-tree request from `5e8a81a` at `2026-07-22T17:10:09Z`. The wrapper returned
+75 immediately because an external or scheduled CUDA process was active. It did
+not invoke the wrapped command and created no `grouped-auto-all-v5-atomic/`
+directory, so it likewise contributes no measurement evidence.
+
 The strict topology × M × backend oracle consequently has zero eligible
 candidate sessions and enables nothing. See `paired_summary.md` and
 `paired_summary.csv` for the complete concise ledger and exclusions.

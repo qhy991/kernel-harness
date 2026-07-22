@@ -57,6 +57,11 @@ The upgraded atomic scheduler was then retried after the closeout commit.
 and never invoked the wrapped command; no ranks, CUDA work, benchmark, profile, or
 `grouped-auto-all-v4-atomic/` directory exists. It is scheduler evidence only.
 
+`scheduler/atomic-retry2-20260722.log` records a second clean-tree request from
+`5e8a81a` at `2026-07-22T17:10:09Z`. It returned 75 immediately because an
+external or scheduled CUDA process was active; the wrapped command did not run
+and no `grouped-auto-all-v5-atomic/` directory exists.
+
 ## Gate result
 
 - Local conservative three-session candidate gate: not passed.
