@@ -8,6 +8,7 @@ identity so a copied or relabelled result cannot be rendered as fresh EP4 eviden
 
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import json
@@ -393,7 +394,10 @@ def summarize(
 
 
 def main() -> int:
-    for row in summarize():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--evidence-dir", type=Path, default=HERE)
+    args = parser.parse_args()
+    for row in summarize(evidence_dir=args.evidence_dir.resolve()):
         print(row)
     return 0
 

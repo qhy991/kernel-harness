@@ -16,9 +16,31 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from serving_native.workloads import WORKLOADS
+from serving_native.runner import _finish_deepep_event
 
 
 def main() -> int:
+    class FakeEvent:
+        def __init__(self, has_inner_event: bool) -> None:
+            self.event = object() if has_inner_event else None
+            self.waits = 0
+
+        def current_stream_wait(self) -> None:
+            self.waits += 1
+
+    synchronous_event = FakeEvent(has_inner_event=False)
+    _finish_deepep_event(synchronous_event, async_finish=False)
+    assert synchronous_event.waits == 0
+    asynchronous_event = FakeEvent(has_inner_event=True)
+    _finish_deepep_event(asynchronous_event, async_finish=True)
+    assert asynchronous_event.waits == 1
+    try:
+        _finish_deepep_event(synchronous_event, async_finish=True)
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("missing DeepEP asynchronous event must fail closed")
+
     assert len(WORKLOADS) == len(set(WORKLOADS))
     assert {workload.world_size for workload in WORKLOADS.values()} == {1, 4, 8}
     assert all(workload.params for workload in WORKLOADS.values())

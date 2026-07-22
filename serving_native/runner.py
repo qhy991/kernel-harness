@@ -41,6 +41,25 @@ class TaskResult:
     state: Any = None
 
 
+def _finish_deepep_event(event: Any, *, async_finish: bool) -> None:
+    """Wait only when the DeepEP call actually requested asynchronous finish.
+
+    Stock DeepEP returns ``EventOverlap(event=None)`` for synchronous normal
+    dispatch/combine.  Testing only the wrapper object for ``None`` is therefore
+    insufficient: calling ``current_stream_wait`` on it asserts.  SGLang's
+    production dispatcher follows the same contract and waits only when its
+    ``async_finish`` policy is enabled.
+    """
+    if not async_finish:
+        return
+    if event is None or getattr(event, "event", event) is None:
+        raise RuntimeError("DeepEP async_finish=True returned no completion event")
+    wait = getattr(event, "current_stream_wait", None)
+    if not callable(wait):
+        raise TypeError("DeepEP completion event has no current_stream_wait()")
+    wait()
+
+
 def _load_candidate(path: Optional[str]) -> Optional[ModuleType]:
     if path is None:
         return None
@@ -769,11 +788,14 @@ class Runtime:
             return self._run_deepep_normal_dispatch(inputs, config=config)
         if family == "deepep_normal_combine":
             cfg = self._config(config, self._normal_combine_config)
+            async_finish = False
             combined, _, event = self.deep_ep_buffer.combine(
-                inputs["combine_x"], inputs["handle"], config=cfg, async_finish=False
+                inputs["combine_x"],
+                inputs["handle"],
+                config=cfg,
+                async_finish=async_finish,
             )
-            if event is not None and hasattr(event, "current_stream_wait"):
-                event.current_stream_wait()
+            _finish_deepep_event(event, async_finish=async_finish)
             return TaskResult(combined)
         if family == "deepep_ll_dispatch":
             return self._run_deepep_ll_dispatch(inputs)
@@ -786,7 +808,7 @@ class Runtime:
                 async_finish=True,
                 return_recv_hook=False,
             )
-            event.current_stream_wait()
+            _finish_deepep_event(event, async_finish=True)
             return TaskResult(combined)
         raise NotImplementedError(family)
 
@@ -800,6 +822,7 @@ class Runtime:
             is_token_in_rank,
             previous_event,
         ) = buffer.get_dispatch_layout(inputs["topk_idx"], self.workload.params["experts"])
+        async_finish = False
         recv_x, recv_ids, recv_weights, recv_counts, handle, event = buffer.dispatch(
             inputs["x_comm"],
             topk_idx=inputs["topk_idx"],
@@ -809,12 +832,11 @@ class Runtime:
             is_token_in_rank=is_token_in_rank,
             num_tokens_per_expert=num_tokens_per_expert,
             previous_event=previous_event,
-            async_finish=False,
+            async_finish=async_finish,
             expert_alignment=128,
             config=self._config(config, self._normal_dispatch_config),
         )
-        if event is not None and hasattr(event, "current_stream_wait"):
-            event.current_stream_wait()
+        _finish_deepep_event(event, async_finish=async_finish)
         valid = recv_ids.ne(-1).any(dim=-1) if recv_ids is not None else None
         observed_x = recv_x
         if valid is not None:
@@ -839,7 +861,7 @@ class Runtime:
             round_scale=True,
             use_ue8m0=True,
         )
-        event.current_stream_wait()
+        _finish_deepep_event(event, async_finish=True)
         values = recv_x[0] if isinstance(recv_x, tuple) else recv_x
         scales = recv_x[1] if isinstance(recv_x, tuple) else None
         valid_values = []

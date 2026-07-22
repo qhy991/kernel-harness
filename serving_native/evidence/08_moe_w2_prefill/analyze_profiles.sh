@@ -7,7 +7,10 @@ ROOT=/home/qinhaiyan/glm52-goal-runs/08-moe_w2_prefill/kernel-harness
 PAIR=${ROOT}/profile/moe-w2-prefill-paired-nsys-20260722a
 STOCK=${ROOT}/profile/moe-w2-prefill-stock-ncu-20260722a
 PSUM=${ROOT}/profile/moe-w2-prefill-psum-ncu-20260722a
-COMPARE=${ROOT}/profile/moe-w2-prefill-psum-vs-stock-20260722a
+# The `20260722a` CPU analysis is preserved as a failed strict-base-series
+# attempt: NCU 2026.1.1 exposes real WarpStates instances but returns no
+# per-instance values for the four optional base-utilization metric names.
+COMPARE=${ROOT}/profile/moe-w2-prefill-psum-vs-stock-20260722b
 HELPERS=/home/qinhaiyan/kernel-design-agents/skills/ncu-report-skill/helpers
 NCU_PY=/opt/nvidia/nsight-compute/2026.1.1/extras/python
 
@@ -23,17 +26,12 @@ for arm in stock psum; do
   if [[ "${arm}" == psum ]]; then
     run_dir=${PSUM}
   fi
-  ncu --import "${run_dir}/reports/${arm}_full.ncu-rep" \
-    --page details --print-details all \
-    > "${run_dir}/analysis/${arm}_full_details.txt"
-  ncu --import "${run_dir}/reports/${arm}_full.ncu-rep" \
-    --page raw --csv \
-    > "${run_dir}/analysis/${arm}_full_raw.csv"
-  # SourceCounters are intentionally collected in a separate lineinfo-enabled
-  # report; use that report for source/SASS correlation and stall attribution.
-  ncu --import "${run_dir}/reports/${arm}_source.ncu-rep" \
-    --page source --print-source cuda,sass \
-    > "${run_dir}/analysis/${arm}_source_cuda_sass.txt"
+  # These canonical imports were produced successfully by the preserved
+  # `20260722a` analysis before its later PM-base assertion failed. Reuse them
+  # byte-for-byte instead of overwriting immutable evidence during this retry.
+  test -s "${run_dir}/analysis/${arm}_full_details.txt"
+  test -s "${run_dir}/analysis/${arm}_full_raw.csv"
+  test -s "${run_dir}/analysis/${arm}_source_cuda_sass.txt"
 done
 
 find "${PAIR}/harness/deep_gemm_lineinfo_cache" -type f -name '*.cubin' \
@@ -91,9 +89,10 @@ done
 test -s "${COMPARE}/analysis/pm_timeline_plots.txt"
 
 # A non-empty timeline file can still contain only "no data" placeholders.
-# Require each arm to contain an active base-utilization series and an active
-# WarpStates series; low sample counts remain a qualitative report caveat.
-require_pm_series() {
+# Require a real WarpStates series for each arm. Record whether optional base
+# utilization series are available; aggregate utilization remains in the full
+# NCU metrics when this NCU build exposes no per-instance base series.
+has_pm_series() {
   local tag=$1
   local kind=$2
   awk -v wanted="${tag}:" -v kind="${kind}" '
@@ -109,8 +108,20 @@ require_pm_series() {
     END { exit(found ? 0 : 1) }
   ' "${COMPARE}/analysis/pm_timeline_plots.txt"
 }
+PM_STATUS=${COMPARE}/analysis/pm_series_status.txt
+: > "${PM_STATUS}"
 for arm in stock psum; do
-  require_pm_series "${arm}" base
-  require_pm_series "${arm}" warp
+  if ! has_pm_series "${arm}" warp; then
+    echo "${arm}: no active WarpStates PM series" >&2
+    exit 1
+  fi
+  echo "${arm}.warp_states=available" >> "${PM_STATUS}"
+  if has_pm_series "${arm}" base; then
+    echo "${arm}.base_utilization=available" >> "${PM_STATUS}"
+  else
+    echo "${arm}.base_utilization=unavailable_in_ncu_python_instances" \
+      >> "${PM_STATUS}"
+  fi
 done
+test -s "${PM_STATUS}"
 test -s "${COMPARE}/analysis/cubin_resource_usage.txt"
