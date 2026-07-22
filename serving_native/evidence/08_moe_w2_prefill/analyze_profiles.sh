@@ -29,7 +29,9 @@ for arm in stock psum; do
   ncu --import "${run_dir}/reports/${arm}_full.ncu-rep" \
     --page raw --csv \
     > "${run_dir}/analysis/${arm}_full_raw.csv"
-  ncu --import "${run_dir}/reports/${arm}_source.ncu-rep" \
+  # NCU 2026.1's full set already contains SourceCounters as well as
+  # PmSampling; use the same canonical report for source/SASS export.
+  ncu --import "${run_dir}/reports/${arm}_full.ncu-rep" \
     --page source --print-source cuda,sass \
     > "${run_dir}/analysis/${arm}_source_cuda_sass.txt"
 done
@@ -57,8 +59,8 @@ PYTHONPATH="${NCU_PY}" .venv/bin/python "${COMPARE}/harness/analyze_reports.py" 
   --report "${PSUM}/reports/psum_full.ncu-rep" --tag psum
 PYTHONPATH="${NCU_PY}" .venv/bin/python "${COMPARE}/harness/extract_stall_hotspots.py" \
   --run-dir "${COMPARE}" \
-  --report "${STOCK}/reports/stock_source.ncu-rep" --tag stock \
-  --report "${PSUM}/reports/psum_source.ncu-rep" --tag psum
+  --report "${STOCK}/reports/stock_full.ncu-rep" --tag stock \
+  --report "${PSUM}/reports/psum_full.ncu-rep" --tag psum
 PYTHONPATH="${NCU_PY}" .venv/bin/python "${COMPARE}/harness/plot_timeline.py" \
   --run-dir "${COMPARE}" \
   --report "${STOCK}/reports/stock_full.ncu-rep" --tag stock \

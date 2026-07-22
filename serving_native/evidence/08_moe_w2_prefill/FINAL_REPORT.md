@@ -56,7 +56,8 @@ from the locked JSON files summarized by [paired_w2_table.md](paired_w2_table.md
 ## Profiler result
 
 Pending. The same physical B200 campaign will preserve a paired Nsight Systems
-trace, stock and PSUM full plus source Nsight Compute reports, the fresh
+trace, stock and PSUM full Nsight Compute reports containing PM sampling and
+source counters, the fresh
 lineinfo DeepGEMM JIT cache, CLI exports, and `ncu_report` analyses under
 `profile/`. The final analysis must cover launch/latency, SOL, memory traffic,
 occupancy, scheduler stalls, instruction/source evidence, and PM-sampling tail

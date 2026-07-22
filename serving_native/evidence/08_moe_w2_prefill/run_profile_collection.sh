@@ -22,6 +22,16 @@ KH_HEAD=$(git -C "${ROOT}" rev-parse HEAD)
 KH_STATUS=$(git -C "${ROOT}" status --short)
 SGLANG_HEAD=$(git -C "${SGLANG}" rev-parse HEAD)
 SGLANG_STATUS=$(git -C "${SGLANG}" status --short)
+for path in "${PAIR}" "${STOCK}" "${PSUM}"; do
+  if [[ -e "${path}" ]]; then
+    echo "refusing to reuse profile directory: ${path}" >&2
+    exit 64
+  fi
+done
+mkdir -p \
+  "${PAIR}"/{harness,reports,analysis} \
+  "${STOCK}"/{harness,reports,analysis} \
+  "${PSUM}"/{harness,reports,analysis}
 cd "${ROOT}"
 exec > >(tee "${EVIDENCE}/profile_collection_20260722a.log") 2>&1
 export CUDA_VISIBLE_DEVICES=0
@@ -39,17 +49,6 @@ export SGLANG_DG_CACHE_DIR="${CACHE}"
 export DG_JIT_CACHE_DIR="${CACHE}"
 export DG_JIT_WITH_LINEINFO=1
 export DG_JIT_PRINT_COMPILER_COMMAND=1
-
-for path in "${PAIR}" "${STOCK}" "${PSUM}"; do
-  if [[ -e "${path}" ]]; then
-    echo "refusing to reuse profile directory: ${path}" >&2
-    exit 64
-  fi
-done
-mkdir -p \
-  "${PAIR}"/{harness,reports,analysis} \
-  "${STOCK}"/{harness,reports,analysis} \
-  "${PSUM}"/{harness,reports,analysis}
 
 echo "Kernel-Harness HEAD: ${KH_HEAD}"
 printf 'Kernel-Harness pre-run status:\n%s\n' "${KH_STATUS:-<clean>}"
@@ -117,7 +116,7 @@ test "${psum_count}" -eq 5
 
 STOCK_RE='regex:^_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implI.*ELNS_8GemmTypeE1E.*'
 PSUM_RE='regex:^_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implI.*ELNS_8GemmTypeE5E.*'
-SOURCE_FOLDERS=${CACHE},${ROOT}/.venv/lib/python3.12/site-packages/deep_gemm,${SGLANG}/third_party/DeepGEMM-GLM52
+SOURCE_FOLDERS=${CACHE},${ROOT}/.venv/lib/python3.12/site-packages/deep_gemm/include
 NCU_COMMON=(
   --config-file 0
   --target-processes all
@@ -159,22 +158,8 @@ for arm in stock psum; do
     .venv/bin/python serving_native/runner.py \
     --task "${TASK}" --candidate "${CANDIDATE}" --warmup 3 --repeat 1 \
     --output "${run_dir}/harness/${arm}_full_runner.json"
-
-  # NCU 2026.1 has no `source` set. The detailed set includes
-  # SourceCounters and produces the separate source/SASS report required by
-  # the profiling workflow.
-  ncu "${NCU_COMMON[@]}" \
-    --kernel-name "${kernel_re}" \
-    --set detailed \
-    --log-file "${run_dir}/analysis/${arm}_source.log" \
-    --export "${run_dir}/reports/${arm}_source" \
-    .venv/bin/python serving_native/runner.py \
-    --task "${TASK}" --candidate "${CANDIDATE}" --warmup 3 --repeat 1 \
-    --output "${run_dir}/harness/${arm}_source_runner.json"
 done
 
 test -s "${PAIR}/reports/paired.nsys-rep"
 test -s "${STOCK}/reports/stock_full.ncu-rep"
-test -s "${STOCK}/reports/stock_source.ncu-rep"
 test -s "${PSUM}/reports/psum_full.ncu-rep"
-test -s "${PSUM}/reports/psum_source.ncu-rep"
