@@ -1,0 +1,1175 @@
+{
+  "candidate": null,
+  "correctness_contract": {
+    "caller_output_alias": true,
+    "candidate_graph_ordering_replays": null,
+    "exact": true,
+    "graph_stream_ordering": "captured producer->collective->dependent consumer",
+    "input_unchanged": true,
+    "output_poisoned_before_each_probe": true,
+    "reference_graph_ordering_replays": 3,
+    "replays": 3
+  },
+  "execution_mode": "cuda_graph_replay",
+  "measurement": {
+    "process_scope": "one independent torchrun initialization",
+    "repeat": 30,
+    "warmup": 5
+  },
+  "metadata": {
+    "candidate": null,
+    "environment": {
+      "CUDA_DEVICE_MAX_CONNECTIONS": "8",
+      "CUDA_MODULE_LOADING": "AUTO",
+      "CUDA_VISIBLE_DEVICES": "0,1,2,3",
+      "KERNEL_HARNESS_PYTHON": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/.venv/bin/python",
+      "NCCL_ALGO": null,
+      "NCCL_CUMEM_ENABLE": "0",
+      "NCCL_GRAPH_MIXING_SUPPORT": null,
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_PROTO": null,
+      "SERVING_NATIVE_KH_STATUS_BEFORE_FILE": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/raw/tp4-diagnostic/baseline-auto-m32-s3/kernel-harness.git-status.txt",
+      "SERVING_NATIVE_SGLANG_STATUS_BEFORE_FILE": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/raw/tp4-diagnostic/baseline-auto-m32-s3/sglang.git-status.txt",
+      "SGLANG_DP_USE_GATHERV": "0",
+      "SGLANG_GLM52_OPT": "0",
+      "SGLANG_NCCL_SO_PATH": null,
+      "SGLANG_ROOT": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang"
+    },
+    "git": {
+      "kernel_harness_head": "ea460234fb71979e110f8447871d3ff5acf1f61b",
+      "kernel_harness_status": [
+        "?? profile/dp-allgather-production-b200-20260722/raw/tp4-diagnostic/baseline-auto-m32-s3/"
+      ],
+      "session_start": {
+        "kernel_harness": {
+          "configured": true,
+          "lines": [],
+          "path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/raw/tp4-diagnostic/baseline-auto-m32-s3/kernel-harness.git-status.txt",
+          "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+        },
+        "sglang": {
+          "configured": true,
+          "lines": [],
+          "path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/raw/tp4-diagnostic/baseline-auto-m32-s3/sglang.git-status.txt",
+          "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+        }
+      },
+      "sglang_head": "f93f8867b4bc124c9809c9110ec7361ed11b6b4a",
+      "sglang_status": []
+    },
+    "imports": {
+      "communicator": {
+        "actual_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/layers/communicator.py",
+        "actual_sha256": "a345aa5f3d528ab7867fc2ec3045256b3bb9aeda8ccb069e2f5601c4115c5d05",
+        "expected_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/layers/communicator.py",
+        "expected_sha256": "a345aa5f3d528ab7867fc2ec3045256b3bb9aeda8ccb069e2f5601c4115c5d05",
+        "loaded": true,
+        "matches_expected": true,
+        "module": "sglang.srt.layers.communicator"
+      },
+      "deepseek_v2": {
+        "actual_path": null,
+        "actual_sha256": null,
+        "expected_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/models/deepseek_v2.py",
+        "expected_sha256": "8dadca3706f1bff2149bbd5701bc034dd4d33884d61752c62571f6a6c2a81d0b",
+        "loaded": false,
+        "matches_expected": null,
+        "module": "sglang.srt.models.deepseek_v2"
+      },
+      "dp_attention": {
+        "actual_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/layers/dp_attention.py",
+        "actual_sha256": "0a1f67739ed94f2e2f04debf1401bd8e85db0badf8d1239d0128e15070f8c68d",
+        "expected_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/layers/dp_attention.py",
+        "expected_sha256": "0a1f67739ed94f2e2f04debf1401bd8e85db0badf8d1239d0128e15070f8c68d",
+        "loaded": true,
+        "matches_expected": true,
+        "module": "sglang.srt.layers.dp_attention"
+      },
+      "parallel_state": {
+        "actual_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/distributed/parallel_state.py",
+        "actual_sha256": "cf5cde5870fc3a5ac6b84cf91dadf815fc9accde96606bc171e8336bc20eb100",
+        "expected_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/distributed/parallel_state.py",
+        "expected_sha256": "cf5cde5870fc3a5ac6b84cf91dadf815fc9accde96606bc171e8336bc20eb100",
+        "loaded": true,
+        "matches_expected": true,
+        "module": "sglang.srt.distributed.parallel_state"
+      },
+      "pynccl": {
+        "actual_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/distributed/device_communicators/pynccl.py",
+        "actual_sha256": "9d24007f2ec7c248376379c6db8de7583ec835aa025f70ee2ed74a9a1facce75",
+        "expected_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/distributed/device_communicators/pynccl.py",
+        "expected_sha256": "9d24007f2ec7c248376379c6db8de7583ec835aa025f70ee2ed74a9a1facce75",
+        "loaded": true,
+        "matches_expected": true,
+        "module": "sglang.srt.distributed.device_communicators.pynccl"
+      }
+    },
+    "per_rank": [
+      {
+        "backend": {
+          "expected": "PyNCCL/NCCL via GroupCoordinator graph_capture",
+          "nccl_algo_env": "auto",
+          "nccl_proto_env": "auto",
+          "pynccl_available": true,
+          "pynccl_disabled_outside_capture": true,
+          "pynccl_library": "libnccl.so.2",
+          "pynccl_nccl_version": 22809,
+          "pynccl_object_present": true,
+          "reference_capture_dispatch_expected": "pynccl_nccl_graph",
+          "reference_observed": null,
+          "runtime_proof": "requires NCCL/CUPTI kernel trace; graph construction alone is not reported as backend observation"
+        },
+        "device": "cuda:0",
+        "device_name": "NVIDIA B200",
+        "global_rank": 0,
+        "group": {
+          "name": "tp:0",
+          "rank_in_group": 0,
+          "ranks": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "symmetric_memory_enabled": false,
+          "torch_distributed_backend": "nccl",
+          "world_size": 4
+        },
+        "local_rank": 0,
+        "pointers": {
+          "local": {
+            "contiguous": true,
+            "data_ptr": 127524508014080,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              32,
+              6144
+            ],
+            "storage_data_ptr": 127524508014080,
+            "stride": [
+              6144,
+              1
+            ]
+          },
+          "output": {
+            "contiguous": true,
+            "data_ptr": 127518438850560,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              128,
+              6144
+            ],
+            "storage_data_ptr": 127518438850560,
+            "stride": [
+              6144,
+              1
+            ]
+          }
+        },
+        "streams": {
+          "candidate_capture_stream": null,
+          "candidate_graph_ordering_replays": null,
+          "reference_capture_stream": 108480432363184,
+          "reference_graph_ordering_replays": 3,
+          "replay_stream": 0
+        }
+      },
+      {
+        "backend": {
+          "expected": "PyNCCL/NCCL via GroupCoordinator graph_capture",
+          "nccl_algo_env": "auto",
+          "nccl_proto_env": "auto",
+          "pynccl_available": true,
+          "pynccl_disabled_outside_capture": true,
+          "pynccl_library": "libnccl.so.2",
+          "pynccl_nccl_version": 22809,
+          "pynccl_object_present": true,
+          "reference_capture_dispatch_expected": "pynccl_nccl_graph",
+          "reference_observed": null,
+          "runtime_proof": "requires NCCL/CUPTI kernel trace; graph construction alone is not reported as backend observation"
+        },
+        "device": "cuda:1",
+        "device_name": "NVIDIA B200",
+        "global_rank": 1,
+        "group": {
+          "name": "tp:0",
+          "rank_in_group": 1,
+          "ranks": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "symmetric_memory_enabled": false,
+          "torch_distributed_backend": "nccl",
+          "world_size": 4
+        },
+        "local_rank": 1,
+        "pointers": {
+          "local": {
+            "contiguous": true,
+            "data_ptr": 137511380719104,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              32,
+              6144
+            ],
+            "storage_data_ptr": 137511380719104,
+            "stride": [
+              6144,
+              1
+            ]
+          },
+          "output": {
+            "contiguous": true,
+            "data_ptr": 137504187482112,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              128,
+              6144
+            ],
+            "storage_data_ptr": 137504187482112,
+            "stride": [
+              6144,
+              1
+            ]
+          }
+        },
+        "streams": {
+          "candidate_capture_stream": null,
+          "candidate_graph_ordering_replays": null,
+          "reference_capture_stream": 102530839905200,
+          "reference_graph_ordering_replays": 3,
+          "replay_stream": 0
+        }
+      },
+      {
+        "backend": {
+          "expected": "PyNCCL/NCCL via GroupCoordinator graph_capture",
+          "nccl_algo_env": "auto",
+          "nccl_proto_env": "auto",
+          "pynccl_available": true,
+          "pynccl_disabled_outside_capture": true,
+          "pynccl_library": "libnccl.so.2",
+          "pynccl_nccl_version": 22809,
+          "pynccl_object_present": true,
+          "reference_capture_dispatch_expected": "pynccl_nccl_graph",
+          "reference_observed": null,
+          "runtime_proof": "requires NCCL/CUPTI kernel trace; graph construction alone is not reported as backend observation"
+        },
+        "device": "cuda:2",
+        "device_name": "NVIDIA B200",
+        "global_rank": 2,
+        "group": {
+          "name": "tp:0",
+          "rank_in_group": 2,
+          "ranks": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "symmetric_memory_enabled": false,
+          "torch_distributed_backend": "nccl",
+          "world_size": 4
+        },
+        "local_rank": 2,
+        "pointers": {
+          "local": {
+            "contiguous": true,
+            "data_ptr": 138257631286784,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              32,
+              6144
+            ],
+            "storage_data_ptr": 138257631286784,
+            "stride": [
+              6144,
+              1
+            ]
+          },
+          "output": {
+            "contiguous": true,
+            "data_ptr": 138250974920704,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              128,
+              6144
+            ],
+            "storage_data_ptr": 138250974920704,
+            "stride": [
+              6144,
+              1
+            ]
+          }
+        },
+        "streams": {
+          "candidate_capture_stream": null,
+          "candidate_graph_ordering_replays": null,
+          "reference_capture_stream": 102978963226672,
+          "reference_graph_ordering_replays": 3,
+          "replay_stream": 0
+        }
+      },
+      {
+        "backend": {
+          "expected": "PyNCCL/NCCL via GroupCoordinator graph_capture",
+          "nccl_algo_env": "auto",
+          "nccl_proto_env": "auto",
+          "pynccl_available": true,
+          "pynccl_disabled_outside_capture": true,
+          "pynccl_library": "libnccl.so.2",
+          "pynccl_nccl_version": 22809,
+          "pynccl_object_present": true,
+          "reference_capture_dispatch_expected": "pynccl_nccl_graph",
+          "reference_observed": null,
+          "runtime_proof": "requires NCCL/CUPTI kernel trace; graph construction alone is not reported as backend observation"
+        },
+        "device": "cuda:3",
+        "device_name": "NVIDIA B200",
+        "global_rank": 3,
+        "group": {
+          "name": "tp:0",
+          "rank_in_group": 3,
+          "ranks": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "symmetric_memory_enabled": false,
+          "torch_distributed_backend": "nccl",
+          "world_size": 4
+        },
+        "local_rank": 3,
+        "pointers": {
+          "local": {
+            "contiguous": true,
+            "data_ptr": 135702125745664,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              32,
+              6144
+            ],
+            "storage_data_ptr": 135702125745664,
+            "stride": [
+              6144,
+              1
+            ]
+          },
+          "output": {
+            "contiguous": true,
+            "data_ptr": 135695511322624,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              128,
+              6144
+            ],
+            "storage_data_ptr": 135695511322624,
+            "stride": [
+              6144,
+              1
+            ]
+          }
+        },
+        "streams": {
+          "candidate_capture_stream": null,
+          "candidate_graph_ordering_replays": null,
+          "reference_capture_stream": 96458018314960,
+          "reference_graph_ordering_replays": 3,
+          "replay_stream": 0
+        }
+      }
+    ],
+    "runtime": {
+      "nccl": [
+        2,
+        28,
+        9
+      ],
+      "python": "3.12.13 | packaged by Anaconda, Inc. | (main, Jul  9 2026, 14:38:16) [GCC 14.3.0]",
+      "torch": "2.11.0+cu130",
+      "torch_cuda": "13.0"
+    }
+  },
+  "raw_samples": [
+    {
+      "kind": "reference",
+      "pair_index": 0,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.05523199960589409,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.06345599889755249,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.06329599767923355,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.06489600241184235,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.06489600241184235,
+      "sequence": 0
+    },
+    {
+      "kind": "reference",
+      "pair_index": 1,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.0926079973578453,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.09494400024414062,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.100832000374794,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.08627200126647949,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.100832000374794,
+      "sequence": 1
+    },
+    {
+      "kind": "reference",
+      "pair_index": 2,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.07625599950551987,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.07503999769687653,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.07315199822187424,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.05097600072622299,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.07625599950551987,
+      "sequence": 2
+    },
+    {
+      "kind": "reference",
+      "pair_index": 3,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.09523200243711472,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.08959999680519104,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.09462399780750275,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.05734400078654289,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.09523200243711472,
+      "sequence": 3
+    },
+    {
+      "kind": "reference",
+      "pair_index": 4,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.06678400188684464,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.07558400183916092,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.05696000158786774,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.06278400123119354,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.07558400183916092,
+      "sequence": 4
+    },
+    {
+      "kind": "reference",
+      "pair_index": 5,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.07199999690055847,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.0814720019698143,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.07887999713420868,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.052032001316547394,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.0814720019698143,
+      "sequence": 5
+    },
+    {
+      "kind": "reference",
+      "pair_index": 6,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.0689919963479042,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.053408000618219376,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.07574400305747986,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.06159999966621399,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.07574400305747986,
+      "sequence": 6
+    },
+    {
+      "kind": "reference",
+      "pair_index": 7,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.08595199882984161,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.05567999929189682,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.08364800363779068,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.06297600269317627,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.08595199882984161,
+      "sequence": 7
+    },
+    {
+      "kind": "reference",
+      "pair_index": 8,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.10313600301742554,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.1510079950094223,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.15136000514030457,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.13603200018405914,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.15136000514030457,
+      "sequence": 8
+    },
+    {
+      "kind": "reference",
+      "pair_index": 9,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.06729599833488464,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.11823999881744385,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.11884800344705582,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.0990080013871193,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.11884800344705582,
+      "sequence": 9
+    },
+    {
+      "kind": "reference",
+      "pair_index": 10,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.06735999882221222,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.07580800354480743,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.05849599838256836,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.0769599974155426,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.0769599974155426,
+      "sequence": 10
+    },
+    {
+      "kind": "reference",
+      "pair_index": 11,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.07065600156784058,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.15507200360298157,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.14895999431610107,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.125791996717453,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.15507200360298157,
+      "sequence": 11
+    },
+    {
+      "kind": "reference",
+      "pair_index": 12,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.0629120022058487,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.11459200084209442,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.10886400192975998,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.08716800063848495,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.11459200084209442,
+      "sequence": 12
+    },
+    {
+      "kind": "reference",
+      "pair_index": 13,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.06070400029420853,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.10527999699115753,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.10704000294208527,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.09123200178146362,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.10704000294208527,
+      "sequence": 13
+    },
+    {
+      "kind": "reference",
+      "pair_index": 14,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.10857599973678589,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.10918399691581726,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.11507199704647064,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.09593600034713745,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.11507199704647064,
+      "sequence": 14
+    },
+    {
+      "kind": "reference",
+      "pair_index": 15,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.06028800085186958,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.10259199887514114,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.10214400291442871,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.08153600245714188,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.10259199887514114,
+      "sequence": 15
+    },
+    {
+      "kind": "reference",
+      "pair_index": 16,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.07209599763154984,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.11695999652147293,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.12275200337171555,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.09913600236177444,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.12275200337171555,
+      "sequence": 16
+    },
+    {
+      "kind": "reference",
+      "pair_index": 17,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.0660799965262413,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.09811200201511383,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.11446399986743927,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.0974079966545105,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.11446399986743927,
+      "sequence": 17
+    },
+    {
+      "kind": "reference",
+      "pair_index": 18,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.060575999319553375,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.11980800330638885,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.1199679970741272,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.10518400371074677,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.1199679970741272,
+      "sequence": 18
+    },
+    {
+      "kind": "reference",
+      "pair_index": 19,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.05798399820923805,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.09459199756383896,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.09590400010347366,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.0783040001988411,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.09590400010347366,
+      "sequence": 19
+    },
+    {
+      "kind": "reference",
+      "pair_index": 20,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.06726399809122086,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.05817599967122078,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.08236800134181976,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.061184000223875046,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.08236800134181976,
+      "sequence": 20
+    },
+    {
+      "kind": "reference",
+      "pair_index": 21,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.06614399701356888,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.12300799787044525,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.11523199826478958,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.09625600278377533,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.12300799787044525,
+      "sequence": 21
+    },
+    {
+      "kind": "reference",
+      "pair_index": 22,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.06534399837255478,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.13660800457000732,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.13126400113105774,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.11318399757146835,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.13660800457000732,
+      "sequence": 22
+    },
+    {
+      "kind": "reference",
+      "pair_index": 23,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.06569600105285645,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.11555200070142746,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.12092799693346024,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.1072319969534874,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.12092799693346024,
+      "sequence": 23
+    },
+    {
+      "kind": "reference",
+      "pair_index": 24,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.06143999844789505,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.1069440022110939,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.10105600208044052,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.08928000181913376,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.1069440022110939,
+      "sequence": 24
+    },
+    {
+      "kind": "reference",
+      "pair_index": 25,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.06540799885988235,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.11337599903345108,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.10655999928712845,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.09852799773216248,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.11337599903345108,
+      "sequence": 25
+    },
+    {
+      "kind": "reference",
+      "pair_index": 26,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.08140800148248672,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.15667200088500977,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.15875199437141418,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.13846400380134583,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.15875199437141418,
+      "sequence": 26
+    },
+    {
+      "kind": "reference",
+      "pair_index": 27,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.08726400136947632,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.10540799796581268,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.14934399724006653,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.11734399944543839,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.14934399724006653,
+      "sequence": 27
+    },
+    {
+      "kind": "reference",
+      "pair_index": 28,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.09241600334644318,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.09036800265312195,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.05772799998521805,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.09967999905347824,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.09967999905347824,
+      "sequence": 28
+    },
+    {
+      "kind": "reference",
+      "pair_index": 29,
+      "per_rank_ms": [
+        {
+          "latency_ms": 0.07440000027418137,
+          "rank": 0
+        },
+        {
+          "latency_ms": 0.05820799991488457,
+          "rank": 1
+        },
+        {
+          "latency_ms": 0.09100800007581711,
+          "rank": 2
+        },
+        {
+          "latency_ms": 0.05881600081920624,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 0.09100800007581711,
+      "sequence": 29
+    }
+  ],
+  "reference": {
+    "median_ms": 0.10699200257658958,
+    "min_ms": 0.06489600241184235,
+    "p95_ms": 0.15507200360298157
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 2,
+  "timing_contract": "ordered per-rank CUDA-event latency and rank maximum",
+  "workload": {
+    "distributed": true,
+    "dp_padding_mode": "MAX_LEN",
+    "execution_mode": "cuda_graph_replay",
+    "expected_backend": "PyNCCL/NCCL via GroupCoordinator graph_capture",
+    "family": "allgather",
+    "name": "tp4_allgather_decode_m32",
+    "notes": "TP4/DP4 decode bucket: local M=32; gathered rows=128.",
+    "params": {
+      "dtype": "bfloat16",
+      "hidden": 6144,
+      "local_tokens": 32
+    },
+    "phase": "decode",
+    "production_caller": "GlmMoeDsaForCausalLM/DeepseekV2DecoderLayer.forward -> LayerCommunicator.prepare_mlp -> CommunicateWithAllReduceAndLayerNormFn._gather_hidden_states_and_residual -> dp_gather_replicate -> _dp_gather_via_all_gather",
+    "production_consumer": "DeepseekV2DecoderLayer.forward -> dense self.mlp; sparse DeepEP MoE layers bypass this gather; live dense-layer ID pending",
+    "source_symbol": "sglang.srt.distributed.parallel_state.GroupCoordinator.all_gather_into_tensor",
+    "world_size": 4
+  }
+}
