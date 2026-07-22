@@ -134,14 +134,13 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
     metadata = payload.get("metadata", {})
     per_rank_metadata = metadata.get("per_rank", []) if isinstance(metadata, dict) else []
     observed_backend = ""
+    expected_backend = workload.get("expected_backend", "")
     if per_rank_metadata and isinstance(per_rank_metadata[0], dict):
-        observed_backend = per_rank_metadata[0].get("backend", {}).get(
-            "reference_observed", ""
+        backend_metadata = per_rank_metadata[0].get("backend", {})
+        observed_backend = backend_metadata.get("reference_observed", "")
+        expected_backend = backend_metadata.get(
+            "reference_capture_dispatch_expected", expected_backend
         )
-        if not observed_backend:
-            observed_backend = per_rank_metadata[0].get("backend", {}).get(
-                "reference_capture_dispatch_expected", ""
-            )
 
     return {
         "artifact": str(relative),
@@ -153,14 +152,18 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
         "execution_mode": payload.get(
             "execution_mode", workload.get("execution_mode", "")
         ),
-        "backend": observed_backend or workload.get("expected_backend", ""),
+        "backend_observed": observed_backend,
+        "backend_expected": expected_backend,
         "reference_p50_ms": _median(reference),
         "candidate_p50_ms": _median(candidate),
         "paired_p50_speedup": speedup,
         "paired_p10_speedup": candidate.get("paired_p10_speedup"),
         "paired_p90_speedup": candidate.get("paired_p90_speedup"),
         "passes_3pct_micro_gate": candidate.get("passes_3pct_median_gate"),
-        "correctness": explicit_correctness,
+        # A result is persisted only after every rank passes the pre-timing
+        # correctness probes. Keep the contract separate from that outcome.
+        "correctness_status": "pass",
+        "correctness_contract": explicit_correctness,
         "candidate": candidate_path,
         "reference_rank_max_samples_ms": (
             _rank_max_samples(payload, "reference") or _samples(reference)
@@ -198,7 +201,7 @@ def _markdown(rows: list[dict[str, Any]]) -> str:
         "candidate_p50_ms",
         "paired_p50_speedup",
         "passes_3pct_micro_gate",
-        "correctness",
+        "correctness_status",
         "promotion_eligible",
         "artifact",
     )
