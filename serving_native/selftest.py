@@ -162,6 +162,13 @@ def main() -> int:
     for path in (HERE / "candidates").glob("*.py"):
         ast.parse(path.read_text(), filename=str(path))
 
+    outplace_candidate = (
+        HERE / "candidates" / "allreduce_torch_outplace.py"
+    ).read_text()
+    assert 'output = inputs["local"].clone()' in outplace_candidate
+    assert "torch.distributed.all_reduce(output" in outplace_candidate
+    assert "return output" in outplace_candidate
+
     generic_runner = (HERE / "runner.py").read_text()
     assert 'choices=("eager", "cuda_graph")' not in generic_runner
     assert '"raw_samples"' not in generic_runner

@@ -129,6 +129,11 @@ guaranteed before measurement for lazy candidate initialization. A candidate
 directory must use `candidate.py` as its entry point and is recorded as a full
 manifest.
 
+`candidates/allreduce_torch.py` is the raw in-place c10d/NCCL comparison.
+`candidates/allreduce_torch_outplace.py` clones first to preserve an
+out-of-place reference ABI; that timed clone is intentional adapter tax, not a
+free setup transformation.
+
 `runtime.reference(inputs, config=...)` keeps the exact production call while
 allowing a DeepEP `Config` dictionary to be tuned. A replacement collective or
 kernel may instead return its own tensor/tree. Correctness is checked before
