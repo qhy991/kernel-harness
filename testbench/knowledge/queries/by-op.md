@@ -28,3 +28,7 @@
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
+
+## dsa_attn
+
+- `glm52--dsa_prefill_attn--b200--20260722a` [no-win] dsa_attn/prefill — When a production-only sparse-attention replay lands almost entirely in a proprietary vendor kernel, first prove that a wrapper-level policy knob changes the generated kernel or its stable latency before expanding the dispatch surface. If it does not, keep the vendor default and preserve a fail-closed path until the real multi-rank workload and request distribution can be validated.

@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -75,6 +75,63 @@
       ],
       "whys": [
         "Correctness passed, but repeat-3 regressed/noised out: geomean speedup 1.002 and conservative min speedup 0.8679. Keep routing_method_type=2 for this task."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::named-distribution-correctness-matrix",
+      "bottleneck": "synchronization",
+      "technique": "named-distribution-correctness-matrix",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "dsa_attn"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Correctness diagnostics could establish that the policy change preserved outputs for fabricated rank-local distributions, but they could not replace live request-distribution evidence or the required multi-rank production acceptance lane."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::exact-production-abi-leaf-profile",
+      "bottleneck": "synchronization",
+      "technique": "exact-production-abi-leaf-profile",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "dsa_attn"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The profile identified synchronization and sparse-gather pressure inside a proprietary vendor kernel, but exposed no source-editable SGLang kernel seam and therefore was diagnostic rather than a replacement."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::disable-flashinfer-pdl-on-exact-shape",
+      "bottleneck": "synchronization",
+      "technique": "disable-flashinfer-pdl-on-exact-shape",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "dsa_attn"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The isolated paired serving-native records and matching profiler reports under evidence/glm52_prod_03_dsa_prefill_attention and profile/dsa-prefill-trtllm-m4096-pdl-off-20260722 did not show a stable improvement, so the trial was not promoted."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

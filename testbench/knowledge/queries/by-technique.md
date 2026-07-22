@@ -34,6 +34,10 @@
 - `glm52--routed_swiglu_prefill--b200--20260715a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — Contiguous SwiGLU+FP8 GLM prefill wins that write quantized payloads into provided out buffers ARE real sglang drop-ins at the dsv4/sgl_kernel launch site. If integrate fails on Float8, fix the harness compare path before abandoning the solution.
 - `glm52--routed_swiglu_prefill--b200--20260714a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — For GLM-style contiguous SwiGLU+FP8 tasks where DSV4 rejects the raw row-major packed scale buffer, keep the proven two-stage fallback math but write quantization directly into the provided output tensor. The high-level sglang_per_token_group_quant_fp8 helper may hide an extra allocation and copy that costs about half the runtime on B200 for this sweep.
 
+## disable-flashinfer-pdl-on-exact-shape
+
+- `glm52--dsa_prefill_attn--b200--20260722a` [no-win] dsa_attn/prefill — When a production-only sparse-attention replay lands almost entirely in a proprietary vendor kernel, first prove that a wrapper-level policy knob changes the generated kernel or its stable latency before expanding the dispatch surface. If it does not, keep the vendor default and preserve a fail-closed path until the real multi-rank workload and request distribution can be validated.
+
 ## dsv4-swizzle-template
 
 - `glm52--routed_swiglu_prefill--b200--20260714a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — For GLM-style contiguous SwiGLU+FP8 tasks where DSV4 rejects the raw row-major packed scale buffer, keep the proven two-stage fallback math but write quantization directly into the provided output tensor. The high-level sglang_per_token_group_quant_fp8 helper may hide an extra allocation and copy that costs about half the runtime on B200 for this sweep.
@@ -41,6 +45,10 @@
 ## effective-topk-table-slice
 
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
+
+## exact-production-abi-leaf-profile
+
+- `glm52--dsa_prefill_attn--b200--20260722a` [no-win] dsa_attn/prefill — When a production-only sparse-attention replay lands almost entirely in a proprietary vendor kernel, first prove that a wrapper-level policy knob changes the generated kernel or its stable latency before expanding the dispatch surface. If it does not, keep the vendor default and preserve a fail-closed path until the real multi-rank workload and request distribution can be validated.
 
 ## explicit-deepgemm-recipe
 
@@ -76,6 +84,10 @@
 
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
+
+## named-distribution-correctness-matrix
+
+- `glm52--dsa_prefill_attn--b200--20260722a` [no-win] dsa_attn/prefill — When a production-only sparse-attention replay lands almost entirely in a proprietary vendor kernel, first prove that a wrapper-level policy knob changes the generated kernel or its stable latency before expanding the dispatch surface. If it does not, keep the vendor default and preserve a fail-closed path until the real multi-rank workload and request distribution can be validated.
 
 ## packed-deepgemm-lower-op
 
