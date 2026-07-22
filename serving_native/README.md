@@ -19,6 +19,7 @@ and W2 stages; and communication includes both DP AllGather and both DeepEP mode
 | prefill | `M=4096` per DP rank | 32768-token balanced chunk split across DP8 |
 | DeepEP buffer | max dispatch 128 per rank | current SGLang production default |
 | DeepEP-LL MoE | E=32, slab=1024, expected M=4/8 | EP8 packed receive layout at decode M=16/32 |
+| normal-DeepEP W2 prefill | local M=4096, E=32, aligned rows from the EP8 fixture | contiguous grouped GEMM after `ep_scatter`, before normal combine |
 | topology | 8 ranks | official single-node B200 TP8/DP8/EP8 lane |
 | diagnostic topology | 4 ranks | separate TP4/DP4/EP4 lane; not equivalent to TP8/EP8 |
 | model | hidden 6144, 256 experts, top-k 8 | GLM-5.2 FP8 |
@@ -36,6 +37,10 @@ serving_native/run.sh --describe dp_allgather_decode_m16
 
 # One-GPU production ABI
 serving_native/run.sh linear_indexer_wq_b_decode_m16 \
+  --candidate serving_native/candidates/reference.py
+
+# One-GPU normal-DeepEP W2 component ABI
+serving_native/run.sh moe_w2_grouped_prefill_m4096 \
   --candidate serving_native/candidates/reference.py
 
 # Eight-GPU SGLang GroupCoordinator AllGather
@@ -80,6 +85,19 @@ The runner pins the reference process to `SGLANG_GLM52_OPT=0` after consuming
 any worker side-channel env file, so a stale deployment configuration cannot
 silently replace the baseline.
 
+For normal DeepEP prefill, current SGLang reaches
+`grouped_gemm_nt_f8f8bf16_contig`, not the masked grouped GEMM used by
+low-latency decode. The W2 workload therefore constructs flat FP8 rows plus
+`int32 m_indices`, packed `int32` UE8M0 activation/weight scales, 32 local
+expert weights `[32, 6144, 2048]`, and BF16 output. Its checked-in EP8 fixture
+is deliberately marked `provisional_ep8_router_contract_replay_not_live`: it
+freezes alignment and topology while a checkpoint-derived eight-rank routing
+capture remains externally blocked. It must not be cited as a live EP8 trace.
+
+SGLang enables DeepGEMM PDL by default during `ModelRunner` initialization.
+The standalone runner mirrors that initialization and records PDL, SM budget,
+and tensor-core-util controls in every local DeepGEMM result.
+
 ## Candidate contract
 
 A candidate exports:
@@ -115,6 +133,9 @@ buckets do not need to win. Configure that policy in SGLang with, for example,
 - communication is represented explicitly by M16/M32 AllGather and DeepEP tasks.
 - the four-GPU diagnostic lane adds M16/M32 AllReduce, AllGather, and DeepEP
   tasks with `world_size=4`; EP4 has 64 local experts per rank.
+- normal DeepEP prefill W2 is represented separately by
+  `moe_w2_grouped_prefill_m4096`; the frozen E=8 masked synthetic task is not
+  its deployment contract.
 
 Run the GPU-free structural check with:
 

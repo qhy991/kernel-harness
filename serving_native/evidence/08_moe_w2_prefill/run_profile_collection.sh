@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Invoke this whole script once through with_all_gpus_lock.sh. Keeping cache
+# prime, paired Nsight Systems, and both Nsight Compute arms under one outer
+# reservation guarantees a single physical B200 and serializes every launch.
+ROOT=/home/qinhaiyan/glm52-goal-runs/08-moe_w2_prefill/kernel-harness
+SGLANG=/home/qinhaiyan/glm52-goal-runs/08-moe_w2_prefill/sglang
+TASK=moe_w2_grouped_prefill_m4096
+CANDIDATE=${ROOT}/serving_native/candidates/moe_w2_contig_psum.py
+EVIDENCE=${ROOT}/serving_native/evidence/08_moe_w2_prefill
+PAIR=${ROOT}/profile/moe-w2-prefill-paired-nsys-20260722a
+STOCK=${ROOT}/profile/moe-w2-prefill-stock-ncu-20260722a
+PSUM=${ROOT}/profile/moe-w2-prefill-psum-ncu-20260722a
+CACHE=${PAIR}/harness/deep_gemm_lineinfo_cache
+
+cd "${ROOT}"
+exec > >(tee "${EVIDENCE}/profile_collection_20260722a.log") 2>&1
+if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
+  echo "invoke this script through with_all_gpus_lock.sh" >&2
+  exit 64
+fi
+export CUDA_VISIBLE_DEVICES=0
+export SGLANG_ROOT="${SGLANG}"
+export PYTHONPATH="${SGLANG}/python:${ROOT}"
+export PYTHONNOUSERSITE=1
+export SGLANG_GLM52_OPT=0
+export SGLANG_DEEPGEMM_PDL=1
+export SGLANG_ENABLE_JIT_DEEPGEMM=1
+export SGLANG_JIT_DEEPGEMM_PRECOMPILE=0
+export SGLANG_JIT_DEEPGEMM_FAST_WARMUP=0
+export DG_JIT_CACHE_DIR="${CACHE}"
+export DG_JIT_WITH_LINEINFO=1
+export DG_JIT_PRINT_COMPILER_COMMAND=1
+
+for path in "${PAIR}" "${STOCK}" "${PSUM}"; do
+  if [[ -e "${path}" ]]; then
+    echo "refusing to reuse profile directory: ${path}" >&2
+    exit 64
+  fi
+done
+mkdir -p \
+  "${PAIR}"/{harness,reports,analysis} \
+  "${STOCK}"/{harness,reports,analysis} \
+  "${PSUM}"/{harness,reports,analysis}
+
+echo "Kernel-Harness HEAD: $(git rev-parse HEAD)"
+git status --short
+echo "SGLang HEAD: $(git -C "${SGLANG}" rev-parse HEAD)"
+git -C "${SGLANG}" status --short
+sha256sum \
+  serving_native/runner.py \
+  serving_native/candidates/_moe_w2_contig_psum.py \
+  serving_native/candidates/moe_w2_contig_psum.py \
+  "${SGLANG}/python/sglang/srt/layers/deep_gemm_wrapper/entrypoint.py"
+.venv/bin/python testbench/bin/check_env.py
+nvidia-smi -i 0 --query-gpu=index,uuid,name,clocks.current.sm,clocks.current.memory,pstate \
+  --format=csv,noheader
+ncu --version
+nsys --version
+
+# Prime both E1 (stock contiguous) and E5 (PSUM contiguous) JIT variants with
+# line information before profiling. This setup is outside all reported runs.
+.venv/bin/python serving_native/runner.py \
+  --task "${TASK}" --candidate "${CANDIDATE}" --warmup 3 --repeat 1 \
+  --output "${PAIR}/harness/cache_prime.json"
+find "${CACHE}" -type f -print0 | sort -z | xargs -0 sha256sum \
+  > "${PAIR}/analysis/deep_gemm_lineinfo_cache.sha256"
+
+nsys profile \
+  --trace=cuda,nvtx,osrt \
+  --sample=none \
+  --cpuctxsw=none \
+  --cuda-event-trace=true \
+  --stats=false \
+  --force-overwrite=false \
+  --output="${PAIR}/reports/paired" \
+  .venv/bin/python serving_native/runner.py \
+  --task "${TASK}" --candidate "${CANDIDATE}" --warmup 3 --repeat 1 \
+  --output "${PAIR}/harness/paired_runner.json"
+
+nsys export --type=sqlite --force-overwrite=false \
+  --output="${PAIR}/reports/paired.sqlite" \
+  "${PAIR}/reports/paired.nsys-rep"
+nsys stats --report=cuda_gpu_trace:mangled --format=csv \
+  "${PAIR}/reports/paired.nsys-rep" \
+  > "${PAIR}/analysis/cuda_gpu_trace.csv"
+nsys stats --report=cuda_gpu_kern_gb_sum:mangled --format=csv \
+  "${PAIR}/reports/paired.nsys-rep" \
+  > "${PAIR}/analysis/cuda_gpu_kern_gb_sum.csv"
+nsys stats --report=cuda_kern_exec_trace:mangled --format=csv \
+  "${PAIR}/reports/paired.nsys-rep" \
+  > "${PAIR}/analysis/cuda_kern_exec_trace.csv"
+
+stock_count=$(awk '/ELNS_8GemmTypeE1E/{n++} END{print n+0}' \
+  "${PAIR}/analysis/cuda_gpu_trace.csv")
+psum_count=$(awk '/ELNS_8GemmTypeE5E/{n++} END{print n+0}' \
+  "${PAIR}/analysis/cuda_gpu_trace.csv")
+printf 'stock_E1=%s\npsum_E5=%s\n' "${stock_count}" "${psum_count}" \
+  | tee "${PAIR}/analysis/matching_launch_counts.txt"
+test "${stock_count}" -eq 5
+test "${psum_count}" -eq 5
+
+STOCK_RE='regex:^_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implI.*ELNS_8GemmTypeE1E.*'
+PSUM_RE='regex:^_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implI.*ELNS_8GemmTypeE5E.*'
+SOURCE_FOLDERS=${CACHE},${ROOT}/.venv/lib/python3.12/site-packages/deep_gemm,${SGLANG}/third_party/DeepGEMM-GLM52
+NCU_COMMON=(
+  --config-file 0
+  --target-processes all
+  --devices 0
+  --replay-mode kernel
+  --clock-control boost
+  --cache-control all
+  --kernel-name-base mangled
+  --rename-kernels 0
+  --launch-skip 4
+  --launch-count 1
+  --import-source 1
+  --source-folders "${SOURCE_FOLDERS}"
+)
+
+for arm in stock psum; do
+  run_dir=${STOCK}
+  kernel_re=${STOCK_RE}
+  if [[ "${arm}" == psum ]]; then
+    run_dir=${PSUM}
+    kernel_re=${PSUM_RE}
+  fi
+
+  ncu "${NCU_COMMON[@]}" \
+    --kernel-name "${kernel_re}" \
+    --set basic \
+    --log-file "${run_dir}/analysis/${arm}_smoke.log" \
+    --export "${run_dir}/reports/${arm}_smoke" \
+    .venv/bin/python serving_native/runner.py \
+    --task "${TASK}" --candidate "${CANDIDATE}" --warmup 3 --repeat 1 \
+    --output "${run_dir}/harness/${arm}_smoke_runner.json"
+
+  ncu "${NCU_COMMON[@]}" \
+    --kernel-name "${kernel_re}" \
+    --set full \
+    --section PmSampling_WarpStates \
+    --log-file "${run_dir}/analysis/${arm}_full.log" \
+    --export "${run_dir}/reports/${arm}_full" \
+    .venv/bin/python serving_native/runner.py \
+    --task "${TASK}" --candidate "${CANDIDATE}" --warmup 3 --repeat 1 \
+    --output "${run_dir}/harness/${arm}_full_runner.json"
+
+  # NCU 2026.1 has no `source` set. The detailed set includes
+  # SourceCounters and produces the separate source/SASS report required by
+  # the profiling workflow.
+  ncu "${NCU_COMMON[@]}" \
+    --kernel-name "${kernel_re}" \
+    --set detailed \
+    --log-file "${run_dir}/analysis/${arm}_source.log" \
+    --export "${run_dir}/reports/${arm}_source" \
+    .venv/bin/python serving_native/runner.py \
+    --task "${TASK}" --candidate "${CANDIDATE}" --warmup 3 --repeat 1 \
+    --output "${run_dir}/harness/${arm}_source_runner.json"
+done
+
+test -s "${PAIR}/reports/paired.nsys-rep"
+test -s "${STOCK}/reports/stock_full.ncu-rep"
+test -s "${STOCK}/reports/stock_source.ncu-rep"
+test -s "${PSUM}/reports/psum_full.ncu-rep"
+test -s "${PSUM}/reports/psum_source.ncu-rep"

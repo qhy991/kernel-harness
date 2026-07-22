@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT=/home/qinhaiyan/glm52-goal-runs/08-moe_w2_prefill/kernel-harness
+SGLANG=/home/qinhaiyan/glm52-goal-runs/08-moe_w2_prefill/sglang
+DEEPEP_OVERLAY=/home/qinhaiyan/glm52-goal-runs/25-deepep_dispatch_combine/sglang/build/deepep-overlay
+EVIDENCE=${ROOT}/serving_native/evidence/08_moe_w2_prefill
+
+cd "${ROOT}"
+if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
+  echo "invoke this script through with_all_gpus_lock.sh" >&2
+  exit 64
+fi
+export CUDA_VISIBLE_DEVICES=0,1,2,3
+export SGLANG_ROOT="${SGLANG}"
+export SGLANG_GLM52_OPT=0
+export SGLANG_DEEPGEMM_PDL=1
+export PYTHONNOUSERSITE=1
+export PYTHONPATH="${DEEPEP_OVERLAY}:${SGLANG}/python:${ROOT}"
+
+# This is a read-only reuse of SGLang's pinned stock DeepEP build from goal 25.
+# Its exact source/build provenance and hashes are recorded in this goal's
+# source_build_record.md. It is never used as an EP8 or candidate artifact.
+test -f "${DEEPEP_OVERLAY}/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so"
+sha256sum "${DEEPEP_OVERLAY}/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so"
+.venv/bin/python - <<'PY' | tee "${EVIDENCE}/ep4_deepep_import_identity.txt"
+from pathlib import Path
+import deep_ep
+
+print(Path(deep_ep.__file__).resolve())
+PY
+
+nvidia-smi --query-gpu=index,uuid,name,clocks.current.sm,clocks.current.memory,pstate \
+  --format=csv,noheader | tee "${EVIDENCE}/ep4_gpu_identity.txt"
+
+for workload in \
+  ep4_deepep_normal_dispatch_prefill \
+  ep4_deepep_normal_combine_prefill; do
+  for repeat_id in 1 2 3; do
+    serving_native/run.sh "${workload}" \
+      --candidate serving_native/candidates/reference.py \
+      --warmup 3 --repeat 10 \
+      --output "${EVIDENCE}/ep4/${workload}_identity_pair_${repeat_id}.json"
+  done
+done
