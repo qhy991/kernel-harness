@@ -20,6 +20,7 @@ do
   expected="${fd_and_path#*:}"
   actual="$(readlink -f "/proc/$$/fd/${fd}" 2>/dev/null || true)"
   [[ "${actual}" == "${expected}" ]] || under_lock=false
+  flock -n "${fd}" 2>/dev/null || under_lock=false
 done
 if [[ "${under_lock}" != true ]]; then
   exec "${LOCK}" bash "$0" "$@"
@@ -49,15 +50,27 @@ fi
 if [[ -n "${candidate}" ]]; then
   candidate="$(realpath -e "${candidate}")"
 fi
+if [[ "${workload}" == tp4_dp_sumlen_gather_prefill && -n "${candidate}" ]]; then
+  echo "SUM_LEN prefill is a stock AllReduce baseline; refusing AllGather candidate" >&2
+  exit 64
+fi
 
 cd "${KH_ROOT}"
 export SGLANG_ROOT
+export KERNEL_HARNESS_PYTHON="${KH_ROOT}/.venv/bin/python"
 export PYTHONPATH="${SGLANG_ROOT}/python:${KH_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
 export SGLANG_GLM52_OPT=0
 export SGLANG_DP_USE_GATHERV=0
+export NCCL_CUMEM_ENABLE=0
+export NCCL_NVLS_ENABLE=0
+export CUDA_DEVICE_MAX_CONNECTIONS=8
+export CUDA_MODULE_LOADING=AUTO
+unset NCCL_ALGO NCCL_PROTO SGLANG_NCCL_SO_PATH NCCL_GRAPH_MIXING_SUPPORT
 export NCCL_DEBUG=TRACE
 export NCCL_DEBUG_SUBSYS=INIT,GRAPH,COLL,TUNING,REG,NVLS
 
+kernel_harness_status_before="$(git status --short)"
+sglang_status_before="$(git -C "${SGLANG_ROOT}" status --short)"
 session="$(date -u +%Y%m%dT%H%M%SZ)"
 mode=reference
 candidate_args=()
@@ -66,8 +79,11 @@ if [[ -n "${candidate}" ]]; then
   candidate_args=(--candidate "${candidate}")
 fi
 run_root="${CAMPAIGN_ROOT}/profiler/tp4/${session}-${workload}-${mode}"
+[[ ! -e "${run_root}" ]] || { echo "refusing existing run directory: ${run_root}" >&2; exit 73; }
 mkdir -p "${run_root}"
 export NCCL_DEBUG_FILE="${run_root}/nccl.%h.%p.log"
+printf '%s\n' "${kernel_harness_status_before}" > "${run_root}/kernel-harness.git-status.txt"
+printf '%s\n' "${sglang_status_before}" > "${run_root}/sglang.git-status.txt"
 
 {
   echo "lane=diagnostic_tp4_not_production_tp8"

@@ -10,7 +10,9 @@ production SGLang or DeepEP symbol with the production dtype/layout. FP8 GEMMs
 use packed int32 UE8M0 scales; DSA uses FlashInfer TRT-LLM; the indexer uses
 `wq_b` and fused `wk_weights_proj`; MoE exposes the real fused W13, SwiGLU+quant,
 and W2 stages; and communication includes both DP AllGather and both DeepEP modes.
-Decode AllGather uses graph-replayed PyNCCL. Default eager prefill is represented
+Decode AllGather is source-mapped and harnessed as graph-replayed PyNCCL; the
+observed backend still requires a CUPTI/NCCL runtime trace. Default eager prefill
+is represented
 separately by the SUM_LEN zero/copy/AllReduce bridge; prefill AllGather is an
 explicitly labeled, non-default MAX_LEN diagnostic.
 
@@ -32,39 +34,26 @@ same M. Add another named workload when a different serving lane is needed.
 ## Commands
 
 ```bash
-cd /home/qinhaiyan/Kernel-Harness
+cd /home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness
 
 serving_native/run.sh --list
 serving_native/run.sh --describe dp_allgather_decode_m16
 serving_native/run.sh --describe dp_sumlen_gather_prefill
 
-# One-GPU production ABI
-serving_native/run.sh linear_indexer_wq_b_decode_m16 \
-  --candidate serving_native/candidates/reference.py
+# CPU-only campaign validation.
+profile/dp-allgather-production-b200-20260722/harness/validate_cpu.sh
 
-# Eight-GPU SGLang GroupCoordinator AllGather
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
-  serving_native/run.sh dp_allgather_decode_m16 \
-  --candidate serving_native/candidates/allgather_torch.py
+# TP4 diagnostics and profiling self-enter the required four-GPU lock wrapper.
+profile/dp-allgather-production-b200-20260722/harness/run_tp4_diagnostic.sh \
+  --candidate serving_native/candidates/allgather_grouped_broadcast.py \
+  --session UNIQUE_TP4_SESSION
+profile/dp-allgather-production-b200-20260722/harness/run_tp4_profile.sh \
+  tp4_allgather_decode_m16
 
-# Eight-GPU DeepEP normal config tuning
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
-  serving_native/run.sh deepep_normal_dispatch_prefill \
-  --candidate serving_native/candidates/deepep_config.py
-
-# Four-GPU SGLang AllReduce, independently at M16 and M32
-CUDA_VISIBLE_DEVICES=0,1,2,3 \
-  serving_native/run.sh tp4_allreduce_decode_m16 \
-  --candidate serving_native/candidates/allreduce_torch.py
-CUDA_VISIBLE_DEVICES=0,1,2,3 \
-  serving_native/run.sh tp4_allreduce_decode_m32 \
-  --candidate serving_native/candidates/allreduce_torch.py
-
-# Four-GPU DeepEP low-latency dispatch/combine
-CUDA_VISIBLE_DEVICES=0,1,2,3 \
-  serving_native/run.sh ep4_deepep_ll_dispatch_decode_m16
-CUDA_VISIBLE_DEVICES=0,1,2,3 \
-  serving_native/run.sh ep4_deepep_ll_combine_decode_m16
+# Print, but do not execute here, the external eight-B200 acceptance manifest.
+profile/dp-allgather-production-b200-20260722/harness/print_external_tp8_acceptance.sh \
+  "$(pwd)/serving_native/candidates/allgather_grouped_broadcast.py" \
+  UNIQUE_TP8_SESSION
 ```
 
 Candidate comparisons alternate reference/candidate order on every repeat and
@@ -75,8 +64,8 @@ may not contain it. Point `KERNEL_HARNESS_PYTHON` at that environment when
 needed.
 
 The decode AllGather tasks capture and replay the call inside
-`GroupCoordinator.graph_capture`, so the stock reference uses PyNCCL and stable
-caller-owned pointers. The runner poisons the output before correctness, checks
+`GroupCoordinator.graph_capture`, so the source-expected stock dispatch is PyNCCL
+with stable caller-owned pointers. The runner poisons the output before correctness, checks
 exact rank-major values and aliasing, verifies that the input is unchanged, and
 performs three graph replays. It records ordered per-rank samples and uses their
 maximum as the serving-step latency.

@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import statistics
 import subprocess
@@ -805,6 +806,7 @@ class _Execution:
         self.graph = None
         self.capture_stream = None
         self.captured_result = None
+        self.stream_ordering_replays = 0
         if graph:
             self._capture()
 
@@ -813,9 +815,13 @@ class _Execution:
         coordinator = self.runtime.tp_group
         if coordinator is None:
             raise RuntimeError("CUDA-graph all-gather requires a TP group")
-        if self.label == "reference" and coordinator.pynccl_comm is None:
+        pynccl = getattr(coordinator, "pynccl_comm", None)
+        if self.label == "reference" and (
+            pynccl is None or not bool(getattr(pynccl, "available", False))
+        ):
             raise RuntimeError(
-                "decode all-gather expects PyNCCL during GroupCoordinator.graph_capture"
+                "decode all-gather expects an available PyNCCL communicator "
+                "during GroupCoordinator.graph_capture"
             )
 
         self.runtime.barrier()
@@ -834,6 +840,69 @@ class _Execution:
             with torch.cuda.graph(self.graph, stream=self.capture_stream):
                 self.captured_result = self.fn()
         torch.cuda.synchronize(self.runtime.device)
+        self._verify_graph_stream_ordering()
+
+    def _verify_graph_stream_ordering(self) -> None:
+        """Capture producer -> collective -> consumer dependencies off-timing."""
+        torch = self.runtime.torch
+        coordinator = self.runtime.tp_group
+        assert coordinator is not None
+        producer_source = self.inputs["local"].clone()
+        consumer = torch.empty_like(self.inputs["output"])
+        captured_result = None
+
+        def ordered_path() -> TaskResult:
+            self.inputs["local"].copy_(producer_source)
+            observed = self.fn()
+            consumer.copy_(self.inputs["output"])
+            return observed
+
+        self.runtime.barrier()
+        with coordinator.graph_capture() as graph_capture_context:
+            for _ in range(2):
+                torch.cuda.synchronize(self.runtime.device)
+                coordinator.barrier()
+                ordered_path()
+            torch.cuda.synchronize(self.runtime.device)
+            coordinator.barrier()
+            ordering_graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(
+                ordering_graph, stream=graph_capture_context.stream
+            ):
+                captured_result = ordered_path()
+        torch.cuda.synchronize(self.runtime.device)
+
+        assert captured_result is not None
+        for replay in range(3):
+            self.inputs["local"].zero_()
+            self.inputs["output"].fill_(float("nan"))
+            consumer.fill_(float("nan"))
+            torch.cuda.synchronize(self.runtime.device)
+            self.runtime.barrier()
+            ordering_graph.replay()
+            torch.cuda.synchronize(self.runtime.device)
+
+            def validate() -> None:
+                _assert_allgather_alias(self.inputs, captured_result)
+                output_result = TaskResult(self.inputs["output"])
+                consumer_result = TaskResult(consumer)
+                _assert_allgather_rank_order(
+                    self.runtime, self.inputs, output_result
+                )
+                _assert_allgather_rank_order(
+                    self.runtime, self.inputs, consumer_result
+                )
+                _compare(output_result, consumer_result, exact=True)
+                _assert_allgather_input_unchanged(
+                    self.runtime, self.inputs, producer_source
+                )
+
+            _rank_symmetric_validate(
+                self.runtime,
+                f"{self.label} graph producer/collective/consumer replay {replay}",
+                validate,
+            )
+            self.stream_ordering_replays += 1
 
     def __call__(self) -> TaskResult:
         if self.graph is None:
@@ -996,26 +1065,45 @@ def _probe_allgather(
     expected: TaskResult,
     local_snapshot: Any,
 ) -> None:
-    local_error = None
-    try:
+    def validate() -> None:
+        dependent_consumer = runtime.torch.empty_like(inputs["output"])
         _poison_allgather_output(runtime, inputs)
         observed = fn()
+        dependent_consumer.copy_(inputs["output"])
         runtime.torch.cuda.synchronize(runtime.device)
         _assert_allgather_alias(inputs, observed)
         caller_output = TaskResult(inputs["output"])
+        consumed_output = TaskResult(dependent_consumer)
         _compare(expected, caller_output, exact=True)
+        _compare(expected, consumed_output, exact=True)
         _assert_allgather_rank_order(runtime, inputs, caller_output)
+        _assert_allgather_rank_order(runtime, inputs, consumed_output)
         _assert_sumlen_rank_order(runtime, inputs, caller_output)
+        _assert_sumlen_rank_order(runtime, inputs, consumed_output)
         _assert_allgather_input_unchanged(runtime, inputs, local_snapshot)
+
+    _rank_symmetric_validate(runtime, "gather correctness", validate)
+
+
+def _rank_symmetric_validate(
+    runtime: Runtime, label: str, validate: Callable[[], None]
+) -> None:
+    """Raise the same post-collective validation result on every rank."""
+    local_error = None
+    try:
+        validate()
     except Exception as error:
         local_error = f"{type(error).__name__}: {error}"
     rank_errors = runtime.gather_errors(local_error)
     if any(error is not None for error in rank_errors):
+        ranks = list(
+            getattr(runtime.tp_group, "ranks", range(len(rank_errors)))
+        )
         rendered = "; ".join(
             f"rank {rank}: {error or 'passed'}"
-            for rank, error in zip(runtime.tp_group.ranks, rank_errors)
+            for rank, error in zip(ranks, rank_errors)
         )
-        raise AssertionError(f"rank-symmetric gather validation failure: {rendered}")
+        raise AssertionError(f"rank-symmetric {label} failure: {rendered}")
 
 
 def _file_sha256(path: Path) -> Optional[str]:
@@ -1026,6 +1114,26 @@ def _file_sha256(path: Path) -> Optional[str]:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _import_metadata(expected_path: Path, module_name: str) -> dict[str, Any]:
+    module = sys.modules.get(module_name)
+    raw_actual = getattr(module, "__file__", None) if module is not None else None
+    actual_path = Path(raw_actual).resolve() if raw_actual else None
+    expected_path = expected_path.resolve()
+    return {
+        "module": module_name,
+        "loaded": module is not None,
+        "expected_path": str(expected_path),
+        "expected_sha256": _file_sha256(expected_path),
+        "actual_path": str(actual_path) if actual_path is not None else None,
+        "actual_sha256": (
+            _file_sha256(actual_path) if actual_path is not None else None
+        ),
+        "matches_expected": (
+            actual_path == expected_path if actual_path is not None else None
+        ),
+    }
 
 
 def _git_head(path: Path) -> Optional[str]:
@@ -1120,7 +1228,17 @@ def _rank_runtime_metadata(
                 "requires NCCL/CUPTI kernel trace; graph construction alone is not "
                 "reported as backend observation"
             ),
-            "pynccl_available": pynccl is not None,
+            "pynccl_object_present": pynccl is not None,
+            "pynccl_available": (
+                bool(getattr(pynccl, "available", False))
+                if pynccl is not None
+                else False
+            ),
+            "pynccl_nccl_version": (
+                getattr(pynccl, "nccl_version", None)
+                if pynccl is not None
+                else None
+            ),
             "pynccl_library": pynccl_library,
             "pynccl_disabled_outside_capture": (
                 bool(getattr(pynccl, "disabled", False)) if pynccl is not None else None
@@ -1138,6 +1256,14 @@ def _rank_runtime_metadata(
                 if candidate_execution is not None
                 else None
             ),
+            "reference_graph_ordering_replays": (
+                reference_execution.stream_ordering_replays
+            ),
+            "candidate_graph_ordering_replays": (
+                candidate_execution.stream_ordering_replays
+                if candidate_execution is not None
+                else None
+            ),
         },
         "pointers": {
             key: _tensor_metadata(inputs[key])
@@ -1151,6 +1277,7 @@ def _run_metadata(
     runtime: Runtime,
     inputs: dict[str, Any],
     candidate_module: Optional[ModuleType],
+    candidate_applicable: Optional[bool],
     reference_execution: _Execution,
     candidate_execution: Optional[_Execution],
 ) -> dict[str, Any]:
@@ -1163,6 +1290,13 @@ def _run_metadata(
         "communicator": SGLANG_ROOT / "python/sglang/srt/layers/communicator.py",
         "deepseek_v2": SGLANG_ROOT / "python/sglang/srt/models/deepseek_v2.py",
     }
+    source_modules = {
+        "parallel_state": "sglang.srt.distributed.parallel_state",
+        "pynccl": "sglang.srt.distributed.device_communicators.pynccl",
+        "dp_attention": "sglang.srt.layers.dp_attention",
+        "communicator": "sglang.srt.layers.communicator",
+        "deepseek_v2": "sglang.srt.models.deepseek_v2",
+    }
     candidate_path = (
         Path(candidate_module.__candidate_path__)
         if candidate_module is not None
@@ -1170,6 +1304,9 @@ def _run_metadata(
     )
     env_names = (
         "CUDA_VISIBLE_DEVICES",
+        "CUDA_DEVICE_MAX_CONNECTIONS",
+        "CUDA_MODULE_LOADING",
+        "KERNEL_HARNESS_PYTHON",
         "SGLANG_ROOT",
         "SGLANG_GLM52_OPT",
         "SGLANG_DP_USE_GATHERV",
@@ -1201,14 +1338,20 @@ def _run_metadata(
             "nccl": nccl_version,
         },
         "imports": {
-            name: {"path": str(path), "sha256": _file_sha256(path)}
+            name: _import_metadata(path, source_modules[name])
             for name, path in source_paths.items()
         },
         "candidate": (
             {
                 "path": str(candidate_path),
                 "sha256": _file_sha256(candidate_path),
-                "backend": getattr(candidate_module, "BACKEND", "unspecified"),
+                "declared_backend": getattr(
+                    candidate_module, "BACKEND", "unspecified"
+                ),
+                "declared_supported_families": list(
+                    getattr(candidate_module, "SUPPORTED_FAMILIES", ())
+                ),
+                "applicable": candidate_applicable,
             }
             if candidate_path is not None
             else None
@@ -1354,14 +1497,22 @@ def _measure_paired(
     return reference_values, candidate_values, ordered_values
 
 
+def _nearest_rank(values: list[float], quantile: float) -> float:
+    if not values:
+        raise ValueError("quantile requires at least one value")
+    if not 0.0 <= quantile <= 1.0:
+        raise ValueError(f"quantile must be in [0, 1], got {quantile}")
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, max(0, math.ceil(quantile * len(ordered)) - 1))
+    return ordered[index]
+
+
 def _summary(samples: list[dict[str, Any]]) -> dict[str, float]:
     values = [float(sample["rank_max_ms"]) for sample in samples]
-    ordered = sorted(values)
-    p95_index = min(len(ordered) - 1, max(0, int(0.95 * len(ordered)) - 1))
     return {
         "median_ms": statistics.median(values),
         "min_ms": min(values),
-        "p95_ms": ordered[p95_index],
+        "p95_ms": _nearest_rank(values, 0.95),
     }
 
 
@@ -1372,6 +1523,11 @@ def run_task(args: argparse.Namespace) -> int:
     success = False
     try:
         inputs = runtime.build_inputs()
+        candidate_applicable = (
+            _candidate_applicability_consensus(runtime, candidate_module, inputs)
+            if candidate_module is not None
+            else None
+        )
         use_graph = workload.execution_mode == "cuda_graph_replay"
         if use_graph and workload.family != "allgather":
             raise RuntimeError(
@@ -1389,9 +1545,17 @@ def run_task(args: argparse.Namespace) -> int:
         reference_once = runtime.reference(inputs)
         runtime.torch.cuda.synchronize(runtime.device)
         if exact_gather:
-            _assert_allgather_alias(inputs, reference_once)
             assert local_snapshot is not None
-            _assert_allgather_input_unchanged(runtime, inputs, local_snapshot)
+            _rank_symmetric_validate(
+                runtime,
+                "initial reference validation",
+                lambda: (
+                    _assert_allgather_alias(inputs, reference_once),
+                    _assert_allgather_input_unchanged(
+                        runtime, inputs, local_snapshot
+                    ),
+                ),
+            )
         reference_snapshot = TaskResult(_clone_observed(reference_once.observed))
 
         reference_execution = _Execution(
@@ -1415,7 +1579,13 @@ def run_task(args: argparse.Namespace) -> int:
 
         if exact_gather:
             assert local_snapshot is not None
-            _assert_allgather_input_unchanged(runtime, inputs, local_snapshot)
+            _rank_symmetric_validate(
+                runtime,
+                "post-capture input validation",
+                lambda: _assert_allgather_input_unchanged(
+                    runtime, inputs, local_snapshot
+                ),
+            )
             correctness_replays = 3 if use_graph else 1
             for _ in range(correctness_replays):
                 _probe_allgather(
@@ -1445,6 +1615,7 @@ def run_task(args: argparse.Namespace) -> int:
             runtime,
             inputs,
             candidate_module,
+            candidate_applicable,
             reference_execution,
             candidate_execution,
         )
@@ -1486,6 +1657,19 @@ def run_task(args: argparse.Namespace) -> int:
                 "input_unchanged": exact_gather,
                 "output_poisoned_before_each_probe": exact_gather,
                 "replays": correctness_replays,
+                "graph_stream_ordering": (
+                    "captured producer->collective->dependent consumer"
+                    if use_graph
+                    else "same-stream eager collective validation"
+                ),
+                "reference_graph_ordering_replays": (
+                    reference_execution.stream_ordering_replays
+                ),
+                "candidate_graph_ordering_replays": (
+                    candidate_execution.stream_ordering_replays
+                    if candidate_execution is not None
+                    else None
+                ),
             },
             "raw_samples": ordered_samples,
             "metadata": metadata,
@@ -1495,6 +1679,16 @@ def run_task(args: argparse.Namespace) -> int:
             assert candidate_samples is not None
             candidate_summary = _summary(candidate_samples)
             candidate_summary["path"] = candidate_module.__candidate_path__
+            applicable = candidate_applicable
+            candidate_summary["applicable"] = applicable
+            candidate_summary["declared_backend"] = getattr(
+                candidate_module, "BACKEND", "unspecified"
+            )
+            candidate_summary["effective_backend"] = (
+                "stock_reference_fallback"
+                if applicable is False
+                else candidate_summary["declared_backend"]
+            )
             paired_ratios = [
                 ref_sample["rank_max_ms"] / cand_sample["rank_max_ms"]
                 for ref_sample, cand_sample in zip(
@@ -1504,14 +1698,14 @@ def run_task(args: argparse.Namespace) -> int:
             ordered_ratios = sorted(paired_ratios)
             candidate_summary["speedup"] = statistics.median(paired_ratios)
             candidate_summary["passes_3pct_median_gate"] = (
-                candidate_summary["speedup"] >= 1.03
+                applicable is not False and candidate_summary["speedup"] >= 1.03
             )
-            candidate_summary["paired_p10_speedup"] = ordered_ratios[
-                min(len(ordered_ratios) - 1, int(0.1 * len(ordered_ratios)))
-            ]
-            candidate_summary["paired_p90_speedup"] = ordered_ratios[
-                min(len(ordered_ratios) - 1, max(0, int(0.9 * len(ordered_ratios)) - 1))
-            ]
+            candidate_summary["paired_p10_speedup"] = _nearest_rank(
+                ordered_ratios, 0.1
+            )
+            candidate_summary["paired_p90_speedup"] = _nearest_rank(
+                ordered_ratios, 0.9
+            )
             result["candidate"] = candidate_summary
 
         persist_error = None
@@ -1537,6 +1731,33 @@ def run_task(args: argparse.Namespace) -> int:
 def _candidate_result(module: ModuleType, inputs: dict[str, Any], runtime: Runtime) -> TaskResult:
     value = module.run(inputs, runtime)
     return value if isinstance(value, TaskResult) else TaskResult(value)
+
+
+def _candidate_applicable(
+    module: ModuleType, inputs: dict[str, Any], runtime: Runtime
+) -> Optional[bool]:
+    checker = getattr(module, "is_applicable", None)
+    if callable(checker):
+        return bool(checker(inputs, runtime))
+    supported = getattr(module, "SUPPORTED_FAMILIES", None)
+    if supported is not None:
+        return runtime.workload.family in supported
+    return None
+
+
+def _candidate_applicability_consensus(
+    runtime: Runtime, module: ModuleType, inputs: dict[str, Any]
+) -> Optional[bool]:
+    local = _candidate_applicable(module, inputs, runtime)
+    values = runtime.gather_metadata({"applicable": local})
+    agreed = [item.get("applicable") for item in values]
+    if any(value != agreed[0] for value in agreed[1:]):
+        ranks = list(getattr(runtime.tp_group, "ranks", range(len(agreed))))
+        detail = ", ".join(
+            f"rank {rank}={value}" for rank, value in zip(ranks, agreed)
+        )
+        raise RuntimeError(f"candidate applicability differs across ranks: {detail}")
+    return agreed[0]
 
 
 def parse_args() -> argparse.Namespace:

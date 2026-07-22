@@ -133,6 +133,9 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
 
     metadata = payload.get("metadata", {})
     per_rank_metadata = metadata.get("per_rank", []) if isinstance(metadata, dict) else []
+    candidate_metadata = metadata.get("candidate", {}) if isinstance(metadata, dict) else {}
+    git_metadata = metadata.get("git", {}) if isinstance(metadata, dict) else {}
+    environment = metadata.get("environment", {}) if isinstance(metadata, dict) else {}
     observed_backend = ""
     expected_backend = workload.get("expected_backend", "")
     if per_rank_metadata and isinstance(per_rank_metadata[0], dict):
@@ -147,6 +150,7 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
         "session": path.parent.name,
         "workload": workload["name"],
         "phase": workload.get("phase", ""),
+        "local_m": workload.get("params", {}).get("local_tokens"),
         "world_size": world_size,
         "evidence_lane": lane,
         "execution_mode": payload.get(
@@ -160,11 +164,25 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
         "paired_p10_speedup": candidate.get("paired_p10_speedup"),
         "paired_p90_speedup": candidate.get("paired_p90_speedup"),
         "passes_3pct_micro_gate": candidate.get("passes_3pct_median_gate"),
+        "candidate_applicable": candidate.get(
+            "applicable", candidate_metadata.get("applicable")
+        ),
+        "candidate_declared_backend": candidate.get(
+            "declared_backend", candidate_metadata.get("declared_backend", "")
+        ),
+        "candidate_effective_backend": candidate.get("effective_backend", ""),
+        "candidate_sha256": candidate_metadata.get("sha256", ""),
         # A result is persisted only after every rank passes the pre-timing
         # correctness probes. Keep the contract separate from that outcome.
         "correctness_status": "pass",
         "correctness_contract": explicit_correctness,
         "candidate": candidate_path,
+        "kernel_harness_head": git_metadata.get("kernel_harness_head", ""),
+        "kernel_harness_status": git_metadata.get("kernel_harness_status", []),
+        "sglang_head": git_metadata.get("sglang_head", ""),
+        "sglang_status": git_metadata.get("sglang_status", []),
+        "nccl_algo_env": environment.get("NCCL_ALGO"),
+        "nccl_proto_env": environment.get("NCCL_PROTO"),
         "reference_rank_max_samples_ms": (
             _rank_max_samples(payload, "reference") or _samples(reference)
         ),
@@ -183,6 +201,106 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def _oracle_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    grouped: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for row in rows:
+        key = (
+            row["workload"],
+            row["world_size"],
+            row["candidate_effective_backend"] or "reference_only",
+            row["candidate_sha256"],
+            row["nccl_algo_env"] or "auto",
+            row["nccl_proto_env"] or "auto",
+            row["kernel_harness_head"],
+            row["sglang_head"],
+        )
+        grouped.setdefault(key, []).append(row)
+
+    oracle: list[dict[str, Any]] = []
+    for key, members in grouped.items():
+        speedups = [
+            float(row["paired_p50_speedup"])
+            for row in members
+            if isinstance(row["paired_p50_speedup"], (int, float))
+        ]
+        reference_p50 = [
+            float(row["reference_p50_ms"])
+            for row in members
+            if isinstance(row["reference_p50_ms"], (int, float))
+        ]
+        candidate_p50 = [
+            float(row["candidate_p50_ms"])
+            for row in members
+            if isinstance(row["candidate_p50_ms"], (int, float))
+        ]
+        paired_sessions = len(speedups)
+        local_gate = (
+            paired_sessions >= 3
+            and all(speedup >= 1.03 for speedup in speedups)
+            and all(row["candidate_applicable"] is not False for row in members)
+            and all(row["correctness_status"] == "pass" for row in members)
+        )
+        oracle.append(
+            {
+                "workload": key[0],
+                "world_size": key[1],
+                "evidence_lane": members[0]["evidence_lane"],
+                "local_m": members[0]["local_m"],
+                "candidate_effective_backend": key[2],
+                "candidate_sha256": key[3],
+                "nccl_algo_env": key[4],
+                "nccl_proto_env": key[5],
+                "kernel_harness_head": key[6],
+                "sglang_head": key[7],
+                "sessions": len(members),
+                "paired_sessions": paired_sessions,
+                "reference_session_p50_median_ms": (
+                    statistics.median(reference_p50) if reference_p50 else None
+                ),
+                "candidate_session_p50_median_ms": (
+                    statistics.median(candidate_p50) if candidate_p50 else None
+                ),
+                "median_session_paired_speedup": (
+                    statistics.median(speedups) if speedups else None
+                ),
+                "min_session_paired_speedup": min(speedups) if speedups else None,
+                "max_session_paired_speedup": max(speedups) if speedups else None,
+                "all_candidate_applicable": all(
+                    row["candidate_applicable"] is not False for row in members
+                ),
+                "all_correct": all(
+                    row["correctness_status"] == "pass" for row in members
+                ),
+                "backend_observed": sorted(
+                    {
+                        str(row["backend_observed"])
+                        for row in members
+                        if row["backend_observed"]
+                    }
+                ),
+                "backend_expected": sorted(
+                    {str(row["backend_expected"]) for row in members}
+                ),
+                "kernel_harness_statuses": [
+                    row["kernel_harness_status"] for row in members
+                ],
+                "sglang_statuses": [row["sglang_status"] for row in members],
+                "passes_conservative_local_3_session_gate": local_gate,
+                "promotion_eligible": False,
+                "artifact_count": len(members),
+            }
+        )
+    return sorted(
+        oracle,
+        key=lambda row: (
+            str(row["workload"]),
+            str(row["candidate_effective_backend"]),
+            str(row["nccl_algo_env"]),
+            str(row["nccl_proto_env"]),
+        ),
+    )
+
+
 def _csv(rows: list[dict[str, Any]]) -> str:
     output = io.StringIO()
     writer = csv.DictWriter(output, fieldnames=list(rows[0]))
@@ -192,14 +310,17 @@ def _csv(rows: list[dict[str, Any]]) -> str:
     return output.getvalue().rstrip()
 
 
-def _markdown(rows: list[dict[str, Any]]) -> str:
-    concise_fields = (
+def _markdown(
+    rows: list[dict[str, Any]], concise_fields: tuple[str, ...] | None = None
+) -> str:
+    concise_fields = concise_fields or (
         "workload",
         "evidence_lane",
         "session",
         "reference_p50_ms",
         "candidate_p50_ms",
         "paired_p50_speedup",
+        "candidate_effective_backend",
         "passes_3pct_micro_gate",
         "correctness_status",
         "promotion_eligible",
@@ -229,6 +350,9 @@ def main() -> int:
         help="JSON file or directory (default: campaign raw/)",
     )
     parser.add_argument("--format", choices=("csv", "markdown", "both"), default="both")
+    parser.add_argument(
+        "--view", choices=("sessions", "oracle", "both"), default="both"
+    )
     args = parser.parse_args()
 
     try:
@@ -252,14 +376,42 @@ def main() -> int:
         return 1
 
     rows.sort(key=lambda row: (str(row["workload"]), str(row["session"]), str(row["artifact"])))
-    if args.format in ("csv", "both"):
+    views: list[tuple[str, list[dict[str, Any]], tuple[str, ...] | None]] = []
+    if args.view in ("sessions", "both"):
+        views.append(("Session rows", rows, None))
+    if args.view in ("oracle", "both"):
+        views.append(
+            (
+                "Topology x M x backend oracle",
+                _oracle_rows(rows),
+                (
+                    "workload",
+                    "evidence_lane",
+                    "world_size",
+                    "local_m",
+                    "candidate_effective_backend",
+                    "sessions",
+                    "paired_sessions",
+                    "median_session_paired_speedup",
+                    "min_session_paired_speedup",
+                    "passes_conservative_local_3_session_gate",
+                    "promotion_eligible",
+                ),
+            )
+        )
+
+    for view_index, (title, view_rows, fields) in enumerate(views):
+        if view_index:
+            print()
+        print(f"# {title}")
+        if args.format in ("csv", "both"):
+            if args.format == "both":
+                print("## CSV")
+            print(_csv(view_rows))
         if args.format == "both":
-            print("# CSV")
-        print(_csv(rows))
-    if args.format == "both":
-        print("\n# Markdown")
-    if args.format in ("markdown", "both"):
-        print(_markdown(rows))
+            print("\n## Markdown")
+        if args.format in ("markdown", "both"):
+            print(_markdown(view_rows, fields))
     return 0
 
 

@@ -9,11 +9,15 @@ Validated on 2026-07-22 from the isolated worktrees.
   default SUM_LEN prefill, and MAX_LEN prefill alternate.
 - Launcher `--dry-run` before and after the task name; neither form launches
   ranks.
-- Candidate unit tests: five tests covering caller-output c10d, native PyNCCL,
-  grouped broadcasts, sizes/rank chunks, and stock fallback.
+- Candidate/helper unit tests: seven tests covering caller-output c10d, native
+  PyNCCL, grouped broadcasts, unavailable-communicator and wrong-family stock
+  fallback, plus nearest-rank distribution labels.
 - `testbench/bin/selftest.py`: 24 tasks, zero problems.
 - Python compilation, shell syntax, JSON validation, summary-program schema-2
-  smoke test, and `git diff --check`.
+  and three-session-oracle smoke tests, and `git diff --check`.
+- Campaign scripts pin the isolated venv, production engine NCCL/CUDA defaults,
+  non-symmetric storage, and default-prefill gatherv-off policy; candidate
+  applicability/fallback and expected-versus-observed backends remain separate.
 - SGLang worktree remained clean at
   `f93f8867b4bc124c9809c9110ec7361ed11b6b4a`.
 

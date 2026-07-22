@@ -77,6 +77,11 @@ of these consumers generated any measured serving event.
 The audited balanced B200 recipe does not pass `--enable-symm-mem`. Registered or
 symmetric-memory alternatives would therefore change the live storage ABI and are
 not deployable here if they add a timed allocation, registration, or copy.
+The production engine also resolves this recipe to `NCCL_CUMEM_ENABLE=0`,
+`NCCL_NVLS_ENABLE=0`, `CUDA_DEVICE_MAX_CONNECTIONS=8`, and
+`CUDA_MODULE_LOADING=AUTO`. The diagnostic and external command manifests freeze
+those values and clear inherited algorithm/protocol/library overrides; a named
+configuration attempt must record any deliberate override separately.
 
 ## Prefill reachability correction
 

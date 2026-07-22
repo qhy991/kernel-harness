@@ -8,6 +8,7 @@ from unittest import mock
 from serving_native.candidates import allgather_grouped_broadcast
 from serving_native.candidates import allgather_pynccl_native
 from serving_native.candidates import allgather_torch
+from serving_native import runner
 
 
 class _TensorStub:
@@ -17,6 +18,7 @@ class _TensorStub:
 
 class _CommunicatorStub:
     def __init__(self):
+        self.available = True
         self.calls = []
         self.states = []
 
@@ -91,6 +93,15 @@ class AllGatherCandidateContractTest(unittest.TestCase):
         self.assertIs(allgather_pynccl_native.run(self.inputs, runtime), sentinel)
         self.assertIs(allgather_grouped_broadcast.run(self.inputs, runtime), sentinel)
 
+    def test_unavailable_pynccl_fails_closed_to_reference(self):
+        communicator = _CommunicatorStub()
+        communicator.available = False
+        runtime, sentinel = _runtime(communicator)
+
+        self.assertIs(allgather_pynccl_native.run(self.inputs, runtime), sentinel)
+        self.assertIs(allgather_grouped_broadcast.run(self.inputs, runtime), sentinel)
+        self.assertEqual(communicator.calls, [])
+
     def test_wrong_family_fails_closed_to_reference(self):
         communicator = _CommunicatorStub()
         runtime, sentinel = _runtime(communicator, family="allreduce")
@@ -108,6 +119,14 @@ class AllGatherCandidateContractTest(unittest.TestCase):
         ) as collective:
             self.assertIs(allgather_torch.run(self.inputs, torch_runtime), sentinel)
         collective.assert_not_called()
+
+    def test_nearest_rank_distribution_labels(self):
+        values = [float(value) for value in range(1, 11)]
+        self.assertEqual(runner._nearest_rank(values, 0.1), 1.0)
+        self.assertEqual(runner._nearest_rank(values, 0.9), 9.0)
+        self.assertEqual(runner._nearest_rank(values, 0.95), 10.0)
+        samples = [{"rank_max_ms": value} for value in values]
+        self.assertEqual(runner._summary(samples)["p95_ms"], 10.0)
 
 
 if __name__ == "__main__":

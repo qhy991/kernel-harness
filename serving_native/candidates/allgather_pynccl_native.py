@@ -5,16 +5,23 @@ It proves that candidate dispatch itself does not add allocation or copies.
 """
 
 BACKEND = "pynccl_nccl_allgather"
+SUPPORTED_FAMILIES = ("allgather",)
+
+
+def is_applicable(inputs, runtime):
+    communicator = getattr(runtime.tp_group, "pynccl_comm", None)
+    return (
+        runtime.workload.family in SUPPORTED_FAMILIES
+        and communicator is not None
+        and bool(getattr(communicator, "available", False))
+    )
 
 
 def run(inputs, runtime):
-    if runtime.workload.family != "allgather":
+    if not is_applicable(inputs, runtime):
         return runtime.reference(inputs)
 
     communicator = runtime.tp_group.pynccl_comm
-    if communicator is None:
-        return runtime.reference(inputs)
-
     with communicator.change_state(enable=True):
         communicator.all_gather(inputs["output"], inputs["local"])
     return inputs["output"]
