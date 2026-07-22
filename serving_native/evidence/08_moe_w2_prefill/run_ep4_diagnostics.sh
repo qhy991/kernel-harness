@@ -53,3 +53,5 @@ for workload in \
       --output "${EVIDENCE}/ep4/${workload}_identity_pair_${repeat_id}.json"
   done
 done
+
+.venv/bin/python "${EVIDENCE}/summarize_ep4.py"
