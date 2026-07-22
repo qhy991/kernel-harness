@@ -10,6 +10,7 @@ CAMPAIGN_ROOT="${KH_ROOT}/profile/dp-allgather-production-b200-20260722"
 
 under_lock=true
 for fd_and_path in \
+  "8:/home/qinhaiyan/glm52-goal-runs/locks/all4.intent.lock" \
   "9:/home/qinhaiyan/glm52-goal-runs/locks/gpu0.lock" \
   "10:/home/qinhaiyan/glm52-goal-runs/locks/gpu1.lock" \
   "11:/home/qinhaiyan/glm52-goal-runs/locks/gpu2.lock" \
