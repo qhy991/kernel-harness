@@ -10,6 +10,9 @@ production SGLang or DeepEP symbol with the production dtype/layout. FP8 GEMMs
 use packed int32 UE8M0 scales; DSA uses FlashInfer TRT-LLM; the indexer uses
 `wq_b` and fused `wk_weights_proj`; MoE exposes the real fused W13, SwiGLU+quant,
 and W2 stages; and communication includes both DP AllGather and both DeepEP modes.
+Decode AllGather uses graph-replayed PyNCCL. Default eager prefill is represented
+separately by the SUM_LEN zero/copy/AllReduce bridge; prefill AllGather is an
+explicitly labeled, non-default MAX_LEN diagnostic.
 
 ## Fixed deployment shapes
 
@@ -33,6 +36,7 @@ cd /home/qinhaiyan/Kernel-Harness
 
 serving_native/run.sh --list
 serving_native/run.sh --describe dp_allgather_decode_m16
+serving_native/run.sh --describe dp_sumlen_gather_prefill
 
 # One-GPU production ABI
 serving_native/run.sh linear_indexer_wq_b_decode_m16 \
@@ -70,11 +74,17 @@ same `deep_ep` package as the SGLang image; the lightweight Kernel-Harness venv
 may not contain it. Point `KERNEL_HARNESS_PYTHON` at that environment when
 needed.
 
-The TP4 communication tasks call the production SGLang coordinator but this
-standalone runner measures eager execution. Decode AllReduce backend promotion
-still requires a CUDA-graph SGLang replay and end-to-end confirmation, because
-the coordinator intentionally selects different backends in eager and graph
-modes.
+The decode AllGather tasks capture and replay the call inside
+`GroupCoordinator.graph_capture`, so the stock reference uses PyNCCL and stable
+caller-owned pointers. The runner poisons the output before correctness, checks
+exact rank-major values and aliasing, verifies that the input is unchanged, and
+performs three graph replays. It records ordered per-rank samples and uses their
+maximum as the serving-step latency.
+
+`dp_sumlen_gather_prefill` and `tp4_dp_sumlen_gather_prefill` call the actual
+`_dp_gather_via_all_reduce` function with production SUM_LEN buffer geometry.
+`dp_allgather_prefill` and `tp4_allgather_prefill` remain MAX_LEN alternate-path
+diagnostics and must not be cited as the default eager prefill path.
 
 The runner pins the reference process to `SGLANG_GLM52_OPT=0` after consuming
 any worker side-channel env file, so a stale deployment configuration cannot
@@ -94,6 +104,11 @@ allowing a DeepEP `Config` dictionary to be tuned. A replacement collective or
 kernel may instead return its own tensor/tree. Correctness is checked before
 timing. The reference candidate is intentionally neutral and is useful for
 validating a target node.
+
+The AllGather examples all use the caller-provided output: `allgather_torch.py`
+tests c10d NCCL graph capture, `allgather_pynccl_native.py` is a neutral direct
+PyNCCL control, and `allgather_grouped_broadcast.py` compares PyNCCL's grouped
+broadcast path without an allocation or copy adapter.
 
 Treat wins below 3% as noise unless the target deployment has established a
 tighter paired noise floor. A candidate is not serving-ready until the complete

@@ -24,3 +24,15 @@ Decisions influenced by prior work:
   `GroupCoordinator.all_gather_into_tensor`, not a synthetic copy kernel.
 - GLM-5.2 deployment PRs #28437/#28448/#28460: fixed shapes are bound to the
   verified B200 TP8/DP8/DeepEP balanced lane.
+
+DP-AllGather goal decisions:
+
+- PR #19329 makes the exact communicator part of the storage-registration ABI.
+  Diagnostic candidates reuse the existing TP PyNCCL communicator and caller
+  output; none creates or registers a timed adapter buffer.
+- PR #20438 demonstrates that collective overlap is valuable only at a real
+  independent consumer. The audited DP bridge feeds `self.mlp` directly, so this
+  goal does not claim overlap without a live containing-region trace.
+- PR #27510 makes DP attention, TBO, and expert dispatch an integration contract.
+  A TP4 microbenchmark result cannot enable TP8 and cannot replace the required
+  containing-region/end-to-end lane.

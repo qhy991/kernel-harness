@@ -17,12 +17,27 @@ if str(REPO_ROOT) not in sys.path:
 from serving_native.workloads import get_workload
 
 
-def main() -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Accept --dry-run on either side of TASK despite REMAINDER parsing."""
+    raw = list(sys.argv[1:] if argv is None else argv)
+    dry_run = False
+    filtered: list[str] = []
+    for item in raw:
+        if item == "--dry-run":
+            dry_run = True
+        else:
+            filtered.append(item)
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("task")
     parser.add_argument("runner_args", nargs=argparse.REMAINDER)
-    parser.add_argument("--dry-run", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(filtered)
+    args.dry_run = dry_run
+    return args
+
+
+def main() -> int:
+    args = parse_args()
     workload = get_workload(args.task)
     # Keep the venv entry point instead of resolving its symlink to the base
     # interpreter.  ``python -m torch.distributed.run`` then preserves the

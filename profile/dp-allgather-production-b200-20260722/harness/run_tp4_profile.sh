@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Nsight Systems + NCCL/NVLink evidence for one TP4 diagnostic workload. This
+# script deliberately does not invoke Nsight Compute: add NCU only when the
+# proposed change contains device code and document the kernel selection.
+LOCK=/home/qinhaiyan/glm52-goal-runs/with_all_gpus_lock.sh
+KH_ROOT=/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness
+SGLANG_ROOT=/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang
+CAMPAIGN_ROOT="${KH_ROOT}/profile/dp-allgather-production-b200-20260722"
+
+under_lock=true
+for fd_and_path in \
+  "9:/home/qinhaiyan/glm52-goal-runs/locks/gpu0.lock" \
+  "10:/home/qinhaiyan/glm52-goal-runs/locks/gpu1.lock" \
+  "11:/home/qinhaiyan/glm52-goal-runs/locks/gpu2.lock" \
+  "12:/home/qinhaiyan/glm52-goal-runs/locks/gpu3.lock"
+do
+  fd="${fd_and_path%%:*}"
+  expected="${fd_and_path#*:}"
+  actual="$(readlink -f "/proc/$$/fd/${fd}" 2>/dev/null || true)"
+  [[ "${actual}" == "${expected}" ]] || under_lock=false
+done
+if [[ "${under_lock}" != true ]]; then
+  exec "${LOCK}" bash "$0" "$@"
+fi
+[[ "${CUDA_VISIBLE_DEVICES:-}" == "0,1,2,3" ]] || {
+  echo "four-GPU wrapper did not expose the required physical GPU set" >&2
+  exit 75
+}
+
+if [[ $# -lt 1 || $# -gt 2 ]]; then
+  echo "usage: bash $0 WORKLOAD [CANDIDATE]" >&2
+  exit 64
+fi
+workload="$1"
+candidate="${2:-}"
+case "${workload}" in
+  tp4_allgather_decode_m16|tp4_allgather_decode_m32|tp4_dp_sumlen_gather_prefill|tp4_allgather_prefill) ;;
+  *)
+    echo "refusing non-TP4 AllGather workload: ${workload}" >&2
+    exit 64
+    ;;
+esac
+if [[ -n "${candidate}" && ! -f "${candidate}" && ! -d "${candidate}" ]]; then
+  echo "candidate not found: ${candidate}" >&2
+  exit 66
+fi
+if [[ -n "${candidate}" ]]; then
+  candidate="$(realpath -e "${candidate}")"
+fi
+
+cd "${KH_ROOT}"
+export SGLANG_ROOT
+export PYTHONPATH="${SGLANG_ROOT}/python:${KH_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+export SGLANG_GLM52_OPT=0
+export NCCL_DEBUG=TRACE
+export NCCL_DEBUG_SUBSYS=INIT,GRAPH,COLL,TUNING,REG,NVLS
+
+session="$(date -u +%Y%m%dT%H%M%SZ)"
+mode=reference
+candidate_args=()
+if [[ -n "${candidate}" ]]; then
+  mode="paired-$(basename "${candidate}")"
+  candidate_args=(--candidate "${candidate}")
+fi
+run_root="${CAMPAIGN_ROOT}/profiler/tp4/${session}-${workload}-${mode}"
+mkdir -p "${run_root}"
+export NCCL_DEBUG_FILE="${run_root}/nccl.%h.%p.log"
+
+{
+  echo "lane=diagnostic_tp4_not_production_tp8"
+  echo "workload=${workload}"
+  echo "mode=${mode}"
+  echo "candidate=${candidate:-NONE_REFERENCE_ONLY}"
+  echo "kernel_harness_sha=$(git rev-parse HEAD)"
+  echo "sglang_sha=$(git -C "${SGLANG_ROOT}" rev-parse HEAD)"
+  echo "cuda_visible_devices=${CUDA_VISIBLE_DEVICES:-UNSET}"
+  env | sort | grep -E '^(CUDA|NCCL|NVTE|SGLANG)_' || true
+} > "${run_root}/profile.env"
+nvidia-smi topo -m > "${run_root}/topology.txt"
+
+prefix="${run_root}/${workload}.${mode}"
+timeout --signal=TERM --kill-after=30s 900s \
+  nsys profile \
+  --trace=cuda,nvtx,nccl \
+  --nccl-trace=all \
+  --cuda-trace-scope=process-tree \
+  --trace-fork-before-exec=false \
+  --wait=all \
+  --cuda-graph-trace=node \
+  --cuda-event-trace=true \
+  --sample=none \
+  --cpuctxsw=none \
+  --backtrace=none \
+  --gpu-metrics-devices=cuda-visible \
+  --gpu-metrics-set=gb10x \
+  --gpu-metrics-frequency=10000 \
+  --nic-metrics=false \
+  --force-overwrite=true \
+  --show-output=true \
+  --output="${prefix}" \
+  serving_native/run.sh "${workload}" \
+    --warmup 3 \
+    --repeat 10 \
+    --output "${run_root}/${workload}.${mode}.json" \
+    "${candidate_args[@]}" 2>&1 | tee "${run_root}/${workload}.${mode}.log"
+
+nsys export \
+  --type=sqlite \
+  --include-json=true \
+  --include-blobs=true \
+  --force-overwrite=true \
+  --output="${prefix}.sqlite" \
+  "${prefix}.nsys-rep"
+nsys stats \
+  --force-overwrite=true \
+  --report cuda_gpu_kern_sum:base,cuda_gpu_trace:base,cuda_kern_exec_trace:base,cuda_api_sum,nvtx_sum \
+  --format csv \
+  --output "${run_root}/nsys-stats" \
+  "${prefix}.sqlite"
+
+echo "TP4 profiler artifacts: ${run_root}"
+echo "Do not use this trace as TP8 algorithm, protocol, traffic, or latency evidence."
+echo "The gb10x NVLink metrics are utilization samples; payload bytes come from NCCL count/dtype."

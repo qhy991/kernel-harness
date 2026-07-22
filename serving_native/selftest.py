@@ -13,7 +13,8 @@ REPO_ROOT = HERE.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from serving_native.workloads import WORKLOADS
+from serving_native.launch import parse_args as parse_launch_args
+from serving_native.workloads import WORKLOADS, as_dict
 
 
 def main() -> int:
@@ -35,11 +36,118 @@ def main() -> int:
     assert "tp4_allreduce_decode_m16" in names
     assert "tp4_allreduce_decode_m32" in names
     assert "tp4_allgather_decode_m16" in names
+    assert "dp_sumlen_gather_prefill" in names
+    assert "tp4_dp_sumlen_gather_prefill" in names
     assert "ep4_deepep_ll_dispatch_decode_m16" in names
     assert "ep4_deepep_ll_combine_decode_m32" in names
     assert "ep4_deepep_normal_dispatch_prefill" in names
     assert not any("index_k_proj" in name for name in names)
     assert not any("moe_gate" in name or "moe_up" in name for name in names)
+
+    for name, world_size, local_tokens in (
+        ("dp_sumlen_gather_prefill", 8, 4096),
+        ("tp4_dp_sumlen_gather_prefill", 4, 8192),
+    ):
+        workload = WORKLOADS[name]
+        assert workload.family == "dp_sumlen_gather"
+        assert workload.world_size == world_size
+        assert workload.params["local_tokens"] == local_tokens
+        assert workload.execution_mode == "eager_cuda_event"
+        assert workload.dp_padding_mode == "SUM_LEN"
+        assert "_dp_gather_via_all_reduce" in workload.source_symbol
+        assert "_dp_gather_via_all_reduce" in workload.production_caller
+        assert "self.mlp" in workload.production_consumer
+
+    allgather_contracts = {
+        "dp_allgather_prefill": (
+            8,
+            "prefill",
+            4096,
+            "eager_cuda_event",
+            "MAX_LEN_ONLY_NON_DEFAULT_PREFILL",
+            "torch.distributed NCCL",
+        ),
+        "dp_allgather_decode_m16": (
+            8,
+            "decode",
+            16,
+            "cuda_graph_replay",
+            "MAX_LEN",
+            "PyNCCL/NCCL",
+        ),
+        "dp_allgather_decode_m32": (
+            8,
+            "decode",
+            32,
+            "cuda_graph_replay",
+            "MAX_LEN",
+            "PyNCCL/NCCL",
+        ),
+        "tp4_allgather_prefill": (
+            4,
+            "prefill",
+            8192,
+            "eager_cuda_event",
+            "MAX_LEN_ONLY_NON_DEFAULT_PREFILL",
+            "torch.distributed NCCL",
+        ),
+        "tp4_allgather_decode_m16": (
+            4,
+            "decode",
+            16,
+            "cuda_graph_replay",
+            "MAX_LEN",
+            "PyNCCL/NCCL",
+        ),
+        "tp4_allgather_decode_m32": (
+            4,
+            "decode",
+            32,
+            "cuda_graph_replay",
+            "MAX_LEN",
+            "PyNCCL/NCCL",
+        ),
+    }
+    assert {
+        workload.name for workload in WORKLOADS.values() if workload.family == "allgather"
+    } == set(allgather_contracts)
+    for name, expected in allgather_contracts.items():
+        workload = WORKLOADS[name]
+        actual = (
+            workload.world_size,
+            workload.phase,
+            workload.params["local_tokens"],
+            workload.execution_mode,
+            workload.dp_padding_mode,
+        )
+        assert actual == expected[:5], f"all-gather workload drift: {name}: {actual}"
+        assert expected[5] in workload.expected_backend
+        assert "_gather_hidden_states_and_residual" in workload.production_caller
+        assert "dp_gather_replicate" in workload.production_caller
+        assert "_dp_gather_via_all_gather" in workload.production_caller
+        assert "self.mlp" in workload.production_consumer
+        rendered = as_dict(workload)
+        for field in (
+            "execution_mode",
+            "production_caller",
+            "production_consumer",
+            "dp_padding_mode",
+            "expected_backend",
+        ):
+            assert rendered[field] == getattr(workload, field)
+
+    dry_run_before = parse_launch_args(
+        ["--dry-run", "tp4_allgather_decode_m16", "--candidate", "candidate.py"]
+    )
+    dry_run_after = parse_launch_args(
+        ["tp4_allgather_decode_m16", "--candidate", "candidate.py", "--dry-run"]
+    )
+    assert dry_run_before.dry_run and dry_run_after.dry_run
+    assert dry_run_before.task == dry_run_after.task == "tp4_allgather_decode_m16"
+    assert dry_run_before.runner_args == dry_run_after.runner_args == [
+        "--candidate",
+        "candidate.py",
+    ]
 
     decode_ms = {16, 32}
     assert {
@@ -64,7 +172,9 @@ def main() -> int:
             assert workload.params["expected_m"] == m // 4
             assert workload.params["valid_assignments"] == m * 8
 
-    sglang_root = Path(os.environ.get("SGLANG_ROOT", "/home/qinhaiyan/sglang"))
+    sglang_root = Path(
+        os.environ.get("SGLANG_ROOT", str(REPO_ROOT.parent / "sglang"))
+    )
     source_checks = {
         "python/sglang/kernels/ops/quantization/fp8_kernel.py": (
             "def w8a8_block_fp8_matmul_deepgemm",
@@ -95,6 +205,25 @@ def main() -> int:
         "python/sglang/srt/distributed/parallel_state.py": (
             "def all_gather_into_tensor",
             "def all_reduce",
+            "def graph_capture(",
+            "pynccl_comm.change_state(enable=True)",
+            "pynccl_comm.all_gather(output, input)",
+            "torch.distributed.all_gather_into_tensor(",
+        ),
+        "python/sglang/srt/layers/dp_attention.py": (
+            "return DpPaddingMode.SUM_LEN",
+            "def _dp_gather_via_all_gather(",
+            "get_tp_group().all_gather_into_tensor(global_tokens, local_tokens)",
+            "def _dp_gather_via_all_reduce(",
+        ),
+        "python/sglang/srt/layers/communicator.py": (
+            "def prepare_mlp(",
+            "def _gather_hidden_states_and_residual(",
+            "dp_gather_replicate(hidden_states, local_hidden_states, forward_batch)",
+        ),
+        "python/sglang/srt/models/deepseek_v2.py": (
+            "self.layer_communicator.prepare_mlp(",
+            "hidden_states = self.mlp(",
         ),
     }
     for relative, needles in source_checks.items():
@@ -106,6 +235,20 @@ def main() -> int:
         ast.parse(path.read_text(), filename=str(path))
     for path in (HERE / "candidates").glob("*.py"):
         ast.parse(path.read_text(), filename=str(path))
+
+    runner_source = (HERE / "runner.py").read_text()
+    for needle in (
+        "with coordinator.graph_capture() as graph_capture_context:",
+        "self.graph.replay()",
+        "_poison_allgather_output(runtime, inputs)",
+        "if observed is not output:",
+        "_assert_allgather_rank_order(runtime, inputs, caller_output)",
+        '"per_rank_ms"',
+    ):
+        assert needle in runner_source, f"runner all-gather contract drift: {needle}"
+    candidate_source = (HERE / "candidates/allgather_torch.py").read_text()
+    assert 'inputs["output"], inputs["local"]' in candidate_source
+    assert "empty_like" not in candidate_source
     print(f"serving_native selftest OK: {len(WORKLOADS)} fixed workloads")
     return 0
 

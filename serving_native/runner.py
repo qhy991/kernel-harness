@@ -8,20 +8,24 @@ all ranks, which is the value that gates the serving step.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
 import statistics
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any, Callable, Optional
 
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
-SGLANG_ROOT = Path(os.environ.get("SGLANG_ROOT", "/home/qinhaiyan/sglang")).resolve()
+SGLANG_ROOT = Path(
+    os.environ.get("SGLANG_ROOT", str(REPO_ROOT.parent / "sglang"))
+).resolve()
 SGLANG_PYTHON = SGLANG_ROOT / "python"
 if str(SGLANG_PYTHON) not in sys.path:
     sys.path.insert(0, str(SGLANG_PYTHON))
@@ -52,6 +56,7 @@ def _load_candidate(path: Optional[str]) -> Optional[ModuleType]:
     spec.loader.exec_module(module)
     if not callable(getattr(module, "run", None)):
         raise TypeError(f"{candidate_path} must export run(inputs, runtime)")
+    module.__candidate_path__ = str(candidate_path)
     return module
 
 
@@ -131,9 +136,29 @@ class Runtime:
         self.device_group = coordinator.device_group
         self.torch.distributed.barrier(group=self.device_group)
 
-    def close(self) -> None:
+        if self.workload.family == "dp_sumlen_gather":
+            # ModelRunner normally initializes this module state from
+            # ServerArgs/ModelConfig.  This isolated benchmark has already
+            # established the identical TP=DP=world rank mapping above.
+            from sglang.srt.layers import dp_attention
+
+            (
+                _,
+                _,
+                dp_attention._ATTN_DP_RANK,
+                dp_attention._ATTN_DP_SIZE,
+            ) = dp_attention.compute_dp_attention_world_info(
+                True,
+                self.rank,
+                self.world_size,
+                self.world_size,
+                1,
+            )
+
+    def close(self, *, synchronize: bool = True) -> None:
         if self.workload.distributed and self.torch.distributed.is_initialized():
-            self.torch.distributed.barrier(group=self.device_group)
+            if synchronize:
+                self.tp_group.barrier()
             try:
                 from sglang.srt.distributed.parallel_state import destroy_model_parallel
 
@@ -160,6 +185,8 @@ class Runtime:
             return self._build_dsa_trtllm()
         if family == "allgather":
             return self._build_allgather()
+        if family == "dp_sumlen_gather":
+            return self._build_dp_sumlen_gather()
         if family == "allreduce":
             return self._build_allreduce()
         if family.startswith("deepep_"):
@@ -369,11 +396,8 @@ class Runtime:
 
     def _build_allgather(self) -> dict[str, Any]:
         p = self.workload.params
-        local = self.torch.randn(
-            (p["local_tokens"], p["hidden"]),
-            device=self.device,
-            dtype=self.torch.bfloat16,
-            generator=self._generator(8),
+        local = self._build_rank_ordered_gather_input(
+            p["local_tokens"], p["hidden"]
         )
         return {
             "local": local,
@@ -393,6 +417,48 @@ class Runtime:
             generator=self._generator(13),
         )
         return {"source": source, "local": self.torch.empty_like(source)}
+
+    def _build_dp_sumlen_gather(self) -> dict[str, Any]:
+        p = self.workload.params
+        local = self._build_rank_ordered_gather_input(
+            p["local_tokens"], p["hidden"]
+        )
+        token_counts = self.torch.full(
+            (self.world_size,),
+            p["local_tokens"],
+            dtype=self.torch.int64,
+            device=self.device,
+        )
+        forward_batch = SimpleNamespace(
+            global_num_tokens_gpu=token_counts,
+            dp_local_start_pos=None,
+            dp_local_num_tokens=None,
+        )
+        return {
+            "local": local,
+            "output": self.torch.empty(
+                (p["local_tokens"] * self.world_size, p["hidden"]),
+                device=self.device,
+                dtype=local.dtype,
+            ),
+            "forward_batch": forward_batch,
+        }
+
+    def _build_rank_ordered_gather_input(
+        self, local_rows: int, hidden: int
+    ) -> Any:
+        """Build a BF16-exact pattern that uniquely identifies rank and row."""
+        if hidden < 3:
+            raise ValueError("rank-order oracle requires hidden >= 3")
+        row_ids = self.torch.arange(
+            local_rows, device=self.device, dtype=self.torch.int64
+        )
+        bulk = row_ids.remainder(32).add_(self.rank * 32)
+        local = bulk.to(self.torch.bfloat16)[:, None].expand(-1, hidden).clone()
+        local[:, 0].fill_(self.rank)
+        local[:, 1].copy_(row_ids.remainder(128).to(self.torch.bfloat16))
+        local[:, 2].copy_(row_ids.div(128, rounding_mode="floor").to(self.torch.bfloat16))
+        return local
 
     def prepare_inputs(self, inputs: dict[str, Any]) -> None:
         """Restore destructive collective inputs outside the timed window."""
@@ -578,6 +644,16 @@ class Runtime:
         if family == "allgather":
             self.tp_group.all_gather_into_tensor(inputs["output"], inputs["local"])
             return TaskResult(inputs["output"])
+        if family == "dp_sumlen_gather":
+            from sglang.srt.layers.dp_attention import _dp_gather_via_all_reduce
+
+            _dp_gather_via_all_reduce(
+                inputs["output"],
+                inputs["local"],
+                inputs["forward_batch"],
+                is_partial=False,
+            )
+            return TaskResult(inputs["output"])
         if family == "allreduce":
             return TaskResult(self.tp_group.all_reduce(inputs["local"]))
         if family == "deepep_normal_dispatch":
@@ -679,6 +755,92 @@ class Runtime:
         )
         return float(value.item())
 
+    def rank_latencies(self, latency_ms: float) -> list[float]:
+        """Return one ordered latency per coordinator rank outside timing."""
+        if not self.workload.distributed:
+            return [latency_ms]
+        values: list[Any] = [None] * self.tp_group.world_size
+        self.torch.distributed.all_gather_object(
+            values, float(latency_ms), group=self.tp_group.cpu_group
+        )
+        return [float(value) for value in values]
+
+    def gather_metadata(self, value: dict[str, Any]) -> list[dict[str, Any]]:
+        if not self.workload.distributed:
+            return [value]
+        values: list[Any] = [None] * self.tp_group.world_size
+        self.torch.distributed.all_gather_object(
+            values, value, group=self.tp_group.cpu_group
+        )
+        return values
+
+    def gather_errors(self, local_error: Optional[str]) -> list[Optional[str]]:
+        """Make post-collective validation failures rank-symmetric."""
+        if not self.workload.distributed:
+            return [local_error]
+        values: list[Any] = [None] * self.tp_group.world_size
+        self.torch.distributed.all_gather_object(
+            values, local_error, group=self.tp_group.cpu_group
+        )
+        return values
+
+
+class _Execution:
+    """A callable eager invocation or a production-style CUDA graph replay."""
+
+    def __init__(
+        self,
+        runtime: Runtime,
+        inputs: dict[str, Any],
+        fn: Callable[[], TaskResult],
+        *,
+        graph: bool,
+        label: str,
+    ):
+        self.runtime = runtime
+        self.inputs = inputs
+        self.fn = fn
+        self.label = label
+        self.graph = None
+        self.capture_stream = None
+        self.captured_result = None
+        if graph:
+            self._capture()
+
+    def _capture(self) -> None:
+        torch = self.runtime.torch
+        coordinator = self.runtime.tp_group
+        if coordinator is None:
+            raise RuntimeError("CUDA-graph all-gather requires a TP group")
+        if self.label == "reference" and coordinator.pynccl_comm is None:
+            raise RuntimeError(
+                "decode all-gather expects PyNCCL during GroupCoordinator.graph_capture"
+            )
+
+        self.runtime.barrier()
+        # Match SGLang's decode runner: GroupCoordinator owns the capture stream
+        # and temporarily enables PyNCCL before warmup and torch CUDA capture.
+        with coordinator.graph_capture() as graph_capture_context:
+            self.capture_stream = graph_capture_context.stream
+            for _ in range(2):
+                torch.cuda.synchronize(self.runtime.device)
+                coordinator.barrier()
+                self.runtime.prepare_inputs(self.inputs)
+                self.fn()
+            torch.cuda.synchronize(self.runtime.device)
+            coordinator.barrier()
+            self.graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(self.graph, stream=self.capture_stream):
+                self.captured_result = self.fn()
+        torch.cuda.synchronize(self.runtime.device)
+
+    def __call__(self) -> TaskResult:
+        if self.graph is None:
+            return self.fn()
+        self.graph.replay()
+        assert self.captured_result is not None
+        return self.captured_result
+
 
 def _iter_pairs(value: Any, prefix: str = "output"):
     if isinstance(value, TaskResult):
@@ -695,7 +857,9 @@ def _iter_pairs(value: Any, prefix: str = "output"):
         yield prefix, value
 
 
-def _compare(reference: TaskResult, candidate: TaskResult) -> None:
+def _compare(
+    reference: TaskResult, candidate: TaskResult, *, exact: bool = False
+) -> None:
     import torch
 
     ref_items = list(_iter_pairs(reference))
@@ -712,9 +876,16 @@ def _compare(reference: TaskResult, candidate: TaskResult) -> None:
                 raise AssertionError(
                     f"{ref_name}: shape {tuple(ref_value.shape)} != {tuple(cand_value.shape)}"
                 )
+            if exact and ref_value.dtype != cand_value.dtype:
+                raise AssertionError(
+                    f"{ref_name}: dtype {ref_value.dtype} != {cand_value.dtype}"
+                )
             ref_f = ref_value.float() if ref_value.dtype.is_floating_point else ref_value
             cand_f = cand_value.float() if cand_value.dtype.is_floating_point else cand_value
-            if ref_value.dtype.is_floating_point:
+            if exact:
+                if not torch.equal(ref_value, cand_value):
+                    raise AssertionError(f"{ref_name}: exact tensor mismatch")
+            elif ref_value.dtype.is_floating_point:
                 if not torch.allclose(ref_f, cand_f, rtol=2e-2, atol=2e-2, equal_nan=False):
                     diff = (ref_f - cand_f).abs().max().item()
                     raise AssertionError(f"{ref_name}: max abs diff {diff}")
@@ -737,30 +908,357 @@ def _clone_observed(value: Any) -> Any:
     return value
 
 
+def _poison_allgather_output(runtime: Runtime, inputs: dict[str, Any]) -> None:
+    inputs["output"].fill_(float("nan"))
+    runtime.torch.cuda.synchronize(runtime.device)
+    runtime.barrier()
+
+
+def _assert_allgather_alias(inputs: dict[str, Any], result: TaskResult) -> None:
+    observed = result.observed
+    output = inputs["output"]
+    if observed is not output:
+        raise AssertionError(
+            "all-gather candidate must return the exact caller output tensor object"
+        )
+
+
+def _assert_allgather_input_unchanged(
+    runtime: Runtime, inputs: dict[str, Any], local_snapshot: Any
+) -> None:
+    if not runtime.torch.equal(inputs["local"], local_snapshot):
+        raise AssertionError("all-gather candidate modified the caller input tensor")
+
+
+def _assert_allgather_rank_order(
+    runtime: Runtime, inputs: dict[str, Any], result: TaskResult
+) -> None:
+    if runtime.workload.family != "allgather":
+        return
+    output = result.observed
+    local_rows = inputs["local"].shape[0]
+    ranks = list(runtime.tp_group.ranks)
+    for chunk_index, global_rank in enumerate(ranks):
+        chunk = output[chunk_index * local_rows : (chunk_index + 1) * local_rows]
+        if not _rank_pattern_matches(runtime, chunk, global_rank):
+            raise AssertionError(
+                f"all-gather rank-order mismatch in chunk {chunk_index}: "
+                f"expected global rank {global_rank}"
+            )
+
+
+def _assert_sumlen_rank_order(
+    runtime: Runtime, inputs: dict[str, Any], result: TaskResult
+) -> None:
+    if runtime.workload.family != "dp_sumlen_gather":
+        return
+    output = result.observed
+    local_rows = inputs["local"].shape[0]
+    ranks = list(runtime.tp_group.ranks)
+    for chunk_index, global_rank in enumerate(ranks):
+        chunk = output[chunk_index * local_rows : (chunk_index + 1) * local_rows]
+        if not _rank_pattern_matches(runtime, chunk, global_rank):
+            raise AssertionError(
+                f"SUM_LEN gather rank-order mismatch in chunk {chunk_index}: "
+                f"expected global rank {global_rank}"
+            )
+
+
+def _rank_pattern_matches(runtime: Runtime, chunk: Any, global_rank: int) -> bool:
+    """Check every byte-relevant region plus unique BF16 rank/row markers."""
+    torch = runtime.torch
+    local_rows, hidden = chunk.shape
+    if hidden < 3:
+        return False
+    row_ids = torch.arange(local_rows, device=runtime.device, dtype=torch.int64)
+    rank_column = torch.full(
+        (local_rows,), global_rank, device=runtime.device, dtype=torch.bfloat16
+    )
+    row_low = row_ids.remainder(128).to(torch.bfloat16)
+    row_high = row_ids.div(128, rounding_mode="floor").to(torch.bfloat16)
+    if not torch.equal(chunk[:, 0], rank_column):
+        return False
+    if not torch.equal(chunk[:, 1], row_low):
+        return False
+    if not torch.equal(chunk[:, 2], row_high):
+        return False
+    if hidden == 3:
+        return True
+    bulk_rows = row_ids.remainder(32).add_(global_rank * 32).to(torch.bfloat16)
+    return torch.equal(chunk[:, 3:], bulk_rows[:, None].expand(-1, hidden - 3))
+
+
+def _probe_allgather(
+    runtime: Runtime,
+    inputs: dict[str, Any],
+    fn: Callable[[], TaskResult],
+    expected: TaskResult,
+    local_snapshot: Any,
+) -> None:
+    local_error = None
+    try:
+        _poison_allgather_output(runtime, inputs)
+        observed = fn()
+        runtime.torch.cuda.synchronize(runtime.device)
+        _assert_allgather_alias(inputs, observed)
+        caller_output = TaskResult(inputs["output"])
+        _compare(expected, caller_output, exact=True)
+        _assert_allgather_rank_order(runtime, inputs, caller_output)
+        _assert_sumlen_rank_order(runtime, inputs, caller_output)
+        _assert_allgather_input_unchanged(runtime, inputs, local_snapshot)
+    except Exception as error:
+        local_error = f"{type(error).__name__}: {error}"
+    rank_errors = runtime.gather_errors(local_error)
+    if any(error is not None for error in rank_errors):
+        rendered = "; ".join(
+            f"rank {rank}: {error or 'passed'}"
+            for rank, error in zip(runtime.tp_group.ranks, rank_errors)
+        )
+        raise AssertionError(f"rank-symmetric gather validation failure: {rendered}")
+
+
+def _file_sha256(path: Path) -> Optional[str]:
+    if not path.is_file():
+        return None
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _git_head(path: Path) -> Optional[str]:
+    completed = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    return completed.stdout.strip() if completed.returncode == 0 else None
+
+
+def _git_status(path: Path) -> list[str]:
+    completed = subprocess.run(
+        ["git", "status", "--short"],
+        cwd=path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    if completed.returncode != 0:
+        return [f"git status failed: {completed.stderr.strip()}"]
+    return completed.stdout.splitlines()
+
+
+def _tensor_metadata(tensor: Any) -> dict[str, Any]:
+    return {
+        "shape": list(tensor.shape),
+        "dtype": str(tensor.dtype),
+        "stride": list(tensor.stride()),
+        "contiguous": bool(tensor.is_contiguous()),
+        "data_ptr": int(tensor.data_ptr()),
+        "storage_data_ptr": int(tensor.untyped_storage().data_ptr()),
+    }
+
+
+def _rank_runtime_metadata(
+    runtime: Runtime,
+    inputs: dict[str, Any],
+    reference_execution: _Execution,
+    candidate_execution: Optional[_Execution],
+) -> dict[str, Any]:
+    torch = runtime.torch
+    coordinator = runtime.tp_group
+    current_stream = torch.cuda.current_stream(runtime.device)
+    pynccl = getattr(coordinator, "pynccl_comm", None) if coordinator else None
+    pynccl_library = (
+        getattr(getattr(getattr(pynccl, "nccl", None), "lib", None), "_name", None)
+        if pynccl is not None
+        else None
+    )
+    device_backend = (
+        str(torch.distributed.get_backend(coordinator.device_group))
+        if coordinator is not None
+        else None
+    )
+
+    def stream_pointer(stream: Any) -> Optional[int]:
+        return int(stream.cuda_stream) if stream is not None else None
+
+    return {
+        "global_rank": runtime.rank,
+        "local_rank": runtime.local_rank,
+        "device": str(runtime.device),
+        "device_name": torch.cuda.get_device_name(runtime.device),
+        "group": {
+            "name": getattr(coordinator, "unique_name", None),
+            "ranks": list(getattr(coordinator, "ranks", [runtime.rank])),
+            "rank_in_group": getattr(coordinator, "rank_in_group", 0),
+            "world_size": getattr(coordinator, "world_size", 1),
+            "torch_distributed_backend": device_backend,
+        },
+        "backend": {
+            "expected": runtime.workload.expected_backend,
+            "reference_capture_dispatch_expected": (
+                "pynccl_nccl_graph"
+                if reference_execution.graph is not None
+                else (
+                    "runtime_selected_group_all_reduce_eager"
+                    if runtime.workload.family == "dp_sumlen_gather"
+                    else "torch_distributed_nccl_eager"
+                )
+            ),
+            "reference_observed": None,
+            "runtime_proof": (
+                "requires NCCL/CUPTI kernel trace; graph construction alone is not "
+                "reported as backend observation"
+            ),
+            "pynccl_available": pynccl is not None,
+            "pynccl_library": pynccl_library,
+            "pynccl_disabled_outside_capture": (
+                bool(getattr(pynccl, "disabled", False)) if pynccl is not None else None
+            ),
+            "nccl_algo_env": os.environ.get("NCCL_ALGO", "auto"),
+            "nccl_proto_env": os.environ.get("NCCL_PROTO", "auto"),
+        },
+        "streams": {
+            "replay_stream": stream_pointer(current_stream),
+            "reference_capture_stream": stream_pointer(
+                reference_execution.capture_stream
+            ),
+            "candidate_capture_stream": stream_pointer(
+                candidate_execution.capture_stream
+                if candidate_execution is not None
+                else None
+            ),
+        },
+        "pointers": {
+            key: _tensor_metadata(inputs[key])
+            for key in ("local", "output")
+            if key in inputs
+        },
+    }
+
+
+def _run_metadata(
+    runtime: Runtime,
+    inputs: dict[str, Any],
+    candidate_module: Optional[ModuleType],
+    reference_execution: _Execution,
+    candidate_execution: Optional[_Execution],
+) -> dict[str, Any]:
+    source_paths = {
+        "parallel_state": SGLANG_ROOT
+        / "python/sglang/srt/distributed/parallel_state.py",
+        "pynccl": SGLANG_ROOT
+        / "python/sglang/srt/distributed/device_communicators/pynccl.py",
+        "dp_attention": SGLANG_ROOT / "python/sglang/srt/layers/dp_attention.py",
+        "communicator": SGLANG_ROOT / "python/sglang/srt/layers/communicator.py",
+        "deepseek_v2": SGLANG_ROOT / "python/sglang/srt/models/deepseek_v2.py",
+    }
+    candidate_path = (
+        Path(candidate_module.__candidate_path__)
+        if candidate_module is not None
+        else None
+    )
+    env_names = (
+        "CUDA_VISIBLE_DEVICES",
+        "SGLANG_ROOT",
+        "SGLANG_GLM52_OPT",
+        "SGLANG_NCCL_SO_PATH",
+        "NCCL_ALGO",
+        "NCCL_PROTO",
+        "NCCL_CUMEM_ENABLE",
+        "NCCL_NVLS_ENABLE",
+        "NCCL_GRAPH_MIXING_SUPPORT",
+    )
+    torch = runtime.torch
+    try:
+        nccl_version: Any = list(torch.cuda.nccl.version())
+    except Exception:
+        nccl_version = None
+    return {
+        "per_rank": runtime.gather_metadata(
+            _rank_runtime_metadata(
+                runtime,
+                inputs,
+                reference_execution,
+                candidate_execution,
+            )
+        ),
+        "runtime": {
+            "python": sys.version,
+            "torch": torch.__version__,
+            "torch_cuda": torch.version.cuda,
+            "nccl": nccl_version,
+        },
+        "imports": {
+            name: {"path": str(path), "sha256": _file_sha256(path)}
+            for name, path in source_paths.items()
+        },
+        "candidate": (
+            {
+                "path": str(candidate_path),
+                "sha256": _file_sha256(candidate_path),
+                "backend": getattr(candidate_module, "BACKEND", "unspecified"),
+            }
+            if candidate_path is not None
+            else None
+        ),
+        "git": {
+            "kernel_harness_head": _git_head(REPO_ROOT),
+            "kernel_harness_status": _git_status(REPO_ROOT),
+            "sglang_head": _git_head(SGLANG_ROOT),
+            "sglang_status": _git_status(SGLANG_ROOT),
+        },
+        "environment": {name: os.environ.get(name) for name in env_names},
+    }
+
+
 def _measure(
     runtime: Runtime,
     inputs: dict[str, Any],
     fn: Callable[[], TaskResult],
     warmup: int,
     repeat: int,
-) -> list[float]:
+) -> list[dict[str, Any]]:
     torch = runtime.torch
     for _ in range(warmup):
         runtime.prepare_inputs(inputs)
         runtime.barrier()
         fn()
         torch.cuda.synchronize(runtime.device)
-    values: list[float] = []
-    for _ in range(repeat):
+    values: list[dict[str, Any]] = []
+    for index in range(repeat):
         runtime.prepare_inputs(inputs)
         runtime.barrier()
         start = torch.cuda.Event(enable_timing=True)
         end = torch.cuda.Event(enable_timing=True)
         start.record()
-        fn()
+        with torch.cuda.nvtx.range(f"serving_native:reference:{index}"):
+            fn()
         end.record()
         end.synchronize()
-        values.append(runtime.rank_max(float(start.elapsed_time(end))))
+        rank_values = runtime.rank_latencies(float(start.elapsed_time(end)))
+        ranks = (
+            list(runtime.tp_group.ranks)
+            if runtime.tp_group is not None
+            else [runtime.rank]
+        )
+        values.append(
+            {
+                "sequence": index,
+                "pair_index": index,
+                "position": 0,
+                "kind": "reference",
+                "per_rank_ms": [
+                    {"rank": rank, "latency_ms": latency}
+                    for rank, latency in zip(ranks, rank_values)
+                ],
+                "rank_max_ms": max(rank_values),
+            }
+        )
     return values
 
 
@@ -771,20 +1269,46 @@ def _measure_paired(
     candidate_fn: Callable[[], TaskResult],
     warmup: int,
     repeat: int,
-) -> tuple[list[float], list[float]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Interleave A/B samples to reduce clock, cache, and temperature drift."""
     torch = runtime.torch
 
-    def one(fn: Callable[[], TaskResult]) -> float:
+    def one(
+        fn: Callable[[], TaskResult],
+        *,
+        kind: str,
+        pair_index: int,
+        position: int,
+        sequence: int,
+    ) -> dict[str, Any]:
         runtime.prepare_inputs(inputs)
         runtime.barrier()
         start = torch.cuda.Event(enable_timing=True)
         end = torch.cuda.Event(enable_timing=True)
         start.record()
-        fn()
+        with torch.cuda.nvtx.range(
+            f"serving_native:{kind}:pair{pair_index}:position{position}"
+        ):
+            fn()
         end.record()
         end.synchronize()
-        return runtime.rank_max(float(start.elapsed_time(end)))
+        rank_values = runtime.rank_latencies(float(start.elapsed_time(end)))
+        ranks = (
+            list(runtime.tp_group.ranks)
+            if runtime.tp_group is not None
+            else [runtime.rank]
+        )
+        return {
+            "sequence": sequence,
+            "pair_index": pair_index,
+            "position": position,
+            "kind": kind,
+            "per_rank_ms": [
+                {"rank": rank, "latency_ms": latency}
+                for rank, latency in zip(ranks, rank_values)
+            ],
+            "rank_max_ms": max(rank_values),
+        }
 
     for index in range(warmup):
         pair = (
@@ -798,19 +1322,33 @@ def _measure_paired(
             fn()
             torch.cuda.synchronize(runtime.device)
 
-    reference_values: list[float] = []
-    candidate_values: list[float] = []
+    reference_values: list[dict[str, Any]] = []
+    candidate_values: list[dict[str, Any]] = []
+    ordered_values: list[dict[str, Any]] = []
     for index in range(repeat):
-        if index % 2 == 0:
-            reference_values.append(one(reference_fn))
-            candidate_values.append(one(candidate_fn))
-        else:
-            candidate_values.append(one(candidate_fn))
-            reference_values.append(one(reference_fn))
-    return reference_values, candidate_values
+        order = (
+            (("reference", reference_fn), ("candidate", candidate_fn))
+            if index % 2 == 0
+            else (("candidate", candidate_fn), ("reference", reference_fn))
+        )
+        for position, (kind, fn) in enumerate(order):
+            sample = one(
+                fn,
+                kind=kind,
+                pair_index=index,
+                position=position,
+                sequence=len(ordered_values),
+            )
+            ordered_values.append(sample)
+            if kind == "reference":
+                reference_values.append(sample)
+            else:
+                candidate_values.append(sample)
+    return reference_values, candidate_values, ordered_values
 
 
-def _summary(values: list[float]) -> dict[str, float]:
+def _summary(samples: list[dict[str, Any]]) -> dict[str, float]:
+    values = [float(sample["rank_max_ms"]) for sample in samples]
     ordered = sorted(values)
     p95_index = min(len(ordered) - 1, max(0, int(0.95 * len(ordered)) - 1))
     return {
@@ -824,61 +1362,137 @@ def run_task(args: argparse.Namespace) -> int:
     workload = get_workload(args.task)
     candidate_module = _load_candidate(args.candidate)
     runtime = Runtime(workload)
+    success = False
     try:
         inputs = runtime.build_inputs()
-        runtime.prepare_inputs(inputs)
-        runtime.barrier()
+        use_graph = workload.execution_mode == "cuda_graph_replay"
+        if use_graph and workload.family != "allgather":
+            raise RuntimeError(
+                f"unsupported CUDA-graph workload family: {workload.family}"
+            )
+
+        local_snapshot = None
+        exact_gather = workload.family in ("allgather", "dp_sumlen_gather")
+        if exact_gather:
+            local_snapshot = inputs["local"].clone()
+            _poison_allgather_output(runtime, inputs)
+        else:
+            runtime.prepare_inputs(inputs)
+            runtime.barrier()
         reference_once = runtime.reference(inputs)
         runtime.torch.cuda.synchronize(runtime.device)
+        if exact_gather:
+            _assert_allgather_alias(inputs, reference_once)
+            assert local_snapshot is not None
+            _assert_allgather_input_unchanged(runtime, inputs, local_snapshot)
         reference_snapshot = TaskResult(_clone_observed(reference_once.observed))
 
-        candidate_once = None
-        if candidate_module is not None:
-            runtime.prepare_inputs(inputs)
-            candidate_once = candidate_module.run(inputs, runtime)
-            if not isinstance(candidate_once, TaskResult):
-                candidate_once = TaskResult(candidate_once)
-            runtime.torch.cuda.synchronize(runtime.device)
-            _compare(reference_snapshot, candidate_once)
-
-        if candidate_module is None:
-            reference_values = _measure(
+        reference_execution = _Execution(
+            runtime,
+            inputs,
+            lambda: runtime.reference(inputs),
+            graph=use_graph,
+            label="reference",
+        )
+        candidate_execution = (
+            _Execution(
                 runtime,
                 inputs,
-                lambda: runtime.reference(inputs),
+                lambda: _candidate_result(candidate_module, inputs, runtime),
+                graph=use_graph,
+                label="candidate",
+            )
+            if candidate_module is not None
+            else None
+        )
+
+        if exact_gather:
+            assert local_snapshot is not None
+            _assert_allgather_input_unchanged(runtime, inputs, local_snapshot)
+            correctness_replays = 3 if use_graph else 1
+            for _ in range(correctness_replays):
+                _probe_allgather(
+                    runtime,
+                    inputs,
+                    reference_execution,
+                    reference_snapshot,
+                    local_snapshot,
+                )
+                if candidate_execution is not None:
+                    _probe_allgather(
+                        runtime,
+                        inputs,
+                        candidate_execution,
+                        reference_snapshot,
+                        local_snapshot,
+                    )
+        else:
+            correctness_replays = 1
+            if candidate_execution is not None:
+                runtime.prepare_inputs(inputs)
+                candidate_once = candidate_execution()
+                runtime.torch.cuda.synchronize(runtime.device)
+                _compare(reference_snapshot, candidate_once)
+
+        metadata = _run_metadata(
+            runtime,
+            inputs,
+            candidate_module,
+            reference_execution,
+            candidate_execution,
+        )
+
+        if candidate_module is None:
+            reference_samples = _measure(
+                runtime,
+                inputs,
+                reference_execution,
                 warmup=args.warmup,
                 repeat=args.repeat,
             )
-            candidate_values = None
+            candidate_samples = None
+            ordered_samples = reference_samples
         else:
-            reference_values, candidate_values = _measure_paired(
+            assert candidate_execution is not None
+            reference_samples, candidate_samples, ordered_samples = _measure_paired(
                 runtime,
                 inputs,
-                lambda: runtime.reference(inputs),
-                lambda: _candidate_result(candidate_module, inputs, runtime),
+                reference_execution,
+                candidate_execution,
                 warmup=args.warmup,
                 repeat=args.repeat,
             )
         result: dict[str, Any] = {
-            "schema_version": 1,
+            "schema_version": 2,
             "workload": as_dict(workload),
-            "reference": _summary(reference_values),
+            "reference": _summary(reference_samples),
             "reference_policy": "SGLANG_GLM52_OPT=0 production path",
-            "execution_mode": "eager_cuda_event",
+            "execution_mode": workload.execution_mode,
             "timing_contract": (
-                "interleaved paired A/B; maximum CUDA-event latency across ranks"
+                "interleaved paired A/B; ordered per-rank CUDA-event latency and rank maximum"
                 if candidate_module is not None
-                else "maximum CUDA-event latency across ranks"
+                else "ordered per-rank CUDA-event latency and rank maximum"
             ),
+            "correctness_contract": {
+                "exact": exact_gather,
+                "caller_output_alias": exact_gather,
+                "input_unchanged": exact_gather,
+                "output_poisoned_before_each_probe": exact_gather,
+                "replays": correctness_replays,
+            },
+            "raw_samples": ordered_samples,
+            "metadata": metadata,
             "candidate": None,
         }
         if candidate_module is not None:
-            assert candidate_values is not None
-            candidate_summary = _summary(candidate_values)
-            candidate_summary["path"] = str(Path(args.candidate).expanduser().resolve())
+            assert candidate_samples is not None
+            candidate_summary = _summary(candidate_samples)
+            candidate_summary["path"] = candidate_module.__candidate_path__
             paired_ratios = [
-                ref_ms / cand_ms
-                for ref_ms, cand_ms in zip(reference_values, candidate_values)
+                ref_sample["rank_max_ms"] / cand_sample["rank_max_ms"]
+                for ref_sample, cand_sample in zip(
+                    reference_samples, candidate_samples
+                )
             ]
             ordered_ratios = sorted(paired_ratios)
             candidate_summary["speedup"] = statistics.median(paired_ratios)
@@ -893,16 +1507,24 @@ def run_task(args: argparse.Namespace) -> int:
             ]
             result["candidate"] = candidate_summary
 
+        persist_error = None
         if runtime.rank == 0:
-            rendered = json.dumps(result, indent=2, sort_keys=True)
-            print(rendered, flush=True)
-            if args.output:
-                output_path = Path(args.output).expanduser().resolve()
-                output_path.parent.mkdir(parents=True, exist_ok=True)
-                output_path.write_text(rendered + "\n")
+            try:
+                rendered = json.dumps(result, indent=2, sort_keys=True)
+                print(rendered, flush=True)
+                if args.output:
+                    output_path = Path(args.output).expanduser().resolve()
+                    output_path.parent.mkdir(parents=True, exist_ok=True)
+                    output_path.write_text(rendered + "\n")
+            except Exception as error:
+                persist_error = f"{type(error).__name__}: {error}"
+        persist_errors = runtime.gather_errors(persist_error)
+        if any(error is not None for error in persist_errors):
+            raise RuntimeError(f"result persistence failed by rank: {persist_errors}")
+        success = True
         return 0
     finally:
-        runtime.close()
+        runtime.close(synchronize=success)
 
 
 def _candidate_result(module: ModuleType, inputs: dict[str, Any], runtime: Runtime) -> TaskResult:

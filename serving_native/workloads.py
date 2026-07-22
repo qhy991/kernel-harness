@@ -21,6 +21,11 @@ class Workload:
     source_symbol: str
     params: dict[str, Any] = field(default_factory=dict)
     notes: str = ""
+    execution_mode: str = "eager_cuda_event"
+    production_caller: str = ""
+    production_consumer: str = ""
+    dp_padding_mode: str = "not_applicable"
+    expected_backend: str = "production_symbol"
 
     @property
     def distributed(self) -> bool:
@@ -29,9 +34,48 @@ class Workload:
 
 _COMMON = dict(hidden=6144, experts=256, topk=8)
 _DECODE_M_BUCKETS = (16, 32)
+_DP_ALLGATHER_CALLER = (
+    "GlmMoeDsaForCausalLM/DeepseekV2DecoderLayer.forward -> "
+    "LayerCommunicator.prepare_mlp -> "
+    "CommunicateWithAllReduceAndLayerNormFn._gather_hidden_states_and_residual -> "
+    "dp_gather_replicate -> _dp_gather_via_all_gather"
+)
+_DP_ALLGATHER_CONSUMER = (
+    "DeepseekV2DecoderLayer.forward -> dense self.mlp; sparse DeepEP MoE "
+    "layers bypass this gather; live dense-layer ID pending"
+)
+_DP_SUMLEN_CALLER = (
+    "GlmMoeDsaForCausalLM/DeepseekV2DecoderLayer.forward -> "
+    "LayerCommunicator.prepare_mlp -> "
+    "CommunicateWithAllReduceAndLayerNormFn._gather_hidden_states_and_residual -> "
+    "dp_gather_replicate -> _dp_gather_via_all_reduce"
+)
+_PREFILL_ALLGATHER_NOTE = (
+    "MAX_LEN-only, non-default prefill diagnostic: production extend with DP>1 "
+    "selects SUM_LEN and does not reach this all-gather path."
+)
 
 
 WORKLOADS: dict[str, Workload] = {
+    "dp_sumlen_gather_prefill": Workload(
+        "dp_sumlen_gather_prefill",
+        "dp_sumlen_gather",
+        "prefill",
+        8,
+        "sglang.srt.layers.dp_attention._dp_gather_via_all_reduce",
+        dict(local_tokens=4096, hidden=_COMMON["hidden"], dtype="bfloat16"),
+        (
+            "Default TP8/DP8 eager prefill bridge: zero the 32768-row global "
+            "buffer, copy 4096 local rows into the rank slot, then all-reduce."
+        ),
+        execution_mode="eager_cuda_event",
+        production_caller=_DP_SUMLEN_CALLER,
+        production_consumer=_DP_ALLGATHER_CONSUMER,
+        dp_padding_mode="SUM_LEN",
+        expected_backend=(
+            "memset + memcpy_triton + runtime-selected GroupCoordinator all-reduce"
+        ),
+    ),
     "dp_allgather_prefill": Workload(
         "dp_allgather_prefill",
         "allgather",
@@ -39,7 +83,15 @@ WORKLOADS: dict[str, Workload] = {
         8,
         "sglang.srt.distributed.parallel_state.GroupCoordinator.all_gather_into_tensor",
         dict(local_tokens=4096, hidden=_COMMON["hidden"], dtype="bfloat16"),
-        "TP8/DP8 balanced chunked prefill: 4096 local rows -> 32768 global rows.",
+        (
+            "TP8/DP8 balanced chunked prefill: 4096 local rows -> 32768 global rows. "
+            + _PREFILL_ALLGATHER_NOTE
+        ),
+        execution_mode="eager_cuda_event",
+        production_caller=_DP_ALLGATHER_CALLER,
+        production_consumer=_DP_ALLGATHER_CONSUMER,
+        dp_padding_mode="MAX_LEN_ONLY_NON_DEFAULT_PREFILL",
+        expected_backend="torch.distributed NCCL (explicit MAX_LEN eager diagnostic)",
     ),
     # DeepEP AUTO resolves extend/prefill to normal and decode to low latency.
     "deepep_normal_dispatch_prefill": Workload(
@@ -202,6 +254,11 @@ def _add_decode_bucket(m: int) -> None:
         "sglang.srt.distributed.parallel_state.GroupCoordinator.all_gather_into_tensor",
         dict(local_tokens=m, hidden=_COMMON["hidden"], dtype="bfloat16"),
         f"TP8/DP8 decode bucket: {m} local rows -> {m * 8} gathered rows.",
+        execution_mode="cuda_graph_replay",
+        production_caller=_DP_ALLGATHER_CALLER,
+        production_consumer=_DP_ALLGATHER_CONSUMER,
+        dp_padding_mode="MAX_LEN",
+        expected_backend="PyNCCL/NCCL via GroupCoordinator graph_capture",
     )
 
     deepep_params = dict(
@@ -240,6 +297,30 @@ def _add_four_gpu_lane() -> None:
     world_size = 4
     prefill_local_tokens = 8192
 
+    WORKLOADS["tp4_dp_sumlen_gather_prefill"] = Workload(
+        "tp4_dp_sumlen_gather_prefill",
+        "dp_sumlen_gather",
+        "prefill",
+        world_size,
+        "sglang.srt.layers.dp_attention._dp_gather_via_all_reduce",
+        dict(
+            local_tokens=prefill_local_tokens,
+            hidden=_COMMON["hidden"],
+            dtype="bfloat16",
+        ),
+        (
+            "TP4/DP4 diagnostic of the default eager SUM_LEN prefill bridge: "
+            "8192 local rows and a 32768-row global buffer."
+        ),
+        execution_mode="eager_cuda_event",
+        production_caller=_DP_SUMLEN_CALLER,
+        production_consumer=_DP_ALLGATHER_CONSUMER,
+        dp_padding_mode="SUM_LEN",
+        expected_backend=(
+            "memset + memcpy_triton + runtime-selected GroupCoordinator all-reduce"
+        ),
+    )
+
     for collective, family, symbol in (
         (
             "allgather",
@@ -264,7 +345,26 @@ def _add_four_gpu_lane() -> None:
                 hidden=_COMMON["hidden"],
                 dtype="bfloat16",
             ),
-            "TP4/DP4 balanced 32768-token prefill lane.",
+            (
+                "TP4/DP4 balanced 32768-token prefill lane. "
+                + (_PREFILL_ALLGATHER_NOTE if family == "allgather" else "")
+            ),
+            production_caller=(
+                _DP_ALLGATHER_CALLER if family == "allgather" else ""
+            ),
+            production_consumer=(
+                _DP_ALLGATHER_CONSUMER if family == "allgather" else ""
+            ),
+            dp_padding_mode=(
+                "MAX_LEN_ONLY_NON_DEFAULT_PREFILL"
+                if family == "allgather"
+                else "not_applicable"
+            ),
+            expected_backend=(
+                "torch.distributed NCCL (explicit MAX_LEN eager diagnostic)"
+                if family == "allgather"
+                else "production_symbol"
+            ),
         )
 
     deepep_prefill = dict(
@@ -326,6 +426,21 @@ def _add_four_gpu_lane() -> None:
                 symbol,
                 dict(local_tokens=m, hidden=_COMMON["hidden"], dtype="bfloat16"),
                 f"TP4/DP4 decode bucket: local M={m}; {detail}",
+                execution_mode=(
+                    "cuda_graph_replay" if family == "allgather" else "eager_cuda_event"
+                ),
+                production_caller=(
+                    _DP_ALLGATHER_CALLER if family == "allgather" else ""
+                ),
+                production_consumer=(
+                    _DP_ALLGATHER_CONSUMER if family == "allgather" else ""
+                ),
+                dp_padding_mode="MAX_LEN" if family == "allgather" else "not_applicable",
+                expected_backend=(
+                    "PyNCCL/NCCL via GroupCoordinator graph_capture"
+                    if family == "allgather"
+                    else "production_symbol"
+                ),
             )
 
         deepep_decode = dict(
@@ -379,6 +494,11 @@ def as_dict(workload: Workload) -> dict[str, Any]:
         "world_size": workload.world_size,
         "distributed": workload.distributed,
         "source_symbol": workload.source_symbol,
+        "execution_mode": workload.execution_mode,
+        "production_caller": workload.production_caller,
+        "production_consumer": workload.production_consumer,
+        "dp_padding_mode": workload.dp_padding_mode,
+        "expected_backend": workload.expected_backend,
         "params": dict(workload.params),
         "notes": workload.notes,
     }
