@@ -25,6 +25,10 @@
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 
+## deep-gemm-m-alignment-portfolio
+
+- `glm52--moe_down_proj_decode--b200--20260722a` [no-win] moe_down/decode — A smaller M tile can remove padded epilogue and store work in low-row grouped GEMM decode while leaving MMA and input-TMA counts unchanged, but a leaf speedup is not deployable when configuration is process-global. Require a fail-closed per-call selector plus the real distributed topology, overlap, graph, full-region, and end-to-end gates; otherwise keep stock active.
+
 ## deepgemm-num-sms-sweep
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
@@ -41,6 +45,10 @@
 ## effective-topk-table-slice
 
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
+
+## evidence-directed-source-portfolio
+
+- `glm52--moe_down_proj_decode--b200--20260722a` [no-win] moe_down/decode — A smaller M tile can remove padded epilogue and store work in low-row grouped GEMM decode while leaving MMA and input-TMA counts unchanged, but a leaf speedup is not deployable when configuration is process-global. Require a fail-closed per-call selector plus the real distributed topology, overlap, graph, full-region, and end-to-end gates; otherwise keep stock active.
 
 ## explicit-deepgemm-recipe
 
@@ -113,6 +121,10 @@
 ## sglang-triton-w8a8-block-fp8
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## static-production-oracle
+
+- `glm52--moe_down_proj_decode--b200--20260722a` [no-win] moe_down/decode — A smaller M tile can remove padded epilogue and store work in low-row grouped GEMM decode while leaving MMA and input-TMA counts unchanged, but a leaf speedup is not deployable when configuration is process-global. Require a fail-closed per-call selector plus the real distributed topology, overlap, graph, full-region, and end-to-end gates; otherwise keep stock active.
 
 ## triton-direct-active-row-kernel
 

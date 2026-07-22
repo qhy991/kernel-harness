@@ -119,6 +119,13 @@ This proves a single-GPU leaf graph and correctness contract only. It does not
 prove performance for those edge masks, an overlap-enabled graph, or a full
 serving graph.
 
+The separate four-rank attempt
+[`tp4_20260722T185932Z_1629770_10420`](tp4_diagnostic/tp4_20260722T185932Z_1629770_10420/summary.json)
+also passed strict post-collection audit for 18 stock baselines and six Nsys
+reports. It contains no candidate. Its MoE-region check is lower-level eager,
+no-overlap EP4 structural/repeatability validation with no independent math
+oracle; it is neither candidate region acceptance nor a production graph.
+
 ## Reachability and production boundary
 
 Current source reaches W2 after DeepEP low-latency dispatch, fused W13, and
@@ -148,11 +155,17 @@ stock fallback. It is test-only: no production SGLang source path was changed.
 | ptxas/PTX/SASS comparison | complete |
 | Fresh-input correctness | passed on all 20 alignment/workload rows |
 | CUDA Graph and edge-mask leaf checks | strict PASS |
-| TP4/DP4/EP4 diagnostic | diagnostic only; exact local result is recorded in `validation.md` |
+| TP4/DP4/EP4 diagnostic | strict PASS for stock-only eager/no-overlap diagnostic; [exact attempt](tp4_diagnostic/tp4_20260722T185932Z_1629770_10420/summary.json) |
 | Live EP8 masks and exact eight-rank launch contract | BLOCKED on this four-GPU host |
 | TP8 full dispatch -> W13 -> SwiGLU+quant -> W2 -> combine | BLOCKED on this four-GPU host |
 | Eight-rank SGLang end-to-end decode | BLOCKED on this four-GPU host |
 | Production enablement | none; stock remains active |
+
+Every TP4 workload log records the default 20-SM DeepEP communication config,
+failed IBGDA transport initialization, and ProcessGroupNCCL device-ID inference
+from global rank. Its timing is therefore fallback-environment diagnostic data,
+not a tuned communication result; the reported ranges preserve the large
+dispatch-M16 and combine-M32 trial excursions.
 
 The local leaf gain is not deployable as measured: changing DeepGEMM alignment
 is process-global and could affect other grouped GEMMs and masks, while a hot
@@ -179,8 +192,10 @@ was not overwritten. Wheel, extension, source, CUTLASS/fmt, and build/import
 identity are in
 [`stock_deep_gemm_provenance.json`](stock_deep_gemm_provenance.json).
 
-The repository-wide verifier's configured import/sync lane could not initialize
-CUDA and consequently reported 48 generated tensor-table files as stale.
-Forbidden generated task metadata was not rewritten. The task selftests,
-serving-native structural tests, goal-specific CPU contract tests, and custom
-evidence validators are recorded in [`validation.md`](validation.md).
+The final locked `python3 testbench/bin/verify_harness.py` run exited 0. It
+reported selftest 24 tasks/0 problems, knowledge lint 13 entries/0 errors,
+current index/distillation, all 24 task directories in sync, a clean diff
+check, and zero invalid audit-sweep results. Pointer audit was advisory only:
+`runs/index.jsonl` is absent and counted as one malformed pointer. Task,
+serving-native, goal-specific contract, and custom evidence checks are recorded
+in [`validation.md`](validation.md).

@@ -26,5 +26,6 @@
 
 ## synchronization
 
+- `glm52--moe_down_proj_decode--b200--20260722a` [no-win] moe_down/decode — A smaller M tile can remove padded epilogue and store work in low-row grouped GEMM decode while leaving MMA and input-TMA counts unchanged, but a leaf speedup is not deployable when configuration is process-global. Require a fail-closed per-call selector plus the real distributed topology, overlap, graph, full-region, and end-to-end gates; otherwise keep stock active.
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714c` [win] Routed Expert Gate+Up NVFP4/decode — For fixed-shape GLM-5.2 NVFP4 MoE decode harness tasks, do not pass small CUDA scalar tensors through .item() in solution.py. If values are fixed by task.json/definition axes, use Python constants or shape-derived Python ints so the timed call contains the real FlashInfer work instead of device-host synchronization. Validate each FlashInfer routing knob with repeat-3 because several correct API choices differ mostly by noise.

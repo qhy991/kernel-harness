@@ -43,11 +43,16 @@ No rank count, scheduling hint, mask source, or overlap result is relabeled:
 | ptxas/PTX/SASS and JIT identity | complete; [`profile/moe-w2-alignment16/analysis/jit_inventory.json`](../../profile/moe-w2-alignment16/analysis/jit_inventory.json) |
 | Repeated single-GPU leaf CUDA Graph replay | strict PASS; [`leaf_validation_summary.json`](leaf_validation_summary.json) |
 | Edge-mask active-row correctness | strict PASS for 12 cases; [`leaf_validation_summary.json`](leaf_validation_summary.json) |
-| Four-rank TP4/DP4/EP4 lane | separate diagnostic; exact local record belongs in [`validation.md`](validation.md) |
+| Four-rank TP4/DP4/EP4 lane | strict PASS for [stock-only eager/no-overlap diagnostic](tp4_diagnostic/tp4_20260722T185932Z_1629770_10420/summary.json); never TP8 acceptance |
 
 Alignment 16 improves paired leaf p50 by 6.2--8.7% on the four named workloads,
 but its selector is process-global. The local graph/edge evidence proves only
-the single-GPU leaf contract. Neither result authorizes production enablement.
+the single-GPU leaf contract. The TP4 attempt contains no candidate and its
+region check is structural/repeatability validation without an independent
+math oracle. Its logs additionally record default 20-SM DeepEP communication,
+failed IBGDA initialization, and NCCL rank-based device inference, so its
+latency is a fallback-environment diagnostic rather than tuned communication.
+None of these results authorizes production enablement.
 
 Static call mapping and ABI evidence are in
 [`reachability.md`](reachability.md). Package/build identity is in

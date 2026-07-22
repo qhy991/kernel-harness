@@ -144,6 +144,31 @@ fixed production-ABI test data; they are not live EP8 router observations.
   no-replacement decision.
 - **Rollback:** alignment 128.
 
+## Attempt 4 — stock TP4/DP4/EP4 diagnostic
+
+- **Scope:** attempt
+  [`tp4_20260722T185932Z_1629770_10420`](tp4_diagnostic/tp4_20260722T185932Z_1629770_10420/summary.json)
+  collected three stock trials for dispatch, combine, and the lower-level MoE
+  region at M16 and M32, plus one Nsys result/report for each workload.
+- **Result:** strict post-collection PASS for 18 stock baseline results and six
+  Nsys reports. Median-of-trial-medians and full trial-median ranges are in
+  [`validation.md`](validation.md).
+- **Correctness boundary:** every raw result has `candidate=null`. The region
+  check is eager, no-overlap EP4 structural-contract and repeatability
+  validation with `independent_math_oracle=false`; it is not a candidate-vs-
+  stock comparison, production CUDA Graph, or independent numerical oracle.
+- **Audit history:** the raw manifest retains the first validator failure,
+  caused by the Nsys `Name`-column/preamble parser. After the parser fix, the
+  CPU-only strict validator passed and rechecked the same summary idempotently.
+- **Diagnostic environment:** all 24 workload logs use DeepEP's default 20-SM
+  communication config, report failed IBGDA transport initialization, and let
+  ProcessGroupNCCL infer device IDs from global rank. The timing ranges are
+  retained as fallback-environment diagnostics, including the dispatch-M16 and
+  combine-M32 excursions; they are not tuned communication baselines.
+- **Decision:** retain as four-rank diagnostic evidence only. It cannot satisfy
+  or weaken TP8/DP8/EP8 region or SGLang end-to-end acceptance.
+- **Rollback:** stock was the only implementation exercised.
+
 ## Containing-region and serving acceptance
 
 | Gate | Raw authority | Status |
@@ -151,7 +176,7 @@ fixed production-ABI test data; they are not live EP8 router observations.
 | Single-B200 exact leaf, plan 4/8 | paired summary and raw microbench JSON | passed locally; disabled in production |
 | Single-B200 exact leaf, current source 5/9 | paired summary and raw microbench JSON | passed locally; disabled in production |
 | CUDA Graph repeated replay and edge masks | [`leaf_validation_summary.json`](leaf_validation_summary.json) | strict PASS; single-GPU leaf scope |
-| TP4/DP4/EP4 diagnostic | [`validation.md`](validation.md) | separate diagnostic only |
+| TP4/DP4/EP4 diagnostic | [exact attempt](tp4_diagnostic/tp4_20260722T185932Z_1629770_10420/summary.json) | strict PASS; stock-only eager/no-overlap diagnostic |
 | TP8/DP8/EP8 dispatch -> W13 -> SwiGLU+quant -> W2 -> combine | external lane | BLOCKED on this four-GPU host |
 | Eight-rank SGLang end-to-end comparison | external lane | BLOCKED on this four-GPU host |
 

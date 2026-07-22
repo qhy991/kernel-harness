@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -62,6 +62,25 @@
       "recurring": true
     },
     {
+      "class": "synchronization::static-production-oracle",
+      "bottleneck": "synchronization",
+      "technique": "static-production-oracle",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_down"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "No safe per-call DeepGEMM selector exists in the pinned API, and the four-GPU host cannot validate live EP8 masks, overlap contracts, or the unchanged TP8 full-region and end-to-end gates."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "synchronization::routing-method-topk-type-1",
       "bottleneck": "synchronization",
       "technique": "routing-method-topk-type-1",
@@ -75,6 +94,44 @@
       ],
       "whys": [
         "Correctness passed, but repeat-3 regressed/noised out: geomean speedup 1.002 and conservative min speedup 0.8679. Keep routing_method_type=2 for this task."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::evidence-directed-source-portfolio",
+      "bottleneck": "synchronization",
+      "technique": "evidence-directed-source-portfolio",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_down"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The stock library already exposes the best measured BM16 leaf, all four expected-M hints select the same code shape, and none of the proposed rewrites resolves the process-global dispatch or unavailable eight-rank acceptance boundary."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::deep-gemm-m-alignment-portfolio",
+      "bottleneck": "synchronization",
+      "technique": "deep-gemm-m-alignment-portfolio",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_down"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Alignment 16 was correct and had exact paired medians of 1.0804698551877183, 1.087435633273191, 1.0755644970165608, and 1.0620687136354947, but its selector is process-global and therefore cannot provide fail-closed per-bucket production dispatch."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

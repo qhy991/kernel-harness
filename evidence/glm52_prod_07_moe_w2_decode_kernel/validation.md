@@ -19,17 +19,18 @@ NVIDIA B200 UUID `GPU-30b619de-87f2-1862-0d07-a595da8fe417`.
 | Goal Python compilation | passed |
 | Goal shell syntax checks | passed |
 | SGLang production source diff | none; commit `49dc279b5` adds only the contract test |
+| Locked `python3 testbench/bin/verify_harness.py` | passed, exit 0 |
 
 The four SGLang tests cover recipe/overlap bypass, argument identity, temporary
 SM scoping, return-value preservation, successful replacement return, and
 fail-closed stock fallback.
 
-`python3 testbench/bin/verify_harness.py` did not pass its configured
-environment import/synchronization lane: the configured external Python could
-not initialize CUDA, and 48 generated tensor-table files were consequently
-reported stale. Those generated task files are forbidden for this goal and
-were not rewritten. The task selftest and goal-specific structural checks above
-remain independently valid.
+The final verifier run used `with_all_gpus_lock.sh` and reported selftest
+24 tasks/0 problems, knowledge lint 13 entries/0 errors, current knowledge
+index and distillation, all 24 task directories in sync, a clean diff check,
+and an audit sweep with zero invalid results. Pointer audit remained advisory:
+`runs/index.jsonl` is absent and counted as one malformed pointer. The normal
+verifier does not fail on that historical-corpus pointer condition.
 
 ## Measurement identity
 
@@ -128,7 +129,43 @@ scope is explicitly
 
 ## Four-rank diagnostic
 
-TP4_RESULT_TO_FILL_AFTER_LOCK
+Strict post-collection validation reports PASS for attempt
+[`tp4_20260722T185932Z_1629770_10420`](tp4_diagnostic/tp4_20260722T185932Z_1629770_10420/summary.json): 18 stock baseline
+results (six workloads x three trials), six Nsys result JSON files, and six
+Nsys reports. Timings use the maximum CUDA-event latency across four ranks:
+
+| Stock EP4 workload | Median of three trial medians (ms) | Min--max trial median (ms) |
+|---|---:|---:|
+| dispatch M16 | 0.057424 | 0.056736--0.737920 |
+| combine M16 | 0.051312 | 0.047360--0.052240 |
+| dispatch -> W13 -> SwiGLU+quant -> W2 region M16 | 0.583632 | 0.566016--0.592160 |
+| dispatch M32 | 0.057072 | 0.055504--0.061568 |
+| combine M32 | 0.053072 | 0.052528--0.091328 |
+| dispatch -> W13 -> SwiGLU+quant -> W2 region M32 | 0.616704 | 0.594720--0.660832 |
+
+All 24 workload logs record DeepEP's default 20-SM communication setting,
+failed IBGDA transport initialization, and ProcessGroupNCCL device-ID inference
+from global rank. The strict summary now verifies and records those facts, all
+29 collection-command log hashes, four distinct B200 UUIDs, the all-NV18
+topology, and 72 active per-GPU NVLink status records (18 per GPU). These
+timings therefore characterize this fallback diagnostic environment, not tuned
+production communication. The wide dispatch-M16 and combine-M32 trial ranges
+are retained rather than discarded.
+
+Every raw result has `candidate=null` and reference policy
+`SGLANG_GLM52_OPT=0`. The region lane is lower-level eager, no-overlap EP4
+structural-contract and fresh-repeatability validation. It conserves tokens,
+checks packed scale and W2 handoff contracts, and produces finite repeatable
+valid outputs, but explicitly records `independent_math_oracle=false`; it is
+not candidate correctness or production graph validation.
+
+The raw manifest preserves the first validator failure. That failure was the
+Nsys CSV `Name`-column/preamble parser defect, not a benchmark or report
+failure: all 18 baseline, six Nsys workload, topology, and GPU-state commands
+had exit code zero. After the parser fix, the CPU-only strict validator passed
+and was re-run idempotently, rechecking the same summary bytes. Four focused
+TP4 validator unit tests also pass. The summary retains the prior failed
+manifest tail rather than rewriting history.
 
 The four-rank lane is always TP4/DP4/EP4 diagnostic evidence. It cannot be
 renamed, extrapolated, or used as TP8/DP8/EP8 production acceptance.
