@@ -102,13 +102,30 @@ four same-host ranks CPU-all-gather monotonic timestamps, choose one common
 deadline 5 ms after the latest arrival, and busy-wait before recording their
 start events. The gathered arrivals, common target, and actual host record
 brackets are persisted; the goal campaign rederives the 5 ms target and rejects
-an actual rank envelope above 0.5 ms. Paired rank-max ready-region p50 is the
-performance gate.
-Raw per-rank samples, input variant, and A/B order are persisted under
-`runs/serving_native/<task>/<run_id>/result.json`. Only the measured repeats are
-enclosed in the stable NVTX range recorded in the JSON. Rank 0 owns that range;
-CPU-group barriers after its push and before its pop make it a single process-
-tree profiler trigger that encloses work from all four ranks.
+an actual rank envelope above 0.5 ms. Rare host preemption retries the whole
+logical A/B pair for at most ten physical attempts. Admission uses only the
+scheduled-start host metadata and never collective or ready-region latency. The
+logical A/B order stays fixed across an attempt, while the exact input variant
+alternates on every physical pair so stale private graph output cannot survive
+into an accepted attempt. Every attempt in a completed result is retained
+chronologically; the accepted arrays are projections used for summaries and the
+paired rank-max ready-region p50 performance gate. Exhausting the fixed attempt
+budget writes a separate non-selectable `*.alignment_failure.json` ledger and
+fails the run instead of shortening the sample.
+Raw per-rank samples, input variant, A/B order, and alignment-attempt ledger are
+persisted under `runs/serving_native/<task>/<run_id>/result.json`. Only the
+measured repeats are enclosed in the stable NVTX range recorded in the JSON.
+Rank 0 owns that range; CPU-group barriers after its push and before its pop
+make it a single process-tree profiler trigger that encloses work from all four
+ranks. A profile therefore contains every accepted and rejected physical pair;
+consumers reconcile graph/kernel call counts against `measurement_attempts` and
+exclude rejected timings from summaries and gates.
+
+Normal TP AllReduce shutdown first resets every captured candidate/reference
+graph, then rendezvouses on the TP CPU group. It does not destroy an NCCL process
+group while a raw c10d graph is live or enqueue a new NCCL barrier after graph
+replay; the outer command exit/status receipt therefore covers graph and
+process-group teardown, not merely result serialization.
 
 For a short reachability run, set `SGLANG_ALL_REDUCE_TRACE` before launch to an
 explicit evidence-directory path. Buffered per-rank traces are flushed only

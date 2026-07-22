@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import ast
+import copy
+import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -15,6 +18,16 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from serving_native.workloads import WORKLOADS
+import serving_native.tp_allreduce_runner as allreduce_runner_module
+from serving_native.tp_allreduce_runner import (
+    MAX_PAIR_ALIGNMENT_ATTEMPTS,
+    START_RECORD_ENVELOPE_LIMIT_NS,
+    AllReduceRuntime,
+    StartAlignmentExhausted,
+    _pair_alignment_rejections,
+    _persist_alignment_failure,
+    _run_measurements,
+)
 
 
 def main() -> int:
@@ -189,13 +202,17 @@ def main() -> int:
         "establish_default_to_execution_readiness",
         "runtime.cpu_barrier()",
         "runtime.align_scheduled_start()",
+        "runtime.register_captured_graph(graph)",
         '"scheduled_start_arrival_ns_by_rank"',
         '"scheduled_start_target_ns_by_rank"',
+        '"measurement_attempts"',
+        '"alignment_policy"',
+        '"latency_fields_excluded": True',
         '"rank_start_alignment"',
         "collective_end.record",
         "ready_end.record",
         "torch.neg(output, out=runtime.consumer)",
-        "variant=index % 2",
+        "variant = (initial_variant + attempt_id) % 2",
         "in-stream readiness probe",
         '"collective_only"',
         '"ready_region"',
@@ -240,6 +257,334 @@ def main() -> int:
     )
     capture_positions = [capture_source.index(needle) for needle in capture_order]
     assert capture_positions == sorted(capture_positions), capture_order
+    close_source = allreduce_runner.split(
+        "def close_best_effort(self, *, failed: bool) -> None:", 1
+    )[1].split("def _normalize_result(", 1)[0]
+    success_close_source = close_source.split(
+        "# A shared validation failure", 1
+    )[0]
+    success_close_order = (
+        "if not self.torch.distributed.is_initialized():",
+        "if not failed:",
+        "self.cpu_barrier()",
+        "destroy_model_parallel()",
+        "self.torch.distributed.destroy_process_group()",
+    )
+    success_close_positions = [
+        success_close_source.index(needle) for needle in success_close_order
+    ]
+    assert success_close_positions == sorted(success_close_positions), (
+        success_close_order
+    )
+    assert "self.close()" not in success_close_source
+    assert "device_group" not in success_close_source
+
+    assert START_RECORD_ENVELOPE_LIMIT_NS == 500_000
+    assert MAX_PAIR_ALIGNMENT_ATTEMPTS == 10
+    arrivals = [990_000_000, 991_000_000, 992_000_000, 994_999_000]
+    target = max(arrivals) + 5_000_000
+    aligned_sample = {
+        "scheduled_start_arrival_ns_by_rank": arrivals,
+        "scheduled_start_target_ns_by_rank": [target] * 4,
+        "start_record_bracket_ns_by_rank": [
+            [target + 10, target + 20],
+            [target + 100, target + 120],
+            [target + 200, target + 230],
+            [target + 300, target + 320],
+        ],
+        "start_record_envelope_span_ns": 310,
+        "collective_only": {"rank_max_ms": 0.1},
+        "ready_region": {"rank_max_ms": 0.2},
+    }
+    assert _pair_alignment_rejections({"reference": aligned_sample}) == []
+    latency_changed = copy.deepcopy(aligned_sample)
+    latency_changed["collective_only"]["rank_max_ms"] = 999_999.0
+    latency_changed["ready_region"]["rank_max_ms"] = 1_000_000.0
+    assert _pair_alignment_rejections({"reference": latency_changed}) == []
+
+    preempted_sample = copy.deepcopy(aligned_sample)
+    preempted_sample["start_record_bracket_ns_by_rank"][3] = [
+        target + 600_000,
+        target + 600_020,
+    ]
+    preempted_sample["start_record_envelope_span_ns"] = 600_010
+    assert _pair_alignment_rejections({"candidate": preempted_sample}) == [
+        {
+            "side": "candidate",
+            "start_record_envelope_span_ns": 600_010,
+            "limit_ns": 500_000,
+        }
+    ]
+    malformed_sample = copy.deepcopy(aligned_sample)
+    malformed_sample["scheduled_start_target_ns_by_rank"][0] += 1
+    try:
+        _pair_alignment_rejections({"reference": malformed_sample})
+    except ValueError as exc:
+        assert "malformed" in str(exc)
+    else:
+        raise AssertionError("malformed alignment metadata was accepted")
+
+    class FakeExecutionStream:
+        def synchronize(self) -> None:
+            pass
+
+    class FakeNvtx:
+        def range_push(self, _label: str) -> None:
+            pass
+
+        def range_pop(self) -> None:
+            pass
+
+    class FakeRuntime:
+        def __init__(self) -> None:
+            self.rank = 0
+            self.execution_stream = FakeExecutionStream()
+            self.torch = type(
+                "FakeTorch",
+                (),
+                {"cuda": type("FakeCuda", (), {"nvtx": FakeNvtx()})()},
+            )()
+            self.barriers = 0
+
+        def cpu_barrier(self) -> None:
+            self.barriers += 1
+
+    def fake_sample(span: int) -> dict:
+        sample = copy.deepcopy(aligned_sample)
+        if span > 310:
+            sample["start_record_bracket_ns_by_rank"][3] = [
+                target + span - 10,
+                target + span,
+            ]
+            sample["start_record_envelope_span_ns"] = span - 10
+        return sample
+
+    call_log: list[tuple[str, int]] = []
+    original_invoke = allreduce_runner_module._invoke
+    planned_spans = iter([310, 600_020, 310, 310, 310, 310])
+
+    def fake_invoke(_runtime, _inputs, _fn, **kwargs):
+        call_log.append((kwargs["label"].rsplit(" ", 1)[-1], kwargs["variant"]))
+        sample = fake_sample(next(planned_spans))
+        sample["variant"] = kwargs["variant"]
+        return object(), None, sample
+
+    allreduce_runner_module._invoke = fake_invoke
+    try:
+        reference, candidate, measured_order, alignment = _run_measurements(
+            FakeRuntime(),
+            {},
+            object(),
+            object(),
+            repeat=2,
+            initial_variant=0,
+            reference_contract={},
+            candidate_guard={},
+            nvtx_range="cpu-only-test",
+        )
+    finally:
+        allreduce_runner_module._invoke = original_invoke
+    assert call_log == [
+        ("reference", 0),
+        ("candidate", 0),
+        ("reference", 1),
+        ("candidate", 1),
+        ("candidate", 0),
+        ("reference", 0),
+    ]
+    assert measured_order == [
+        ["reference", "candidate"],
+        ["candidate", "reference"],
+    ]
+    assert candidate is not None
+    assert [sample["pair_attempt_id"] for sample in reference] == [1, 2]
+    assert [sample["pair_attempt_id"] for sample in candidate] == [1, 2]
+    assert [sample["variant"] for sample in reference] == [1, 0]
+    assert [attempt["accepted"] for attempt in alignment["measurement_attempts"]] == [
+        False,
+        True,
+        True,
+    ]
+    assert alignment["policy"] == {
+        "start_record_envelope_limit_ns": 500_000,
+        "max_pair_attempts": 10,
+        "requested_logical_pairs": 2,
+        "accepted_pair_attempts": 2,
+        "rejected_pair_attempts": 1,
+        "total_pair_attempts": 3,
+        "initial_input_variant": 0,
+        "next_input_variant": 1,
+        "admission_fields": [
+            "scheduled_start_arrival_ns_by_rank",
+            "scheduled_start_target_ns_by_rank",
+            "start_record_bracket_ns_by_rank",
+            "start_record_envelope_span_ns",
+        ],
+        "latency_fields_excluded": True,
+    }
+
+    exhaustion_calls = 0
+    exhaustion_receipt = None
+
+    def always_preempted(_runtime, _inputs, _fn, **kwargs):
+        nonlocal exhaustion_calls
+        exhaustion_calls += 1
+        sample = fake_sample(600_020)
+        sample["variant"] = kwargs["variant"]
+        return object(), None, sample
+
+    allreduce_runner_module._invoke = always_preempted
+    try:
+        try:
+            _run_measurements(
+                FakeRuntime(),
+                {},
+                object(),
+                None,
+                repeat=1,
+                initial_variant=1,
+                reference_contract={},
+                candidate_guard=None,
+                nvtx_range="cpu-only-exhaustion-test",
+            )
+        except StartAlignmentExhausted as exc:
+            exhaustion_receipt = exc.receipt
+            assert len(exc.receipt["measurement_attempts"]) == 10
+            assert exc.receipt["policy"]["accepted_pair_attempts"] == 0
+            assert exc.receipt["policy"]["rejected_pair_attempts"] == 10
+            assert [
+                attempt["variant"]
+                for attempt in exc.receipt["measurement_attempts"]
+            ] == [1, 0] * 5
+        else:
+            raise AssertionError("alignment exhaustion did not fail closed")
+    finally:
+        allreduce_runner_module._invoke = original_invoke
+    assert exhaustion_calls == 10
+    assert exhaustion_receipt is not None
+
+    class FakeTpGroup:
+        ranks = [0, 1, 2, 3]
+
+    class FakePersistenceRuntime:
+        rank = 0
+        tp_group = FakeTpGroup()
+
+        @staticmethod
+        def gather_cpu(value):
+            return [{**value, "rank": rank} for rank in range(4)]
+
+    with tempfile.TemporaryDirectory() as directory:
+        requested_output = Path(directory) / "probe.result.json"
+        failure_path = _persist_alignment_failure(
+            FakePersistenceRuntime(),
+            failure=StartAlignmentExhausted(
+                "CPU-only forced exhaustion", exhaustion_receipt
+            ),
+            output=str(requested_output),
+            workload=WORKLOADS["tp4_allreduce_decode_m16"],
+            execution_mode="cuda_graph",
+            stream="nondefault",
+            candidate=None,
+        )
+        assert failure_path == Path(directory) / (
+            "probe.result.alignment_failure.json"
+        )
+        failure_payload = json.loads(failure_path.read_text())
+        assert failure_payload["disposition"] == "start_alignment_retry_exhausted"
+        assert failure_payload["gate"] == {
+            "passed": False,
+            "performance_eligible": False,
+            "stock_fallback_active": True,
+        }
+        assert failure_payload["raw_samples"]["alignment_policy"] == (
+            exhaustion_receipt["policy"]
+        )
+        assert len(failure_payload["raw_samples"]["measurement_attempts"]) == 10
+
+    graph_release_log: list[str] = []
+
+    class FakeGraph:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        def reset(self) -> None:
+            graph_release_log.append(self.name)
+
+    def graph_callable():
+        pass
+
+    def second_graph_callable():
+        pass
+
+    candidate_graph = FakeGraph("candidate")
+    reference_graph = FakeGraph("reference")
+    orphaned_partial_capture = FakeGraph("orphaned-partial-capture")
+    graph_callable.__serving_native_graph__ = candidate_graph
+    second_graph_callable.__serving_native_graph__ = reference_graph
+
+    class FakeGraphReleaseRuntime:
+        rank = 0
+        execution_stream = FakeExecutionStream()
+        _captured_graphs = [
+            reference_graph,
+            candidate_graph,
+            orphaned_partial_capture,
+        ]
+
+        @staticmethod
+        def gather_cpu(value):
+            return [{**value, "rank": rank} for rank in range(4)]
+
+    assert AllReduceRuntime.release_captured_graphs(
+        FakeGraphReleaseRuntime(),
+        (graph_callable, second_graph_callable),
+        failed=False,
+    ) is True
+    assert graph_release_log == [
+        "orphaned-partial-capture",
+        "candidate",
+        "reference",
+    ]
+    assert not hasattr(graph_callable, "__serving_native_graph__")
+    assert not hasattr(second_graph_callable, "__serving_native_graph__")
+    assert FakeGraphReleaseRuntime._captured_graphs == []
+
+    class FailingGraph(FakeGraph):
+        def reset(self) -> None:
+            graph_release_log.append(self.name)
+            raise RuntimeError("forced reset failure")
+
+    failed_graph = FailingGraph("failed-reset")
+
+    def failed_graph_callable():
+        pass
+
+    failed_graph_callable.__serving_native_graph__ = failed_graph
+
+    class FailedRunGraphReleaseRuntime:
+        rank = 0
+        execution_stream = FakeExecutionStream()
+        _captured_graphs = [failed_graph]
+
+        @staticmethod
+        def gather_cpu(_value):
+            raise AssertionError("failed-run graph release must not rendezvous")
+
+    assert not AllReduceRuntime.release_captured_graphs(
+        FailedRunGraphReleaseRuntime(),
+        (failed_graph_callable,),
+        failed=True,
+    )
+    assert FailedRunGraphReleaseRuntime._captured_graphs == []
+    assert not hasattr(failed_graph_callable, "__serving_native_graph__")
+
+    run_task_finally = allreduce_runner.split("def run_task(", 1)[1].split(
+        "def parse_args(", 1
+    )[0].split("finally:", 1)[1]
+    release_position = run_task_finally.index("runtime.release_captured_graphs(")
+    close_position = run_task_finally.rindex("runtime.close_best_effort(")
+    assert release_position < close_position
 
     launch_source = (HERE / "launch.py").read_text()
     assert "parse_known_args" in launch_source

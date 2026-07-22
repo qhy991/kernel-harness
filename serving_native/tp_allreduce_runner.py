@@ -42,6 +42,8 @@ ALLREDUCE_TASKS = (
 )
 TRACE_ENV = "SGLANG_ALL_REDUCE_TRACE"
 SCHEDULED_START_LEAD_NS = 5_000_000
+START_RECORD_ENVELOPE_LIMIT_NS = 500_000
+MAX_PAIR_ALIGNMENT_ATTEMPTS = 10
 DISPATCH_ENV_KEYS = (
     "SGLANG_GLM52_OPT",
     "SGLANG_OPT_USE_CUSTOM_ALL_REDUCE_V2",
@@ -52,6 +54,14 @@ DISPATCH_ENV_KEYS = (
 
 class SharedValidationError(RuntimeError):
     """A validation error aggregated through the TP CPU group."""
+
+
+class StartAlignmentExhausted(SharedValidationError):
+    """A bounded measurement retry failure with a persistable raw ledger."""
+
+    def __init__(self, message: str, receipt: dict[str, Any]):
+        super().__init__(message)
+        self.receipt = receipt
 
 
 @dataclass(frozen=True)
@@ -233,6 +243,7 @@ class AllReduceRuntime(GenericRuntime):
         self._consumer_expected_variant_guards = None
         self.probe_positions: list[list[int]] = []
         self.readiness_wait_count = 0
+        self._captured_graphs: list[Any] = []
 
         # Group construction and candidate import can enqueue work on the
         # default stream. Always establish the default-to-selected-stream edge
@@ -605,10 +616,25 @@ class AllReduceRuntime(GenericRuntime):
         }
 
     def close_best_effort(self, *, failed: bool) -> None:
-        if not failed:
-            self.close()
-            return
         if not self.torch.distributed.is_initialized():
+            return
+        if not failed:
+            # A captured raw c10d AllReduce can leave the NCCL communicator
+            # unable to service GenericRuntime.close()'s device-group entry
+            # barrier even after every measured replay and result-persistence
+            # acknowledgement completed.  SGLang's GroupCoordinator.barrier()
+            # deliberately uses its CPU group for the same reason.  Preserve
+            # fail-closed teardown errors, but never enqueue a fresh NCCL
+            # collective solely to rendezvous at process shutdown.
+            self.cpu_barrier()
+            try:
+                from sglang.srt.distributed.parallel_state import (
+                    destroy_model_parallel,
+                )
+
+                destroy_model_parallel()
+            finally:
+                self.torch.distributed.destroy_process_group()
             return
         # A shared validation failure must not send one rank into another NCCL
         # barrier. Tear down without the normal close() entry barrier.
@@ -622,6 +648,66 @@ class AllReduceRuntime(GenericRuntime):
             self.torch.distributed.destroy_process_group()
         except Exception:
             pass
+
+    def register_captured_graph(self, graph: Any) -> None:
+        # Register before capture begins. An exception traceback can otherwise
+        # retain a partially captured NCCL graph that never reaches its replay
+        # callable, leaving teardown unable to find it.
+        self._captured_graphs.append(graph)
+
+    def release_captured_graphs(
+        self,
+        callables: tuple[Optional[Callable[[], TaskResult]], ...],
+        *,
+        failed: bool,
+    ) -> bool:
+        """Reset captured graphs before their NCCL process groups are destroyed."""
+
+        local: dict[str, Any] = {"rank": self.rank, "errors": []}
+        try:
+            self.execution_stream.synchronize()
+        except BaseException as exc:
+            local["errors"].append(f"stream synchronize: {_error_text(exc)}")
+        seen: set[int] = set()
+        graphs: list[Any] = []
+        # Reverse creation order puts the candidate graph before the reference
+        # graph and covers a graph whose capture failed before returning a
+        # replay callable.
+        for graph in reversed(self._captured_graphs):
+            if id(graph) not in seen:
+                seen.add(id(graph))
+                graphs.append(graph)
+        for fn in callables:
+            graph = getattr(fn, "__serving_native_graph__", None)
+            if graph is None:
+                continue
+            if id(graph) not in seen:
+                seen.add(id(graph))
+                graphs.append(graph)
+        for graph in graphs:
+            try:
+                graph.reset()
+            except BaseException as exc:
+                local["errors"].append(f"graph reset: {_error_text(exc)}")
+        # Always sever runner-owned graph references. If reset failed, the
+        # caller skips explicit process-group destruction so graph destructors
+        # run before any communicator teardown attempted by interpreter unwind.
+        self._captured_graphs.clear()
+        for fn in callables:
+            if hasattr(fn, "__serving_native_graph__"):
+                delattr(fn, "__serving_native_graph__")
+        if failed:
+            # A shared run failure may leave ranks on different paths. Avoid a
+            # new rendezvous and retain the existing barrier-free teardown.
+            return not local["errors"]
+        gathered = self.gather_cpu(local)
+        reset_failures = [item for item in gathered if item["errors"]]
+        if reset_failures:
+            raise SharedValidationError(
+                "captured graph release failed collectively: "
+                f"{json.dumps(reset_failures, sort_keys=True)}"
+            )
+        return True
 
 
 def _normalize_result(value: Any) -> TaskResult:
@@ -875,6 +961,126 @@ def _invoke(
     return result, contract, sample
 
 
+def _start_alignment_rejection(
+    sample: dict[str, Any], *, side: str
+) -> Optional[dict[str, Any]]:
+    """Validate host-only launch metadata and classify one retryable skew."""
+
+    arrivals = sample.get("scheduled_start_arrival_ns_by_rank")
+    targets = sample.get("scheduled_start_target_ns_by_rank")
+    brackets = sample.get("start_record_bracket_ns_by_rank")
+    recorded_span = sample.get("start_record_envelope_span_ns")
+    if (
+        not isinstance(arrivals, list)
+        or len(arrivals) != 4
+        or any(
+            not isinstance(value, int)
+            or isinstance(value, bool)
+            or value <= 0
+            for value in arrivals
+        )
+        or not isinstance(targets, list)
+        or len(targets) != 4
+        or any(
+            not isinstance(value, int)
+            or isinstance(value, bool)
+            or value <= 0
+            for value in targets
+        )
+        or len(set(targets)) != 1
+        or not isinstance(brackets, list)
+        or len(brackets) != 4
+        or any(
+            not isinstance(bracket, list)
+            or len(bracket) != 2
+            or any(
+                not isinstance(value, int)
+                or isinstance(value, bool)
+                or value <= 0
+                for value in bracket
+            )
+            or bracket[1] < bracket[0]
+            for bracket in brackets
+        )
+        or not isinstance(recorded_span, int)
+        or isinstance(recorded_span, bool)
+        or recorded_span < 0
+    ):
+        raise ValueError(f"{side} has malformed scheduled-start metadata")
+
+    expected_target = max(arrivals) + SCHEDULED_START_LEAD_NS
+    if targets[0] != expected_target:
+        raise ValueError(
+            f"{side} scheduled target {targets[0]} != {expected_target}"
+        )
+    if any(
+        bracket[0] < target for bracket, target in zip(brackets, targets)
+    ):
+        raise ValueError(f"{side} recorded a start event before its common target")
+    derived_span = max(bracket[1] for bracket in brackets) - min(
+        bracket[0] for bracket in brackets
+    )
+    if recorded_span != derived_span:
+        raise ValueError(
+            f"{side} recorded start span {recorded_span} != {derived_span}"
+        )
+    if derived_span <= START_RECORD_ENVELOPE_LIMIT_NS:
+        return None
+    return {
+        "side": side,
+        "start_record_envelope_span_ns": derived_span,
+        "limit_ns": START_RECORD_ENVELOPE_LIMIT_NS,
+    }
+
+
+def _pair_alignment_rejections(
+    samples: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Return retry reasons using no CUDA latency or output measurement."""
+
+    reasons = []
+    for side, sample in samples.items():
+        reason = _start_alignment_rejection(sample, side=side)
+        if reason is not None:
+            reasons.append(reason)
+    return reasons
+
+
+def _measurement_alignment_receipt(
+    *,
+    requested_logical_pairs: int,
+    initial_variant: int,
+    measurement_attempts: list[dict[str, Any]],
+) -> dict[str, Any]:
+    accepted_attempts = sum(
+        bool(attempt["accepted"]) for attempt in measurement_attempts
+    )
+    rejected_attempts = len(measurement_attempts) - accepted_attempts
+    return {
+        "policy": {
+            "start_record_envelope_limit_ns": START_RECORD_ENVELOPE_LIMIT_NS,
+            "max_pair_attempts": MAX_PAIR_ALIGNMENT_ATTEMPTS,
+            "requested_logical_pairs": requested_logical_pairs,
+            "accepted_pair_attempts": accepted_attempts,
+            "rejected_pair_attempts": rejected_attempts,
+            "total_pair_attempts": len(measurement_attempts),
+            "initial_input_variant": initial_variant,
+            "next_input_variant": (
+                initial_variant + len(measurement_attempts)
+            )
+            % 2,
+            "admission_fields": [
+                "scheduled_start_arrival_ns_by_rank",
+                "scheduled_start_target_ns_by_rank",
+                "start_record_bracket_ns_by_rank",
+                "start_record_envelope_span_ns",
+            ],
+            "latency_fields_excluded": True,
+        },
+        "measurement_attempts": measurement_attempts,
+    }
+
+
 def _capture_callable(
     runtime: AllReduceRuntime,
     inputs: dict[str, Any],
@@ -897,6 +1103,7 @@ def _capture_callable(
         runtime.cpu_barrier()
 
         graph = torch.cuda.CUDAGraph()
+        runtime.register_captured_graph(graph)
         with runtime.tp_group.graph_capture(stream=runtime.execution_stream) as context:
             diagnostics = runtime.dispatch_snapshot(inputs, phase=f"{label}_capture")
             with torch.cuda.graph(graph, stream=context.stream):
@@ -963,11 +1170,14 @@ def _run_warmups(
     candidate_fn: Optional[Callable[[], TaskResult]],
     *,
     warmup: int,
+    initial_variant: int,
     reference_contract: dict[str, Any],
     candidate_guard: Optional[dict[str, Any]],
-) -> list[list[str]]:
+) -> tuple[list[list[str]], list[int]]:
     order: list[list[str]] = []
+    variants: list[int] = []
     for index in range(warmup):
+        variant = (initial_variant + index) % 2
         pair = (
             [("reference", reference_fn)]
             if candidate_fn is None
@@ -978,6 +1188,7 @@ def _run_warmups(
             )
         )
         order.append([name for name, _ in pair])
+        variants.append(variant)
         for position, (name, fn) in enumerate(pair):
             _invoke(
                 runtime,
@@ -986,12 +1197,12 @@ def _run_warmups(
                 label=f"warmup {index} {name}",
                 sample_index=index,
                 position=position,
-                variant=index % 2,
+                variant=variant,
                 full_validation=False,
                 reference_contract=reference_contract if name == "candidate" else None,
                 candidate_guard=candidate_guard if name == "candidate" else None,
             )
-    return order
+    return order, variants
 
 
 def _run_measurements(
@@ -1001,15 +1212,23 @@ def _run_measurements(
     candidate_fn: Optional[Callable[[], TaskResult]],
     *,
     repeat: int,
+    initial_variant: int,
     reference_contract: dict[str, Any],
     candidate_guard: Optional[dict[str, Any]],
     nvtx_range: str,
-) -> tuple[list[dict[str, Any]], Optional[list[dict[str, Any]]], list[list[str]]]:
+) -> tuple[
+    list[dict[str, Any]],
+    Optional[list[dict[str, Any]]],
+    list[list[str]],
+    dict[str, Any],
+]:
     reference_samples: list[dict[str, Any]] = []
     candidate_samples: Optional[list[dict[str, Any]]] = (
         [] if candidate_fn is not None else None
     )
     order: list[list[str]] = []
+    measurement_attempts: list[dict[str, Any]] = []
+    attempt_id = 0
 
     runtime.execution_stream.synchronize()
     runtime.cpu_barrier()
@@ -1030,33 +1249,93 @@ def _run_measurements(
                     else [("candidate", candidate_fn), ("reference", reference_fn)]
                 )
             )
-            order.append([name for name, _ in pair])
-            for position, (name, fn) in enumerate(pair):
-                _, _, sample = _invoke(
-                    runtime,
-                    inputs,
-                    fn,
-                    label=f"measurement {index} {name}",
-                    sample_index=index,
-                    position=position,
-                    variant=index % 2,
-                    full_validation=False,
-                    reference_contract=(
-                        reference_contract if name == "candidate" else None
-                    ),
-                    candidate_guard=(candidate_guard if name == "candidate" else None),
+            pair_order = [name for name, _ in pair]
+            for retry_ordinal in range(MAX_PAIR_ALIGNMENT_ATTEMPTS):
+                # The order is fixed by the logical pair, but the exact input
+                # variant alternates for every physical attempt. This prevents
+                # a rejected replay from leaving a private out-of-place graph
+                # output that could pass a same-variant retry while stale.
+                variant = (initial_variant + attempt_id) % 2
+                attempt_samples: dict[str, dict[str, Any]] = {}
+                for position, (name, fn) in enumerate(pair):
+                    _, _, sample = _invoke(
+                        runtime,
+                        inputs,
+                        fn,
+                        label=(
+                            f"measurement {index} attempt {retry_ordinal} {name}"
+                        ),
+                        sample_index=index,
+                        position=position,
+                        variant=variant,
+                        full_validation=False,
+                        reference_contract=(
+                            reference_contract if name == "candidate" else None
+                        ),
+                        candidate_guard=(
+                            candidate_guard if name == "candidate" else None
+                        ),
+                    )
+                    sample["pair_attempt_id"] = attempt_id
+                    sample["pair_retry_ordinal"] = retry_ordinal
+                    attempt_samples[name] = sample
+
+                try:
+                    rejection_reasons = _pair_alignment_rejections(
+                        attempt_samples
+                    )
+                except ValueError as exc:
+                    raise SharedValidationError(
+                        f"measurement {index} attempt {retry_ordinal} has invalid "
+                        f"start-alignment metadata: {exc}"
+                    ) from exc
+                accepted = not rejection_reasons
+                measurement_attempts.append(
+                    {
+                        "attempt_id": attempt_id,
+                        "logical_pair_index": index,
+                        "retry_ordinal": retry_ordinal,
+                        "order": pair_order,
+                        "variant": variant,
+                        "accepted": accepted,
+                        "rejection_reasons": rejection_reasons,
+                        "samples": attempt_samples,
+                    }
                 )
-                if name == "reference":
-                    reference_samples.append(sample)
-                else:
-                    assert candidate_samples is not None
-                    candidate_samples.append(sample)
+                attempt_id += 1
+                if accepted:
+                    order.append(pair_order)
+                    reference_samples.append(attempt_samples["reference"])
+                    if candidate_samples is not None:
+                        candidate_samples.append(attempt_samples["candidate"])
+                    break
+            else:
+                receipt = _measurement_alignment_receipt(
+                    requested_logical_pairs=repeat,
+                    initial_variant=initial_variant,
+                    measurement_attempts=measurement_attempts,
+                )
+                raise StartAlignmentExhausted(
+                    f"measurement {index} exhausted "
+                    f"{MAX_PAIR_ALIGNMENT_ATTEMPTS} whole-pair start-alignment "
+                    "attempts",
+                    receipt,
+                )
     finally:
         runtime.execution_stream.synchronize()
         runtime.cpu_barrier()
         if runtime.rank == 0:
             runtime.torch.cuda.nvtx.range_pop()
-    return reference_samples, candidate_samples, order
+    return (
+        reference_samples,
+        candidate_samples,
+        order,
+        _measurement_alignment_receipt(
+            requested_logical_pairs=repeat,
+            initial_variant=initial_variant,
+            measurement_attempts=measurement_attempts,
+        ),
+    )
 
 
 def _git_metadata(root: Path) -> dict[str, Any]:
@@ -1248,6 +1527,93 @@ def _persist_result(
     _gather_status_or_raise(runtime, label="result persistence", local=local)
 
 
+def _persist_alignment_failure(
+    runtime: AllReduceRuntime,
+    *,
+    failure: StartAlignmentExhausted,
+    output: Optional[str],
+    workload: Workload,
+    execution_mode: str,
+    stream: str,
+    candidate: Optional[Candidate],
+) -> Path:
+    if output and runtime.rank == 0:
+        requested = Path(output).expanduser().resolve()
+        suffix = requested.suffix if requested.suffix else ".json"
+        stem = requested.name[: -len(requested.suffix)] if requested.suffix else requested.name
+        local_path = str(
+            requested.with_name(f"{stem}.alignment_failure{suffix}")
+        )
+    elif runtime.rank == 0:
+        run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+        local_path = str(
+            REPO_ROOT
+            / "runs"
+            / "serving_native"
+            / workload.name
+            / run_id
+            / "alignment_failure.json"
+        )
+    else:
+        local_path = None
+    paths = runtime.gather_cpu({"rank": runtime.rank, "path": local_path})
+    failure_path = Path(
+        next(item["path"] for item in paths if item["path"] is not None)
+    )
+
+    local = {"rank": runtime.rank, "error": None}
+    if runtime.rank == 0:
+        try:
+            payload = {
+                "schema_version": 1,
+                "scope": "tp4_allreduce_diagnostic_only",
+                "disposition": "start_alignment_retry_exhausted",
+                "created_utc": datetime.now(timezone.utc).isoformat(),
+                "failure": str(failure),
+                "result_path": str(failure_path),
+                "workload": as_dict(workload),
+                "execution": {
+                    "mode": execution_mode,
+                    "stream": stream,
+                },
+                "gate": {
+                    "performance_eligible": False,
+                    "passed": False,
+                    "stock_fallback_active": True,
+                },
+                "candidate": (
+                    None
+                    if candidate is None
+                    else {
+                        "requested_path": candidate.requested_path,
+                        "entrypoint": str(candidate.entrypoint),
+                        "entrypoint_sha256_at_import": candidate.entrypoint_sha256,
+                    }
+                ),
+                "raw_samples": {
+                    "rank_order": list(runtime.tp_group.ranks),
+                    "alignment_policy": failure.receipt["policy"],
+                    "measurement_attempts": failure.receipt[
+                        "measurement_attempts"
+                    ],
+                },
+                "source": {
+                    "kernel_harness_git": _git_metadata(REPO_ROOT),
+                    "sglang_git": _git_metadata(SGLANG_ROOT),
+                },
+            }
+            rendered = json.dumps(payload, indent=2, sort_keys=True)
+            failure_path.parent.mkdir(parents=True, exist_ok=True)
+            failure_path.write_text(rendered + "\n", encoding="utf-8")
+            print(f"alignment failure receipt: {failure_path}", flush=True)
+        except BaseException as exc:
+            local["error"] = _error_text(exc)
+    _gather_status_or_raise(
+        runtime, label="alignment failure persistence", local=local
+    )
+    return failure_path
+
+
 def run_task(args: argparse.Namespace) -> int:
     workload = get_workload(args.task)
     if args.execution_mode == "cuda_graph" and args.stream != "nondefault":
@@ -1261,6 +1627,8 @@ def run_task(args: argparse.Namespace) -> int:
         execution_mode=args.execution_mode,
         stream_mode=args.stream,
     )
+    reference_fn: Optional[Callable[[], TaskResult]] = None
+    candidate_fn: Optional[Callable[[], TaskResult]] = None
     failed = False
     try:
         inputs = runtime.build_inputs()
@@ -1385,12 +1753,14 @@ def run_task(args: argparse.Namespace) -> int:
                 ),
             )
 
-        warmup_order = _run_warmups(
+        warmup_initial_variant = 1
+        warmup_order, warmup_variants = _run_warmups(
             runtime,
             inputs,
             reference_fn,
             candidate_fn,
             warmup=args.warmup,
+            initial_variant=warmup_initial_variant,
             reference_contract=reference_contract,
             candidate_guard=candidate_guard if candidate_fn is not None else None,
         )
@@ -1398,12 +1768,18 @@ def run_task(args: argparse.Namespace) -> int:
             f"serving_native/{workload.name}/{args.execution_mode}/"
             f"{args.stream}/{'paired' if candidate_fn is not None else 'reference'}"
         )
-        reference_samples, candidate_samples, measured_order = _run_measurements(
+        (
+            reference_samples,
+            candidate_samples,
+            measured_order,
+            measurement_alignment,
+        ) = _run_measurements(
             runtime,
             inputs,
             reference_fn,
             candidate_fn,
             repeat=args.repeat,
+            initial_variant=(warmup_initial_variant + args.warmup) % 2,
             reference_contract=reference_contract,
             candidate_guard=candidate_guard if candidate_fn is not None else None,
             nvtx_range=nvtx_range,
@@ -1416,7 +1792,7 @@ def run_task(args: argparse.Namespace) -> int:
             label="reference correctness after timing",
             sample_index=args.repeat,
             position=0,
-            variant=args.repeat % 2,
+            variant=measurement_alignment["policy"]["next_input_variant"],
             full_validation=True,
             reference_contract=reference_contract,
             candidate_guard=None,
@@ -1429,7 +1805,7 @@ def run_task(args: argparse.Namespace) -> int:
                 label="candidate correctness after timing",
                 sample_index=args.repeat,
                 position=1,
-                variant=args.repeat % 2,
+                variant=measurement_alignment["policy"]["next_input_variant"],
                 full_validation=True,
                 reference_contract=reference_contract,
                 candidate_guard=candidate_guard,
@@ -1521,7 +1897,14 @@ def run_task(args: argparse.Namespace) -> int:
                     "selected stream synchronized after restoration; TP CPU-group "
                     "all-gather selects a common same-host monotonic deadline 5 ms "
                     "after latest arrival; ranks busy-wait; host timestamps bracket "
-                    "every start-event record call"
+                    "every start-event record call; a host-only 500 us envelope "
+                    "predicate allows at most 10 physical attempts for the whole "
+                    "logical A/B pair; the exact input variant alternates on every "
+                    "physical pair"
+                ),
+                "alignment_retry_admission": (
+                    "scheduled arrivals, common targets, and start-record brackets "
+                    "only; collective and ready-region latency are excluded"
                 ),
             },
             "readiness_probe": {
@@ -1537,9 +1920,14 @@ def run_task(args: argparse.Namespace) -> int:
             "raw_samples": {
                 "rank_order": list(runtime.tp_group.ranks),
                 "warmup_order": warmup_order,
+                "warmup_variants": warmup_variants,
                 "measured_order": measured_order,
                 "reference": reference_samples,
                 "candidate": candidate_samples,
+                "alignment_policy": measurement_alignment["policy"],
+                "measurement_attempts": measurement_alignment[
+                    "measurement_attempts"
+                ],
             },
             "allreduce": {
                 "message_bytes": inputs["local"].numel()
@@ -1621,11 +2009,38 @@ def run_task(args: argparse.Namespace) -> int:
 
         _persist_result(runtime, result, args.output)
         return 2 if trace_gate_failed else 0
+    except StartAlignmentExhausted as exc:
+        failed = True
+        _persist_alignment_failure(
+            runtime,
+            failure=exc,
+            output=args.output,
+            workload=workload,
+            execution_mode=args.execution_mode,
+            stream=args.stream,
+            candidate=candidate if "candidate" in locals() else None,
+        )
+        raise
     except BaseException:
         failed = True
         raise
     finally:
-        runtime.close_best_effort(failed=failed)
+        try:
+            # A raw c10d collective captured in a live CUDAGraph can block
+            # process-group destruction. Reset candidate first, then reference,
+            # after the final replay/consumer synchronization and before any
+            # communicator is destroyed.
+            graphs_released = runtime.release_captured_graphs(
+                (candidate_fn, reference_fn), failed=failed
+            )
+        finally:
+            # Drop the replay closures as well as their reset graph handles so
+            # captured outputs and graph-owned resources cannot outlive the
+            # process groups they used.
+            candidate_fn = None
+            reference_fn = None
+        if graphs_released:
+            runtime.close_best_effort(failed=failed)
 
 
 def parse_args() -> argparse.Namespace:
