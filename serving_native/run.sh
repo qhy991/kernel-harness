@@ -9,7 +9,7 @@ if [[ ! -x "${PY}" ]]; then
   exit 3
 fi
 
-export SGLANG_ROOT="${SGLANG_ROOT:-/home/qinhaiyan/sglang}"
+export SGLANG_ROOT="${SGLANG_ROOT:-$(cd "${ROOT}/.." && pwd)/sglang}"
 export PYTHONPATH="${SGLANG_ROOT}/python:${ROOT}:${PYTHONPATH:-}"
 
 if [[ $# -eq 0 ]]; then
