@@ -33,7 +33,7 @@ mkdir -p \
   "${STOCK}"/{harness,reports,analysis} \
   "${PSUM}"/{harness,reports,analysis}
 cd "${ROOT}"
-exec > >(tee "${EVIDENCE}/profile_collection_20260722a.log") 2>&1
+exec >"${EVIDENCE}/profile_collection_20260722a.log" 2>&1
 export CUDA_VISIBLE_DEVICES=0
 export SGLANG_ROOT="${SGLANG}"
 export PYTHONPATH="${SGLANG}/python:${ROOT}"

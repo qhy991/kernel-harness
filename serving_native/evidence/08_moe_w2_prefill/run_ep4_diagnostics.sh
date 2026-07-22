@@ -15,7 +15,7 @@ KH_STATUS=$(git -C "${ROOT}" status --short)
 SGLANG_HEAD=$(git -C "${SGLANG}" rev-parse HEAD)
 SGLANG_STATUS=$(git -C "${SGLANG}" status --short)
 cd "${ROOT}"
-exec > >(tee "${EVIDENCE}/ep4_campaign.log") 2>&1
+exec >"${EVIDENCE}/ep4_campaign.log" 2>&1
 export CUDA_VISIBLE_DEVICES=0,1,2,3
 export SGLANG_ROOT="${SGLANG}"
 export SGLANG_GLM52_OPT=0
