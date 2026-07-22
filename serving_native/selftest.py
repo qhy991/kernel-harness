@@ -113,6 +113,11 @@ def main() -> int:
         "python/sglang/srt/layers/deep_gemm_wrapper/entrypoint.py": (
             "def grouped_gemm_nt_f8f8bf16_masked",
             "fp8_m_grouped_gemm_nt_masked",
+            "def update_deep_gemm_config",
+            "deep_gemm.set_pdl(True)",
+        ),
+        "python/sglang/srt/environ.py": (
+            "SGLANG_DEEPGEMM_PDL = EnvBool(True)",
         ),
         "python/sglang/srt/layers/moe/token_dispatcher/deepep.py": (
             "class DeepEPBuffer:",
@@ -201,8 +206,29 @@ def main() -> int:
 
     assert "runtime._collect_correctness_state = True" in runner_source
     assert "fresh_inputs = runtime.build_inputs()" in runner_source
+    assert "_require_distinct_tensor_storage" in runner_source
+    assert '"all_storage_distinct": True' in runner_source
     assert "fresh_repeat_allclose_passed" in runner_source
+    assert '"independent_math_oracle": False' in runner_source
     assert "global_received_tokens" in runner_source
+
+    pdl_apply = functions["_apply_production_deep_gemm_pdl"]
+    pdl_restore = functions["restore_production_deep_gemm_pdl"]
+    pdl_apply_source = ast.unparse(pdl_apply)
+    pdl_restore_source = ast.unparse(pdl_restore)
+    assert "envs.SGLANG_DEEPGEMM_PDL.get()" in pdl_apply_source
+    assert "set_pdl(True)" in pdl_apply_source
+    assert "torch.cuda.set_device" not in pdl_apply_source
+    assert "set_pdl(self._deep_gemm_pdl_original)" in pdl_restore_source
+    assert '"active_during_setup_and_measurement"' in runner_source
+    assert '"deep_gemm_pdl_policy"' in runner_source
+    assert "runtime.restore_production_deep_gemm_pdl()" in runner_source
+    assert runner_source.index("torch.cuda.set_device(self.local_rank)") < runner_source.index(
+        "self._apply_production_deep_gemm_pdl()"
+    )
+    assert runner_source.index("fresh_inputs = runtime.build_inputs()") < runner_source.index(
+        "del inputs, fresh_inputs"
+    )
 
     for path in HERE.glob("*.py"):
         ast.parse(path.read_text(), filename=str(path))

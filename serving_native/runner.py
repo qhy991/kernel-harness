@@ -39,6 +39,12 @@ class TaskResult:
 
 _DEEPEP_LL_DISPATCH = "deepep_ll_dispatch"
 _DEEPEP_LL_MOE_REGION = "deepep_ll_moe_region"
+_PRODUCTION_DEEP_GEMM_PDL_FAMILIES = frozenset(
+    {
+        "moe_grouped_masked",
+        "deepep_ll_moe_region",
+    }
+)
 
 
 def _load_candidate(path: Optional[str]) -> Optional[ModuleType]:
@@ -87,6 +93,14 @@ class Runtime:
         self._collect_correctness_state = False
         self._ep4_region_validation = None
         self._ep4_handoff_contract = None
+        self._deep_gemm_pdl_policy: dict[str, Any] = {
+            "applicable": False,
+            "family": workload.family,
+            "reason": "workload does not invoke the target grouped DeepGEMM path",
+        }
+        self._deep_gemm_pdl_module = None
+        self._deep_gemm_pdl_original = None
+        self._deep_gemm_pdl_restored = True
 
         if not torch.cuda.is_available():
             raise RuntimeError("serving-native workloads require CUDA")
@@ -99,6 +113,85 @@ class Runtime:
             raise RuntimeError(
                 f"local task {workload.name} must not run inside WORLD_SIZE={self.world_size}"
             )
+        self._apply_production_deep_gemm_pdl()
+
+    def _apply_production_deep_gemm_pdl(self) -> None:
+        """Mirror SGLang worker startup's default PDL side effect before setup."""
+        if self.workload.family not in _PRODUCTION_DEEP_GEMM_PDL_FAMILIES:
+            return
+
+        import deep_gemm
+
+        from sglang.srt.environ import envs
+
+        requested = bool(envs.SGLANG_DEEPGEMM_PDL.get())
+        if not requested:
+            raise RuntimeError(
+                f"{self.workload.name} fixes the current production "
+                "SGLANG_DEEPGEMM_PDL=true launch policy"
+            )
+        get_pdl = getattr(deep_gemm, "get_pdl", None)
+        set_pdl = getattr(deep_gemm, "set_pdl", None)
+        if not callable(get_pdl) or not callable(set_pdl):
+            raise RuntimeError(
+                "target grouped DeepGEMM runtime must expose get_pdl/set_pdl"
+            )
+
+        original = bool(get_pdl())
+        try:
+            # This is the PDL portion of
+            # deep_gemm_wrapper.entrypoint.update_deep_gemm_config. Runtime
+            # construction occurs after torch.cuda.set_device, as in a worker.
+            set_pdl(True)
+            active = bool(get_pdl())
+            if not active:
+                raise RuntimeError("DeepGEMM rejected production PDL=true")
+        except Exception:
+            set_pdl(original)
+            raise
+
+        self._deep_gemm_pdl_module = deep_gemm
+        self._deep_gemm_pdl_original = original
+        self._deep_gemm_pdl_restored = False
+        self._deep_gemm_pdl_policy = {
+            "applicable": True,
+            "family": self.workload.family,
+            "policy_source": (
+                "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+                "update_deep_gemm_config"
+            ),
+            "environment_key": "SGLANG_DEEPGEMM_PDL",
+            "requested": requested,
+            "original": original,
+            "active_during_setup_and_measurement": active,
+            "setter_called_after_cuda_device_assignment": True,
+            "restored": False,
+            "module_path": str(Path(deep_gemm.__file__).resolve()),
+        }
+
+    def restore_production_deep_gemm_pdl(self) -> dict[str, Any]:
+        """Restore process-global PDL after the last measured/correctness call."""
+        if self._deep_gemm_pdl_restored:
+            return dict(self._deep_gemm_pdl_policy)
+        assert self._deep_gemm_pdl_module is not None
+        assert self._deep_gemm_pdl_original is not None
+        active_before_restore = bool(self._deep_gemm_pdl_module.get_pdl())
+        self._deep_gemm_pdl_policy["active_before_restore"] = active_before_restore
+        self._deep_gemm_pdl_module.set_pdl(self._deep_gemm_pdl_original)
+        restored_value = bool(self._deep_gemm_pdl_module.get_pdl())
+        if restored_value != self._deep_gemm_pdl_original:
+            raise RuntimeError(
+                "DeepGEMM PDL restore failed: "
+                f"{restored_value} != {self._deep_gemm_pdl_original}"
+            )
+        self._deep_gemm_pdl_restored = True
+        self._deep_gemm_pdl_policy["restored"] = True
+        self._deep_gemm_pdl_policy["restored_value"] = restored_value
+        if not active_before_restore:
+            raise RuntimeError(
+                "DeepGEMM PDL changed before the end of grouped-path measurement"
+            )
+        return dict(self._deep_gemm_pdl_policy)
 
     def _init_distributed(self) -> None:
         if self.world_size != self.workload.world_size:
@@ -137,14 +230,17 @@ class Runtime:
         self.torch.distributed.barrier(group=self.device_group)
 
     def close(self) -> None:
-        if self.workload.distributed and self.torch.distributed.is_initialized():
-            self.torch.distributed.barrier(group=self.device_group)
-            try:
-                from sglang.srt.distributed.parallel_state import destroy_model_parallel
+        try:
+            if self.workload.distributed and self.torch.distributed.is_initialized():
+                self.torch.distributed.barrier(group=self.device_group)
+                try:
+                    from sglang.srt.distributed.parallel_state import destroy_model_parallel
 
-                destroy_model_parallel()
-            finally:
-                self.torch.distributed.destroy_process_group()
+                    destroy_model_parallel()
+                finally:
+                    self.torch.distributed.destroy_process_group()
+        finally:
+            self.restore_production_deep_gemm_pdl()
 
     def _generator(self, offset: int = 0):
         generator = self.torch.Generator(device=self.device)
@@ -1167,6 +1263,8 @@ class Runtime:
             self._ep4_region_validation = {
                 "status": "pass",
                 "scope": "lower_level_eager_no_overlap_ep4_not_production_graph",
+                "validation_kind": "structural_contract_and_repeatability",
+                "independent_math_oracle": False,
                 "actual_group_size": state["actual_group_size"],
                 "global_sent_tokens": global_sent,
                 "global_received_tokens": global_received,
@@ -1286,6 +1384,20 @@ def _clone_observed(value: Any) -> Any:
     if isinstance(value, list):
         return [_clone_observed(item) for item in value]
     return value
+
+
+def _require_distinct_tensor_storage(
+    first: dict[str, Any], second: dict[str, Any], keys: tuple[str, ...]
+) -> dict[str, Any]:
+    """Prove rebuilt external inputs cannot inherit an old tensor allocation."""
+    reused = [key for key in keys if first[key].data_ptr() == second[key].data_ptr()]
+    if reused:
+        raise AssertionError(f"fresh EP4 inputs reused live tensor storage: {reused}")
+    return {
+        "checked_keys": list(keys),
+        "all_storage_distinct": True,
+        "deepep_internal_buffers": "reused_by_library_contract",
+    }
 
 
 def _correctness_snapshot(
@@ -1445,11 +1557,25 @@ def run_task(args: argparse.Namespace) -> int:
             )
 
         fresh_post_timing_correctness = False
+        fresh_external_storage = None
         if retain_reference_snapshot:
-            # Rebuild after timing so allocator reuse or a stale DeepEP buffer
-            # cannot make the one-shot precheck the only correctness evidence.
-            del inputs
+            # Keep the timed inputs live while rebuilding, then prove every
+            # externally supplied tensor has distinct backing storage. DeepEP's
+            # internal registered buffers are intentionally reused by its API.
             fresh_inputs = runtime.build_inputs()
+            fresh_external_storage = _require_distinct_tensor_storage(
+                inputs,
+                fresh_inputs,
+                (
+                    "x_bf16",
+                    "topk_idx",
+                    "topk_weights",
+                    "w13_weight_fp8",
+                    "w13_weight_scale",
+                    "w2_weight_fp8",
+                    "w2_weight_scale",
+                ),
+            )
             fresh_reference = _correctness_snapshot(
                 runtime, fresh_inputs, lambda: runtime.reference(fresh_inputs)
             )
@@ -1463,7 +1589,11 @@ def run_task(args: argparse.Namespace) -> int:
                 raise RuntimeError("EP4 fresh correctness validation was not recorded")
             runtime._ep4_region_validation["fresh_repeat_allclose_passed"] = True
             fresh_post_timing_correctness = True
-            del fresh_inputs, fresh_reference, reference_snapshot
+            del inputs, fresh_inputs, fresh_reference, reference_snapshot
+        else:
+            del inputs
+
+        deep_gemm_pdl_policy = runtime.restore_production_deep_gemm_pdl()
 
         result: dict[str, Any] = {
             "schema_version": 2,
@@ -1480,9 +1610,11 @@ def run_task(args: argparse.Namespace) -> int:
             "correctness": {
                 "reference_completed": True,
                 "fresh_post_timing_inputs_checked": fresh_post_timing_correctness,
+                "fresh_external_input_storage": fresh_external_storage,
                 "ep4_region_validation": runtime._ep4_region_validation,
                 "ep4_handoff_contract": runtime._ep4_handoff_contract,
             },
+            "deep_gemm_pdl_policy": deep_gemm_pdl_policy,
             "candidate": None,
         }
         if candidate_module is not None:
