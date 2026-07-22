@@ -1,0 +1,542 @@
+WARNING: Device-side CUDA Event completion trace is currently enabled.
+         This may increase runtime overhead and the likelihood of false
+         dependencies across CUDA Streams. If you wish to avoid this, please
+         disable the feature with --cuda-event-trace=false.
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W722 15:46:25.731940888 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+{
+  "candidate": null,
+  "correctness_contract": {
+    "caller_output_alias": true,
+    "candidate_graph_ordering_replays": null,
+    "exact": true,
+    "graph_stream_ordering": "captured producer->collective->dependent consumer",
+    "input_unchanged": true,
+    "output_poisoned_before_each_probe": true,
+    "reference_graph_ordering_replays": 3,
+    "replays": 3
+  },
+  "execution_mode": "cuda_graph_replay",
+  "measurement": {
+    "process_scope": "one independent torchrun initialization",
+    "repeat": 3,
+    "warmup": 1
+  },
+  "metadata": {
+    "candidate": null,
+    "environment": {
+      "CUDA_DEVICE_MAX_CONNECTIONS": "8",
+      "CUDA_MODULE_LOADING": "AUTO",
+      "CUDA_VISIBLE_DEVICES": "0,1,2,3",
+      "KERNEL_HARNESS_PYTHON": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/.venv/bin/python",
+      "NCCL_ALGO": null,
+      "NCCL_CUMEM_ENABLE": "0",
+      "NCCL_GRAPH_MIXING_SUPPORT": null,
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_PROTO": null,
+      "SERVING_NATIVE_GPU_SNAPSHOT_FILE": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/profiler/tp4/20260722T154605Z-tp4_allgather_decode_m16-reference/gpu-snapshot.csv",
+      "SERVING_NATIVE_KH_STATUS_BEFORE_FILE": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/profiler/tp4/20260722T154605Z-tp4_allgather_decode_m16-reference/kernel-harness.git-status.txt",
+      "SERVING_NATIVE_SGLANG_STATUS_BEFORE_FILE": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/profiler/tp4/20260722T154605Z-tp4_allgather_decode_m16-reference/sglang.git-status.txt",
+      "SERVING_NATIVE_TOPOLOGY_FILE": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/profiler/tp4/20260722T154605Z-tp4_allgather_decode_m16-reference/topology.txt",
+      "SGLANG_DP_USE_GATHERV": "0",
+      "SGLANG_GLM52_OPT": "0",
+      "SGLANG_NCCL_SO_PATH": null,
+      "SGLANG_ROOT": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang"
+    },
+    "git": {
+      "kernel_harness_head": "1205f9abdc6dee9a532a9bcc28b8bc8d7a7c5cad",
+      "kernel_harness_status": [
+        "?? profile/dp-allgather-production-b200-20260722/profiler/tp4/"
+      ],
+      "session_start": {
+        "kernel_harness": {
+          "configured": true,
+          "lines": [],
+          "path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/profiler/tp4/20260722T154605Z-tp4_allgather_decode_m16-reference/kernel-harness.git-status.txt",
+          "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+        },
+        "sglang": {
+          "configured": true,
+          "lines": [],
+          "path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/profiler/tp4/20260722T154605Z-tp4_allgather_decode_m16-reference/sglang.git-status.txt",
+          "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+        }
+      },
+      "sglang_head": "f93f8867b4bc124c9809c9110ec7361ed11b6b4a",
+      "sglang_status": []
+    },
+    "harness_sources": {
+      "runner": {
+        "path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/serving_native/runner.py",
+        "sha256": "ec1238904f55e5b431fb9fa649157d061516fcbf407cdd89a12903e09d0f015c"
+      },
+      "workloads": {
+        "path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/serving_native/workloads.py",
+        "sha256": "488056b9fb8f04d9568270367dceb2033c48e11dbcd24208b853db5f27a134ee"
+      }
+    },
+    "imports": {
+      "communicator": {
+        "actual_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/layers/communicator.py",
+        "actual_sha256": "a345aa5f3d528ab7867fc2ec3045256b3bb9aeda8ccb069e2f5601c4115c5d05",
+        "expected_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/layers/communicator.py",
+        "expected_sha256": "a345aa5f3d528ab7867fc2ec3045256b3bb9aeda8ccb069e2f5601c4115c5d05",
+        "loaded": true,
+        "matches_expected": true,
+        "module": "sglang.srt.layers.communicator"
+      },
+      "deepseek_v2": {
+        "actual_path": null,
+        "actual_sha256": null,
+        "expected_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/models/deepseek_v2.py",
+        "expected_sha256": "8dadca3706f1bff2149bbd5701bc034dd4d33884d61752c62571f6a6c2a81d0b",
+        "loaded": false,
+        "matches_expected": null,
+        "module": "sglang.srt.models.deepseek_v2"
+      },
+      "dp_attention": {
+        "actual_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/layers/dp_attention.py",
+        "actual_sha256": "0a1f67739ed94f2e2f04debf1401bd8e85db0badf8d1239d0128e15070f8c68d",
+        "expected_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/layers/dp_attention.py",
+        "expected_sha256": "0a1f67739ed94f2e2f04debf1401bd8e85db0badf8d1239d0128e15070f8c68d",
+        "loaded": true,
+        "matches_expected": true,
+        "module": "sglang.srt.layers.dp_attention"
+      },
+      "parallel_state": {
+        "actual_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/distributed/parallel_state.py",
+        "actual_sha256": "cf5cde5870fc3a5ac6b84cf91dadf815fc9accde96606bc171e8336bc20eb100",
+        "expected_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/distributed/parallel_state.py",
+        "expected_sha256": "cf5cde5870fc3a5ac6b84cf91dadf815fc9accde96606bc171e8336bc20eb100",
+        "loaded": true,
+        "matches_expected": true,
+        "module": "sglang.srt.distributed.parallel_state"
+      },
+      "pynccl": {
+        "actual_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/distributed/device_communicators/pynccl.py",
+        "actual_sha256": "9d24007f2ec7c248376379c6db8de7583ec835aa025f70ee2ed74a9a1facce75",
+        "expected_path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/sglang/python/sglang/srt/distributed/device_communicators/pynccl.py",
+        "expected_sha256": "9d24007f2ec7c248376379c6db8de7583ec835aa025f70ee2ed74a9a1facce75",
+        "loaded": true,
+        "matches_expected": true,
+        "module": "sglang.srt.distributed.device_communicators.pynccl"
+      }
+    },
+    "launcher_evidence": {
+      "gpu_snapshot": {
+        "configured": true,
+        "path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/profiler/tp4/20260722T154605Z-tp4_allgather_decode_m16-reference/gpu-snapshot.csv",
+        "sha256": "926d3f5aa0ef4114867a4357f5baefb4664c99e52cf17fa0f27dccfe0c8fd94d"
+      },
+      "topology": {
+        "configured": true,
+        "path": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/profiler/tp4/20260722T154605Z-tp4_allgather_decode_m16-reference/topology.txt",
+        "sha256": "5798bf8fdb5c04b1cd5fab8c7f0656fdb0aa2284d8cf8198f0c305edeea44726"
+      }
+    },
+    "per_rank": [
+      {
+        "backend": {
+          "expected": "PyNCCL/NCCL via GroupCoordinator graph_capture",
+          "nccl_algo_env": "auto",
+          "nccl_proto_env": "auto",
+          "pynccl_available": true,
+          "pynccl_disabled_outside_capture": true,
+          "pynccl_library": "libnccl.so.2",
+          "pynccl_nccl_version": 22809,
+          "pynccl_object_present": true,
+          "reference_capture_dispatch_expected": "pynccl_nccl_graph",
+          "reference_observed": null,
+          "runtime_proof": "requires NCCL/CUPTI kernel trace; graph construction alone is not reported as backend observation"
+        },
+        "device": "cuda:0",
+        "device_name": "NVIDIA B200",
+        "global_rank": 0,
+        "group": {
+          "name": "tp:0",
+          "rank_in_group": 0,
+          "ranks": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "symmetric_memory_enabled": false,
+          "torch_distributed_backend": "nccl",
+          "world_size": 4
+        },
+        "local_rank": 0,
+        "pointers": {
+          "local": {
+            "contiguous": true,
+            "data_ptr": 139109108553216,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              16,
+              6144
+            ],
+            "storage_data_ptr": 139109108553216,
+            "stride": [
+              6144,
+              1
+            ]
+          },
+          "output": {
+            "contiguous": true,
+            "data_ptr": 139109108749824,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              64,
+              6144
+            ],
+            "storage_data_ptr": 139109108749824,
+            "stride": [
+              6144,
+              1
+            ]
+          }
+        },
+        "streams": {
+          "candidate_capture_stream": null,
+          "candidate_graph_ordering_replays": null,
+          "reference_capture_stream": 100182846892768,
+          "reference_graph_ordering_replays": 3,
+          "replay_stream": 0
+        }
+      },
+      {
+        "backend": {
+          "expected": "PyNCCL/NCCL via GroupCoordinator graph_capture",
+          "nccl_algo_env": "auto",
+          "nccl_proto_env": "auto",
+          "pynccl_available": true,
+          "pynccl_disabled_outside_capture": true,
+          "pynccl_library": "libnccl.so.2",
+          "pynccl_nccl_version": 22809,
+          "pynccl_object_present": true,
+          "reference_capture_dispatch_expected": "pynccl_nccl_graph",
+          "reference_observed": null,
+          "runtime_proof": "requires NCCL/CUPTI kernel trace; graph construction alone is not reported as backend observation"
+        },
+        "device": "cuda:1",
+        "device_name": "NVIDIA B200",
+        "global_rank": 1,
+        "group": {
+          "name": "tp:0",
+          "rank_in_group": 1,
+          "ranks": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "symmetric_memory_enabled": false,
+          "torch_distributed_backend": "nccl",
+          "world_size": 4
+        },
+        "local_rank": 1,
+        "pointers": {
+          "local": {
+            "contiguous": true,
+            "data_ptr": 125158517904896,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              16,
+              6144
+            ],
+            "storage_data_ptr": 125158517904896,
+            "stride": [
+              6144,
+              1
+            ]
+          },
+          "output": {
+            "contiguous": true,
+            "data_ptr": 125158518101504,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              64,
+              6144
+            ],
+            "storage_data_ptr": 125158518101504,
+            "stride": [
+              6144,
+              1
+            ]
+          }
+        },
+        "streams": {
+          "candidate_capture_stream": null,
+          "candidate_graph_ordering_replays": null,
+          "reference_capture_stream": 98081269716032,
+          "reference_graph_ordering_replays": 3,
+          "replay_stream": 0
+        }
+      },
+      {
+        "backend": {
+          "expected": "PyNCCL/NCCL via GroupCoordinator graph_capture",
+          "nccl_algo_env": "auto",
+          "nccl_proto_env": "auto",
+          "pynccl_available": true,
+          "pynccl_disabled_outside_capture": true,
+          "pynccl_library": "libnccl.so.2",
+          "pynccl_nccl_version": 22809,
+          "pynccl_object_present": true,
+          "reference_capture_dispatch_expected": "pynccl_nccl_graph",
+          "reference_observed": null,
+          "runtime_proof": "requires NCCL/CUPTI kernel trace; graph construction alone is not reported as backend observation"
+        },
+        "device": "cuda:2",
+        "device_name": "NVIDIA B200",
+        "global_rank": 2,
+        "group": {
+          "name": "tp:0",
+          "rank_in_group": 2,
+          "ranks": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "symmetric_memory_enabled": false,
+          "torch_distributed_backend": "nccl",
+          "world_size": 4
+        },
+        "local_rank": 2,
+        "pointers": {
+          "local": {
+            "contiguous": true,
+            "data_ptr": 140384713840128,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              16,
+              6144
+            ],
+            "storage_data_ptr": 140384713840128,
+            "stride": [
+              6144,
+              1
+            ]
+          },
+          "output": {
+            "contiguous": true,
+            "data_ptr": 140384714036736,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              64,
+              6144
+            ],
+            "storage_data_ptr": 140384714036736,
+            "stride": [
+              6144,
+              1
+            ]
+          }
+        },
+        "streams": {
+          "candidate_capture_stream": null,
+          "candidate_graph_ordering_replays": null,
+          "reference_capture_stream": 104060547515760,
+          "reference_graph_ordering_replays": 3,
+          "replay_stream": 0
+        }
+      },
+      {
+        "backend": {
+          "expected": "PyNCCL/NCCL via GroupCoordinator graph_capture",
+          "nccl_algo_env": "auto",
+          "nccl_proto_env": "auto",
+          "pynccl_available": true,
+          "pynccl_disabled_outside_capture": true,
+          "pynccl_library": "libnccl.so.2",
+          "pynccl_nccl_version": 22809,
+          "pynccl_object_present": true,
+          "reference_capture_dispatch_expected": "pynccl_nccl_graph",
+          "reference_observed": null,
+          "runtime_proof": "requires NCCL/CUPTI kernel trace; graph construction alone is not reported as backend observation"
+        },
+        "device": "cuda:3",
+        "device_name": "NVIDIA B200",
+        "global_rank": 3,
+        "group": {
+          "name": "tp:0",
+          "rank_in_group": 3,
+          "ranks": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "symmetric_memory_enabled": false,
+          "torch_distributed_backend": "nccl",
+          "world_size": 4
+        },
+        "local_rank": 3,
+        "pointers": {
+          "local": {
+            "contiguous": true,
+            "data_ptr": 126895295305216,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              16,
+              6144
+            ],
+            "storage_data_ptr": 126895295305216,
+            "stride": [
+              6144,
+              1
+            ]
+          },
+          "output": {
+            "contiguous": true,
+            "data_ptr": 126895295501824,
+            "dtype": "torch.bfloat16",
+            "shape": [
+              64,
+              6144
+            ],
+            "storage_data_ptr": 126895295501824,
+            "stride": [
+              6144,
+              1
+            ]
+          }
+        },
+        "streams": {
+          "candidate_capture_stream": null,
+          "candidate_graph_ordering_replays": null,
+          "reference_capture_stream": 99381850742896,
+          "reference_graph_ordering_replays": 3,
+          "replay_stream": 0
+        }
+      }
+    ],
+    "runtime": {
+      "nccl": [
+        2,
+        28,
+        9
+      ],
+      "python": "3.12.13 | packaged by Anaconda, Inc. | (main, Jul  9 2026, 14:38:16) [GCC 14.3.0]",
+      "torch": "2.11.0+cu130",
+      "torch_cuda": "13.0"
+    }
+  },
+  "raw_samples": [
+    {
+      "kind": "reference",
+      "pair_index": 0,
+      "per_rank_ms": [
+        {
+          "latency_ms": 4.14521598815918,
+          "rank": 0
+        },
+        {
+          "latency_ms": 4.162208080291748,
+          "rank": 1
+        },
+        {
+          "latency_ms": 4.165823936462402,
+          "rank": 2
+        },
+        {
+          "latency_ms": 2.1318719387054443,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 4.165823936462402,
+      "sequence": 0
+    },
+    {
+      "kind": "reference",
+      "pair_index": 1,
+      "per_rank_ms": [
+        {
+          "latency_ms": 4.072832107543945,
+          "rank": 0
+        },
+        {
+          "latency_ms": 4.149119853973389,
+          "rank": 1
+        },
+        {
+          "latency_ms": 4.154304027557373,
+          "rank": 2
+        },
+        {
+          "latency_ms": 2.1304640769958496,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 4.154304027557373,
+      "sequence": 1
+    },
+    {
+      "kind": "reference",
+      "pair_index": 2,
+      "per_rank_ms": [
+        {
+          "latency_ms": 4.146399974822998,
+          "rank": 0
+        },
+        {
+          "latency_ms": 4.166048049926758,
+          "rank": 1
+        },
+        {
+          "latency_ms": 4.162464141845703,
+          "rank": 2
+        },
+        {
+          "latency_ms": 2.131103992462158,
+          "rank": 3
+        }
+      ],
+      "position": 0,
+      "rank_max_ms": 4.166048049926758,
+      "sequence": 2
+    }
+  ],
+  "reference": {
+    "median_ms": 4.165823936462402,
+    "min_ms": 4.154304027557373,
+    "p95_ms": 4.166048049926758
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 2,
+  "timing_contract": "ordered per-rank CUDA-event latency and rank maximum",
+  "workload": {
+    "distributed": true,
+    "dp_padding_mode": "MAX_LEN",
+    "execution_mode": "cuda_graph_replay",
+    "expected_backend": "PyNCCL/NCCL via GroupCoordinator graph_capture",
+    "family": "allgather",
+    "name": "tp4_allgather_decode_m16",
+    "notes": "TP4/DP4 decode bucket: local M=16; gathered rows=64.",
+    "params": {
+      "dtype": "bfloat16",
+      "hidden": 6144,
+      "local_tokens": 16
+    },
+    "phase": "decode",
+    "production_caller": "GlmMoeDsaForCausalLM/DeepseekV2DecoderLayer.forward -> LayerCommunicator.prepare_mlp -> CommunicateWithAllReduceAndLayerNormFn._gather_hidden_states_and_residual -> dp_gather_replicate -> _dp_gather_via_all_gather",
+    "production_consumer": "DeepseekV2DecoderLayer.forward -> dense self.mlp; sparse DeepEP MoE layers bypass this gather; live dense-layer ID pending",
+    "source_symbol": "sglang.srt.distributed.parallel_state.GroupCoordinator.all_gather_into_tensor",
+    "world_size": 4
+  }
+}
+Collecting data...
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-ef8a.qdstrm'
+[1/1] [0%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [0%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [5%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [5%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [6%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [5%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [7%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [6%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [5%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [6%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [5%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [5%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [5%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [6%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [7%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [8%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [9%                          ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [10%                         ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [11%                         ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [12%                         ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [13%                         ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [14%                         ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=15%                        ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=16%                        ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=17%                        ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [==18%                       ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [==19%                       ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [==20%                       ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [==21%                       ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [===22%                      ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [===23%                      ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [===24%                      ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [====25%                     ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [====26%                     ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [====27%                     ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [====28%                     ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=====29%                    ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=====30%                    ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=====31%                    ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=====32%                    ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [======33%                   ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [======34%                   ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [======35%                   ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=======36%                  ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=======37%                  ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=======38%                  ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=======39%                  ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [========40%                 ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [========41%                 ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [========42%                 ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=========43%                ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=========44%                ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=========45%                ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [=========46%                ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [==========47%               ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [==========48%               ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [==========49%               ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [===========50%              ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [===========51%              ] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [========================100%] tp4_allgather_decode_m16.reference.nsys-rep[1/1] [========================100%] tp4_allgather_decode_m16.reference.nsys-rep
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/profiler/tp4/20260722T154605Z-tp4_allgather_decode_m16-reference/tp4_allgather_decode_m16.reference.nsys-rep

@@ -1,0 +1,766 @@
+{
+  "collective_kernels": [
+    {
+      "graph_node_launches": 0,
+      "launches": 60,
+      "max_us": 41085.163,
+      "mean_us": 3117.7785166666667,
+      "min_us": 6.88,
+      "name": "ncclDevKernel_AllReduce_Sum_f32_RING_LL(ncclDevKernelArgsStorage<(unsigned long)4096>)",
+      "streams": 3,
+      "total_ms": 187.066711
+    },
+    {
+      "graph_node_launches": 40,
+      "launches": 60,
+      "max_us": 3866.937,
+      "mean_us": 1479.2398833333334,
+      "min_us": 13.568,
+      "name": "ncclDevKernel_AllGather_RING_LL(ncclDevKernelArgsStorage<(unsigned long)4096>)",
+      "streams": 9,
+      "total_ms": 88.754393
+    }
+  ],
+  "database": "/home/qinhaiyan/glm52-goal-runs/23-dp_allgather_production/kernel-harness/profile/dp-allgather-production-b200-20260722/profiler/tp4/20260722T154605Z-tp4_allgather_decode_m16-reference/tp4_allgather_decode_m16.reference.sqlite",
+  "evidence_tables": {
+    "ENUM_NSYS_GENERIC_EVENT_FIELD_ETW_FLAGS": {
+      "columns": [
+        "id",
+        "name",
+        "label"
+      ],
+      "rows": 7
+    },
+    "ENUM_NSYS_GENERIC_EVENT_FIELD_ETW_PROPERTY": {
+      "columns": [
+        "id",
+        "name",
+        "label"
+      ],
+      "rows": 8
+    },
+    "ENUM_NSYS_GENERIC_EVENT_FIELD_ETW_TYPE": {
+      "columns": [
+        "id",
+        "name",
+        "label"
+      ],
+      "rows": 22
+    },
+    "ENUM_NSYS_GENERIC_EVENT_FIELD_TYPE": {
+      "columns": [
+        "id",
+        "name",
+        "label"
+      ],
+      "rows": 4
+    },
+    "ENUM_NSYS_GENERIC_EVENT_GROUP": {
+      "columns": [
+        "id",
+        "name",
+        "label"
+      ],
+      "rows": 5
+    },
+    "ENUM_NSYS_GENERIC_EVENT_SOURCE": {
+      "columns": [
+        "id",
+        "name",
+        "label"
+      ],
+      "rows": 4
+    },
+    "GENERIC_EVENT_SOURCES": {
+      "columns": [
+        "sourceId",
+        "nameId",
+        "timeSourceId",
+        "sourceGroupId",
+        "hyperType",
+        "hyperVersion",
+        "hyperStructPrefix",
+        "hyperMacroPrefix",
+        "hyperFilterFlags",
+        "hyperDomain",
+        "data"
+      ],
+      "rows": 1
+    },
+    "GENERIC_EVENT_TYPES": {
+      "columns": [
+        "typeId",
+        "sourceId",
+        "nameId",
+        "hyperComment",
+        "ftraceFormat",
+        "etwProviderId",
+        "etwProviderNameId",
+        "etwTaskId",
+        "etwTaskNameId",
+        "etwEventId",
+        "etwVersion",
+        "etwGuidHigh",
+        "etwGuidLow",
+        "etwGuid",
+        "data"
+      ],
+      "rows": 8
+    },
+    "GENERIC_EVENT_TYPE_FIELDS": {
+      "columns": [
+        "typeId",
+        "fieldIdx",
+        "fieldNameId",
+        "offset",
+        "size",
+        "type",
+        "hyperTypeName",
+        "hyperFormat",
+        "hyperComment",
+        "ftracePrefix",
+        "ftraceSuffix",
+        "etwFlags",
+        "etwCountFieldIndex",
+        "etwLengthFieldIndex",
+        "etwType",
+        "etwMapInfoFlags",
+        "etwOrderedFieldIndex"
+      ],
+      "rows": 84
+    },
+    "GPU_METRICS": {
+      "columns": [
+        "rawTimestamp",
+        "timestamp",
+        "typeId",
+        "metricId",
+        "value"
+      ],
+      "rows": 17958381
+    },
+    "NVTX_EVENTS": {
+      "columns": [
+        "start",
+        "end",
+        "eventType",
+        "rangeId",
+        "category",
+        "color",
+        "text",
+        "globalTid",
+        "endGlobalTid",
+        "textId",
+        "domainId",
+        "uint64Value",
+        "int64Value",
+        "doubleValue",
+        "uint32Value",
+        "int32Value",
+        "floatValue",
+        "jsonTextId",
+        "jsonText",
+        "binaryData"
+      ],
+      "rows": 2624
+    },
+    "NVTX_PAYLOAD_SCHEMAS": {
+      "columns": [
+        "domainId",
+        "schemaId",
+        "name",
+        "type",
+        "flags",
+        "numEntries",
+        "payloadSize",
+        "alignTo"
+      ],
+      "rows": 52
+    },
+    "NVTX_PAYLOAD_SCHEMA_ENTRIES": {
+      "columns": [
+        "domainId",
+        "schemaId",
+        "idx",
+        "flags",
+        "type",
+        "name",
+        "description",
+        "arrayOrUnionDetail",
+        "offset"
+      ],
+      "rows": 284
+    },
+    "NVTX_SCOPES": {
+      "columns": [
+        "domainId",
+        "scopeId",
+        "parentScopeId",
+        "path"
+      ],
+      "rows": 8
+    },
+    "TARGET_INFO_GPU_METRICS": {
+      "columns": [
+        "typeId",
+        "sourceId",
+        "typeName",
+        "metricId",
+        "metricName"
+      ],
+      "rows": 84
+    }
+  },
+  "gpu_metric_window": {
+    "all_metric_samples": 17958381,
+    "duration_ms": 21958.173217,
+    "end_ns": 21528694495,
+    "start_ns": -429478722
+  },
+  "kernel_launches": 3856,
+  "nvlink_metric_interpretation": "The gb10x fields are sampled throughput/utilization percentages of peak sustained elapsed over the full trace, grouped by Nsight typeId. They are not byte counters and are not isolated to one collective unless correlated with the exported timestamps.",
+  "nvlink_metric_summaries": [
+    {
+      "max_value": 1,
+      "mean_value": 0.00034421947056216225,
+      "metricName": "NVLink RX Requests Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 212074,
+      "typeId": 281479271677952
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00034421947056216225,
+      "metricName": "NVLink RX Requests User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 212074,
+      "typeId": 281479271677952
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00037722681705442437,
+      "metricName": "NVLink RX Responses Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 212074,
+      "typeId": 281479271677952
+    },
+    {
+      "max_value": 0,
+      "mean_value": 0.0,
+      "metricName": "NVLink RX Responses User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 212074,
+      "typeId": 281479271677952
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00034421947056216225,
+      "metricName": "NVLink TX Requests Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 212074,
+      "typeId": 281479271677952
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00034421947056216225,
+      "metricName": "NVLink TX Requests User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 212074,
+      "typeId": 281479271677952
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00033007346492262135,
+      "metricName": "NVLink TX Responses Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 212074,
+      "typeId": 281479271677952
+    },
+    {
+      "max_value": 0,
+      "mean_value": 0.0,
+      "metricName": "NVLink TX Responses User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 212074,
+      "typeId": 281479271677952
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00043998015408666674,
+      "metricName": "NVLink RX Requests Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 213646,
+      "typeId": 281479271677953
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00043998015408666674,
+      "metricName": "NVLink RX Requests User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 213646,
+      "typeId": 281479271677953
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00038381247484156036,
+      "metricName": "NVLink RX Responses Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 213646,
+      "typeId": 281479271677953
+    },
+    {
+      "max_value": 0,
+      "mean_value": 0.0,
+      "metricName": "NVLink RX Responses User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 213646,
+      "typeId": 281479271677953
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00034168671540773057,
+      "metricName": "NVLink TX Requests Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 213646,
+      "typeId": 281479271677953
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00034168671540773057,
+      "metricName": "NVLink TX Requests User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 213646,
+      "typeId": 281479271677953
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00042125759433829795,
+      "metricName": "NVLink TX Responses Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 213646,
+      "typeId": 281479271677953
+    },
+    {
+      "max_value": 0,
+      "mean_value": 0.0,
+      "metricName": "NVLink TX Responses User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 213646,
+      "typeId": 281479271677953
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.0004249417456233335,
+      "metricName": "NVLink RX Requests Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 214147,
+      "typeId": 281479271677954
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.0004249417456233335,
+      "metricName": "NVLink RX Requests User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 214147,
+      "typeId": 281479271677954
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00039692360854926754,
+      "metricName": "NVLink RX Responses Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 214147,
+      "typeId": 281479271677954
+    },
+    {
+      "max_value": 0,
+      "mean_value": 0.0,
+      "metricName": "NVLink RX Responses User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 214147,
+      "typeId": 281479271677954
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.0003502267134258243,
+      "metricName": "NVLink TX Requests Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 214147,
+      "typeId": 281479271677954
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.0003502267134258243,
+      "metricName": "NVLink TX Requests User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 214147,
+      "typeId": 281479271677954
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.000359566092450513,
+      "metricName": "NVLink TX Responses Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 214147,
+      "typeId": 281479271677954
+    },
+    {
+      "max_value": 0,
+      "mean_value": 0.0,
+      "metricName": "NVLink TX Responses User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 214147,
+      "typeId": 281479271677954
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00045054669428781107,
+      "metricName": "NVLink RX Requests Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 215294,
+      "typeId": 281479271677955
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00045054669428781107,
+      "metricName": "NVLink RX Requests User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 215294,
+      "typeId": 281479271677955
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00017650282869007033,
+      "metricName": "NVLink RX Responses Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 215294,
+      "typeId": 281479271677955
+    },
+    {
+      "max_value": 0,
+      "mean_value": 0.0,
+      "metricName": "NVLink RX Responses User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 215294,
+      "typeId": 281479271677955
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00019508207381534087,
+      "metricName": "NVLink TX Requests Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 215294,
+      "typeId": 281479271677955
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.00019508207381534087,
+      "metricName": "NVLink TX Requests User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 215294,
+      "typeId": 281479271677955
+    },
+    {
+      "max_value": 1,
+      "mean_value": 0.0003808745250680465,
+      "metricName": "NVLink TX Responses Protocol Data [Throughput %]",
+      "min_value": 0,
+      "samples": 215294,
+      "typeId": 281479271677955
+    },
+    {
+      "max_value": 0,
+      "mean_value": 0.0,
+      "metricName": "NVLink TX Responses User Data [Throughput %]",
+      "min_value": 0,
+      "samples": 215294,
+      "typeId": 281479271677955
+    }
+  ],
+  "nvtx_ranges": [
+    {
+      "occurrences": 2008,
+      "text": "AllGather",
+      "total_ms": 2802.590751
+    },
+    {
+      "occurrences": 180,
+      "text": "AllReduce",
+      "total_ms": 185.158121
+    },
+    {
+      "occurrences": 88,
+      "text": "API Group",
+      "total_ms": 106.900612
+    },
+    {
+      "occurrences": 88,
+      "text": "GroupLaunch",
+      "total_ms": 105.657752
+    },
+    {
+      "occurrences": 88,
+      "text": "KernelLaunch",
+      "total_ms": 27.283827
+    },
+    {
+      "occurrences": 120,
+      "text": "GroupRuntime",
+      "total_ms": 3.652422
+    },
+    {
+      "occurrences": 4,
+      "text": "serving_native:reference:1",
+      "total_ms": 0.180524
+    },
+    {
+      "occurrences": 4,
+      "text": "serving_native:reference:0",
+      "total_ms": 0.176365
+    },
+    {
+      "occurrences": 4,
+      "text": "serving_native:reference:2",
+      "total_ms": 0.162987
+    },
+    {
+      "occurrences": 4,
+      "text": "ncclCommFinalize",
+      "total_ms": 0.013393
+    },
+    {
+      "occurrences": 8,
+      "text": "NCCL plugin init",
+      "total_ms": 0.0
+    },
+    {
+      "occurrences": 2,
+      "text": "NCCL Progress 3",
+      "total_ms": 0.0
+    },
+    {
+      "occurrences": 2,
+      "text": "NCCL Progress 2",
+      "total_ms": 0.0
+    },
+    {
+      "occurrences": 2,
+      "text": "NCCL Progress 1",
+      "total_ms": 0.0
+    },
+    {
+      "occurrences": 2,
+      "text": "NCCL Progress 0",
+      "total_ms": 0.0
+    },
+    {
+      "occurrences": 2,
+      "text": "NCCL Init 3",
+      "total_ms": 0.0
+    },
+    {
+      "occurrences": 2,
+      "text": "NCCL Init 2",
+      "total_ms": 0.0
+    },
+    {
+      "occurrences": 2,
+      "text": "NCCL Init 1",
+      "total_ms": 0.0
+    },
+    {
+      "occurrences": 2,
+      "text": "NCCL Init 0",
+      "total_ms": 0.0
+    },
+    {
+      "occurrences": 4,
+      "text": "NCCL",
+      "total_ms": 0.0
+    },
+    {
+      "occurrences": 4,
+      "text": "Comm[4 ranks]: 0xf6b70353f7edd9f0",
+      "total_ms": 0.0
+    },
+    {
+      "occurrences": 4,
+      "text": "Comm[4 ranks]: 0x84b0a23f75451a44",
+      "total_ms": 0.0
+    }
+  ],
+  "schema_version": 1,
+  "top_kernels": [
+    {
+      "graph_node_launches": 0,
+      "launches": 60,
+      "max_us": 41085.163,
+      "mean_us": 3117.7785166666667,
+      "min_us": 6.88,
+      "name": "ncclDevKernel_AllReduce_Sum_f32_RING_LL(ncclDevKernelArgsStorage<(unsigned long)4096>)",
+      "streams": 3,
+      "total_ms": 187.066711
+    },
+    {
+      "graph_node_launches": 40,
+      "launches": 60,
+      "max_us": 3866.937,
+      "mean_us": 1479.2398833333334,
+      "min_us": 13.568,
+      "name": "ncclDevKernel_AllGather_RING_LL(ncclDevKernelArgsStorage<(unsigned long)4096>)",
+      "streams": 9,
+      "total_ms": 88.754393
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 836,
+      "max_us": 13.28,
+      "mean_us": 5.026397129186603,
+      "min_us": 1.472,
+      "name": "void at::native::reduce_kernel<(int)512, (int)1, at::native::ReduceOp<bool, at::native::func_wrapper_t<bool, at::native::and_kernel_cuda(at::TensorIterator &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(bool, bool) (instance 1)]>, unsigned int, bool, (int)4, (int)4>>(T3)",
+      "streams": 1,
+      "total_ms": 4.202068
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 768,
+      "max_us": 3.68,
+      "mean_us": 2.0409153645833333,
+      "min_us": 1.12,
+      "name": "void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, bool, at::native::<unnamed>::CompareEqFunctor<c10::BFloat16>>>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+      "streams": 1,
+      "total_ms": 1.567423
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 588,
+      "max_us": 2.08,
+      "mean_us": 1.6066887755102042,
+      "min_us": 1.152,
+      "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)], std::array<char *, (unsigned long)2>, (int)4, TrivialOffsetCalculator<(int)1, unsigned int>, TrivialOffsetCalculator<(int)1, unsigned int>, at::native::memory::LoadWithCast<(int)1>, at::native::memory::StoreWithCast<(int)1>>(int, T1, T2, T4, T5, T6, T7)",
+      "streams": 1,
+      "total_ms": 0.944733
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 392,
+      "max_us": 2.176,
+      "mean_us": 1.7412244897959184,
+      "min_us": 1.44,
+      "name": "void at::native::vectorized_elementwise_kernel<(int)2, at::native::BUnaryFunctor<long, long, long, at::native::remainder_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long, long) (instance 1)]>, std::array<char *, (unsigned long)2>>(int, T2, T3)",
+      "streams": 1,
+      "total_ms": 0.68256
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 196,
+      "max_us": 2.4,
+      "mean_us": 1.8321632653061224,
+      "min_us": 1.44,
+      "name": "void at::native::vectorized_elementwise_kernel<(int)2, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long, long) (instance 1)]>, std::array<char *, (unsigned long)2>>(int, T2, T3)",
+      "streams": 1,
+      "total_ms": 0.359104
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 244,
+      "max_us": 1.536,
+      "mean_us": 1.0950819672131147,
+      "min_us": 0.672,
+      "name": "void at::native::vectorized_elementwise_kernel<(int)8, at::native::FillFunctor<c10::BFloat16>, std::array<char *, (unsigned long)1>>(int, T2, T3)",
+      "streams": 1,
+      "total_ms": 0.2672
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 196,
+      "max_us": 1.824,
+      "mean_us": 1.286204081632653,
+      "min_us": 0.928,
+      "name": "void at::native::vectorized_elementwise_kernel<(int)2, at::native::CUDAFunctorOnSelf_add<long>, std::array<char *, (unsigned long)2>>(int, T2, T3)",
+      "streams": 1,
+      "total_ms": 0.252096
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 72,
+      "max_us": 3.872,
+      "mean_us": 3.0706527777777777,
+      "min_us": 2.912,
+      "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, (unsigned long)2>, (int)4, TrivialOffsetCalculator<(int)1, unsigned int>, TrivialOffsetCalculator<(int)1, unsigned int>, at::native::memory::LoadWithCast<(int)1>, at::native::memory::StoreWithCast<(int)1>>(int, T1, T2, T4, T5, T6, T7)",
+      "streams": 1,
+      "total_ms": 0.221087
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 196,
+      "max_us": 1.44,
+      "mean_us": 0.9343673469387755,
+      "min_us": 0.64,
+      "name": "void <unnamed>::elementwise_kernel_with_index<int, at::native::arange_cuda_out(const c10::Scalar &, const c10::Scalar &, const c10::Scalar &, at::Tensor &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)]>(T1, T2, function_traits<T2>::result_type *)",
+      "streams": 1,
+      "total_ms": 0.183136
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 68,
+      "max_us": 1.92,
+      "mean_us": 1.7049411764705882,
+      "min_us": 1.376,
+      "name": "void at::native::vectorized_elementwise_kernel<(int)4, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, bool, at::native::<unnamed>::CompareEqFunctor<c10::BFloat16>>, std::array<char *, (unsigned long)3>>(int, T2, T3)",
+      "streams": 1,
+      "total_ms": 0.115936
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 88,
+      "max_us": 2.368,
+      "mean_us": 1.0163636363636364,
+      "min_us": 0.672,
+      "name": "void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<int>, std::array<char *, (unsigned long)1>>(int, T2, T3)",
+      "streams": 1,
+      "total_ms": 0.08944
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 60,
+      "max_us": 1.568,
+      "mean_us": 1.0426666666666669,
+      "min_us": 0.64,
+      "name": "void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<float>, std::array<char *, (unsigned long)1>>(int, T2, T3)",
+      "streams": 3,
+      "total_ms": 0.06256
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 12,
+      "max_us": 2.944,
+      "mean_us": 1.88,
+      "min_us": 1.216,
+      "name": "void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+      "streams": 1,
+      "total_ms": 0.02256
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 16,
+      "max_us": 1.44,
+      "mean_us": 1.172,
+      "min_us": 0.992,
+      "name": "void at::native::vectorized_elementwise_kernel<(int)2, at::native::FillFunctor<long>, std::array<char *, (unsigned long)1>>(int, T2, T3)",
+      "streams": 4,
+      "total_ms": 0.018752
+    },
+    {
+      "graph_node_launches": 0,
+      "launches": 4,
+      "max_us": 1.6,
+      "mean_us": 1.36,
+      "min_us": 1.024,
+      "name": "void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl_nocast<at::native::FillFunctor<c10::BFloat16>>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+      "streams": 1,
+      "total_ms": 0.00544
+    }
+  ],
+  "traffic_caveat": "GPU metric utilization and NCCL count*dtype do not by themselves prove physical NVLink wire bytes; report byte traffic only when an exported counter directly supplies it."
+}
