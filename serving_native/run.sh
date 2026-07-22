@@ -9,7 +9,12 @@ if [[ ! -x "${PY}" ]]; then
   exit 3
 fi
 
-export SGLANG_ROOT="${SGLANG_ROOT:-/home/qinhaiyan/sglang}"
+DEFAULT_SGLANG_ROOT="$(cd "${ROOT}/../sglang" 2>/dev/null && pwd || true)"
+export SGLANG_ROOT="${SGLANG_ROOT:-${DEFAULT_SGLANG_ROOT}}"
+if [[ ! -d "${SGLANG_ROOT}/python/sglang" ]]; then
+  echo "SGLang source tree not found: ${SGLANG_ROOT}; set SGLANG_ROOT explicitly" >&2
+  exit 3
+fi
 export PYTHONPATH="${SGLANG_ROOT}/python:${ROOT}:${PYTHONPATH:-}"
 
 if [[ $# -eq 0 ]]; then
