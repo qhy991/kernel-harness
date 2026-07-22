@@ -68,8 +68,10 @@ DeepGEMM's JIT adds `-lineinfo` only when `DG_JIT_WITH_LINEINFO=1`. The paired
 latency sweep explicitly freezes the production/default value at zero. Nsight
 Compute source collection will use one new cache directory per profile run with
 the variable set to one, then preserve the generated source/cache provenance in
-that run's `profile/<run>/harness/` directory. This avoids mislabeling a cached
-non-lineinfo cubin as a source-attributed report.
+that run's `profile/<run>/harness/` directory. SGLang's `compile_utils.py`
+rewrites `DG_JIT_CACHE_DIR` from `SGLANG_DG_CACHE_DIR`, so the collection script
+pins both variables to the same fresh directory. This avoids mislabeling a
+cached non-lineinfo cubin as a source-attributed report.
 
 The isolated SGLang wrapper is extended with optional PSUM arguments on
 `grouped_gemm_nt_f8f8bf16_contig`. Stock callers pass none of them, so their

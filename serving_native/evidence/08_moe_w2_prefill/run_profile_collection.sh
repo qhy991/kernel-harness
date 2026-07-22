@@ -33,6 +33,9 @@ export SGLANG_DEEPGEMM_PDL=1
 export SGLANG_ENABLE_JIT_DEEPGEMM=1
 export SGLANG_JIT_DEEPGEMM_PRECOMPILE=0
 export SGLANG_JIT_DEEPGEMM_FAST_WARMUP=0
+# compile_utils rewrites DG_JIT_CACHE_DIR from SGLANG_DG_CACHE_DIR at import,
+# so pin both names to prevent reuse of the shared non-lineinfo cache.
+export SGLANG_DG_CACHE_DIR="${CACHE}"
 export DG_JIT_CACHE_DIR="${CACHE}"
 export DG_JIT_WITH_LINEINFO=1
 export DG_JIT_PRINT_COMPILER_COMMAND=1
