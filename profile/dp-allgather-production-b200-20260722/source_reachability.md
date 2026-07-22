@@ -1,7 +1,9 @@
 # DP AllGather source reachability
 
-Status: static source audit only. Runtime identities remain pending and no source
-observation here is a production-performance claim.
+Status: the production call chain is source-mapped and the exact serving-native
+ABI has locked TP4 runtime, CUDA Graph, NCCL, and topology evidence. The live
+TP8 GLM layer, model pointers, and containing-region consumer trace remain
+external. No four-rank observation here is a production-performance claim.
 
 ## Frozen deployment
 
@@ -18,21 +20,25 @@ separately named TP4 workloads. Local decode M is never divided by world size.
 
 The source-level path that can reach the target is:
 
-1. `LayerCommunicator.prepare_mlp` selects a communication function in
+1. `GlmMoeDsaForCausalLM` inherits `DeepseekV2ForCausalLM.forward`, which runs
+   `DeepseekV2Model` and each `DeepseekV2DecoderLayer.forward`. After attention,
+   that decoder calls `LayerCommunicator.prepare_mlp` and then passes the
+   returned hidden states directly to `self.mlp(...)`.
+2. `LayerCommunicator.prepare_mlp` selects a communication function in
    `python/sglang/srt/layers/communicator.py`.
-2. `CommunicateWithAllReduceAndLayerNormFn._gather_hidden_states_and_residual`
+3. `CommunicateWithAllReduceAndLayerNormFn._gather_hidden_states_and_residual`
    obtains the caller-owned global DP buffer and calls `dp_gather_replicate` or
    `dp_gather_partial`.
-3. `python/sglang/srt/layers/dp_attention.py::_dp_gather` selects either the
+4. `python/sglang/srt/layers/dp_attention.py::_dp_gather` selects either the
    MAX_LEN AllGather path or the SUM_LEN zero/copy/AllReduce path.
-4. With MAX_LEN and attention TP size 1,
+5. With MAX_LEN and attention TP size 1,
    `_dp_gather_via_all_gather` calls
    `get_tp_group().all_gather_into_tensor(global_tokens, local_tokens)`.
-5. `python/sglang/srt/distributed/parallel_state.py::GroupCoordinator._all_gather_into_tensor`
+6. `python/sglang/srt/distributed/parallel_state.py::GroupCoordinator._all_gather_into_tensor`
    writes directly into the caller-provided output. It selects PyNCCL when that
    communicator is enabled (or symmetric memory is active), otherwise
    `torch.distributed.all_gather_into_tensor`.
-6. `python/sglang/srt/distributed/device_communicators/pynccl.py::PyNcclCommunicator.all_gather`
+7. `python/sglang/srt/distributed/device_communicators/pynccl.py::PyNcclCommunicator.all_gather`
    calls `ncclAllGather` when `sizes` is absent. The alternate `sizes` path is a
    grouped sequence of NCCL broadcasts and is not assumed equivalent in latency.
 
@@ -54,7 +60,7 @@ which is MAX_LEN on CUDA. `GroupCoordinator.graph_capture` enables PyNCCL inside
 the graph-capture stream. This makes the MAX_LEN PyNCCL/NCCL path source-reachable
 for the M16 and M32 graph buckets.
 
-Still pending from a live server or equivalent runtime trace:
+Still pending from a live server or equivalent TP8 runtime trace:
 
 - the exact GLM-5.2 layer/caller and whether it is a dense-layer boundary, logits
   boundary, or another consumer;
@@ -102,7 +108,7 @@ Consequences for this campaign:
 - A live default-prefill bottleneck should pivot to a separately named SUM_LEN
   containing-region workload rather than silently changing these fixed workloads.
 
-## Runtime evidence checklist
+## TP8 live runtime evidence checklist
 
 | Fact | Decode M16 | Decode M32 | Default prefill | MAX_LEN prefill alternate |
 |---|---|---|---|---|
@@ -117,7 +123,7 @@ Consequences for this campaign:
 | NVLink traffic | Pending | Pending | Pending | Pending |
 
 No row may be changed from Pending based only on a static code path or a TP4 result
-standing in for TP8.
+standing in for TP8. The independently named TP4 facts follow instead.
 
 ## TP4 production-ABI runtime facts
 
@@ -128,8 +134,10 @@ analog. They do not identify a live GLM layer and cannot clear any TP8 item abov
   c10d backend `nccl`, a present/available PyNCCL communicator, `libnccl.so.2`,
   NCCL `2.28.9`, and symmetric memory disabled.
 - On decode graph capture, runtime state selects the graph-enabled PyNCCL branch.
-  The benchmark deliberately leaves `reference_observed=null` until a CUPTI/Nsight
-  trace identifies the NCCL kernel, algorithm, and protocol.
+  The runner deliberately leaves its own `reference_observed=null` because it
+  cannot infer a kernel from Python dispatch. The separate stock M16 Nsight/NCCL
+  TRACE capture identifies a 196,608-byte, 32-channel
+  `ncclDevKernel_AllGather_RING_LL` launch under auto selection.
 - Each rank's local tensor is contiguous BF16 `[M, 6144]`; output is a distinct,
   caller-owned contiguous BF16 `[4*M, 6144]` buffer. Exact rank-pattern values,
   rank-major order, caller-output aliasing, input immutability, and output poisoning
