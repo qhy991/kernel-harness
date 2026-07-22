@@ -30,24 +30,60 @@ WORKLOADS = (
     "moe_w2_grouped_decode_m16_current_source_m5",
     "moe_w2_grouped_decode_m32_current_source_m9",
 )
-EXPECTED_SGLANG_ROOT = Path(
-    os.environ.get(
-        "SGLANG_ROOT",
-        "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang",
-    )
+PINNED_SGLANG_ROOT = Path(
+    "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang"
 ).resolve()
-EXPECTED_DEEP_GEMM_ROOT = (
-    Path(os.environ["DEEP_GEMM_ROOT"]).resolve()
-    if os.environ.get("DEEP_GEMM_ROOT")
-    else None
+PINNED_DEEP_GEMM_ROOT = (
+    PINNED_SGLANG_ROOT / "build/deep-gemm-stock-0.1.4.post1"
+).resolve()
+PINNED_DEEP_GEMM_VERSION = "0.1.4.post1"
+PINNED_DEEP_GEMM_PYTHON_SHA256 = (
+    "b33e89deacdce241f01f5070d321918f5e5480e3e6d3af569678d4192db4f2a7"
 )
-EXPECTED_DEEP_GEMM_VERSION = os.environ.get("EXPECTED_DEEP_GEMM_VERSION")
-EXPECTED_DEEP_GEMM_EXTENSION_SHA256 = os.environ.get(
-    "EXPECTED_DEEP_GEMM_EXTENSION_SHA256"
+PINNED_DEEP_GEMM_EXTENSION_SHA256 = (
+    "cd8beab174071777c972c5948af7706ae2cfb5d2adcdbb7e6fbea253ce3a81bf"
 )
-EXPECTED_DEEP_GEMM_DEVICE_SOURCE_SHA256 = os.environ.get(
-    "EXPECTED_DEEP_GEMM_DEVICE_SOURCE_SHA256"
+PINNED_DEEP_GEMM_DEVICE_SOURCE_SHA256 = (
+    "9c1e70677ede6ba09ab98e629482da7874182f8227907382efe0a81658da5a37"
 )
+EXPECTED_SGLANG_ROOT = Path(os.environ.get("SGLANG_ROOT", PINNED_SGLANG_ROOT)).resolve()
+EXPECTED_DEEP_GEMM_ROOT = Path(
+    os.environ.get("DEEP_GEMM_ROOT", PINNED_DEEP_GEMM_ROOT)
+).resolve()
+WORKLOAD_SPECS = {
+    "moe_w2_grouped_decode_m16": {
+        "decode_m": 16,
+        "expected_m": 4,
+        "valid_assignments": 128,
+        "masked_m": [2, 3, 6, 3, 1, 5, 3, 7, 5, 6, 8, 5, 4, 3, 2, 1, 2, 4, 7, 5, 5, 1, 3, 9, 5, 5, 4, 2, 2, 4, 4, 2],
+    },
+    "moe_w2_grouped_decode_m32": {
+        "decode_m": 32,
+        "expected_m": 8,
+        "valid_assignments": 256,
+        "masked_m": [4, 5, 9, 7, 5, 9, 11, 9, 8, 11, 14, 6, 9, 5, 8, 5, 6, 9, 13, 7, 7, 5, 8, 14, 11, 7, 8, 7, 7, 9, 8, 5],
+    },
+    "moe_w2_grouped_decode_m16_current_source_m5": {
+        "decode_m": 16,
+        "expected_m": 5,
+        "valid_assignments": 128,
+        "masked_m": [2, 3, 6, 3, 1, 5, 3, 7, 5, 6, 8, 5, 4, 3, 2, 1, 2, 4, 7, 5, 5, 1, 3, 9, 5, 5, 4, 2, 2, 4, 4, 2],
+    },
+    "moe_w2_grouped_decode_m32_current_source_m9": {
+        "decode_m": 32,
+        "expected_m": 9,
+        "valid_assignments": 256,
+        "masked_m": [4, 5, 9, 7, 5, 9, 11, 9, 8, 11, 14, 6, 9, 5, 8, 5, 6, 9, 13, 7, 7, 5, 8, 14, 11, 7, 8, 7, 7, 9, 8, 5],
+    },
+}
+TENSOR_ABI = {
+    "activation_fp8": ((32, 1024, 2048), (2097152, 2048, 1), "torch.float8_e4m3fn", True),
+    "activation_scale": ((32, 1024, 4), (4096, 1, 1024), "torch.int32", False),
+    "weight_fp8": ((32, 6144, 2048), (12582912, 2048, 1), "torch.float8_e4m3fn", True),
+    "weight_scale": ((32, 6144, 4), (24576, 1, 6144), "torch.int32", False),
+    "out": ((32, 1024, 6144), (6291456, 6144, 1), "torch.bfloat16", True),
+    "masked_m": ((32,), (1,), "torch.int32", True),
+}
 SGLANG_PYTHON = EXPECTED_SGLANG_ROOT / "python"
 for path in (SGLANG_PYTHON, HARNESS_ROOT):
     if str(path) not in sys.path:
@@ -124,6 +160,95 @@ def _deep_gemm_device_source_path() -> Path:
     if not path.is_file():
         raise FileNotFoundError(f"DeepGEMM device source missing: {path}")
     return path
+
+
+def _require_static_contract() -> None:
+    required_env = {
+        "SGLANG_ROOT": str(PINNED_SGLANG_ROOT),
+        "DEEP_GEMM_ROOT": str(PINNED_DEEP_GEMM_ROOT),
+        "EXPECTED_DEEP_GEMM_VERSION": PINNED_DEEP_GEMM_VERSION,
+        "EXPECTED_DEEP_GEMM_EXTENSION_SHA256": PINNED_DEEP_GEMM_EXTENSION_SHA256,
+        "EXPECTED_DEEP_GEMM_DEVICE_SOURCE_SHA256": PINNED_DEEP_GEMM_DEVICE_SOURCE_SHA256,
+        "SGLANG_GLM52_OPT": "0",
+        "SGLANG_DEEPGEMM_PDL": "true",
+        "CUDA_VISIBLE_DEVICES": "0,1,2,3",
+        "DG_JIT_WITH_LINEINFO": "1",
+        "DG_JIT_PTXAS_VERBOSE": "1",
+        "DG_JIT_DUMP_ASM": "1",
+        "DG_PRINT_CONFIGS": "1",
+        "DG_USE_NVIDIA_TOOLS": "1",
+    }
+    mismatches = {
+        key: {"observed": os.environ.get(key), "expected": expected}
+        for key, expected in required_env.items()
+        if os.environ.get(key) != expected
+    }
+    if mismatches:
+        raise RuntimeError(f"production benchmark contract mismatch: {mismatches}")
+    if EXPECTED_SGLANG_ROOT != PINNED_SGLANG_ROOT:
+        raise RuntimeError(f"wrong SGLang root: {EXPECTED_SGLANG_ROOT}")
+    if EXPECTED_DEEP_GEMM_ROOT != PINNED_DEEP_GEMM_ROOT:
+        raise RuntimeError(f"wrong DeepGEMM root: {EXPECTED_DEEP_GEMM_ROOT}")
+    sglang_cache = Path(os.environ.get("SGLANG_DG_CACHE_DIR", "")).resolve()
+    deep_gemm_cache = Path(os.environ.get("DG_JIT_CACHE_DIR", "")).resolve()
+    if sglang_cache != deep_gemm_cache:
+        raise RuntimeError(
+            "SGLANG_DG_CACHE_DIR and DG_JIT_CACHE_DIR must identify one cache: "
+            f"{sglang_cache} != {deep_gemm_cache}"
+        )
+
+
+def _validate_workload_contract(
+    workload: str, runtime: Runtime, inputs: dict[str, Any], counts: list[int]
+) -> dict[str, Any]:
+    spec = WORKLOAD_SPECS[workload]
+    required_params = {
+        "decode_m": spec["decode_m"],
+        "experts_per_rank": 32,
+        "expert_slab": 1024,
+        "expected_m": spec["expected_m"],
+        "valid_assignments": spec["valid_assignments"],
+        "group_size": 128,
+        "topk": 8,
+        "k": 2048,
+        "n": 6144,
+    }
+    observed_params = {
+        key: runtime.workload.params.get(key) for key in required_params
+    }
+    if observed_params != required_params:
+        raise AssertionError(
+            f"production workload parameters drifted: {observed_params} != {required_params}"
+        )
+    if int(inputs["expected_m"]) != spec["expected_m"]:
+        raise AssertionError("expected_m drifted")
+    if counts != spec["masked_m"]:
+        raise AssertionError(f"masked_m drifted for {workload}: {counts}")
+
+    metadata = {}
+    for key, (shape, stride, dtype, contiguous) in TENSOR_ABI.items():
+        tensor = inputs[key]
+        observed = (
+            tuple(tensor.shape),
+            tuple(tensor.stride()),
+            str(tensor.dtype),
+            bool(tensor.is_contiguous()),
+        )
+        expected = (shape, stride, dtype, contiguous)
+        if observed != expected or not tensor.is_cuda:
+            raise AssertionError(
+                f"{key} ABI drifted: observed={observed}, device={tensor.device}; "
+                f"expected={expected} on CUDA"
+            )
+        metadata[key] = _tensor_meta(tensor)
+    return metadata
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp.{os.getpid()}")
+    temporary.write_text(text)
+    os.replace(temporary, path)
 
 
 def _git_state(path: Path) -> dict[str, Any]:
@@ -233,6 +358,16 @@ def _check_correctness(
             f"candidate mismatch: finite={finite} allclose={allclose} "
             f"max_abs={max_abs} max_rel={max_rel} calc_diff={calc_diff}"
         )
+    return_contract_matches = (
+        type(reference_return) is type(candidate_return)
+        and (reference_return is reference_out) == (candidate_return is candidate_out)
+    )
+    if not return_contract_matches:
+        raise AssertionError(
+            "candidate return contract differs from stock: "
+            f"reference={type(reference_return).__name__}/is_out={reference_return is reference_out}, "
+            f"candidate={type(candidate_return).__name__}/is_out={candidate_return is candidate_out}"
+        )
     return {
         "finite": finite,
         "allclose_rtol_2e-2_atol_2e-2": allclose,
@@ -245,6 +380,7 @@ def _check_correctness(
             "reference_is_out": reference_return is reference_out,
             "candidate_type": type(candidate_return).__name__,
             "candidate_is_out": candidate_return is candidate_out,
+            "matches": return_contract_matches,
         },
     }
 
@@ -334,13 +470,23 @@ def _tensor_meta(tensor: torch.Tensor) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workload", choices=WORKLOADS, required=True)
-    parser.add_argument("--alignment", type=int, choices=(32, 64, 96, 128))
+    parser.add_argument("--alignment", type=int, choices=(32, 64, 96, 128), required=True)
     parser.add_argument("--num-sms", type=int)
     parser.add_argument("--warmup", type=int, default=5)
     parser.add_argument("--repeat", type=int, default=30)
     parser.add_argument("--sessions", type=int, default=3)
+    parser.add_argument("--campaign-id", required=True)
+    parser.add_argument("--log-path", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+
+    if args.sessions != 3 or args.repeat != 30 or args.warmup != 5:
+        raise RuntimeError(
+            "authoritative production evidence requires sessions=3, repeat=30, warmup=5"
+        )
+    if not args.campaign_id.strip():
+        raise RuntimeError("campaign id must be non-empty")
+    _require_static_contract()
 
     package_path = Path(deep_gemm.__file__).resolve()
     distribution_version = importlib.metadata.version("sgl-deep-gemm")
@@ -348,37 +494,28 @@ def main() -> int:
     extension_sha256 = _sha256(extension_path)
     device_source_path = _deep_gemm_device_source_path()
     device_source_sha256 = _sha256(device_source_path)
-    if (
-        EXPECTED_DEEP_GEMM_ROOT is not None
-        and EXPECTED_DEEP_GEMM_ROOT not in package_path.parents
-    ):
+    python_sha256 = _sha256(package_path)
+    if EXPECTED_DEEP_GEMM_ROOT not in package_path.parents:
         raise RuntimeError(
             f"wrong DeepGEMM import: {package_path}; "
             f"expected under {EXPECTED_DEEP_GEMM_ROOT}"
         )
-    if (
-        EXPECTED_DEEP_GEMM_VERSION is not None
-        and distribution_version != EXPECTED_DEEP_GEMM_VERSION
-    ):
+    if distribution_version != PINNED_DEEP_GEMM_VERSION:
         raise RuntimeError(
             f"wrong DeepGEMM distribution: {distribution_version}; "
-            f"expected {EXPECTED_DEEP_GEMM_VERSION}"
+            f"expected {PINNED_DEEP_GEMM_VERSION}"
         )
-    if (
-        EXPECTED_DEEP_GEMM_EXTENSION_SHA256 is not None
-        and extension_sha256 != EXPECTED_DEEP_GEMM_EXTENSION_SHA256
-    ):
+    if python_sha256 != PINNED_DEEP_GEMM_PYTHON_SHA256:
+        raise RuntimeError(f"wrong DeepGEMM Python SHA256: {python_sha256}")
+    if extension_sha256 != PINNED_DEEP_GEMM_EXTENSION_SHA256:
         raise RuntimeError(
             f"wrong DeepGEMM extension SHA256: {extension_sha256}; "
-            f"expected {EXPECTED_DEEP_GEMM_EXTENSION_SHA256}"
+            f"expected {PINNED_DEEP_GEMM_EXTENSION_SHA256}"
         )
-    if (
-        EXPECTED_DEEP_GEMM_DEVICE_SOURCE_SHA256 is not None
-        and device_source_sha256 != EXPECTED_DEEP_GEMM_DEVICE_SOURCE_SHA256
-    ):
+    if device_source_sha256 != PINNED_DEEP_GEMM_DEVICE_SOURCE_SHA256:
         raise RuntimeError(
             f"wrong DeepGEMM device-source SHA256: {device_source_sha256}; "
-            f"expected {EXPECTED_DEEP_GEMM_DEVICE_SOURCE_SHA256}"
+            f"expected {PINNED_DEEP_GEMM_DEVICE_SOURCE_SHA256}"
         )
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is required")
@@ -389,15 +526,20 @@ def main() -> int:
         raise RuntimeError(
             f"wrong SGLang import: {resolved_sglang}; expected under {EXPECTED_SGLANG_ROOT}"
         )
+    if int(get_mk_alignment_for_contiguous_layout()) != 128:
+        raise RuntimeError("stock DeepGEMM alignment must be 128 before measurement")
 
     runtime = Runtime(get_workload(args.workload))
+    if not bool(deep_gemm.get_pdl()):
+        runtime.close()
+        raise RuntimeError("production W2 measurement requires DeepGEMM PDL enabled")
+    result = None
     try:
         inputs = runtime.build_inputs()
         counts = [int(value) for value in inputs["masked_m"].cpu().tolist()]
-        if sum(counts) != runtime.workload.params["valid_assignments"]:
-            raise AssertionError("masked_m assignment sum changed")
-        if inputs["activation_scale"].dtype != torch.int32 or inputs["weight_scale"].dtype != torch.int32:
-            raise AssertionError("packed int32 UE8M0 scale ABI is required")
+        tensor_abi = _validate_workload_contract(
+            args.workload, runtime, inputs, counts
+        )
 
         correctness_before = _check_correctness(
             inputs,
@@ -427,6 +569,7 @@ def main() -> int:
         # distinct storage catches stale output or allocation-identity tricks.
         fresh_inputs = runtime.build_inputs()
         fresh_counts = [int(value) for value in fresh_inputs["masked_m"].cpu().tolist()]
+        _validate_workload_contract(args.workload, runtime, fresh_inputs, fresh_counts)
         correctness_fresh = _check_correctness(
             fresh_inputs,
             fresh_counts,
@@ -449,8 +592,17 @@ def main() -> int:
 
         all_ratios = [value for session in sessions for value in session["paired_speedup"]]
         result = {
-            "schema_version": 1,
+            "schema_version": 2,
             "benchmark": "glm52_production_moe_w2_grouped_decode",
+            "campaign_id": args.campaign_id,
+            "measurement_contract": {
+                "sessions": args.sessions,
+                "warmup": args.warmup,
+                "repeat": args.repeat,
+                "alternating_order": True,
+                "gate": "median(reference_ms / candidate_ms) >= 1.03",
+            },
+            "log_path": str(args.log_path.resolve()) if args.log_path else None,
             "harness_path": str(Path(__file__).resolve()),
             "harness_sha256": _sha256(Path(__file__).resolve()),
             "workload": args.workload,
@@ -488,17 +640,7 @@ def main() -> int:
             "sessions": sessions,
             "aggregate_paired_speedup": _summary(all_ratios),
             "aggregate_passes_3pct_gate": statistics.median(all_ratios) >= 1.03,
-            "tensor_abi": {
-                key: _tensor_meta(inputs[key])
-                for key in (
-                    "activation_fp8",
-                    "activation_scale",
-                    "weight_fp8",
-                    "weight_scale",
-                    "out",
-                    "masked_m",
-                )
-            },
+            "tensor_abi": tensor_abi,
             "environment": {
                 "torch": torch.__version__,
                 "torch_cuda": torch.version.cuda,
@@ -509,26 +651,49 @@ def main() -> int:
                 "deep_gemm_import": str(package_path),
                 "deep_gemm_version": getattr(deep_gemm, "__version__", None),
                 "deep_gemm_distribution_version": distribution_version,
-                "deep_gemm_python_sha256": _sha256(package_path),
+                "deep_gemm_python_sha256": python_sha256,
                 "deep_gemm_extension": str(extension_path),
                 "deep_gemm_extension_sha256": extension_sha256,
                 "deep_gemm_device_source": str(device_source_path),
                 "deep_gemm_device_source_sha256": device_source_sha256,
                 "dg_jit_cache_dir": os.environ.get("DG_JIT_CACHE_DIR"),
                 "sglang_dg_cache_dir": os.environ.get("SGLANG_DG_CACHE_DIR"),
+                "active_gpu": _nvidia_smi()[0],
+                "contract_environment": {
+                    key: os.environ.get(key)
+                    for key in (
+                        "SGLANG_ROOT",
+                        "DEEP_GEMM_ROOT",
+                        "SGLANG_GLM52_OPT",
+                        "SGLANG_DEEPGEMM_PDL",
+                        "CUDA_VISIBLE_DEVICES",
+                        "DG_JIT_WITH_LINEINFO",
+                        "DG_JIT_PTXAS_VERBOSE",
+                        "DG_JIT_DUMP_ASM",
+                        "DG_PRINT_CONFIGS",
+                        "DG_USE_NVIDIA_TOOLS",
+                    )
+                },
                 "gpu": _nvidia_smi(),
                 "kernel_harness_git": _git_state(HARNESS_ROOT),
                 "sglang_git": _git_state(EXPECTED_SGLANG_ROOT),
             },
         }
-        rendered = json.dumps(result, indent=2, sort_keys=True)
-        print(rendered, flush=True)
-        if args.output:
-            args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(rendered + "\n")
-        return 0
     finally:
+        pdl_policy = runtime.restore_production_deep_gemm_pdl()
         runtime.close()
+
+    assert result is not None
+    result["stock_knobs"]["pdl_policy"] = pdl_policy
+    rendered = json.dumps(result, indent=2, sort_keys=True)
+    print(rendered, flush=True)
+    if args.output:
+        if args.output.exists():
+            raise FileExistsError(
+                f"refusing to overwrite paired evidence: {args.output}"
+            )
+        _atomic_write_text(args.output, rendered + "\n")
+    return 0
 
 
 if __name__ == "__main__":
