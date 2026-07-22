@@ -73,6 +73,13 @@ nsys --version
   --output "${PAIR}/harness/cache_prime.json"
 find "${CACHE}" -type f -print0 | sort -z | xargs -0 sha256sum \
   > "${PAIR}/analysis/deep_gemm_lineinfo_cache.sha256"
+find "${CACHE}" -type f -name '*.cubin' -print0 | sort -z \
+  | while IFS= read -r -d '' cubin; do
+      echo "FILE: ${cubin}"
+      cuobjdump --dump-elf-symbols "${cubin}"
+    done > "${PAIR}/analysis/deep_gemm_jit_symbols.txt"
+rg -q 'ELNS_8GemmTypeE1E' "${PAIR}/analysis/deep_gemm_jit_symbols.txt"
+rg -q 'ELNS_8GemmTypeE5E' "${PAIR}/analysis/deep_gemm_jit_symbols.txt"
 
 nsys profile \
   --trace=cuda,nvtx,osrt \
