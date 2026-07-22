@@ -14,12 +14,16 @@ STOCK=${ROOT}/profile/moe-w2-prefill-stock-ncu-20260722a
 PSUM=${ROOT}/profile/moe-w2-prefill-psum-ncu-20260722a
 CACHE=${PAIR}/harness/deep_gemm_lineinfo_cache
 
-cd "${ROOT}"
-exec > >(tee "${EVIDENCE}/profile_collection_20260722a.log") 2>&1
 if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
   echo "invoke this script through with_all_gpus_lock.sh" >&2
   exit 64
 fi
+KH_HEAD=$(git -C "${ROOT}" rev-parse HEAD)
+KH_STATUS=$(git -C "${ROOT}" status --short)
+SGLANG_HEAD=$(git -C "${SGLANG}" rev-parse HEAD)
+SGLANG_STATUS=$(git -C "${SGLANG}" status --short)
+cd "${ROOT}"
+exec > >(tee "${EVIDENCE}/profile_collection_20260722a.log") 2>&1
 export CUDA_VISIBLE_DEVICES=0
 export SGLANG_ROOT="${SGLANG}"
 export PYTHONPATH="${SGLANG}/python:${ROOT}"
@@ -44,10 +48,10 @@ mkdir -p \
   "${STOCK}"/{harness,reports,analysis} \
   "${PSUM}"/{harness,reports,analysis}
 
-echo "Kernel-Harness HEAD: $(git rev-parse HEAD)"
-git status --short
-echo "SGLang HEAD: $(git -C "${SGLANG}" rev-parse HEAD)"
-git -C "${SGLANG}" status --short
+echo "Kernel-Harness HEAD: ${KH_HEAD}"
+printf 'Kernel-Harness pre-run status:\n%s\n' "${KH_STATUS:-<clean>}"
+echo "SGLang HEAD: ${SGLANG_HEAD}"
+printf 'SGLang pre-run status:\n%s\n' "${SGLANG_STATUS:-<clean>}"
 sha256sum \
   serving_native/runner.py \
   serving_native/candidates/_moe_w2_contig_psum.py \

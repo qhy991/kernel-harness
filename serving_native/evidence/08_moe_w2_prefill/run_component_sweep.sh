@@ -6,12 +6,16 @@ SGLANG=/home/qinhaiyan/glm52-goal-runs/08-moe_w2_prefill/sglang
 TASK=moe_w2_grouped_prefill_m4096
 EVIDENCE=${ROOT}/serving_native/evidence/08_moe_w2_prefill
 
-cd "${ROOT}"
-exec > >(tee "${EVIDENCE}/component_sweep.log") 2>&1
 if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
   echo "invoke this script through with_all_gpus_lock.sh" >&2
   exit 64
 fi
+KH_HEAD=$(git -C "${ROOT}" rev-parse HEAD)
+KH_STATUS=$(git -C "${ROOT}" status --short)
+SGLANG_HEAD=$(git -C "${SGLANG}" rev-parse HEAD)
+SGLANG_STATUS=$(git -C "${SGLANG}" status --short)
+cd "${ROOT}"
+exec > >(tee "${EVIDENCE}/component_sweep.log") 2>&1
 export CUDA_VISIBLE_DEVICES=0
 export SGLANG_ROOT="${SGLANG}"
 export SGLANG_GLM52_OPT=0
@@ -25,10 +29,10 @@ export SGLANG_JIT_DEEPGEMM_FAST_WARMUP=0
 export DG_JIT_WITH_LINEINFO=0
 export PYTHONNOUSERSITE=1
 
-echo "Kernel-Harness HEAD: $(git rev-parse HEAD)"
-git status --short
-echo "SGLang HEAD: $(git -C "${SGLANG}" rev-parse HEAD)"
-git -C "${SGLANG}" status --short
+echo "Kernel-Harness HEAD: ${KH_HEAD}"
+printf 'Kernel-Harness pre-run status:\n%s\n' "${KH_STATUS:-<clean>}"
+echo "SGLang HEAD: ${SGLANG_HEAD}"
+printf 'SGLang pre-run status:\n%s\n' "${SGLANG_STATUS:-<clean>}"
 sha256sum \
   serving_native/runner.py \
   serving_native/candidates/_moe_w2_contig_psum.py \
