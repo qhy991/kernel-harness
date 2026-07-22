@@ -85,6 +85,10 @@
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 
+## production-reachability-pivot
+
+- `glm52--moe_down_proj_prefill--b200--20260722a` [failed] moe_down/prefill — Lock current serving reachability before using a similarly named frozen MoE task: normal-DeepEP prefill may use contiguous grouped GEMM and packed UE8M0 scales while a frozen oracle uses masked geometry and float scales. Keep production-native evidence separate rather than copying its numbers into the frozen knowledge schema.
+
 ## raw-deepgemm-fp8-gemm-nt
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
@@ -105,6 +109,10 @@
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714b` [no-win] Routed Expert Gate+Up NVFP4/decode — For GLM-5.2 NVFP4 MoE decode on sm_100, enabling FlashInfer PDL may shift median latency by about 1-2%, but it is not stable enough to satisfy the conservative gate on the M=16/32 sweep. The main remaining headroom is likely reducing fixed TRT-LLM runner overhead or exposing a gate-up-only primitive instead of timing the fused MoE path.
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714a` [no-win] Routed Expert Gate+Up NVFP4/decode — For a new SGLang NVFP4 MoE task, first validate the exact FlashInfer TRT-LLM packed tensor and scale contract separately from FP8 DeepGEMM. A pass-through baseline is useful for contract validation but provides no speedup; future work must reduce TRTLLM runner overhead or expose a gate-up-only primitive for the M=16/32 decode regime.
+
+## serving-native-psum-layout-probe
+
+- `glm52--moe_down_proj_prefill--b200--20260722a` [failed] moe_down/prefill — Lock current serving reachability before using a similarly named frozen MoE task: normal-DeepEP prefill may use contiguous grouped GEMM and packed UE8M0 scales while a frozen oracle uses masked geometry and float scales. Keep production-native evidence separate rather than copying its numbers into the frozen knowledge schema.
 
 ## sgl-kernel-fused-swiglu-quant
 

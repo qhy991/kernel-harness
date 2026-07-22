@@ -19,6 +19,10 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## none-identified
+
+- `glm52--moe_down_proj_prefill--b200--20260722a` [failed] moe_down/prefill — Lock current serving reachability before using a similarly named frozen MoE task: normal-DeepEP prefill may use contiguous grouped GEMM and packed UE8M0 scales while a frozen oracle uses masked geometry and float scales. Keep production-native evidence separate rather than copying its numbers into the frozen knowledge schema.
+
 ## other
 
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.

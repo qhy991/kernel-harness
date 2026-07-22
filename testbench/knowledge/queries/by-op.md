@@ -28,3 +28,7 @@
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
+
+## moe_down
+
+- `glm52--moe_down_proj_prefill--b200--20260722a` [failed] moe_down/prefill — Lock current serving reachability before using a similarly named frozen MoE task: normal-DeepEP prefill may use contiguous grouped GEMM and packed UE8M0 scales while a frozen oracle uses masked geometry and float scales. Keep production-native evidence separate rather than copying its numbers into the frozen knowledge schema.

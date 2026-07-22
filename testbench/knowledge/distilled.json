@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -170,6 +170,44 @@
       ],
       "whys": [
         "The direct grid removed prefix-scan work but scalar conversion and store code measured 47.2 us on M=16, still slower than SGLang's vectorized production kernel."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "none-identified::serving-native-psum-layout-probe",
+      "bottleneck": "none-identified",
+      "technique": "serving-native-psum-layout-probe",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_down"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Serving-native measurements are retained in their own evidence tree and cannot be transcribed into this frozen-task knowledge entry without a frozen result.json."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "none-identified::production-reachability-pivot",
+      "bottleneck": "none-identified",
+      "technique": "production-reachability-pivot",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_down"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The frozen task's expert geometry, grouped layout, and scale ABI are not the live production contract, so optimizing it would create non-transferable evidence."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,
