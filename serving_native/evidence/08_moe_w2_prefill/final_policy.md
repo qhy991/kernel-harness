@@ -9,9 +9,17 @@ stock DeepGEMM defaults for every M, ABI, graph mode, and topology. No caller in
 
 The generic SGLang wrapper exposes keyword-only experimental controls, but its
 default call constructs exactly the previous `{}` DeepGEMM keyword set. This is
-covered by the GPU-free forwarding test. Removing the external candidates and
-their serving-native workload is the complete rollback; production execution
-does not depend on either.
+covered by the GPU-free forwarding test. Production runtime is already on the
+stock path. Complete source removal would delete the external candidates and
+workload and revert SGLang commit `07802235`; production execution does not
+depend on any of them.
+
+The locked single-B200 replay measured the primary PSUM candidate at
+0.336816 -> 0.316400 ms, 1.064482x paired median with
+1.059181–1.065541x p10–p90, and valid-row correctness. That passes the local
+component-development threshold but does not enable a bucket. EP4 identity
+dispatch/combine diagnostics passed separately and did not execute PSUM or the
+full MoE region. No production-topology result exists.
 
 ## Experimental eligibility
 
@@ -40,3 +48,10 @@ pass eager/graph and overlap semantics. It must then improve the full eight-rank
 `dispatch -> W13 -> SwiGLU+quant -> W2 -> combine` region and the SGLang prefill
 metric with no enabled-bucket regression. Until that external gate passes,
 stock contiguous W2 remains the only production path.
+
+## Final decision for this session
+
+No replacement. The PSUM attempt is retained as a promising component
+candidate, while every production bucket remains on the stock row-wise
+contiguous layout. The future eight-rank acceptance requirements above are
+unchanged; they are not weakened to EP4 or single-GPU evidence.

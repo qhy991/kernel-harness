@@ -32,8 +32,12 @@ contiguous callable while retaining its W2/prefill scope.
 
 ## Streams, graph, and overlap
 
-- Normal DeepEP dispatch/combine allocate on communication streams and return
-  events; the current stream waits on those events at the dispatcher boundary.
+- Normal DeepEP dispatch/combine can allocate on communication streams and
+  return completion wrappers. Whether the current stream waits is conditional
+  on `async_finish`: the successful EP4 synchronous diagnostic used
+  `async_finish=False`, returned a wrapper with no inner event, and required no
+  wait. The exact asynchronous production overlap policy still needs a live
+  deployment trace.
 - The W2 wrapper itself has no signal, overlap argument, or alternate-stream
   return contract.
 - `enable_two_batch_overlap` defaults false. When explicitly enabled, SGLang
@@ -52,6 +56,9 @@ contiguous callable while retaining its W2/prefill scope.
 - PDL/SM/tensor-core controls: contiguous DeepGEMM wrapper;
 - combine event/config: normal combine path.
 
-The target checkpoint is not present on this host and the configured harness
-venv has no `deep_ep` package. Consequently this document is source
-reachability, not a live TP8 trace.
+The exact contiguous W2 symbol and packed ABI launched successfully in the
+single-B200 component campaign. A pinned stock DeepEP overlay also launched
+normal dispatch/combine successfully in a separate EP4 synchronous eager
+diagnostic. The target checkpoint is not present and neither run traversed the
+live EP8 W13 -> SwiGLU+quant -> W2 -> combine region. Consequently this remains
+source plus component/EP4 reachability evidence, not a live TP8/DP8/EP8 trace.

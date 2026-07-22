@@ -73,22 +73,37 @@ No remaining CPU-review blocker was found.
 - The patch deliberately does not wire PSUM into `DeepGemmMoeRunner`; stock
   fallback therefore remains active regardless of experimental results.
 
-## Open questions and required evidence
+## Measurement closure and remaining external questions
 
-- Does the pinned DeepGEMM build expose all three PSUM parameters at runtime,
-  and does its JIT compile the selected B200 variant successfully?
-- Is PSUM correct for the captured normal-DeepEP W2 expert histogram when only
-  the real rows consumed by `ep_gather` are compared?
-- Does it improve paired CUDA-event latency without regressing any repeated
-  sample, and what do Nsight Systems/Compute attribute the change to?
-- The available host can provide a single-GPU production-ABI component result
-  and at most an EP4 diagnostic. EP8 server correctness and end-to-end
-  acceptance remain external requirements and cannot be relabeled.
+Local runtime/API/JIT questions are closed:
 
-CPU evidence at review time: all 10 functions in
-`test_glm52_opt_registry.py` passed through the repository venv; both changed
-files passed `py_compile` and `git diff --check`. GPU evidence is intentionally
-pending the all-GPU lock.
+- The pinned DeepGEMM build exposes the PSUM arguments and successfully JITs
+  both B200 E1 and E5 specializations through the unchanged SGLang execution
+  hook. Fresh lineinfo cache, symbol, and cubin-resource provenance are
+  preserved.
+- Valid rows consumed by `ep_gather` pass correctness for every measured PSUM
+  variant. The primary locked result is 0.336816 -> 0.316400 ms with a
+  1.064482x paired median and 1.059181–1.065541x p10–p90. All identity controls
+  remain near 1.0x.
+- Nsys kernel medians are 332.159 -> 311.967 us. NCU measures
+  331.296 -> 313.312 us and attributes the shift to fewer row-layout/global
+  loads, less tail/output work, and less long-scoreboard waiting, not an
+  occupancy increase. The profiled runner's 1.257x event ratio is explicitly
+  rejected as queue-state contamination.
+- A pinned stock overlay passed synchronous eager normal dispatch/combine
+  identity checks on EP4. This validates only the diagnostic API lane.
+
+Production questions remain external: retain scatter endpoints without an
+adapter, validate all output-gap semantics, precompile live dynamic shapes,
+preserve graph/stream/signal/overlap behavior, and pass the checkpoint-derived
+EP8 full region plus SGLang end-to-end gate. The wrapper therefore remains an
+inert opt-in boundary and no production caller is changed.
+
+CPU evidence: all 10 functions in `test_glm52_opt_registry.py` passed through
+the repository venv; changed files passed `py_compile` and `git diff --check`.
+Locked GPU evidence includes strict component validation, Nsys/NCU reports,
+the corrected EP4 retry, the 40-workload selftest, and the configured harness
+verifier. None substitutes for the unavailable eight-rank acceptance lane.
 
 ## Corpus and cross-skill inputs
 
