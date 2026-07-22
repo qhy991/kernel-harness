@@ -380,15 +380,25 @@ class Runtime:
         """
         p = self.workload.params
         tokens = p["local_tokens"]
+        requests = p["requests"]
+        tokens_per_request = p["tokens_per_request"]
         prefix = p["prefix_tokens"]
+        prefix_per_request = p["prefix_tokens_per_request"]
         context = p["context"]
+        context_per_request = p["context_per_request"]
         heads = p["heads"]
         head_dim = p["head_dim"]
         topk = p["sparse_topk"]
         page = p["page_size"]
-        if prefix + tokens != context:
-            raise RuntimeError("DSA prefill workload requires prefix + local_tokens == context")
-        if prefix < topk:
+        if requests * tokens_per_request != tokens:
+            raise RuntimeError("DSA prefill requests * tokens_per_request mismatch")
+        if requests * prefix_per_request != prefix:
+            raise RuntimeError("DSA prefill requests * prefix_per_request mismatch")
+        if requests * context_per_request != context:
+            raise RuntimeError("DSA prefill requests * context_per_request mismatch")
+        if prefix_per_request + tokens_per_request != context_per_request:
+            raise RuntimeError("DSA prefill per-request prefix + tokens mismatch")
+        if prefix_per_request < topk:
             raise RuntimeError("DSA prefill scattered full-topk workload requires prefix >= topk")
 
         query = (
@@ -413,10 +423,19 @@ class Runtime:
 
         rows = self.torch.arange(tokens, device=self.device, dtype=self.torch.int64)[:, None]
         cols = self.torch.arange(topk, device=self.device, dtype=self.torch.int64)[None, :]
-        causal_limits = prefix + rows + 1
-        # Prime-stride permutation-like rows avoid the unrealistically contiguous
-        # gather pattern of a trailing window while remaining reproducible.
-        selected_tokens = (cols * 15485863 + rows * 32452843) % causal_limits
+        request_ids = rows // tokens_per_request
+        rows_in_request = rows % tokens_per_request
+        causal_limits = prefix_per_request + rows_in_request + 1
+        distribution = p["sequence_distribution"]
+        if distribution.endswith("scattered_topk"):
+            # Prime-stride permutation-like rows avoid the unrealistically contiguous
+            # gather pattern of a trailing window while remaining reproducible.
+            selected_local = (cols * 15485863 + rows_in_request * 32452843) % causal_limits
+        elif distribution.endswith("trailing_topk"):
+            selected_local = causal_limits - topk + cols
+        else:
+            raise RuntimeError(f"unsupported DSA prefill distribution: {distribution}")
+        selected_tokens = request_ids * context_per_request + selected_local
         block_tables = selected_tokens.to(self.torch.int32).unsqueeze(1)
 
         return {
@@ -429,7 +448,7 @@ class Runtime:
             "seq_lens": self.torch.full(
                 (tokens,), topk, dtype=self.torch.int32, device=self.device
             ),
-            "max_seq_len": context,
+            "max_seq_len": context_per_request,
             "sparse_topk": topk,
             # GLM-5.2 qk_head_dim = 192 (nope) + 64 (rope) = 256.
             "bmm1_scale": p["qk_head_dim"] ** -0.5,

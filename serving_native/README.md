@@ -120,7 +120,9 @@ buckets do not need to win. Configure that policy in SGLang with, for example,
 - DSA prefill is represented separately by
   `dsa_trtllm_prefill_m4096_ctx32768`: FP8 paged KV, 64 heads, top-k 2048,
   page size 64, and one final 4K chunk of a 32K sequence. This distribution is
-  encoded in the name; a different live distribution requires another workload.
+  encoded in the name. Two diagnostic correctness distributions are also named:
+  the same sequence with trailing top-k, and eight 512-token final chunks at
+  context 4096 with scattered top-k. They are not claims about the live indexer.
 - communication is represented explicitly by M16/M32 AllGather and DeepEP tasks.
 - the four-GPU diagnostic lane adds M16/M32 AllReduce, AllGather, and DeepEP
   tasks with `world_size=4`; EP4 has 64 local experts per rank.

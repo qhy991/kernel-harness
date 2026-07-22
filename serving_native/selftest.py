@@ -28,6 +28,8 @@ def main() -> int:
     assert "indexer_wk_weights_decode_m16" in names
     assert "dsa_trtllm_decode_m32" in names
     assert "dsa_trtllm_prefill_m4096_ctx32768" in names
+    assert "dsa_trtllm_prefill_m4096_ctx32768_trailing" in names
+    assert "dsa_trtllm_prefill_m4096_8seq_ctx4096_each" in names
     assert "moe_w13_grouped_decode_m16" in names
     assert "moe_w2_grouped_decode_m32" in names
     assert "deepep_normal_dispatch_prefill" in names
@@ -69,6 +71,15 @@ def main() -> int:
     assert dsa_prefill.params["workspace_bytes"] == 384 * 1024 * 1024
     assert dsa_prefill.params["execution_mode"] == "eager"
     assert dsa_prefill.params["context_parallel"] == 1
+    assert {
+        workload.params["sequence_distribution"]
+        for workload in WORKLOADS.values()
+        if workload.family == "dsa_trtllm_prefill"
+    } == {
+        "single_sequence_final_chunk_scattered_topk",
+        "single_sequence_final_chunk_trailing_topk",
+        "eight_sequence_final_chunks_scattered_topk",
+    }
     assert {
         workload.params["local_tokens"]
         for workload in WORKLOADS.values()

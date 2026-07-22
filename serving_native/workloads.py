@@ -45,8 +45,11 @@ WORKLOADS: dict[str, Workload] = {
         dict(
             local_tokens=4096,
             requests=1,
+            tokens_per_request=4096,
             prefix_tokens=28672,
+            prefix_tokens_per_request=28672,
             context=32768,
+            context_per_request=32768,
             heads=64,
             qk_nope_head_dim=192,
             kv_lora_rank=512,
@@ -72,6 +75,93 @@ WORKLOADS: dict[str, Workload] = {
             "32768-token sequence. Each query has a deterministic scattered causal "
             "top-2048 table. Standalone world_size=1 isolates the exact production "
             "FlashInfer/TRT-LLM call; eight-rank serving acceptance remains separate."
+        ),
+    ),
+    "dsa_trtllm_prefill_m4096_ctx32768_trailing": Workload(
+        "dsa_trtllm_prefill_m4096_ctx32768_trailing",
+        "dsa_trtllm_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa_backend."
+            "DeepseekSparseAttnBackend._forward_trtllm -> "
+            "flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla"
+        ),
+        dict(
+            local_tokens=4096,
+            requests=1,
+            tokens_per_request=4096,
+            prefix_tokens=28672,
+            prefix_tokens_per_request=28672,
+            context=32768,
+            context_per_request=32768,
+            heads=64,
+            qk_nope_head_dim=192,
+            kv_lora_rank=512,
+            qk_rope_head_dim=64,
+            head_dim=576,
+            qk_head_dim=256,
+            value_dim=512,
+            sparse_topk=2048,
+            page_size=64,
+            workspace_bytes=384 * 1024 * 1024,
+            query_dtype="float8_e4m3fn",
+            kv_dtype="float8_e4m3fn",
+            output_dtype="bfloat16",
+            sequence_distribution="single_sequence_final_chunk_trailing_topk",
+            execution_mode="eager",
+            attention_tp=1,
+            attention_dp=8,
+            context_parallel=1,
+            deployment_world_size=8,
+        ),
+        (
+            "Diagnostic alternate index distribution for the same exact production "
+            "ABI: the top-2048 keys immediately preceding each query. It is not "
+            "asserted to be the live DSA indexer distribution."
+        ),
+    ),
+    "dsa_trtllm_prefill_m4096_8seq_ctx4096_each": Workload(
+        "dsa_trtllm_prefill_m4096_8seq_ctx4096_each",
+        "dsa_trtllm_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa_backend."
+            "DeepseekSparseAttnBackend._forward_trtllm -> "
+            "flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla"
+        ),
+        dict(
+            local_tokens=4096,
+            requests=8,
+            tokens_per_request=512,
+            prefix_tokens=28672,
+            prefix_tokens_per_request=3584,
+            context=32768,
+            context_per_request=4096,
+            heads=64,
+            qk_nope_head_dim=192,
+            kv_lora_rank=512,
+            qk_rope_head_dim=64,
+            head_dim=576,
+            qk_head_dim=256,
+            value_dim=512,
+            sparse_topk=2048,
+            page_size=64,
+            workspace_bytes=384 * 1024 * 1024,
+            query_dtype="float8_e4m3fn",
+            kv_dtype="float8_e4m3fn",
+            output_dtype="bfloat16",
+            sequence_distribution="eight_sequence_final_chunks_scattered_topk",
+            execution_mode="eager",
+            attention_tp=1,
+            attention_dp=8,
+            context_parallel=1,
+            deployment_world_size=8,
+        ),
+        (
+            "Diagnostic request packing: eight 512-token final chunks, each at "
+            "context 4096, with deterministic scattered causal top-2048 tables."
         ),
     ),
     "dp_allgather_prefill": Workload(
