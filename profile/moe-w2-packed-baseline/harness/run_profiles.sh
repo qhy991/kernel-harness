@@ -80,6 +80,20 @@ validate_config() {
         --expected-alignment "$ALIGNMENT"
 }
 
+require_profiled_kernel() {
+    local report="$1"
+    local kind="$2"
+    local extract="$3"
+    if [[ ! -s "$report" ]]; then
+        echo "$kind report missing or empty: $report" >&2
+        exit 65
+    fi
+    if ! grep -Fq 'sm100_fp8_fp4_gemm_1d1d' "$extract"; then
+        echo "$kind report did not capture the selected W2 kernel: $report" >&2
+        exit 65
+    fi
+}
+
 for bucket in m16 m32 m16_current_source_m5 m32_current_source_m9; do
     workload="moe_w2_grouped_decode_${bucket}"
     target_args=(
@@ -102,6 +116,16 @@ for bucket in m16 m32 m16_current_source_m5 m32_current_source_m9; do
         --metadata "$nsys_metadata" \
         2>&1 | tee "$nsys_log"
     validate_config "$nsys_metadata" "$workload"
+    nsys_report="$report_dir/nsys_${bucket}.nsys-rep"
+    nsys_extract="$analysis_dir/nsys_cuda_gpu_kern_sum_${bucket}.csv"
+    nsys stats \
+        --force-export=true \
+        --sqlite "$analysis_dir/nsys_${bucket}.sqlite" \
+        --report cuda_gpu_kern_sum \
+        --format csv \
+        --output - \
+        "$nsys_report" > "$nsys_extract"
+    require_profiled_kernel "$nsys_report" "Nsight Systems" "$nsys_extract"
 
     full_log="$report_dir/full_${bucket}.log"
     full_metadata="$analysis_dir/ncu_full_metadata_${bucket}.json"
@@ -119,6 +143,10 @@ for bucket in m16 m32 m16_current_source_m5 m32_current_source_m9; do
         --metadata "$full_metadata" \
         2>&1 | tee "$full_log"
     validate_config "$full_metadata" "$workload"
+    full_report="$report_dir/full_${bucket}.ncu-rep"
+    full_extract="$analysis_dir/ncu_full_details_${bucket}.csv"
+    ncu --import "$full_report" --page details --csv > "$full_extract"
+    require_profiled_kernel "$full_report" "Nsight Compute full" "$full_extract"
 
     source_log="$report_dir/source_${bucket}.log"
     source_metadata="$analysis_dir/ncu_source_metadata_${bucket}.json"
@@ -134,6 +162,10 @@ for bucket in m16 m32 m16_current_source_m5 m32_current_source_m9; do
         --metadata "$source_metadata" \
         2>&1 | tee "$source_log"
     validate_config "$source_metadata" "$workload"
+    source_report="$report_dir/source_${bucket}.ncu-rep"
+    source_extract="$analysis_dir/ncu_source_details_${bucket}.csv"
+    ncu --import "$source_report" --page details --csv > "$source_extract"
+    require_profiled_kernel "$source_report" "Nsight Compute source" "$source_extract"
 done
 
 echo "profile attempt: $attempt"

@@ -8,8 +8,8 @@ case "$ALIGNMENT" in
     32|64|96|128) ;;
     *) echo "invalid MOE_W2_ALIGNMENT=$ALIGNMENT" >&2; exit 64 ;;
 esac
-if [[ "$ATTEMPT" == */* ]]; then
-    echo "MOE_W2_PROFILE_ATTEMPT must be one directory name" >&2
+if [[ ! "$ATTEMPT" =~ ^profile_[A-Za-z0-9_.-]+$ ]]; then
+    echo "MOE_W2_PROFILE_ATTEMPT is not a generated profile attempt name" >&2
     exit 64
 fi
 if [[ "$ALIGNMENT" == 128 ]]; then
@@ -31,7 +31,10 @@ fi
 export PYTHONPATH="$NCU_PYTHON${PYTHONPATH:+:$PYTHONPATH}"
 
 for bucket in m16 m32 m16_current_source_m5 m32_current_source_m9; do
-    for report in "$REPORT_DIR/full_${bucket}.ncu-rep" "$REPORT_DIR/source_${bucket}.ncu-rep"; do
+    for report in \
+        "$REPORT_DIR/nsys_${bucket}.nsys-rep" \
+        "$REPORT_DIR/full_${bucket}.ncu-rep" \
+        "$REPORT_DIR/source_${bucket}.ncu-rep"; do
         if [[ ! -s "$report" ]]; then
             echo "profile report missing or empty: $report" >&2
             exit 65

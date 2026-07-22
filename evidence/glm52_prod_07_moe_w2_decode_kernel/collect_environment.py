@@ -204,6 +204,7 @@ def main() -> int:
                 "SGLANG_JIT_DEEPGEMM_PRECOMPILE",
                 "SGLANG_JIT_DEEPGEMM_FAST_WARMUP",
                 "SGL_DG_USE_NVRTC",
+                "DG_JIT_USE_NVRTC",
                 "SGLANG_DEEPGEMM_SANITY_CHECK",
                 "SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK",
                 "SGLANG_DG_CACHE_DIR",
@@ -215,6 +216,8 @@ def main() -> int:
                 "DG_JIT_WITH_LINEINFO",
                 "DG_JIT_PTXAS_VERBOSE",
                 "DG_JIT_DUMP_ASM",
+                "DG_PRINT_CONFIGS",
+                "DG_USE_NVIDIA_TOOLS",
             )
         },
     }

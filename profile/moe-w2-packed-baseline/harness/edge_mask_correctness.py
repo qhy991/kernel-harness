@@ -58,6 +58,14 @@ EXPECTED_M = {
     "moe_w2_grouped_decode_m16_current_source_m5": 5,
     "moe_w2_grouped_decode_m32_current_source_m9": 9,
 }
+TENSOR_ABI = {
+    "activation_fp8": ((32, 1024, 2048), (2097152, 2048, 1), "torch.float8_e4m3fn", True),
+    "activation_scale": ((32, 1024, 4), (4096, 1, 1024), "torch.int32", False),
+    "weight_fp8": ((32, 6144, 2048), (12582912, 2048, 1), "torch.float8_e4m3fn", True),
+    "weight_scale": ((32, 6144, 4), (24576, 1, 6144), "torch.int32", False),
+    "out": ((32, 1024, 6144), (6291456, 6144, 1), "torch.bfloat16", True),
+    "masked_m": ((32,), (1,), "torch.int32", True),
+}
 INPUT_KEYS = (
     "activation_fp8",
     "activation_scale",
@@ -72,10 +80,11 @@ os.environ["SGLANG_DEEPGEMM_PDL"] = "1"
 os.environ["SGLANG_JIT_DEEPGEMM_PRECOMPILE"] = "0"
 os.environ["SGLANG_JIT_DEEPGEMM_FAST_WARMUP"] = "0"
 os.environ["SGL_DG_USE_NVRTC"] = "0"
+os.environ["DG_JIT_USE_NVRTC"] = "0"
 os.environ["SGLANG_DEEPGEMM_SANITY_CHECK"] = "0"
 os.environ.setdefault("SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK", "1024")
-os.environ.setdefault("SGLANG_DG_CACHE_DIR", str(DEFAULT_JIT_CACHE))
-os.environ.setdefault("DG_JIT_CACHE_DIR", os.environ["SGLANG_DG_CACHE_DIR"])
+os.environ["SGLANG_DG_CACHE_DIR"] = str(DEFAULT_JIT_CACHE)
+os.environ["DG_JIT_CACHE_DIR"] = str(DEFAULT_JIT_CACHE)
 os.environ.setdefault("DG_PRINT_CONFIGS", "1")
 sys.path[:0] = [
     str(DEEP_GEMM_ROOT),
@@ -103,6 +112,13 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp.{os.getpid()}")
+    temporary.write_text(text)
+    os.replace(temporary, path)
 
 
 def _git_state(path: Path) -> dict[str, Any]:
@@ -211,11 +227,39 @@ def _validate_provenance() -> dict[str, Any]:
             "SGLANG_DG_CACHE_DIR and DG_JIT_CACHE_DIR must resolve to one "
             f"isolated cache: {sglang_cache} != {deep_gemm_cache}"
         )
+    if sglang_cache != DEFAULT_JIT_CACHE:
+        raise RuntimeError(
+            f"edge correctness cache escaped isolation: {sglang_cache} != "
+            f"{DEFAULT_JIT_CACHE}"
+        )
     if os.environ.get("CUDA_VISIBLE_DEVICES") != "0,1,2,3":
         raise RuntimeError(
             "run this CUDA checker through with_all_gpus_lock.sh; expected "
             "CUDA_VISIBLE_DEVICES=0,1,2,3"
         )
+    required_env = {
+        "SGLANG_GLM52_OPT": "0",
+        "SGLANG_DEEPGEMM_PDL": "1",
+        "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+        "SGLANG_JIT_DEEPGEMM_FAST_WARMUP": "0",
+        "SGL_DG_USE_NVRTC": "0",
+        "DG_JIT_USE_NVRTC": "0",
+        "SGLANG_DEEPGEMM_SANITY_CHECK": "0",
+    }
+    drift = {
+        key: os.environ.get(key)
+        for key, expected in required_env.items()
+        if os.environ.get(key) != expected
+    }
+    if drift:
+        raise RuntimeError(f"edge correctness environment drifted: {drift}")
+    if torch.cuda.device_count() != 4:
+        raise RuntimeError(
+            f"four-GPU lock exposure drifted: {torch.cuda.device_count()} devices"
+        )
+    device_names = [torch.cuda.get_device_name(index) for index in range(4)]
+    if any("B200" not in name for name in device_names):
+        raise RuntimeError(f"edge checker requires four B200 devices: {device_names}")
 
     return {
         "sglang_root": str(SGLANG_ROOT),
@@ -227,6 +271,7 @@ def _validate_provenance() -> dict[str, Any]:
         "deep_gemm_device_source": str(device_source_path),
         "sha256": observed_hashes,
         "jit_cache": str(deep_gemm_cache),
+        "visible_device_names": device_names,
     }
 
 
@@ -241,22 +286,20 @@ def _tensor_meta(tensor: torch.Tensor) -> dict[str, Any]:
 
 
 def _validate_production_tensor_abi(inputs: dict[str, Any]) -> dict[str, Any]:
-    expected = {
-        "activation_fp8": ((32, 1024, 2048), torch.float8_e4m3fn),
-        "activation_scale": ((32, 1024, 4), torch.int32),
-        "weight_fp8": ((32, 6144, 2048), torch.float8_e4m3fn),
-        "weight_scale": ((32, 6144, 4), torch.int32),
-        "out": ((32, 1024, 6144), torch.bfloat16),
-        "masked_m": ((32,), torch.int32),
-    }
     metadata = {}
-    for key, (shape, dtype) in expected.items():
+    for key, (shape, stride, dtype, contiguous) in TENSOR_ABI.items():
         tensor = inputs[key]
-        if tuple(tensor.shape) != shape or tensor.dtype != dtype or not tensor.is_cuda:
+        observed = (
+            tuple(tensor.shape),
+            tuple(tensor.stride()),
+            str(tensor.dtype),
+            bool(tensor.is_contiguous()),
+        )
+        expected = (shape, stride, dtype, contiguous)
+        if observed != expected or not tensor.is_cuda:
             raise AssertionError(
-                f"{key} ABI mismatch: shape={tuple(tensor.shape)} "
-                f"dtype={tensor.dtype} device={tensor.device}; expected "
-                f"shape={shape} dtype={dtype} on CUDA"
+                f"{key} ABI mismatch: observed={observed} device={tensor.device}; "
+                f"expected={expected} on CUDA"
             )
         metadata[key] = _tensor_meta(tensor)
     return metadata
@@ -494,6 +537,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.num_sms is not None and args.num_sms <= 0:
         parser.error("--num-sms must be positive")
+    if args.output.exists():
+        raise FileExistsError(f"refusing to overwrite edge evidence: {args.output}")
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is required")
 
@@ -502,6 +547,8 @@ def main() -> int:
     stock_alignment = int(get_mk_alignment_for_contiguous_layout())
     stock_num_sms = int(deep_gemm.get_num_sms())
     active_pdl = bool(deep_gemm.get_pdl())
+    if stock_alignment != 128:
+        raise RuntimeError(f"stock DeepGEMM alignment drifted: {stock_alignment}")
     if not active_pdl:
         raise RuntimeError("Runtime did not apply SGLang's production PDL policy")
     try:
@@ -588,6 +635,7 @@ def main() -> int:
                     "SGLANG_JIT_DEEPGEMM_FAST_WARMUP"
                 ),
                 "sgl_dg_use_nvrtc": os.environ.get("SGL_DG_USE_NVRTC"),
+                "dg_jit_use_nvrtc": os.environ.get("DG_JIT_USE_NVRTC"),
                 "sglang_deepgemm_sanity_check": os.environ.get(
                     "SGLANG_DEEPGEMM_SANITY_CHECK"
                 ),
@@ -598,8 +646,7 @@ def main() -> int:
         }
         rendered = json.dumps(result, indent=2, sort_keys=True)
         print(rendered, flush=True)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(rendered + "\n")
+        _atomic_write_text(args.output, rendered + "\n")
         return 0 if passed else 2
     finally:
         deep_gemm.set_num_sms(stock_num_sms)
