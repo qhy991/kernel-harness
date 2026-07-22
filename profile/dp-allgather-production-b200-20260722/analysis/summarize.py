@@ -167,6 +167,17 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
     if not isinstance(sg_start, dict):
         sg_start = {}
     imports = metadata.get("imports", {}) if isinstance(metadata, dict) else {}
+    harness_sources = (
+        metadata.get("harness_sources", {}) if isinstance(metadata, dict) else {}
+    )
+    if not isinstance(harness_sources, dict):
+        harness_sources = {}
+    runner_source = harness_sources.get("runner", {})
+    workloads_source = harness_sources.get("workloads", {})
+    if not isinstance(runner_source, dict):
+        runner_source = {}
+    if not isinstance(workloads_source, dict):
+        workloads_source = {}
     loaded_imports_match = bool(imports) and all(
         isinstance(item, dict)
         and (not item.get("loaded") or item.get("matches_expected") is True)
@@ -255,6 +266,8 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
         "correctness_contract": explicit_correctness,
         "candidate": candidate_path,
         "kernel_harness_head": git_metadata.get("kernel_harness_head", ""),
+        "runner_sha256": runner_source.get("sha256", ""),
+        "workloads_sha256": workloads_source.get("sha256", ""),
         "kernel_harness_status": git_metadata.get("kernel_harness_status", []),
         "sglang_head": git_metadata.get("sglang_head", ""),
         "sglang_status": git_metadata.get("sglang_status", []),
@@ -288,6 +301,11 @@ def _row(path: Path, payload: dict[str, Any]) -> dict[str, Any] | None:
 def _oracle_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     grouped: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
     for row in rows:
+        harness_signature = (
+            f"sources:{row['runner_sha256']}:{row['workloads_sha256']}"
+            if row["runner_sha256"] and row["workloads_sha256"]
+            else f"legacy-head:{row['kernel_harness_head']}"
+        )
         key = (
             row["workload"],
             row["world_size"],
@@ -295,7 +313,7 @@ def _oracle_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             row["candidate_sha256"],
             row["nccl_algo_env"] or "auto",
             row["nccl_proto_env"] or "auto",
-            row["kernel_harness_head"],
+            harness_signature,
             row["sglang_head"],
         )
         grouped.setdefault(key, []).append(row)
@@ -337,8 +355,11 @@ def _oracle_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "candidate_sha256": key[3],
                 "nccl_algo_env": key[4],
                 "nccl_proto_env": key[5],
-                "kernel_harness_head": key[6],
+                "harness_signature": key[6],
                 "sglang_head": key[7],
+                "kernel_harness_heads": sorted(
+                    {str(row["kernel_harness_head"]) for row in members}
+                ),
                 "sessions": len(members),
                 "paired_sessions": paired_sessions,
                 "oracle_eligible_sessions": len(eligible_members),

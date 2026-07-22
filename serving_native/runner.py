@@ -1365,6 +1365,16 @@ def _run_metadata(
             name: _import_metadata(path, source_modules[name])
             for name, path in source_paths.items()
         },
+        "harness_sources": {
+            "runner": {
+                "path": str(Path(__file__).resolve()),
+                "sha256": _file_sha256(Path(__file__).resolve()),
+            },
+            "workloads": {
+                "path": str((HERE / "workloads.py").resolve()),
+                "sha256": _file_sha256((HERE / "workloads.py").resolve()),
+            },
+        },
         "candidate": (
             {
                 "path": str(candidate_path),

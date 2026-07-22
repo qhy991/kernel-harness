@@ -45,6 +45,10 @@ def _payload(*, repeat: int = 30) -> dict:
         },
         "metadata": {
             "candidate": {"sha256": "abc", "applicable": True},
+            "harness_sources": {
+                "runner": {"sha256": "runner-sha"},
+                "workloads": {"sha256": "workloads-sha"},
+            },
             "imports": {
                 "pynccl": {"loaded": True, "matches_expected": True}
             },
@@ -103,6 +107,7 @@ class CampaignSummaryEligibilityTest(unittest.TestCase):
         for index in range(3):
             row = dict(base)
             row["artifact"] = f"eligible-{index}.json"
+            row["kernel_harness_head"] = f"evidence-commit-{index}"
             rows.append(row)
         excluded = dict(base)
         excluded["artifact"] = "probe.json"
