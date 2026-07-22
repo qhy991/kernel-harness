@@ -208,6 +208,16 @@ def main() -> int:
             )
         },
     }
+    deep_gemm.set_pdl(original_pdl)
+    restored_pdl = bool(deep_gemm.get_pdl())
+    if restored_pdl != original_pdl:
+        raise RuntimeError(
+            f"DeepGEMM PDL restore failed: {restored_pdl} != {original_pdl}"
+        )
+    payload["deep_gemm"]["pdl_restore"] = {
+        "restored": True,
+        "restored_value": restored_pdl,
+    }
     rendered = json.dumps(payload, indent=2, sort_keys=True)
     print(rendered)
     (Path(__file__).resolve().parent / "environment.json").write_text(rendered + "\n")
