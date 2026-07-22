@@ -76,5 +76,9 @@ A bucket may be enabled only when all of these pass:
 
 Until the artifacts above exist and pass, production policy is stock
 SGLang/DeepGEMM/DeepEP for M16 and M32 and for every active or unknown overlap
-state. Local single-GPU and EP4 results may prioritize this rerun, but cannot
-enable a production bucket.
+state. Resolve the file named by `$SGLANG_GLM52_ENV_FILE`, the default
+`/home/ubuntu/wwxq/cache/sglang/glm52_opt.env`, and the SGLang-repository
+`glm52_opt/runtime.env` to OPT0 (or keep them absent) before setting
+`SGLANG_GLM52_OPT=0`, because worker startup can re-apply those files. Local
+single-GPU and EP4 results may prioritize this rerun, but cannot enable a
+production bucket.

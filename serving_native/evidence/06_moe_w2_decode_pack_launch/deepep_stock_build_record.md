@@ -2,8 +2,9 @@
 
 This goal uses a CPU-copied stock artifact for EP4 diagnostics. It did not
 modify DeepEP source, install a package into the shared venv, or perform an
-unlocked GPU import. Runtime import resolution remains pending the locked
-campaign.
+unlocked GPU import. The locked campaign resolved and imported this exact
+extension on all four visible B200 GPUs; that result remains EP4 diagnostic
+infrastructure, not EP8 acceptance.
 
 ## Source and build identity
 
@@ -53,8 +54,14 @@ SGLANG_ROOT=/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang 
 
 The campaign canonicalizes this overlay path, requires exactly one extension,
 and rejects any extension hash other than the value above before importing it.
-It then records the resolved `deep_ep`, `deep_ep_cpp`, NVSHMEM runtime, device,
-and four-rank identities in `runtime_probe.json` and every EP4 RESULT_JSON.
+The one-process probe at
+`/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/artifacts/moe_w2_decode_pack_launch_20260722_a/runtime_probe.json`
+records the resolved Python module and extension, extension hash, four visible
+devices, device-0 identity, and stock config objects. The EP4 schema-3 records
+separately record the common binary identity plus four-rank device, stream,
+transport, and buffer identities. The strict campaign reducer passed with 24 EP4 records and six
+matching Nsight Systems reports; the runtime probe resolved extension SHA256
+`3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0`.
 
 This dependency is stock diagnostic infrastructure, not a candidate or EP8
 artifact. Its source wheel path lives in the separately isolated goal-25

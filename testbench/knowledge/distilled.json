@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -265,6 +265,82 @@
       ],
       "whys": [
         "The quick no-baseline sweep showed no credible dual-shape direction: lower SM counts hurt M=16 or only tied M=32 within noise, so no setting justified a final merge."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::serving-safe-registry-dispatch",
+      "bottleneck": "launch-overhead",
+      "technique": "serving-safe-registry-dispatch",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_down"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Paired serving-native trials lost in both local decode buckets because the safe registry path added host/inter-kernel gap without reducing grouped-GEMM device work."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::reuse-w2-output-floor",
+      "bottleneck": "launch-overhead",
+      "technique": "reuse-w2-output-floor",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_down"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "No CUDA API call named cudaMalloc* or cudaFree* was observed, the profile does not rule out cuMem* or host bookkeeping, and a process-global output is unsafe across concurrent requests, streams, and graph instances."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::remove-online-scale-pack",
+      "bottleneck": "launch-overhead",
+      "technique": "remove-online-scale-pack",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_down"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The caller already produced the required packed int32 UE8M0 activation and weight scales, so an online float-scale adapter would add work rather than remove it."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::direct-deepgemm-launch-floor",
+      "bottleneck": "launch-overhead",
+      "technique": "direct-deepgemm-launch-floor",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_down"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The diagnostic omitted the compile hook, registry policy, active-overlap and recipe forwarding, and overlap return contract, so its lower floor was not production-deployable."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

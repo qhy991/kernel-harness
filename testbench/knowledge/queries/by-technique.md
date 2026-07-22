@@ -29,6 +29,10 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## direct-deepgemm-launch-floor
+
+- `glm52--moe_down_proj_decode--b200--20260722a` [no-win] moe_down/decode — For packed FP8 grouped-MoE decode, prove the caller representation and allocator behavior before porting a pack or adding buffer reuse. A lower-op launch floor is not deployable when it drops wrapper hooks, overlap, recipes, signals, or return semantics; require a safe wrapper and full-topology region gain, otherwise retain stock fallback.
+
 ## direct-output-two-stage-fallback
 
 - `glm52--routed_swiglu_prefill--b200--20260715a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — Contiguous SwiGLU+FP8 GLM prefill wins that write quantized payloads into provided out buffers ARE real sglang drop-ins at the dsv4/sgl_kernel launch site. If integrate fails on Float8, fix the harness compare path before abandoning the solution.
@@ -89,6 +93,10 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## remove-online-scale-pack
+
+- `glm52--moe_down_proj_decode--b200--20260722a` [no-win] moe_down/decode — For packed FP8 grouped-MoE decode, prove the caller representation and allocator behavior before porting a pack or adding buffer reuse. A lower-op launch floor is not deployable when it drops wrapper hooks, overlap, recipes, signals, or return semantics; require a safe wrapper and full-topology region gain, otherwise retain stock fallback.
+
 ## restore-production-dispatch
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
@@ -96,6 +104,10 @@
 ## restore-production-wrapper
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## reuse-w2-output-floor
+
+- `glm52--moe_down_proj_decode--b200--20260722a` [no-win] moe_down/decode — For packed FP8 grouped-MoE decode, prove the caller representation and allocator behavior before porting a pack or adding buffer reuse. A lower-op launch floor is not deployable when it drops wrapper hooks, overlap, recipes, signals, or return semantics; require a safe wrapper and full-topology region gain, otherwise retain stock fallback.
 
 ## routing-method-topk-type-1
 
@@ -105,6 +117,10 @@
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714b` [no-win] Routed Expert Gate+Up NVFP4/decode — For GLM-5.2 NVFP4 MoE decode on sm_100, enabling FlashInfer PDL may shift median latency by about 1-2%, but it is not stable enough to satisfy the conservative gate on the M=16/32 sweep. The main remaining headroom is likely reducing fixed TRT-LLM runner overhead or exposing a gate-up-only primitive instead of timing the fused MoE path.
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714a` [no-win] Routed Expert Gate+Up NVFP4/decode — For a new SGLang NVFP4 MoE task, first validate the exact FlashInfer TRT-LLM packed tensor and scale contract separately from FP8 DeepGEMM. A pass-through baseline is useful for contract validation but provides no speedup; future work must reduce TRTLLM runner overhead or expose a gate-up-only primitive for the M=16/32 decode regime.
+
+## serving-safe-registry-dispatch
+
+- `glm52--moe_down_proj_decode--b200--20260722a` [no-win] moe_down/decode — For packed FP8 grouped-MoE decode, prove the caller representation and allocator behavior before porting a pack or adding buffer reuse. A lower-op launch floor is not deployable when it drops wrapper hooks, overlap, recipes, signals, or return semantics; require a safe wrapper and full-topology region gain, otherwise retain stock fallback.
 
 ## sgl-kernel-fused-swiglu-quant
 

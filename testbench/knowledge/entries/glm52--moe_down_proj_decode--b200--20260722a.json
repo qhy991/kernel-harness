@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_down_proj_decode--b200--20260722a",
+  "date": "2026-07-22",
+  "model": "glm52",
+  "task": "glm52/moe_down_proj_decode",
+  "op": "moe_down",
+  "family": "moe",
+  "phase": "decode",
+  "shapes": {
+    "E_local": 32,
+    "expert_slab": 1024,
+    "K": 2048,
+    "N": 6144,
+    "top_k": 8,
+    "M_sweep": [
+      16,
+      32
+    ],
+    "plan_expected_m": [
+      4,
+      8
+    ],
+    "current_source_expected_m": [
+      5,
+      9
+    ],
+    "production_topology": "EP8",
+    "local_diagnostic_topology": "EP4"
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "5fefdc10f",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "deep_gemm.fp8_m_grouped_gemm_nt_masked reached through SGLang grouped_gemm_nt_f8f8bf16_masked",
+  "bottleneck": {
+    "kind": "launch-overhead",
+    "evidence": "The locked serving-native Nsight Systems handoff campaign found no CUDA API call named cudaMalloc* or cudaFree* in correlated timed windows; this does not rule out cuMem* or host allocator bookkeeping. Direct lower-op calls preserved grouped-GEMM device work while reducing host/inter-kernel gap, whereas the fail-closed SGLang registry path added gap and lost."
+  },
+  "approaches": [
+    {
+      "technique": "remove-online-scale-pack",
+      "summary": "Audited the reached fused SwiGLU/quant-to-W2 handoff before porting any synthetic scale pack.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The caller already produced the required packed int32 UE8M0 activation and weight scales, so an online float-scale adapter would add work rather than remove it."
+    },
+    {
+      "technique": "direct-deepgemm-launch-floor",
+      "summary": "Bypassed the SGLang grouped wrapper to quantify the no-overlap lower-op launch floor on the same packed inputs.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The diagnostic omitted the compile hook, registry policy, active-overlap and recipe forwarding, and overlap return contract, so its lower floor was not production-deployable."
+    },
+    {
+      "technique": "reuse-w2-output-floor",
+      "summary": "Reused one prewarmed BF16 output as a diagnostic allocation lower bound without caching input tensors.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "No CUDA API call named cudaMalloc* or cudaFree* was observed, the profile does not rule out cuMem* or host bookkeeping, and a process-global output is unsafe across concurrent requests, streams, and graph instances."
+    },
+    {
+      "technique": "serving-safe-registry-dispatch",
+      "summary": "Exercised the reached fail-closed SGLang MoE registry with packed UE8M0 inputs, exact decode buckets, stock fallback, and local graph checks.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Paired serving-native trials lost in both local decode buckets because the safe registry path added host/inter-kernel gap without reducing grouped-GEMM device work."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "no-recipe"
+  },
+  "lesson": "For packed FP8 grouped-MoE decode, prove the caller representation and allocator behavior before porting a pack or adding buffer reuse. A lower-op launch floor is not deployable when it drops wrapper hooks, overlap, recipes, signals, or return semantics; require a safe wrapper and full-topology region gain, otherwise retain stock fallback.",
+  "transfers_to": [
+    "packed UE8M0 grouped-MoE decode on B200",
+    "small-M production wrappers with CUDA Graph and overlap contracts"
+  ],
+  "caveats": [
+    "No frozen glm52/moe_down_proj_decode gate was run in this production-serving session, so all frozen-gate performance fields are null and no shapes_won or shapes_regressed aggregate is claimed.",
+    "Serving-native benchmark and profiler results live in the campaign evidence, not in the knowledge result fields governed by evaluate_task.py.",
+    "This four-GPU host provided only EP4 communication diagnostics; it did not validate EP8, the production decode graph, active overlap, or SGLang server end-to-end behavior.",
+    "The plan catalogue expected_m values differ from current-source values, and deployed EP8 resolution remains externally unverified.",
+    "The direct-launch and output-reuse variants were diagnostic floors only and must not be enabled in production."
+  ],
+  "agent": "Codex"
+}
