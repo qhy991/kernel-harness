@@ -1,6 +1,26 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 14,
   "mistakes": [
+    {
+      "class": "launch-overhead::sglang-cutedsl-tgv-direct",
+      "bottleneck": "launch-overhead",
+      "technique": "sglang-cutedsl-tgv-direct",
+      "count": 2,
+      "distinct_entries": 2,
+      "ops": [
+        "indexer_wk_weights_fused"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The TGV launch and tactic overhead exceeded stock cuBLAS latency and made every confirmed full-region repeat regress.",
+        "The exact paired results in exact_bf16_wq/region_tgv_01.json through region_tgv_03.json are 0.568669x, 0.567336x, and 0.517108x, so every 60-pair repetition is a decisive regression."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": true
+    },
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
       "bottleneck": "launch-overhead",
@@ -16,6 +36,26 @@
       "whys": [
         "The integration recipe compares separate uninitialized output buffers for empty experts that DeepGEMM intentionally leaves untouched; computed expert rows match, but empty rows contain unrelated memory.",
         "The integration recipe compares separate uninitialized output buffers for empty experts that DeepGEMM intentionally leaves untouched; computed expert rows match, but empty rows contain unrelated memory."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": true
+    },
+    {
+      "class": "launch-overhead::flashinfer-bf16-backend-sweep",
+      "bottleneck": "launch-overhead",
+      "technique": "flashinfer-bf16-backend-sweep",
+      "count": 2,
+      "distinct_entries": 2,
+      "ops": [
+        "indexer_wk_weights_fused"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Every backend lost on the isolated projection, so none could plausibly improve the containing indexer schedule.",
+        "Those isolated rows do not construct wq_b or RoPE and remain valid, but every backend is slower at 0.109375x to 0.315262x; none warrants another corrected containing-region run."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,
@@ -56,6 +96,26 @@
       "whys": [
         "Run-to-run noise plus clone/setup variation made the pass-through candidate slightly slower than the cached reference; no algorithmic optimization was attempted yet.",
         "The pass-through candidate was correct but slightly slower than the live reference under repeat-3 noise."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": true
+    },
+    {
+      "class": "launch-overhead::aten-torch-mm-direct",
+      "bottleneck": "launch-overhead",
+      "technique": "aten-torch-mm-direct",
+      "count": 2,
+      "distinct_entries": 2,
+      "ops": [
+        "indexer_wk_weights_fused"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "All isolated repeats regressed and the region's single favorable repeat was not stable against the measured identity-control noise.",
+        "Corrected isolated results are 0.991200x, 0.981217x, and 0.997276x; corrected full-region results are 1.009863x, 0.980541x, and 0.997941x, with no repetition clearing the 1.03x gate."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,
@@ -265,6 +325,63 @@
       ],
       "whys": [
         "The quick no-baseline sweep showed no credible dual-shape direction: lower SM counts hurt M=16 or only tied M=32 within noise, so no setting justified a final merge."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::stock-bf16-single-stream-schedule",
+      "bottleneck": "launch-overhead",
+      "technique": "stock-bf16-single-stream-schedule",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_wk_weights_fused"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The three 60-pair results are 0.974558x, 1.201739x, and 0.971418x, so only one noisy repetition passes; exact_single_stream_range_analysis.json additionally shows 1.879x projected span and 1.475x host range versus matched stock."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::k-before-q-stream-schedule",
+      "bottleneck": "launch-overhead",
+      "technique": "k-before-q-stream-schedule",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_wk_weights_fused"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The source trial did not produce stable paired gains and its profiler capture enlarged host and projected-GPU spans while leaving kernel time unchanged, so it was reverted."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::fixed-model-contract-audit",
+      "bottleneck": "launch-overhead",
+      "technique": "fixed-model-contract-audit",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_wk_weights_fused"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The audit found BF16 wq_b and RoPE 1048576/8000000, so the old FP8-wq full-region, K-before-Q, and post-revert region measurements exercised the wrong executable graph and are retained only as superseded provenance."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

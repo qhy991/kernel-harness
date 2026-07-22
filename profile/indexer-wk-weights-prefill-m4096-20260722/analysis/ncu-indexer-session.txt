@@ -1,0 +1,47 @@
+Launch Settings
+--------------------- ------------------------------------------------------------------------------------------------------------------------
+Launch Attribute      Value                                                                                                                   
+--------------------- ------------------------------------------------------------------------------------------------------------------------
+Profiler Command Line /opt/nvidia/nsight-compute/2026.1.1/target/linux-desktop-glibc_2_11_3-x64/ncu --set full --section PmSampling --section 
+                      PmSampling_WarpStates --target-processes all -k regex:.*(fused_q_indexer_rope_hadamard_quant|fused_k_indexer_norm_rope_s
+                      tore).* -c 2 -f -o /home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/profile/indexer-wk-weight
+                      s-prefill-m4096-20260722/reports/full-stock-indexer-post-m4096 /home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_pref
+                      ill/kernel-harness/.venv/bin/python /home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/profile/
+                      indexer-wk-weights-prefill-m4096-20260722/harness/profile_indexer_region.py --warmup 2 --trace-output /home/qinhaiyan/gl
+                      m52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/evidence/glm52_prod_05_indexer_k_weights_prefill/runtime_abi_t
+                      race_ncu_stock.json                                                                                                     
+
+Session Info
+--------------------- -----------------------------------------------------------------------------------------
+Session Attribute     Value                                                                                    
+--------------------- -----------------------------------------------------------------------------------------
+Created               2026-Jul-22 14:50:46                                                                     
+Host Name             dry-vm-embraces-fin-03                                                                   
+Host OS               Linux (Ubuntu 24.04.4 LTS) - #100-Ubuntu SMP PREEMPT_DYNAMIC Tue Jan 13 16:40:06 UTC 2026
+Host Architecture     x64                                                                                      
+Host Processor        Intel(R) Xeon(R) 6760P                                                                   
+Target Name           dry-vm-embraces-fin-03                                                                   
+Target IP Addresses   95.133.252.194, 172.17.0.1, fe80::260:f3ff:fee8:f153%eth0                                
+Target OS             Linux (Ubuntu 24.04.4 LTS) - #100-Ubuntu SMP PREEMPT_DYNAMIC Tue Jan 13 16:40:06 UTC 2026
+Target Architecture   x64                                                                                      
+Target Processor      Intel(R) Xeon(R) 6760P                                                                   
+CUDA Version          13.3                                                                                     
+PerfWorks             0.1.0                                                                                    
+Nsight Compute Target 2026.1.1.0 (build 37634170) (public-release)                                             
+
+Processes
+---------- ---------------------------------------------------------------------
+Process Id Process Name                                                         
+---------- ---------------------------------------------------------------------
+1276452    /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12
+
+Device Attributes
+--------------------------- ------------
+Device Attribute            Device 0    
+--------------------------- ------------
+confidential_computing_mode No-CC       
+multiprocessor_count        148         
+display_name                NVIDIA B200 
+compute_capability_major    10          
+compute_capability_minor    0           
+total_memory                191490555904

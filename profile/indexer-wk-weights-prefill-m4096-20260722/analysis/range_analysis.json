@@ -1,0 +1,224 @@
+{
+  "backend_comparison": {
+    "candidate_has_device_kernel_overlap": false,
+    "candidate_host_range_vs_stock": 1.5649341418175673,
+    "candidate_projected_span_vs_stock": 1.9246538837620182,
+    "candidate_wk_kernel_vs_stock": 1.2064777327935223,
+    "stock_has_device_kernel_overlap": false
+  },
+  "best": {
+    "cross_stream_kernel_overlap_ns": 0,
+    "host_range_ns": 1398048,
+    "kernel_sum_ns": 90079,
+    "nvtx_range": ":indexer-fused-prefill-m4096-eager-dual-candidate",
+    "operations": [
+      {
+        "duration_ns": 6560,
+        "gap_from_previous_end_ns": 0,
+        "name": "per_token_group_quant_8bit_v2_kernel",
+        "offset_ns": 0,
+        "start_ns": 12935018762,
+        "stream": 13
+      },
+      {
+        "duration_ns": 25760,
+        "gap_from_previous_end_ns": 282429,
+        "name": "sm100_fp8_fp4_gemm_1d1d_impl",
+        "offset_ns": 288989,
+        "start_ns": 12935307751,
+        "stream": 13
+      },
+      {
+        "duration_ns": 19072,
+        "gap_from_previous_end_ns": 387101,
+        "name": "kernel_cutlass_kernel_TgvGemmCuteExtKernel_cta64x128x128_2cta1_pdl1_bias0_tensorptrbf16gmemalign32oi641i64_tensorptrbf16gmemalign32oi641i64_tensorptrbf16gmemalign32o1i64i64_tensorptrbf16g_0",
+        "offset_ns": 701850,
+        "start_ns": 12935720612,
+        "stream": 7
+      },
+      {
+        "duration_ns": 35711,
+        "gap_from_previous_end_ns": 131807,
+        "name": "fused_q_indexer_rope_hadamard_quant",
+        "offset_ns": 852729,
+        "start_ns": 12935871491,
+        "stream": 7
+      },
+      {
+        "duration_ns": 2976,
+        "gap_from_previous_end_ns": 25824,
+        "name": "fused_k_indexer_norm_rope_store",
+        "offset_ns": 914264,
+        "start_ns": 12935933026,
+        "stream": 13
+      }
+    ],
+    "projected_gpu_span_ns": 917240,
+    "projected_idle_fraction": 0.9017934237495094,
+    "projected_idle_gap_ns": 827161,
+    "tag": "best"
+  },
+  "k-first": {
+    "cross_stream_kernel_overlap_ns": 0,
+    "host_range_ns": 1809175,
+    "kernel_sum_ns": 88256,
+    "nvtx_range": ":indexer-fused-prefill-m4096-eager-dual-candidate",
+    "operations": [
+      {
+        "duration_ns": 6592,
+        "gap_from_previous_end_ns": 0,
+        "name": "per_token_group_quant_8bit_v2_kernel",
+        "offset_ns": 0,
+        "start_ns": 34328278,
+        "stream": 13
+      },
+      {
+        "duration_ns": 26336,
+        "gap_from_previous_end_ns": 309407,
+        "name": "sm100_fp8_fp4_gemm_1d1d_impl",
+        "offset_ns": 315999,
+        "start_ns": 34644277,
+        "stream": 13
+      },
+      {
+        "duration_ns": 16608,
+        "gap_from_previous_end_ns": 245471,
+        "name": "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN",
+        "offset_ns": 587806,
+        "start_ns": 34916084,
+        "stream": 7
+      },
+      {
+        "duration_ns": 3424,
+        "gap_from_previous_end_ns": 128704,
+        "name": "fused_k_indexer_norm_rope_store",
+        "offset_ns": 733118,
+        "start_ns": 35061396,
+        "stream": 7
+      },
+      {
+        "duration_ns": 35296,
+        "gap_from_previous_end_ns": 112064,
+        "name": "fused_q_indexer_rope_hadamard_quant",
+        "offset_ns": 848606,
+        "start_ns": 35176884,
+        "stream": 7
+      }
+    ],
+    "projected_gpu_span_ns": 883902,
+    "projected_idle_fraction": 0.9001518267862274,
+    "projected_idle_gap_ns": 795646,
+    "tag": "k-first"
+  },
+  "schedule-stock": {
+    "cross_stream_kernel_overlap_ns": 0,
+    "host_range_ns": 1544932,
+    "kernel_sum_ns": 88640,
+    "nvtx_range": ":indexer-fused-prefill-m4096-eager-dual-stock",
+    "operations": [
+      {
+        "duration_ns": 6496,
+        "gap_from_previous_end_ns": 0,
+        "name": "per_token_group_quant_8bit_v2_kernel",
+        "offset_ns": 0,
+        "start_ns": 35104787,
+        "stream": 13
+      },
+      {
+        "duration_ns": 26336,
+        "gap_from_previous_end_ns": 297151,
+        "name": "sm100_fp8_fp4_gemm_1d1d_impl",
+        "offset_ns": 303647,
+        "start_ns": 35408434,
+        "stream": 13
+      },
+      {
+        "duration_ns": 16928,
+        "gap_from_previous_end_ns": 199552,
+        "name": "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN",
+        "offset_ns": 529535,
+        "start_ns": 35634322,
+        "stream": 7
+      },
+      {
+        "duration_ns": 35840,
+        "gap_from_previous_end_ns": 143264,
+        "name": "fused_q_indexer_rope_hadamard_quant",
+        "offset_ns": 689727,
+        "start_ns": 35794514,
+        "stream": 7
+      },
+      {
+        "duration_ns": 3040,
+        "gap_from_previous_end_ns": 48735,
+        "name": "fused_k_indexer_norm_rope_store",
+        "offset_ns": 774302,
+        "start_ns": 35879089,
+        "stream": 13
+      }
+    ],
+    "projected_gpu_span_ns": 777342,
+    "projected_idle_fraction": 0.8859703965564706,
+    "projected_idle_gap_ns": 688702,
+    "tag": "schedule-stock"
+  },
+  "schedule_comparison": {
+    "candidate_cross_stream_kernel_overlap_ns": 0,
+    "candidate_host_range_vs_stock": 1.1710385958734753,
+    "candidate_kernel_sum_vs_stock": 0.9956678700361011,
+    "candidate_projected_span_vs_stock": 1.1370825196631598,
+    "stock_cross_stream_kernel_overlap_ns": 0
+  },
+  "stock": {
+    "cross_stream_kernel_overlap_ns": 0,
+    "host_range_ns": 893359,
+    "kernel_sum_ns": 86752,
+    "nvtx_range": ":indexer-fused-prefill-m4096-eager-dual-stock",
+    "operations": [
+      {
+        "duration_ns": 6336,
+        "gap_from_previous_end_ns": 0,
+        "name": "per_token_group_quant_8bit_v2_kernel",
+        "offset_ns": 0,
+        "start_ns": 130827145910,
+        "stream": 13
+      },
+      {
+        "duration_ns": 25984,
+        "gap_from_previous_end_ns": 155743,
+        "name": "sm100_fp8_fp4_gemm_1d1d_impl",
+        "offset_ns": 162079,
+        "start_ns": 130827307989,
+        "stream": 13
+      },
+      {
+        "duration_ns": 15808,
+        "gap_from_previous_end_ns": 110816,
+        "name": "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN",
+        "offset_ns": 298879,
+        "start_ns": 130827444789,
+        "stream": 7
+      },
+      {
+        "duration_ns": 35648,
+        "gap_from_previous_end_ns": 98079,
+        "name": "fused_q_indexer_rope_hadamard_quant",
+        "offset_ns": 412766,
+        "start_ns": 130827558676,
+        "stream": 7
+      },
+      {
+        "duration_ns": 2976,
+        "gap_from_previous_end_ns": 25184,
+        "name": "fused_k_indexer_norm_rope_store",
+        "offset_ns": 473598,
+        "start_ns": 130827619508,
+        "stream": 13
+      }
+    ],
+    "projected_gpu_span_ns": 476574,
+    "projected_idle_fraction": 0.8179674090487521,
+    "projected_idle_gap_ns": 389822,
+    "tag": "stock"
+  }
+}

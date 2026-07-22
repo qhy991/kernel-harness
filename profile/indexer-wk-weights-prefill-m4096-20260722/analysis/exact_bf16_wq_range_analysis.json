@@ -1,0 +1,113 @@
+{
+  "comparison": {
+    "candidate_cross_stream_kernel_overlap_ns": 0,
+    "candidate_host_range_vs_stock": 0.9695353138167195,
+    "candidate_projected_span_vs_stock": 0.9965705946734769,
+    "candidate_wk_kernel_vs_stock": 1.0112359550561798,
+    "stock_cross_stream_kernel_overlap_ns": 0
+  },
+  "stock": {
+    "cross_stream_kernel_overlap_ns": 0,
+    "host_range_ns": 1165776,
+    "kernel_sum_ns": 99392,
+    "nvtx_range": ":indexer-fused-prefill-m4096-eager-dual-stock",
+    "operations": [
+      {
+        "duration_ns": 43008,
+        "gap_from_previous_end_ns": 0,
+        "grid_x": 512,
+        "name": "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+        "offset_ns": 0,
+        "role": "wq_b_bf16_gemm",
+        "start_ns": 34522645,
+        "stream": 13
+      },
+      {
+        "duration_ns": 17088,
+        "gap_from_previous_end_ns": 99488,
+        "grid_x": 128,
+        "name": "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN",
+        "offset_ns": 142496,
+        "role": "wk_weights_proj_bf16_gemm",
+        "start_ns": 34665141,
+        "stream": 7
+      },
+      {
+        "duration_ns": 36128,
+        "gap_from_previous_end_ns": 190400,
+        "grid_x": 32768,
+        "name": "fused_q_indexer_rope_hadamard_quant",
+        "offset_ns": 349984,
+        "role": "fused_q_rope_quant_gate",
+        "start_ns": 34872629,
+        "stream": 7
+      },
+      {
+        "duration_ns": 3168,
+        "gap_from_previous_end_ns": 49280,
+        "grid_x": 1024,
+        "name": "fused_k_indexer_norm_rope_store",
+        "offset_ns": 435392,
+        "role": "fused_k_norm_rope_quant_cache_store",
+        "start_ns": 34958037,
+        "stream": 13
+      }
+    ],
+    "projected_gpu_span_ns": 438560,
+    "projected_idle_fraction": 0.7733673841663626,
+    "projected_idle_gap_ns": 339168,
+    "tag": "stock"
+  },
+  "torch-mm": {
+    "cross_stream_kernel_overlap_ns": 0,
+    "host_range_ns": 1130261,
+    "kernel_sum_ns": 99872,
+    "nvtx_range": ":indexer-fused-prefill-m4096-eager-dual-candidate",
+    "operations": [
+      {
+        "duration_ns": 43360,
+        "gap_from_previous_end_ns": 0,
+        "grid_x": 512,
+        "name": "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+        "offset_ns": 0,
+        "role": "wq_b_bf16_gemm",
+        "start_ns": 35039438,
+        "stream": 13
+      },
+      {
+        "duration_ns": 17280,
+        "gap_from_previous_end_ns": 70496,
+        "grid_x": 128,
+        "name": "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN",
+        "offset_ns": 113856,
+        "role": "wk_weights_proj_bf16_gemm",
+        "start_ns": 35153294,
+        "stream": 7
+      },
+      {
+        "duration_ns": 36192,
+        "gap_from_previous_end_ns": 220256,
+        "grid_x": 32768,
+        "name": "fused_q_indexer_rope_hadamard_quant",
+        "offset_ns": 351392,
+        "role": "fused_q_rope_quant_gate",
+        "start_ns": 35390830,
+        "stream": 7
+      },
+      {
+        "duration_ns": 3040,
+        "gap_from_previous_end_ns": 46432,
+        "grid_x": 1024,
+        "name": "fused_k_indexer_norm_rope_store",
+        "offset_ns": 434016,
+        "role": "fused_k_norm_rope_quant_cache_store",
+        "start_ns": 35473454,
+        "stream": 13
+      }
+    ],
+    "projected_gpu_span_ns": 437056,
+    "projected_idle_fraction": 0.7714892370771709,
+    "projected_idle_gap_ns": 337184,
+    "tag": "torch-mm"
+  }
+}

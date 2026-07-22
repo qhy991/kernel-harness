@@ -1,0 +1,61 @@
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1163/16384 [00:00<00:01, 11627.57it/s]DeepGEMM warmup:  15%|█▌        | 2539/16384 [00:00<00:01, 12879.96it/s]DeepGEMM warmup:  24%|██▍       | 3915/16384 [00:00<00:00, 13278.28it/s]DeepGEMM warmup:  33%|███▎      | 5337/16384 [00:00<00:00, 13648.69it/s]DeepGEMM warmup:  42%|████▏     | 6835/16384 [00:00<00:00, 14126.07it/s]DeepGEMM warmup:  51%|█████     | 8279/16384 [00:00<00:00, 14230.28it/s]DeepGEMM warmup:  59%|█████▉    | 9742/16384 [00:00<00:00, 14360.09it/s]DeepGEMM warmup:  69%|██████▉   | 11303/16384 [00:00<00:00, 14754.31it/s]DeepGEMM warmup:  78%|███████▊  | 12779/16384 [00:00<00:00, 14724.45it/s]DeepGEMM warmup:  87%|████████▋ | 14252/16384 [00:01<00:00, 14034.23it/s]DeepGEMM warmup:  96%|█████████▌| 15662/16384 [00:01<00:00, 13281.00it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13633.06it/s]
+{
+  "candidate": null,
+  "execution_mode": "eager_dual_stream",
+  "reference": {
+    "median_ms": 0.3261119872331619,
+    "min_ms": 0.31379199028015137,
+    "p95_ms": 0.4612799882888794
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "reference_samples_ms": [
+    0.35452800989151,
+    0.31379199028015137,
+    0.4612799882888794,
+    0.5484799742698669,
+    0.389055997133255,
+    0.3186880052089691,
+    0.324864000082016,
+    0.3270399868488312,
+    0.31811198592185974,
+    0.3251839876174927
+  ],
+  "schema_version": 1,
+  "timing_contract": "maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "indexer_fused_prepare_store",
+    "name": "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream",
+    "notes": "Production fused eager region: wq_b on the alternate stream is scheduled to overlap BF16 wk_weights_proj on the current stream, then fused Q preparation is scheduled against LayerNorm/RoPE/quantized page-64 K-cache store.",
+    "params": {
+      "cache_dtype": "uint8",
+      "execution_mode": "eager_dual_stream",
+      "fp8_block_size": [
+        128,
+        128
+      ],
+      "head_dim": 128,
+      "hidden": 6144,
+      "input_dtype": "bfloat16",
+      "layer_norm_eps": 1e-06,
+      "m": 4096,
+      "max_position_embeddings": 4096,
+      "n_heads": 32,
+      "page_size": 64,
+      "q_lora_rank": 2048,
+      "q_output_dtype": "float8_e4m3fn",
+      "rope_head_dim": 64,
+      "rope_theta": 10000.0,
+      "weights_output_dtype": "float32",
+      "wk_weight_dtype": "bfloat16",
+      "wk_weights_output": 160,
+      "wq_output": 4096,
+      "wq_scale_dtype": "int32_ue8m0",
+      "wq_weight_dtype": "float8_e4m3fn"
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+    "world_size": 1
+  }
+}

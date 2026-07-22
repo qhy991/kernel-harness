@@ -2,6 +2,11 @@
 
 # by-technique
 
+## aten-torch-mm-direct
+
+- `glm52-prod--indexer-k-weights-prefill--b200--20260722b` [no-win] indexer_wk_weights_fused/prefill — Audit checkpoint quantization dispatch and model RoPE before profiling a fused serving region: a mathematically compatible FP8 reconstruction can insert a kernel that does not exist in production and invalidate the entire critical-path diagnosis. On the corrected BF16 lane, require repeat-stable containing-region gains plus stream-profile evidence; stock remains the only safe enable and fallback policy here.
+- `glm52-prod--indexer-k-weights-prefill--b200--20260722a` [no-win] indexer_wk_weights_fused/prefill — For a narrow projection inside a Python-launched multi-stream fused region, first prove device overlap with Nsight Systems. If launch gaps serialize the stages, swapping an isolated GEMM backend or reordering two short kernels cannot transfer unless the containing launches are fused and pass the same-topology region gate.
+
 ## avoid-hotpath-cuda-scalar-item
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714c` [win] Routed Expert Gate+Up NVFP4/decode — For fixed-shape GLM-5.2 NVFP4 MoE decode harness tasks, do not pass small CUDA scalar tensors through .item() in solution.py. If values are fixed by task.json/definition axes, use Python constants or shape-derived Python ints so the timed call contains the real FlashInfer work instead of device-host synchronization. Validate each FlashInfer routing knob with repeat-3 because several correct API choices differ mostly by noise.
@@ -47,9 +52,18 @@
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 
+## fixed-model-contract-audit
+
+- `glm52-prod--indexer-k-weights-prefill--b200--20260722b` [no-win] indexer_wk_weights_fused/prefill — Audit checkpoint quantization dispatch and model RoPE before profiling a fused serving region: a mathematically compatible FP8 reconstruction can insert a kernel that does not exist in production and invalidate the entire critical-path diagnosis. On the corrected BF16 lane, require repeat-stable containing-region gains plus stream-profile evidence; stock remains the only safe enable and fallback policy here.
+
 ## fixed-sequence-flag
 
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
+
+## flashinfer-bf16-backend-sweep
+
+- `glm52-prod--indexer-k-weights-prefill--b200--20260722b` [no-win] indexer_wk_weights_fused/prefill — Audit checkpoint quantization dispatch and model RoPE before profiling a fused serving region: a mathematically compatible FP8 reconstruction can insert a kernel that does not exist in production and invalidate the entire critical-path diagnosis. On the corrected BF16 lane, require repeat-stable containing-region gains plus stream-profile evidence; stock remains the only safe enable and fallback policy here.
+- `glm52-prod--indexer-k-weights-prefill--b200--20260722a` [no-win] indexer_wk_weights_fused/prefill — For a narrow projection inside a Python-launched multi-stream fused region, first prove device overlap with Nsight Systems. If launch gaps serialize the stages, swapping an isolated GEMM backend or reordering two short kernels cannot transfer unless the containing launches are fused and pass the same-topology region gate.
 
 ## flashinfer-pdl-enable
 
@@ -76,6 +90,10 @@
 
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
+
+## k-before-q-stream-schedule
+
+- `glm52-prod--indexer-k-weights-prefill--b200--20260722a` [no-win] indexer_wk_weights_fused/prefill — For a narrow projection inside a Python-launched multi-stream fused region, first prove device overlap with Nsight Systems. If launch gaps serialize the stages, swapping an isolated GEMM backend or reordering two short kernels cannot transfer unless the containing launches are fused and pass the same-topology region gate.
 
 ## packed-deepgemm-lower-op
 
@@ -110,9 +128,18 @@
 
 - `glm52--routed_swiglu_prefill--b200--20260714a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — For GLM-style contiguous SwiGLU+FP8 tasks where DSV4 rejects the raw row-major packed scale buffer, keep the proven two-stage fallback math but write quantization directly into the provided output tensor. The high-level sglang_per_token_group_quant_fp8 helper may hide an extra allocation and copy that costs about half the runtime on B200 for this sweep.
 
+## sglang-cutedsl-tgv-direct
+
+- `glm52-prod--indexer-k-weights-prefill--b200--20260722b` [no-win] indexer_wk_weights_fused/prefill — Audit checkpoint quantization dispatch and model RoPE before profiling a fused serving region: a mathematically compatible FP8 reconstruction can insert a kernel that does not exist in production and invalidate the entire critical-path diagnosis. On the corrected BF16 lane, require repeat-stable containing-region gains plus stream-profile evidence; stock remains the only safe enable and fallback policy here.
+- `glm52-prod--indexer-k-weights-prefill--b200--20260722a` [no-win] indexer_wk_weights_fused/prefill — For a narrow projection inside a Python-launched multi-stream fused region, first prove device overlap with Nsight Systems. If launch gaps serialize the stages, swapping an isolated GEMM backend or reordering two short kernels cannot transfer unless the containing launches are fused and pass the same-topology region gate.
+
 ## sglang-triton-w8a8-block-fp8
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## stock-bf16-single-stream-schedule
+
+- `glm52-prod--indexer-k-weights-prefill--b200--20260722b` [no-win] indexer_wk_weights_fused/prefill — Audit checkpoint quantization dispatch and model RoPE before profiling a fused serving region: a mathematically compatible FP8 reconstruction can insert a kernel that does not exist in production and invalidate the entire critical-path diagnosis. On the corrected BF16 lane, require repeat-stable containing-region gains plus stream-profile evidence; stock remains the only safe enable and fallback policy here.
 
 ## triton-direct-active-row-kernel
 

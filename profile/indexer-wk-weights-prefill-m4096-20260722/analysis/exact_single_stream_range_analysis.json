@@ -1,0 +1,119 @@
+{
+  "candidate_single_stream": {
+    "cross_stream_kernel_overlap_ns": 0,
+    "host_range_ns": 1581976,
+    "kernel_sum_ns": 100352,
+    "nvtx_range": ":indexer-fused-prefill-m4096-eager-dual-candidate",
+    "operations": [
+      {
+        "duration_ns": 16448,
+        "gap_from_previous_end_ns": 0,
+        "grid_x": 128,
+        "name": "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN",
+        "offset_ns": 0,
+        "role": "wk_weights_proj_bf16_gemm",
+        "start_ns": 34972259,
+        "stream": 7
+      },
+      {
+        "duration_ns": 3424,
+        "gap_from_previous_end_ns": 312959,
+        "grid_x": 1024,
+        "name": "fused_k_indexer_norm_rope_store",
+        "offset_ns": 329407,
+        "role": "fused_k_norm_rope_quant_cache_store",
+        "start_ns": 35301666,
+        "stream": 7
+      },
+      {
+        "duration_ns": 44512,
+        "gap_from_previous_end_ns": 209631,
+        "grid_x": 512,
+        "name": "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+        "offset_ns": 542462,
+        "role": "wq_b_bf16_gemm",
+        "start_ns": 35514721,
+        "stream": 7
+      },
+      {
+        "duration_ns": 35968,
+        "gap_from_previous_end_ns": 134368,
+        "grid_x": 32768,
+        "name": "fused_q_indexer_rope_hadamard_quant",
+        "offset_ns": 721342,
+        "role": "fused_q_rope_quant_gate",
+        "start_ns": 35693601,
+        "stream": 7
+      }
+    ],
+    "projected_gpu_span_ns": 757310,
+    "projected_idle_fraction": 0.8674888750973841,
+    "projected_idle_gap_ns": 656958,
+    "tag": "single-stream"
+  },
+  "comparison": {
+    "dual_stream_cross_stream_overlap_ns": 0,
+    "per_role_duration_ratio": {
+      "fused_k_norm_rope_quant_cache_store": 1.0594059405940595,
+      "fused_q_rope_quant_gate": 0.9894366197183099,
+      "wk_weights_proj_bf16_gemm": 0.9465930018416207,
+      "wq_b_bf16_gemm": 1.0212922173274597
+    },
+    "single_stream_cross_stream_overlap_ns": 0,
+    "single_stream_host_range_vs_dual": 1.4748365022910654,
+    "single_stream_kernel_sum_vs_dual": 0.9980903882877148,
+    "single_stream_projected_span_vs_dual": 1.879451633237538
+  },
+  "stock_dual_stream": {
+    "cross_stream_kernel_overlap_ns": 0,
+    "host_range_ns": 1072645,
+    "kernel_sum_ns": 100544,
+    "nvtx_range": ":indexer-fused-prefill-m4096-eager-dual-stock",
+    "operations": [
+      {
+        "duration_ns": 43584,
+        "gap_from_previous_end_ns": 0,
+        "grid_x": 512,
+        "name": "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+        "offset_ns": 0,
+        "role": "wq_b_bf16_gemm",
+        "start_ns": 36582595,
+        "stream": 13
+      },
+      {
+        "duration_ns": 17376,
+        "gap_from_previous_end_ns": 72255,
+        "grid_x": 128,
+        "name": "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN",
+        "offset_ns": 115839,
+        "role": "wk_weights_proj_bf16_gemm",
+        "start_ns": 36698434,
+        "stream": 7
+      },
+      {
+        "duration_ns": 36352,
+        "gap_from_previous_end_ns": 181248,
+        "grid_x": 32768,
+        "name": "fused_q_indexer_rope_hadamard_quant",
+        "offset_ns": 314463,
+        "role": "fused_q_rope_quant_gate",
+        "start_ns": 36897058,
+        "stream": 7
+      },
+      {
+        "duration_ns": 3232,
+        "gap_from_previous_end_ns": 48895,
+        "grid_x": 1024,
+        "name": "fused_k_indexer_norm_rope_store",
+        "offset_ns": 399710,
+        "role": "fused_k_norm_rope_quant_cache_store",
+        "start_ns": 36982305,
+        "stream": 13
+      }
+    ],
+    "projected_gpu_span_ns": 402942,
+    "projected_idle_fraction": 0.7504752545031295,
+    "projected_idle_gap_ns": 302398,
+    "tag": "stock"
+  }
+}

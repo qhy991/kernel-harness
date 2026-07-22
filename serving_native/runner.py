@@ -8,6 +8,7 @@ all ranks, which is the value that gates the serving step.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -15,7 +16,7 @@ import statistics
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any, Callable, Optional
 
 
@@ -55,6 +56,98 @@ def _load_candidate(path: Optional[str]) -> Optional[ModuleType]:
     return module
 
 
+def _candidate_file(path: str) -> Path:
+    candidate_path = Path(path).expanduser().resolve()
+    return candidate_path / "candidate.py" if candidate_path.is_dir() else candidate_path
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+class _LinearCall:
+    """ReplicatedLinear-shaped callable backed by one explicit function."""
+
+    def __init__(self, torch_module: Any, weight: Any, backend: Callable[[Any, Any], Any]):
+        self._torch = torch_module
+        self.weight = weight
+        self.backend = backend
+
+    def __call__(self, x: Any) -> tuple[Any, None]:
+        output = self.backend(x, self.weight)
+        if not self._torch.is_tensor(output):
+            raise TypeError("linear backend must return one torch.Tensor")
+        expected = (*x.shape[:-1], self.weight.shape[0])
+        if tuple(output.shape) != expected:
+            raise ValueError(
+                f"linear backend returned shape {tuple(output.shape)}, expected {expected}"
+            )
+        return output, None
+
+
+class _BackendLinearMethod:
+    """LinearMethod-shaped adapter preserving ReplicatedLinear host dispatch."""
+
+    def __init__(self, torch_module: Any, backend: Callable[[Any, Any], Any]):
+        self._torch = torch_module
+        self.backend = backend
+
+    def apply(self, layer: Any, x: Any, bias: Any = None) -> Any:
+        output = self.backend(x, layer.weight)
+        if not self._torch.is_tensor(output):
+            raise TypeError("linear backend must return one torch.Tensor")
+        expected = (*x.shape[:-1], layer.weight.shape[0])
+        if tuple(output.shape) != expected:
+            raise ValueError(
+                f"linear backend returned shape {tuple(output.shape)}, expected {expected}"
+            )
+        if bias is not None:
+            output = output + bias
+        return output
+
+class _IndexerKVPool:
+    """Minimal page-64 pool exposing the production index-K cache methods."""
+
+    def __init__(self, cache: Any, page_size: int):
+        self.cache = cache
+        self.page_size = page_size
+        self.index_head_dim = 128
+        self.quant_block_size = 128
+
+    def invalidate_index_buffer_for_layer(self, layer_id: int) -> None:
+        del layer_id
+
+    def _is_layer_owned(self, layer_id: int) -> bool:
+        del layer_id
+        return True
+
+    def get_index_k_with_scale_buffer(self, layer_id: int) -> Any:
+        del layer_id
+        return self.cache
+
+    def set_index_k_scale_buffer(
+        self,
+        layer_id: int,
+        loc: Any,
+        index_k: Any,
+        index_k_scale: Any,
+    ) -> None:
+        del layer_id
+        from sglang.srt.layers.attention.dsa.index_buf_accessor import SetKAndS
+
+        SetKAndS.execute(
+            pool=self,
+            buf=self.cache,
+            loc=loc,
+            index_k=index_k,
+            index_k_scale=index_k_scale,
+        )
+
+
 class Runtime:
     def __init__(self, workload: Workload):
         import torch
@@ -80,6 +173,15 @@ class Runtime:
         self._deepep_buffer_facade = None
         self._normal_dispatch_config = None
         self._normal_combine_config = None
+        self._forward_context_installed = False
+        self._previous_forward_context = None
+        self._indexer_region_inputs = None
+        self._indexer_region_common = None
+        self._indexer_region_proxies: dict[int, tuple[Any, Any]] = {}
+        self._input_generation = 0
+        self._reference_indexer_wk_backend = (
+            lambda x, weight: self.torch.nn.functional.linear(x, weight)
+        )
 
         if not torch.cuda.is_available():
             raise RuntimeError("serving-native workloads require CUDA")
@@ -132,19 +234,42 @@ class Runtime:
         self.torch.distributed.barrier(group=self.device_group)
 
     def close(self) -> None:
-        if self.workload.distributed and self.torch.distributed.is_initialized():
-            self.torch.distributed.barrier(group=self.device_group)
-            try:
-                from sglang.srt.distributed.parallel_state import destroy_model_parallel
+        try:
+            if self.workload.distributed and self.torch.distributed.is_initialized():
+                self.torch.distributed.barrier(group=self.device_group)
+                try:
+                    from sglang.srt.distributed.parallel_state import (
+                        destroy_model_parallel,
+                    )
 
-                destroy_model_parallel()
-            finally:
-                self.torch.distributed.destroy_process_group()
+                    destroy_model_parallel()
+                finally:
+                    self.torch.distributed.destroy_process_group()
+        finally:
+            if self._forward_context_installed:
+                from sglang.srt.model_executor.forward_context import set_forward_context
+
+                set_forward_context(self._previous_forward_context)
+                self._forward_context_installed = False
 
     def _generator(self, offset: int = 0):
         generator = self.torch.Generator(device=self.device)
-        generator.manual_seed(20260722 + self.rank * 1009 + offset)
+        generator.manual_seed(
+            20260722
+            + self.rank * 1009
+            + self._input_generation * 1000003
+            + offset
+        )
         return generator
+
+    def build_fresh_correctness_inputs(self) -> dict[str, Any]:
+        """Build a second deterministic generation for post-timing validation."""
+        if self.workload.family != "indexer_fused_prepare_store":
+            raise RuntimeError(
+                "fresh correctness inputs are implemented only for the fused indexer"
+            )
+        self._input_generation += 1
+        return self.build_inputs()
 
     def build_inputs(self) -> dict[str, Any]:
         family = self.workload.family
@@ -152,6 +277,8 @@ class Runtime:
             return self._build_packed_fp8_gemm()
         if family == "bf16_linear":
             return self._build_bf16_linear()
+        if family == "indexer_fused_prepare_store":
+            return self._build_indexer_fused_prepare_store()
         if family == "moe_grouped_masked":
             return self._build_moe_grouped_masked()
         if family == "moe_swiglu_quant":
@@ -220,6 +347,253 @@ class Runtime:
                 generator=self._generator(4),
             ),
         }
+
+    def _build_indexer_fused_prepare_store(self) -> dict[str, Any]:
+        """Build the rank-local production-shaped fused prefill region."""
+        from sglang.srt.layers.attention.dsa.triton_kernel import act_quant
+        from sglang.srt.layers.layernorm import LayerNorm
+        from sglang.srt.layers.linear import ReplicatedLinear
+        from sglang.srt.layers.rotary_embedding import get_rope_wrapper
+        from sglang.srt.model_executor.forward_context import (
+            ForwardContext,
+            set_forward_context,
+        )
+        from sglang.srt.runtime_context import get_context
+
+        # A post-timing fresh-input check rebuilds all tensors and module shells.
+        # Never reuse a proxy whose linears point at the prior generation.
+        self._indexer_region_proxies.clear()
+        p = self.workload.params
+        m = p["m"]
+        hidden = p["hidden"]
+        q_lora_rank = p["q_lora_rank"]
+        wq_output = p["wq_output"]
+        wk_output = p["wk_weights_output"]
+        heads = p["n_heads"]
+        head_dim = p["head_dim"]
+        rope_dim = p["rope_head_dim"]
+        page_size = p["page_size"]
+        block_size = p["fp8_block_size"]
+        if wq_output != heads * head_dim:
+            raise RuntimeError("indexer wq_b output must equal n_heads * head_dim")
+        if wk_output != head_dim + heads:
+            raise RuntimeError("indexer wk_weights output must equal head_dim + n_heads")
+        if page_size != 64 or block_size != [128, 128]:
+            raise RuntimeError("the CUDA fused indexer path fixes page/block size to 64/128")
+
+        x = self.torch.randn(
+            (m, hidden),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(14),
+        )
+        q_lora = self.torch.randn(
+            (m, q_lora_rank),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(15),
+        )
+        wq_weight = self.torch.randn(
+            (wq_output, q_lora_rank),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(16),
+        )
+
+        wk_weight = self.torch.randn(
+            (wk_output, hidden),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(17),
+        )
+        max_position_embeddings = p["max_position_embeddings"]
+        if max_position_embeddings < m:
+            raise RuntimeError("indexer RoPE cache must cover every input position")
+        positions = self.torch.arange(m, device=self.device, dtype=self.torch.int64)
+        if p["rope_type"] != "default" or p["rope_scaling"] is not None:
+            raise RuntimeError("fixed GLM-5.2 checkpoint uses default, unscaled RoPE")
+        if p["is_neox_style"]:
+            raise RuntimeError("fixed GLM-5.2 indexer requires interleaved RoPE")
+
+        num_pages = (m + page_size - 1) // page_size
+        index_k_cache = self.torch.empty(
+            (num_pages, page_size * (head_dim + 4)),
+            device=self.device,
+            dtype=self.torch.uint8,
+        )
+        out_cache_loc = self.torch.arange(
+            m, device=self.device, dtype=self.torch.int64
+        )
+        inputs: dict[str, Any] = {
+            "x": x,
+            "q_lora": q_lora,
+            "wq_weight": wq_weight,
+            "wk_weight": wk_weight,
+            "positions": positions,
+            "out_cache_loc": out_cache_loc,
+            "index_k_cache": index_k_cache,
+        }
+
+        pool = _IndexerKVPool(index_k_cache, page_size)
+        attention_backend = SimpleNamespace(token_to_kv_pool=pool)
+        previous_context = set_forward_context(
+            ForwardContext(attn_backend=attention_backend)
+        )
+        if not self._forward_context_installed:
+            self._previous_forward_context = previous_context
+            self._forward_context_installed = True
+        forward_batch = SimpleNamespace(out_cache_loc=out_cache_loc)
+        layer_norm = LayerNorm(
+            head_dim, eps=p["layer_norm_eps"], dtype=self.torch.float32
+        ).to(self.device)
+        # The server publishes ServerArgs before model construction. This
+        # standalone workload uses the official scoped test override while
+        # constructing the same RoPE object, then restores the prior context.
+        with get_context().override_server_args(device="cuda"):
+            rotary_emb = get_rope_wrapper(
+                rope_dim,
+                rotary_dim=rope_dim,
+                max_position=max_position_embeddings,
+                base=p["rope_theta"],
+                rope_scaling=p["rope_scaling"],
+                is_neox_style=p["is_neox_style"],
+                device="cuda",
+            ).to(self.device)
+        alt_stream = self.torch.cuda.Stream(device=self.device)
+
+        # The fixed NVIDIA checkpoint ignores every self_attn module in its
+        # ModelOpt quantization config.  With the production flag
+        # SGLANG_NVFP4_CKPT_FP8_GEMM_IN_ATTN left at its default false,
+        # indexer.wq_b therefore resolves to UnquantizedLinearMethod.  Build
+        # the same ReplicatedLinear host wrapper and load its BF16 weight.
+        wq_b = ReplicatedLinear(
+            q_lora_rank,
+            wq_output,
+            bias=False,
+            params_dtype=self.torch.bfloat16,
+            quant_config=None,
+            prefix="model.layers.3.self_attn.indexer.wq_b",
+        ).to(self.device)
+        wq_b.weight.data.copy_(wq_weight)
+
+        wk_weights_proj = ReplicatedLinear(
+            hidden,
+            wk_output,
+            bias=False,
+            params_dtype=self.torch.bfloat16,
+            quant_config=None,
+            prefix="model.layers.3.self_attn.indexer.wk_weights_proj",
+        ).to(self.device)
+        wk_weights_proj.weight.data.copy_(wk_weight)
+
+        self._indexer_region_inputs = inputs
+        self._indexer_region_common = {
+            "forward_batch": forward_batch,
+            "layer_norm": layer_norm,
+            "rotary_emb": rotary_emb,
+            "alt_stream": alt_stream,
+            "act_quant": act_quant,
+            "wq_b": wq_b,
+            "wk_weights_proj": wk_weights_proj,
+        }
+        return inputs
+
+    def _indexer_region_proxy(self, wk_backend: Callable[[Any, Any], Any]) -> Any:
+        """Return a backend-specific Indexer shell without mutating shared state."""
+        if not callable(wk_backend):
+            raise TypeError("wk_backend must be callable as wk_backend(x, weight)")
+        if self._indexer_region_common is None or self._indexer_region_inputs is None:
+            raise RuntimeError("indexer fused-region inputs have not been built")
+        key = id(wk_backend)
+        cached = self._indexer_region_proxies.get(key)
+        if cached is not None and cached[0] is wk_backend:
+            return cached[1]
+
+        from sglang.srt.layers.attention.dsa.dsa_indexer import Indexer
+
+        indexer = Indexer.__new__(Indexer)
+        self.torch.nn.Module.__init__(indexer)
+        common = self._indexer_region_common
+        inputs = self._indexer_region_inputs
+        p = self.workload.params
+        indexer.n_heads = p["n_heads"]
+        indexer.head_dim = p["head_dim"]
+        indexer.rope_head_dim = p["rope_head_dim"]
+        indexer.block_size = p["fp8_block_size"][1]
+        indexer.scale_fmt = "ue8m0"
+        indexer.softmax_scale = p["head_dim"] ** -0.5
+        indexer.use_dsa_indexer_fusion = True
+        indexer.dsa_enable_prefill_cp = False
+        indexer.alt_stream = common["alt_stream"]
+        indexer.k_norm = common["layer_norm"]
+        indexer.rotary_emb = common["rotary_emb"]
+        indexer.wq_b = common["wq_b"]
+        if wk_backend is self._reference_indexer_wk_backend:
+            indexer.wk_weights_proj = common["wk_weights_proj"]
+        else:
+            from sglang.srt.layers.linear import ReplicatedLinear
+
+            projection = ReplicatedLinear(
+                p["hidden"],
+                p["wk_weights_output"],
+                bias=False,
+                params_dtype=self.torch.bfloat16,
+                quant_config=None,
+                prefix="model.layers.3.self_attn.indexer.wk_weights_proj",
+            ).to(self.device)
+            projection.weight.data.copy_(inputs["wk_weight"])
+            projection.quant_method = _BackendLinearMethod(self.torch, wk_backend)
+            indexer.wk_weights_proj = projection
+        self._indexer_region_proxies[key] = (wk_backend, indexer)
+        return indexer
+
+    def _run_indexer_fused_prepare_store(
+        self,
+        inputs: dict[str, Any],
+        wk_backend: Callable[[Any, Any], Any],
+        *,
+        enable_dual_stream: bool = True,
+    ) -> TaskResult:
+        if inputs is not self._indexer_region_inputs:
+            raise ValueError("indexer fused-region helper requires its original input dict")
+        from sglang.srt.layers.attention.dsa.dsa_indexer import Indexer
+
+        indexer = self._indexer_region_proxy(wk_backend)
+        common = self._indexer_region_common
+        assert common is not None
+        q_fp8, weights = Indexer._fused_q_prepare_and_store(
+            indexer,
+            inputs["x"],
+            inputs["q_lora"],
+            inputs["positions"],
+            common["forward_batch"],
+            0,
+            common["act_quant"],
+            enable_dual_stream=enable_dual_stream,
+        )
+        return TaskResult(
+            {
+                "q_fp8": q_fp8,
+                "weights": weights,
+                "index_k_cache": inputs["index_k_cache"],
+            }
+        )
+
+    def indexer_fused_prepare_store(
+        self,
+        inputs: dict[str, Any],
+        *,
+        wk_backend: Optional[Callable[[Any, Any], Any]] = None,
+        enable_dual_stream: bool = True,
+    ) -> TaskResult:
+        """Run the exact fused region with stock or one explicit wk backend."""
+        if self.workload.family != "indexer_fused_prepare_store":
+            raise RuntimeError("indexer helper is only valid for its named workload")
+        return self._run_indexer_fused_prepare_store(
+            inputs,
+            self._reference_indexer_wk_backend if wk_backend is None else wk_backend,
+            enable_dual_stream=enable_dual_stream,
+        )
 
     def _fixed_decode_masked_m(self, params: dict[str, Any]):
         experts = params["experts_per_rank"]
@@ -394,10 +768,18 @@ class Runtime:
         )
         return {"source": source, "local": self.torch.empty_like(source)}
 
-    def prepare_inputs(self, inputs: dict[str, Any]) -> None:
-        """Restore destructive collective inputs outside the timed window."""
+    def prepare_inputs(
+        self, inputs: dict[str, Any], *, cache_poison: int = 0xA5
+    ) -> None:
+        """Restore destructive inputs outside the timed window."""
         if self.workload.family == "allreduce":
             inputs["local"].copy_(inputs["source"])
+        elif self.workload.family == "indexer_fused_prepare_store":
+            # The region must prove that it writes K and scale bytes; every
+            # reference/candidate sample starts from the same poisoned cache.
+            if not 0 <= cache_poison <= 0xFF:
+                raise ValueError("cache poison must fit uint8")
+            inputs["index_k_cache"].fill_(cache_poison)
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
         if self.deep_ep_buffer is not None:
@@ -527,6 +909,12 @@ class Runtime:
             return TaskResult(out)
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
+        if family == "indexer_fused_prepare_store":
+            # The baseline backend is fixed independently of candidate code and
+            # of SGLANG_GLM52_OPT, which remains pinned to zero for the process.
+            return self._run_indexer_fused_prepare_store(
+                inputs, self._reference_indexer_wk_backend
+            )
         if family == "moe_grouped_masked":
             from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
                 grouped_gemm_nt_f8f8bf16_masked,
@@ -712,6 +1100,10 @@ def _compare(reference: TaskResult, candidate: TaskResult) -> None:
                 raise AssertionError(
                     f"{ref_name}: shape {tuple(ref_value.shape)} != {tuple(cand_value.shape)}"
                 )
+            if ref_value.dtype != cand_value.dtype:
+                raise AssertionError(
+                    f"{ref_name}: dtype {ref_value.dtype} != {cand_value.dtype}"
+                )
             ref_f = ref_value.float() if ref_value.dtype.is_floating_point else ref_value
             cand_f = cand_value.float() if cand_value.dtype.is_floating_point else cand_value
             if ref_value.dtype.is_floating_point:
@@ -735,6 +1127,21 @@ def _clone_observed(value: Any) -> Any:
     if isinstance(value, list):
         return [_clone_observed(item) for item in value]
     return value
+
+
+def _correctness_snapshot(
+    runtime: Runtime,
+    inputs: dict[str, Any],
+    fn: Callable[[], TaskResult],
+    *,
+    cache_poison: int = 0xA5,
+) -> TaskResult:
+    """Execute and freeze one untimed correctness replay."""
+    runtime.prepare_inputs(inputs, cache_poison=cache_poison)
+    runtime.barrier()
+    result = fn()
+    runtime.torch.cuda.synchronize(runtime.device)
+    return TaskResult(_clone_observed(result.observed))
 
 
 def _measure(
@@ -825,21 +1232,44 @@ def run_task(args: argparse.Namespace) -> int:
     candidate_module = _load_candidate(args.candidate)
     runtime = Runtime(workload)
     try:
+        correctness_contract = "reference execution only"
+        correctness_details: dict[str, Any] = {
+            "pre_timing_reference": "pass",
+        }
         inputs = runtime.build_inputs()
-        runtime.prepare_inputs(inputs)
-        runtime.barrier()
-        reference_once = runtime.reference(inputs)
-        runtime.torch.cuda.synchronize(runtime.device)
-        reference_snapshot = TaskResult(_clone_observed(reference_once.observed))
+        reference_snapshot = _correctness_snapshot(
+            runtime, inputs, lambda: runtime.reference(inputs)
+        )
+        if workload.family == "indexer_fused_prepare_store":
+            reference_second_poison = _correctness_snapshot(
+                runtime,
+                inputs,
+                lambda: runtime.reference(inputs),
+                cache_poison=0x5A,
+            )
+            _compare(reference_snapshot, reference_second_poison)
+            correctness_contract = "pre-timing reference dual-poison full-cache comparison"
+            correctness_details["pre_timing_reference_dual_poison"] = "pass"
 
-        candidate_once = None
         if candidate_module is not None:
-            runtime.prepare_inputs(inputs)
-            candidate_once = candidate_module.run(inputs, runtime)
-            if not isinstance(candidate_once, TaskResult):
-                candidate_once = TaskResult(candidate_once)
-            runtime.torch.cuda.synchronize(runtime.device)
-            _compare(reference_snapshot, candidate_once)
+            if workload.family == "indexer_fused_prepare_store":
+                for poison in (0x3C, 0xC3):
+                    candidate_snapshot = _correctness_snapshot(
+                        runtime,
+                        inputs,
+                        lambda: _candidate_result(candidate_module, inputs, runtime),
+                        cache_poison=poison,
+                    )
+                    _compare(reference_snapshot, candidate_snapshot)
+                correctness_details["pre_timing_candidate_dual_poison"] = "pass"
+            else:
+                candidate_snapshot = _correctness_snapshot(
+                    runtime,
+                    inputs,
+                    lambda: _candidate_result(candidate_module, inputs, runtime),
+                )
+                _compare(reference_snapshot, candidate_snapshot)
+                correctness_details["pre_timing_candidate"] = "pass"
 
         if candidate_module is None:
             reference_values = _measure(
@@ -850,6 +1280,28 @@ def run_task(args: argparse.Namespace) -> int:
                 repeat=args.repeat,
             )
             candidate_values = None
+            if workload.family == "indexer_fused_prepare_store":
+                post_inputs = runtime.build_fresh_correctness_inputs()
+                post_reference = _correctness_snapshot(
+                    runtime,
+                    post_inputs,
+                    lambda: runtime.reference(post_inputs),
+                )
+                post_reference_second_poison = _correctness_snapshot(
+                    runtime,
+                    post_inputs,
+                    lambda: runtime.reference(post_inputs),
+                    cache_poison=0x5A,
+                )
+                _compare(post_reference, post_reference_second_poison)
+                correctness_contract = (
+                    "pre-timing and post-timing fresh-seed reference dual-poison "
+                    "full-cache comparisons"
+                )
+                correctness_details["post_timing_reference_dual_poison"] = "pass"
+                correctness_details["post_timing_input_generation"] = (
+                    runtime._input_generation
+                )
         else:
             reference_values, candidate_values = _measure_paired(
                 runtime,
@@ -859,23 +1311,104 @@ def run_task(args: argparse.Namespace) -> int:
                 warmup=args.warmup,
                 repeat=args.repeat,
             )
+
+            # Timed outputs are intentionally not copied. Rebuild the target
+            # tensors with a second deterministic seed generation, then replay
+            # both paths after the full series so stateful/stale candidates
+            # cannot pass only the initial check.
+            if workload.family == "indexer_fused_prepare_store":
+                post_inputs = runtime.build_fresh_correctness_inputs()
+                post_scope = "post-timing fresh-seed comparison"
+            else:
+                post_inputs = inputs
+                post_scope = "post-timing shared-input comparison"
+            if workload.family == "indexer_fused_prepare_store":
+                post_reference_snapshot = _correctness_snapshot(
+                    runtime,
+                    post_inputs,
+                    lambda: runtime.reference(post_inputs),
+                )
+                post_reference_second_poison = _correctness_snapshot(
+                    runtime,
+                    post_inputs,
+                    lambda: runtime.reference(post_inputs),
+                    cache_poison=0x5A,
+                )
+                _compare(post_reference_snapshot, post_reference_second_poison)
+                for poison in (0x3C, 0xC3):
+                    post_candidate = _correctness_snapshot(
+                        runtime,
+                        post_inputs,
+                        lambda: _candidate_result(
+                            candidate_module, post_inputs, runtime
+                        ),
+                        cache_poison=poison,
+                    )
+                    _compare(post_reference_snapshot, post_candidate)
+                correctness_contract = (
+                    "pre-timing shared-input dual-poison full-cache comparison plus "
+                    "post-timing fresh-seed dual-poison full-cache comparison; exact "
+                    "dtype/shape, floating rtol=2e-2/atol=2e-2, integer byte equality"
+                )
+                correctness_details.update(
+                    {
+                        "post_timing_reference_dual_poison": "pass",
+                        "post_timing_candidate_dual_poison": "pass",
+                        "post_timing_input_generation": runtime._input_generation,
+                    }
+                )
+            else:
+                post_reference_snapshot = _correctness_snapshot(
+                    runtime,
+                    post_inputs,
+                    lambda: runtime.reference(post_inputs),
+                )
+                post_candidate = _correctness_snapshot(
+                    runtime,
+                    post_inputs,
+                    lambda: _candidate_result(candidate_module, post_inputs, runtime),
+                )
+                _compare(post_reference_snapshot, post_candidate)
+                correctness_contract = (
+                    f"pre-timing shared-input comparison plus {post_scope}; exact "
+                    "dtype/shape, floating rtol=2e-2/atol=2e-2, integer byte equality"
+                )
+                correctness_details["post_timing_candidate"] = "pass"
         result: dict[str, Any] = {
             "schema_version": 1,
             "workload": as_dict(workload),
             "reference": _summary(reference_values),
             "reference_policy": "SGLANG_GLM52_OPT=0 production path",
-            "execution_mode": "eager_cuda_event",
+            "execution_mode": workload.params.get(
+                "execution_mode", "eager_cuda_event"
+            ),
             "timing_contract": (
                 "interleaved paired A/B; maximum CUDA-event latency across ranks"
                 if candidate_module is not None
                 else "maximum CUDA-event latency across ranks"
             ),
             "candidate": None,
+            "reference_samples_ms": reference_values,
+            "correctness_contract": correctness_contract,
+            "correctness_details": correctness_details,
+            "source_provenance": {
+                "runner_path": str(Path(__file__).resolve()),
+                "runner_sha256": _sha256_file(Path(__file__).resolve()),
+                "workloads_path": str((HERE / "workloads.py").resolve()),
+                "workloads_sha256": _sha256_file((HERE / "workloads.py").resolve()),
+            },
         }
         if candidate_module is not None:
             assert candidate_values is not None
             candidate_summary = _summary(candidate_values)
-            candidate_summary["path"] = str(Path(args.candidate).expanduser().resolve())
+            candidate_file = _candidate_file(args.candidate)
+            candidate_summary["path"] = str(candidate_file)
+            candidate_summary["sha256"] = _sha256_file(candidate_file)
+            candidate_metadata = getattr(candidate_module, "CANDIDATE_METADATA", None)
+            if candidate_metadata is not None:
+                # Candidate-owned metadata makes configuration sweeps auditable;
+                # JSON encoding below rejects non-serializable values.
+                candidate_summary["metadata"] = candidate_metadata
             paired_ratios = [
                 ref_ms / cand_ms
                 for ref_ms, cand_ms in zip(reference_values, candidate_values)
@@ -891,6 +1424,8 @@ def run_task(args: argparse.Namespace) -> int:
             candidate_summary["paired_p90_speedup"] = ordered_ratios[
                 min(len(ordered_ratios) - 1, max(0, int(0.9 * len(ordered_ratios)) - 1))
             ]
+            candidate_summary["samples_ms"] = candidate_values
+            candidate_summary["paired_speedups"] = paired_ratios
             result["candidate"] = candidate_summary
 
         if runtime.rank == 0:

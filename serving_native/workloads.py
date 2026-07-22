@@ -2,8 +2,8 @@
 
 This suite intentionally does not reuse ``testbench/harness/glm52_ops.py``.
 That file is the frozen synthetic oracle.  The workloads below are tied to the
-verified B200 TP8/DP8/DeepEP deployment lane and name the production SGLang
-callable that the reference invokes.
+fixed B200 TP8/DP8/DeepEP target recipe and name the production SGLang callable
+that the reference invokes; each goal separately records live acceptance.
 """
 
 from __future__ import annotations
@@ -32,6 +32,61 @@ _DECODE_M_BUCKETS = (16, 32)
 
 
 WORKLOADS: dict[str, Workload] = {
+    "indexer_wk_weights_prefill_m4096": Workload(
+        "indexer_wk_weights_prefill_m4096",
+        "bf16_linear",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.quantization.unquant."
+            "UnquantizedLinearMethod.apply -> torch.nn.functional.linear"
+        ),
+        dict(m=4096, n=160, k=6144, dtype="bfloat16"),
+        "Fused BF16 wk_weights_proj backend: key[128] + head weights[32].",
+    ),
+    "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream": Workload(
+        "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream",
+        "indexer_fused_prepare_store",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa.dsa_indexer."
+            "Indexer._fused_q_prepare_and_store"
+        ),
+        dict(
+            m=4096,
+            hidden=6144,
+            q_lora_rank=2048,
+            wq_output=4096,
+            wk_weights_output=160,
+            n_heads=32,
+            head_dim=128,
+            rope_head_dim=64,
+            page_size=64,
+            max_position_embeddings=1048576,
+            rope_theta=8000000.0,
+            rope_type="default",
+            rope_scaling=None,
+            is_neox_style=False,
+            index_k_norm_type="layer",
+            layer_norm_eps=1e-6,
+            fp8_block_size=[128, 128],
+            execution_mode="eager_dual_stream",
+            input_dtype="bfloat16",
+            wq_weight_dtype="bfloat16",
+            wk_weight_dtype="bfloat16",
+            q_output_dtype="float8_e4m3fn",
+            weights_output_dtype="float32",
+            cache_dtype="uint8",
+        ),
+        (
+            "Fixed nvidia/GLM-5.2-NVFP4 (revision aec724e8) fused eager region: "
+            "unquantized BF16 wq_b on the alternate stream is scheduled "
+            "to overlap BF16 wk_weights_proj on the current stream, then fused Q "
+            "preparation is scheduled against LayerNorm/RoPE/quantized page-64 "
+            "K-cache store."
+        ),
+    ),
     "dp_allgather_prefill": Workload(
         "dp_allgather_prefill",
         "allgather",

@@ -1,0 +1,14 @@
+WARNING: The version of the system or its configuration does not allow enabling CPU profiling:
+- CPU context switch tracing will be disabled.
+Try the 'nsys status --environment' command to learn more.
+
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1072/16384 [00:00<00:01, 10717.79it/s]DeepGEMM warmup:  15%|█▍        | 2393/16384 [00:00<00:01, 12183.18it/s]DeepGEMM warmup:  23%|██▎       | 3705/16384 [00:00<00:01, 12609.30it/s]DeepGEMM warmup:  31%|███       | 4999/16384 [00:00<00:00, 12739.35it/s]DeepGEMM warmup:  38%|███▊      | 6273/16384 [00:00<00:00, 12719.57it/s]DeepGEMM warmup:  46%|████▌     | 7571/16384 [00:00<00:00, 12807.06it/s]DeepGEMM warmup:  55%|█████▍    | 8931/16384 [00:00<00:00, 13065.64it/s]DeepGEMM warmup:  63%|██████▎   | 10287/16384 [00:00<00:00, 13221.81it/s]DeepGEMM warmup:  71%|███████   | 11649/16384 [00:00<00:00, 13346.02it/s]DeepGEMM warmup:  80%|████████  | 13161/16384 [00:01<00:00, 13891.96it/s]DeepGEMM warmup:  89%|████████▉ | 14551/16384 [00:01<00:00, 13466.18it/s]DeepGEMM warmup:  97%|█████████▋| 15901/16384 [00:01<00:00, 12876.36it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 12899.75it/s]
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-9089.qdstrm'
+[1/1] [0%                          ] nsys-schedule-stock.nsys-repProcessing events...
+[1/1] [0%                          ] nsys-schedule-stock.nsys-rep[1/1] [==========49%               ] nsys-schedule-stock.nsys-rep[1/1] [========================99% ] nsys-schedule-stock.nsys-rep[1/1] [========================100%] nsys-schedule-stock.nsys-rep[1/1] [========================100%] nsys-schedule-stock.nsys-rep
+{"cache_poison_bytes_remaining": 35, "event_total_ms": 1.2620160579681396, "iterations": 1, "outputs": {"index_k_cache": {"alignment_128": 0, "bytes": 540672, "contiguous": true, "dtype": "torch.uint8", "shape": [64, 8448], "stride": [8448, 1]}, "q_fp8": {"alignment_128": 0, "bytes": 16777216, "contiguous": true, "dtype": "torch.float8_e4m3fn", "shape": [4096, 32, 128], "stride": [4096, 128, 1]}, "weights": {"alignment_128": 0, "bytes": 524288, "contiguous": true, "dtype": "torch.float32", "shape": [4096, 32, 1], "stride": [32, 1, 1]}}}
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/profile/indexer-wk-weights-prefill-m4096-20260722/reports/nsys-schedule-stock.nsys-rep

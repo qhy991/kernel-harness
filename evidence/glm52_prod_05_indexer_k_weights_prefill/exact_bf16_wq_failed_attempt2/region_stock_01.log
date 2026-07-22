@@ -1,0 +1,37 @@
+Traceback (most recent call last):
+  File "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/serving_native/runner.py", line 1303, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/serving_native/runner.py", line 1299, in main
+    return run_task(args)
+           ^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/serving_native/runner.py", line 1175, in run_task
+    inputs = runtime.build_inputs()
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/serving_native/runner.py", line 252, in build_inputs
+    return self._build_indexer_fused_prepare_store()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/kernel-harness/serving_native/runner.py", line 416, in _build_indexer_fused_prepare_store
+    rotary_emb = get_rope_wrapper(
+                 ^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/sglang/python/sglang/srt/layers/rotary_embedding/factory.py", line 430, in get_rope_wrapper
+    return wrapper(
+           ^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/sglang/python/sglang/srt/layers/rotary_embedding/factory.py", line 125, in get_rope
+    rotary_emb = RotaryEmbedding(
+                 ^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/sglang/python/sglang/srt/layers/rotary_embedding/base.py", line 96, in __init__
+    cache = self._compute_cos_sin_cache()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/sglang/python/sglang/srt/layers/rotary_embedding/base.py", line 171, in _compute_cos_sin_cache
+    inv_freq = self._compute_inv_freq(self.base)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/sglang/python/sglang/srt/layers/rotary_embedding/base.py", line 154, in _compute_inv_freq
+    "cpu" if get_server_args().rl_on_policy_target is not None else None
+             ^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/sglang/python/sglang/srt/runtime_context.py", line 696, in get_server_args
+    return _CONTEXT.server_args
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/05-indexer_k_weights_prefill/sglang/python/sglang/srt/runtime_context.py", line 582, in server_args
+    raise ValueError("Global server args is not set yet!")
+ValueError: Global server args is not set yet!
