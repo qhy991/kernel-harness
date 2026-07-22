@@ -238,6 +238,24 @@ def main() -> int:
     )
     assert "serving_native/runner.py" in generic_dry_run
     assert "tp_allreduce_runner.py" not in generic_dry_run
+
+    graph_default = subprocess.run(
+        [
+            sys.executable,
+            str(HERE / "tp_allreduce_runner.py"),
+            "--task",
+            "tp4_allreduce_decode_m16",
+            "--execution-mode",
+            "cuda_graph",
+            "--stream",
+            "default",
+        ],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    assert graph_default.returncode != 0
+    assert "cuda_graph requires --stream nondefault" in graph_default.stderr
     print(f"serving_native selftest OK: {len(WORKLOADS)} fixed workloads")
     return 0
 
