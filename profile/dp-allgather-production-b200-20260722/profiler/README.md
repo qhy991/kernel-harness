@@ -19,6 +19,8 @@ profile/dp-allgather-production-b200-20260722/analysis/nsys_collective_report.py
 Profiler timing is not benchmark evidence: NCCL TRACE, CUDA graph node tracing,
 event tracing, and 10 kHz GPU metrics all perturb latency. The report is used for
 kernel identity, algorithm/protocol, launch/event gaps, and overlap only.
+`--warmup` and `--repeat` may reduce the profiled sampling loop when scheduler gaps
+are short; this never changes the 5-warmup/30-repeat benchmark eligibility gate.
 
 Use `--nccl-algo` and `--nccl-proto` on the profiler helper to reproduce one
 forced configuration from the diagnostic lane. The exact values are persisted in

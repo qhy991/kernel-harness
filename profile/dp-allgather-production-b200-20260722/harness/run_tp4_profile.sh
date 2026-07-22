@@ -39,7 +39,7 @@ assert_no_external_cuda() {
 }
 
 if [[ $# -lt 1 ]]; then
-  echo "usage: bash $0 WORKLOAD [CANDIDATE] [--nccl-algo VALUE] [--nccl-proto VALUE]" >&2
+  echo "usage: bash $0 WORKLOAD [CANDIDATE] [--warmup N] [--repeat N] [--nccl-algo VALUE] [--nccl-proto VALUE]" >&2
   exit 64
 fi
 workload="$1"
@@ -47,12 +47,24 @@ shift
 candidate=""
 nccl_algo=auto
 nccl_proto=auto
+warmup=3
+repeat=10
 if [[ $# -gt 0 && "$1" != --* ]]; then
   candidate="$1"
   shift
 fi
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --warmup)
+      [[ $# -ge 2 ]] || { echo "--warmup requires an integer" >&2; exit 64; }
+      warmup="$2"
+      shift 2
+      ;;
+    --repeat)
+      [[ $# -ge 2 ]] || { echo "--repeat requires an integer" >&2; exit 64; }
+      repeat="$2"
+      shift 2
+      ;;
     --nccl-algo)
       [[ $# -ge 2 ]] || { echo "--nccl-algo requires a value" >&2; exit 64; }
       nccl_algo="$2"
@@ -69,6 +81,8 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+[[ "${warmup}" =~ ^[0-9]+$ ]] || { echo "invalid --warmup: ${warmup}" >&2; exit 64; }
+[[ "${repeat}" =~ ^[1-9][0-9]*$ ]] || { echo "invalid --repeat: ${repeat}" >&2; exit 64; }
 [[ "${nccl_algo}" =~ ^(auto|Ring|Tree|NVLS|NVLSTree|CollnetDirect|CollnetChain|PAT)$ ]] || { echo "invalid --nccl-algo: ${nccl_algo}" >&2; exit 64; }
 [[ "${nccl_proto}" =~ ^(auto|Simple|LL|LL128)$ ]] || { echo "invalid --nccl-proto: ${nccl_proto}" >&2; exit 64; }
 case "${workload}" in
@@ -150,6 +164,8 @@ export SERVING_NATIVE_SGLANG_STATUS_BEFORE_FILE="${run_root}/sglang.git-status.t
   echo "cuda_visible_devices=${CUDA_VISIBLE_DEVICES:-UNSET}"
   echo "nccl_algo=${nccl_algo}"
   echo "nccl_proto=${nccl_proto}"
+  echo "warmup=${warmup}"
+  echo "repeat=${repeat}"
   env | sort | grep -E '^(CUDA|NCCL|NVTE|SGLANG)_' || true
 } > "${run_root}/profile.env"
 nvidia-smi --query-gpu=index,uuid,name,pci.bus_id,driver_version,clocks.current.sm,clocks.current.memory,pstate --format=csv \
@@ -180,8 +196,8 @@ timeout --signal=TERM --kill-after=30s 900s \
   --show-output=true \
   --output="${prefix}" \
   serving_native/run.sh "${workload}" \
-    --warmup 3 \
-    --repeat 10 \
+    --warmup "${warmup}" \
+    --repeat "${repeat}" \
     --output "${run_root}/${workload}.${mode}.json" \
     "${candidate_args[@]}" 2>&1 | tee "${run_root}/${workload}.${mode}.log"
 assert_no_external_cuda
