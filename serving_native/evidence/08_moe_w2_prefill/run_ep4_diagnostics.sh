@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT=/home/qinhaiyan/glm52-goal-runs/08-moe_w2_prefill/kernel-harness
 SGLANG=/home/qinhaiyan/glm52-goal-runs/08-moe_w2_prefill/sglang
-DEEPEP_OVERLAY=/home/qinhaiyan/glm52-goal-runs/25-deepep_dispatch_combine/sglang/build/deepep-overlay
+DEEPEP_OVERLAY=${SGLANG}/build/deepep-overlay-goal08
 EVIDENCE=${ROOT}/serving_native/evidence/08_moe_w2_prefill
 
 if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
@@ -28,8 +28,8 @@ printf 'Kernel-Harness pre-run status:\n%s\n' "${KH_STATUS:-<clean>}"
 echo "SGLang HEAD: ${SGLANG_HEAD}"
 printf 'SGLang pre-run status:\n%s\n' "${SGLANG_STATUS:-<clean>}"
 
-# This is a read-only reuse of SGLang's pinned stock DeepEP build from goal 25.
-# Its exact source/build provenance and hashes are recorded in this goal's
+# This is this goal's isolated install of SGLang's pinned stock DeepEP wheel.
+# Its exact source/build provenance and hashes are recorded in
 # source_build_record.md. It is never used as an EP8 or candidate artifact.
 test -f "${DEEPEP_OVERLAY}/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so"
 sha256sum "${DEEPEP_OVERLAY}/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so"

@@ -31,7 +31,34 @@ No remote state is modified.
   `0901459aa5687df50b030f1516d1de38afb24ed920d060583d932fb465f70a07`
 - DeepGEMM source mirror used for API/source review only:
   `../sglang/third_party/DeepGEMM-GLM52`
-- `deep_ep`: absent from the harness venv; no isolated build has yet been used.
+- `deep_ep` remains absent from the harness venv. For the EP4 diagnostic only,
+  the stock wheel is installed with `--no-deps --target` into the isolated path
+  `../sglang/build/deepep-overlay-goal08`.
+
+## Pinned stock DeepEP diagnostic artifact
+
+- Upstream repository: `https://github.com/deepseek-ai/DeepEP.git`
+- SGLang-pinned source commit:
+  `9af0e0d0e74f3577af1979c9b9e1ac2cad0104ee`
+- Build source/worktree used to produce the wheel, read-only for this goal:
+  `/home/qinhaiyan/glm52-goal-runs/25-deepep_dispatch_combine/sglang/build/DeepEP`
+- Build command and compiler/sysroot provenance:
+  `serving_native/evidence/25_deepep_dispatch_combine/deepep_stock_build_provenance.md`
+  in goal 25's isolated Kernel-Harness worktree.
+- Wheel:
+  `/home/qinhaiyan/glm52-goal-runs/25-deepep_dispatch_combine/sglang/build/DeepEP/dist/deep_ep-1.2.1+9af0e0d-cp312-cp312-linux_x86_64.whl`
+- Wheel SHA256:
+  `f5bec528e02fddf5b3cc92eca8c672e9575cc88699b5372bc2dcf88090e25088`
+- Goal-local overlay extension SHA256:
+  `3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0`
+- Materialization command:
+  `kernel-harness/.venv/bin/python -m pip install --no-deps --target sglang/build/deepep-overlay-goal08 <wheel>`
+
+The source is unmodified stock at the SGLang pin; the overlay is an ignored
+build artifact in this goal's SGLang worktree and is activated only by explicit
+`PYTHONPATH` in a fresh EP4 process. It is not installed into the venv and is
+not a candidate optimization. The EP4 run records the resolved import and
+extension hash; it cannot satisfy any EP8 requirement.
 
 No installed package has been overwritten. The PSUM attempt uses an existing
 public DeepGEMM API and needs no out-of-tree build. If device-source work becomes
