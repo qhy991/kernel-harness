@@ -1,0 +1,135 @@
+===== Stall hotspots for m16 =====
+Total distinct (file, line) entries: 80
+
+Rank      Total File                            Line  Breakdown (stall: count)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+   0       2355 barrier.h                        424  long_scoreboard: 2277, sleeping: 24, wait: 22, branch_resolving: 16, selected: 7, no_instructions: 6, not_selected: 2, misc: 1
+   1        872 barrier.cuh                       18  barrier: 872
+   2        207 sm100_fp8_fp4_gemm_1d1d.cuh      524  sleeping: 177, branch_resolving: 22, wait: 3, short_scoreboard: 2, selected: 1, misc: 1, no_instructions: 1
+   3        118 gemm.cuh                         207  long_scoreboard: 65, short_scoreboard: 28, wait: 14, selected: 6, no_instructions: 3, dispatch_stall: 1, branch_resolving: 1
+   4         49 ?                                  0  no_instructions: 17, wait: 13, long_scoreboard: 9, short_scoreboard: 4, selected: 3, branch_resolving: 3
+   5         48 sm_20_intrinsics.hpp             151  long_scoreboard: 24, selected: 14, wait: 6, short_scoreboard: 4
+   6         33 copy_sm90_tma.hpp                129  selected: 23, wait: 9, dispatch_stall: 1
+   7         26 gemm.cuh                         147  wait: 9, selected: 9, short_scoreboard: 8
+   8         25 gemm.cuh                         124  wait: 9, selected: 6, branch_resolving: 4, short_scoreboard: 3, no_instructions: 2, not_selected: 1
+   9         24 gemm.cuh                         203  wait: 19, selected: 4, not_selected: 1
+  10         21 gemm.cuh                         209  wait: 18, selected: 3
+  11         15 sm100_fp8_fp4_gemm_1d1d.cuh      201  long_scoreboard: 7, wait: 3, selected: 3, dispatch_stall: 1, branch_resolving: 1
+  12         14 sm_30_intrinsics.hpp             373  wait: 5, selected: 5, short_scoreboard: 4
+  13         12 barrier.h                        492  long_scoreboard: 6, selected: 4, wait: 2
+  14         12 sm100_fp8_fp4_gemm_1d1d.cuh      202  wait: 7, selected: 4, dispatch_stall: 1
+  15         10 sm100.cuh                         91  wait: 7, selected: 3
+  16          8 ld_st.cuh                        103  wait: 6, selected: 2
+  17          8 gemm.cuh                         213  no_instructions: 4, wait: 2, selected: 1, branch_resolving: 1
+  18          7 copy_sm100.hpp                   632  short_scoreboard: 3, selected: 2, wait: 1, barrier: 1
+  19          7 sm100_fp8_fp4_gemm_1d1d.cuh      454  wait: 5, selected: 2
+  20          6 sm100_store_cd_swap_ab.cuh       118  long_scoreboard: 3, selected: 2, wait: 1
+  21          6 sm100_store_cd_swap_ab.cuh       119  long_scoreboard: 5, selected: 1
+  22          6 sm100_fp8_fp4_gemm_1d1d.cuh      185  no_instructions: 3, short_scoreboard: 1, not_selected: 1, branch_resolving: 1
+  23          6 gemm.cuh                         208  wait: 5, selected: 1
+  24          6 sm100_fp8_fp4_gemm_1d1d.cuh      448  branch_resolving: 4, wait: 1, selected: 1
+  25          6 sm100_fp8_fp4_gemm_1d1d.cuh      215  wait: 3, selected: 3
+  26          5 sm100_fp8_fp4_gemm_1d1d.cuh      183  no_instructions: 3, short_scoreboard: 1, branch_resolving: 1
+  27          5 sm100_fp8_fp4_gemm_1d1d.cuh      206  branch_resolving: 2, short_scoreboard: 1, wait: 1, no_instructions: 1
+  28          5 ld_st.cuh                        148  short_scoreboard: 5
+  29          5 sm100_fp8_fp4_gemm_1d1d.cuh      441  short_scoreboard: 3, wait: 1, selected: 1
+
+
+===== Per-stall-type top lines =====
+
+--- long_scoreboard ---
+      2277  barrier.h:424
+        65  gemm.cuh:207
+        24  sm_20_intrinsics.hpp:151
+         9  ?:0
+         7  sm100_fp8_fp4_gemm_1d1d.cuh:201
+         6  barrier.h:492
+         5  sm100_store_cd_swap_ab.cuh:119
+         3  sm100_store_cd_swap_ab.cuh:118
+         2  sm100_fp8_fp4_gemm_1d1d.cuh:440
+         1  sm100_fp8_fp4_gemm_1d1d.cuh:456
+
+--- short_scoreboard ---
+        28  gemm.cuh:207
+         8  gemm.cuh:147
+         5  ld_st.cuh:148
+         4  ?:0
+         4  sm_20_intrinsics.hpp:151
+         4  sm_30_intrinsics.hpp:373
+         3  sm100_fp8_fp4_gemm_1d1d.cuh:106
+         3  sm100_fp8_fp4_gemm_1d1d.cuh:441
+         3  gemm.cuh:124
+         3  copy_sm100.hpp:632
+
+--- wait ---
+        22  barrier.h:424
+        19  gemm.cuh:203
+        18  gemm.cuh:209
+        14  gemm.cuh:207
+        13  ?:0
+         9  gemm.cuh:124
+         9  gemm.cuh:147
+         9  copy_sm90_tma.hpp:129
+         7  sm100_fp8_fp4_gemm_1d1d.cuh:202
+         7  sm100.cuh:91
+
+--- not_selected ---
+         2  barrier.h:424
+         1  sm100_fp8_fp4_gemm_1d1d.cuh:185
+         1  gemm.cuh:124
+         1  gemm.cuh:203
+
+--- dispatch_stall ---
+         1  gemm.cuh:207
+         1  sm100_fp8_fp4_gemm_1d1d.cuh:201
+         1  sm100_fp8_fp4_gemm_1d1d.cuh:202
+         1  copy_sm90_tma.hpp:129
+
+--- no_instructions ---
+        17  ?:0
+         6  barrier.h:424
+         4  gemm.cuh:213
+         4  sm100_fp8_fp4_gemm_1d1d.cuh:470
+         3  gemm.cuh:207
+         3  sm100_fp8_fp4_gemm_1d1d.cuh:183
+         3  sm100_fp8_fp4_gemm_1d1d.cuh:185
+         2  gemm.cuh:124
+         1  sm100_fp8_fp4_gemm_1d1d.cuh:206
+         1  sm100_fp8_fp4_gemm_1d1d.cuh:524
+
+--- selected ---
+        23  copy_sm90_tma.hpp:129
+        14  sm_20_intrinsics.hpp:151
+         9  gemm.cuh:147
+         7  barrier.h:424
+         6  gemm.cuh:207
+         6  gemm.cuh:124
+         5  sm_30_intrinsics.hpp:373
+         4  barrier.h:492
+         4  sm100_fp8_fp4_gemm_1d1d.cuh:202
+         4  gemm.cuh:203
+
+--- branch_resolving ---
+        22  sm100_fp8_fp4_gemm_1d1d.cuh:524
+        16  barrier.h:424
+         4  gemm.cuh:124
+         4  sm100_fp8_fp4_gemm_1d1d.cuh:448
+         3  ?:0
+         2  sm100_fp8_fp4_gemm_1d1d.cuh:206
+         2  gemm.cuh:198
+         1  gemm.cuh:207
+         1  sm100_fp8_fp4_gemm_1d1d.cuh:201
+         1  sm100_fp8_fp4_gemm_1d1d.cuh:183
+
+--- barrier ---
+       872  barrier.cuh:18
+         2  sm100_store_cd_swap_ab.cuh:120
+         1  copy_sm100.hpp:632
+
+--- sleeping ---
+       177  sm100_fp8_fp4_gemm_1d1d.cuh:524
+        24  barrier.h:424
+
+--- misc ---
+         1  barrier.h:424
+         1  sm100_fp8_fp4_gemm_1d1d.cuh:524

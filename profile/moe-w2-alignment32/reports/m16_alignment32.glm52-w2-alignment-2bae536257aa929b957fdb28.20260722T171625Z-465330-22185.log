@@ -1,0 +1,999 @@
+/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang/python/sglang/srt/environ.py:1121: UserWarning: Environment variable SGL_DG_USE_NVRTC is deprecated, please use SGLANG_DG_USE_NVRTC
+  warnings.warn(
+GemmDesc(gemm_type=2, kernel_type=0, m=1024, n=6144, k=2048, num_groups=32, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=4, expected_n=6144, expected_k=2048, expected_num_groups=32): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=11, last_wave_util=56, num_cycles=0)
+{
+  "aggregate_paired_speedup": {
+    "max_ms": 1.2466666801191038,
+    "mean_ms": 1.0548367911702512,
+    "median_ms": 1.0565148795543178,
+    "min_ms": 0.791434784323225,
+    "p10_ms": 0.9823170808319124,
+    "p90_ms": 1.1240967571877774
+  },
+  "aggregate_passes_3pct_gate": true,
+  "benchmark": "glm52_production_moe_w2_grouped_decode",
+  "campaign_id": "glm52-w2-alignment-2bae536257aa929b957fdb28",
+  "candidate_knobs": {
+    "alignment": 32,
+    "num_sms": null
+  },
+  "correctness_after_timing_fresh_inputs": {
+    "active_rows": 128,
+    "allclose_rtol_2e-2_atol_2e-2": true,
+    "calc_diff": 0.0,
+    "finite": true,
+    "max_abs": 0.0,
+    "max_rel": 0.0,
+    "return_contract": {
+      "candidate_is_out": false,
+      "candidate_type": "NoneType",
+      "matches": true,
+      "reference_is_out": false,
+      "reference_type": "NoneType"
+    }
+  },
+  "correctness_before_timing": {
+    "active_rows": 128,
+    "allclose_rtol_2e-2_atol_2e-2": true,
+    "calc_diff": 0.0,
+    "finite": true,
+    "max_abs": 0.0,
+    "max_rel": 0.0,
+    "return_contract": {
+      "candidate_is_out": false,
+      "candidate_type": "NoneType",
+      "matches": true,
+      "reference_is_out": false,
+      "reference_type": "NoneType"
+    }
+  },
+  "environment": {
+    "active_gpu": {
+      "index": "0",
+      "mem_mhz": "3996",
+      "name": "NVIDIA B200",
+      "power_w": "219.95",
+      "sm_mhz": "1965",
+      "temp_c": "33",
+      "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+    },
+    "contract_environment": {
+      "CUDA_VISIBLE_DEVICES": "0,1,2,3",
+      "DEEP_GEMM_ROOT": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang/build/deep-gemm-stock-0.1.4.post1",
+      "DG_JIT_DUMP_ASM": "1",
+      "DG_JIT_PTXAS_VERBOSE": "1",
+      "DG_JIT_USE_NVRTC": "0",
+      "DG_JIT_WITH_LINEINFO": "1",
+      "DG_PRINT_CONFIGS": "1",
+      "DG_USE_NVIDIA_TOOLS": "1",
+      "SGLANG_DEEPGEMM_PDL": "true",
+      "SGLANG_DEEPGEMM_SANITY_CHECK": "0",
+      "SGLANG_GLM52_OPT": "0",
+      "SGLANG_JIT_DEEPGEMM_FAST_WARMUP": "0",
+      "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+      "SGLANG_ROOT": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang",
+      "SGL_DG_USE_NVRTC": "0"
+    },
+    "cuda_visible_devices": "0,1,2,3",
+    "deep_gemm_device_source": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang/build/deep-gemm-stock-0.1.4.post1/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh",
+    "deep_gemm_device_source_sha256": "9c1e70677ede6ba09ab98e629482da7874182f8227907382efe0a81658da5a37",
+    "deep_gemm_distribution_version": "0.1.4.post1",
+    "deep_gemm_extension": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang/build/deep-gemm-stock-0.1.4.post1/deep_gemm/_C.so",
+    "deep_gemm_extension_sha256": "cd8beab174071777c972c5948af7706ae2cfb5d2adcdbb7e6fbea253ce3a81bf",
+    "deep_gemm_import": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang/build/deep-gemm-stock-0.1.4.post1/deep_gemm/__init__.py",
+    "deep_gemm_python_sha256": "b33e89deacdce241f01f5070d321918f5e5480e3e6d3af569678d4192db4f2a7",
+    "deep_gemm_version": "0.1.4.post1",
+    "dg_jit_cache_dir": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness/profile/moe-w2-alignment32/cache",
+    "gpu": [
+      {
+        "index": "0",
+        "mem_mhz": "3996",
+        "name": "NVIDIA B200",
+        "power_w": "220.20",
+        "sm_mhz": "1965",
+        "temp_c": "32",
+        "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+      },
+      {
+        "index": "1",
+        "mem_mhz": "3996",
+        "name": "NVIDIA B200",
+        "power_w": "145.30",
+        "sm_mhz": "120",
+        "temp_c": "33",
+        "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
+      },
+      {
+        "index": "2",
+        "mem_mhz": "3996",
+        "name": "NVIDIA B200",
+        "power_w": "202.88",
+        "sm_mhz": "1965",
+        "temp_c": "35",
+        "uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99"
+      },
+      {
+        "index": "3",
+        "mem_mhz": "3996",
+        "name": "NVIDIA B200",
+        "power_w": "145.36",
+        "sm_mhz": "120",
+        "temp_c": "31",
+        "uuid": "GPU-705cc39e-af1d-c4c0-d97d-4155237646af"
+      }
+    ],
+    "kernel_harness_git": {
+      "head": "ac9d47fe3731bca46ee2de2f77b004e124352934",
+      "root": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness",
+      "status": [
+        "?? evidence/glm52_prod_07_moe_w2_decode_kernel/alignment_campaign_manifest.json",
+        "?? evidence/glm52_prod_07_moe_w2_decode_kernel/environment.json",
+        "?? evidence/glm52_prod_07_moe_w2_decode_kernel/environment_glm52-w2-alignment-2bae536257aa929b957fdb28.log",
+        "?? profile/moe-w2-alignment32/",
+        "?? profile/moe-w2-packed-baseline/analysis/config_m16_alignment128.json",
+        "?? profile/moe-w2-packed-baseline/analysis/config_m16_current_source_m5_alignment128.json",
+        "?? profile/moe-w2-packed-baseline/analysis/config_m32_alignment128.json",
+        "?? profile/moe-w2-packed-baseline/analysis/config_m32_current_source_m9_alignment128.json",
+        "?? profile/moe-w2-packed-baseline/analysis/jit_inventory.json",
+        "?? profile/moe-w2-packed-baseline/analysis/jit_inventory.md",
+        "?? profile/moe-w2-packed-baseline/analysis/microbench/",
+        "?? profile/moe-w2-packed-baseline/cache/",
+        "?? profile/moe-w2-packed-baseline/reports/config_m16_alignment128.glm52-w2-alignment-2bae536257aa929b957fdb28.20260722T171442Z-465330-2038.log",
+        "?? profile/moe-w2-packed-baseline/reports/config_m16_current_source_m5_alignment128.glm52-w2-alignment-2bae536257aa929b957fdb28.20260722T171527Z-465330-27284.log",
+        "?? profile/moe-w2-packed-baseline/reports/config_m32_alignment128.glm52-w2-alignment-2bae536257aa929b957fdb28.20260722T171507Z-465330-11871.log",
+        "?? profile/moe-w2-packed-baseline/reports/config_m32_current_source_m9_alignment128.glm52-w2-alignment-2bae536257aa929b957fdb28.20260722T171547Z-465330-10466.log",
+        "?? profile/moe-w2-packed-baseline/reports/m16_alignment128.glm52-w2-alignment-2bae536257aa929b957fdb28.20260722T171458Z-465330-18528.log",
+        "?? profile/moe-w2-packed-baseline/reports/m16_current_source_m5_alignment128.glm52-w2-alignment-2bae536257aa929b957fdb28.20260722T171536Z-465330-10590.log",
+        "?? profile/moe-w2-packed-baseline/reports/m32_alignment128.glm52-w2-alignment-2bae536257aa929b957fdb28.20260722T171516Z-465330-26876.log",
+        "?? profile/moe-w2-packed-baseline/reports/m32_current_source_m9_alignment128.glm52-w2-alignment-2bae536257aa929b957fdb28.20260722T171556Z-465330-16412.log"
+      ]
+    },
+    "python": "3.12.13 | packaged by Anaconda, Inc. | (main, Jul  9 2026, 14:38:16) [GCC 14.3.0]",
+    "sglang_dg_cache_dir": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness/profile/moe-w2-alignment32/cache",
+    "sglang_git": {
+      "head": "49dc279b59753485c9ad6fa366d289018ecc41d3",
+      "root": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang",
+      "status": []
+    },
+    "sglang_import": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang/python/sglang/__init__.py",
+    "sglang_root": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0"
+  },
+  "fresh_input_storage_distinct": true,
+  "harness_path": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness/profile/moe-w2-packed-baseline/harness/benchmark.py",
+  "harness_sha256": "6b7f526807ee8d6909d6e97a214b05f78a370d7768368f6ebb2c28d0a84260bc",
+  "log_path": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/kernel-harness/profile/moe-w2-alignment32/reports/m16_alignment32.glm52-w2-alignment-2bae536257aa929b957fdb28.20260722T171625Z-465330-22185.log",
+  "masked_m": [
+    2,
+    3,
+    6,
+    3,
+    1,
+    5,
+    3,
+    7,
+    5,
+    6,
+    8,
+    5,
+    4,
+    3,
+    2,
+    1,
+    2,
+    4,
+    7,
+    5,
+    5,
+    1,
+    3,
+    9,
+    5,
+    5,
+    4,
+    2,
+    2,
+    4,
+    4,
+    2
+  ],
+  "masked_m_max": 9,
+  "masked_m_sum": 128,
+  "measurement_contract": {
+    "alternating_order": true,
+    "gate": "median(reference_ms / candidate_ms) >= 1.03",
+    "repeat": 30,
+    "sessions": 3,
+    "warmup": 5
+  },
+  "params": {
+    "decode_m": 16,
+    "expected_m": 4,
+    "expert_slab": 1024,
+    "experts_per_rank": 32,
+    "group_size": 128,
+    "k": 2048,
+    "n": 6144,
+    "topk": 8,
+    "valid_assignments": 128
+  },
+  "production_call_contract": {
+    "entrypoint": "sglang.srt.layers.deep_gemm_wrapper.entrypoint.grouped_gemm_nt_f8f8bf16_masked",
+    "expected_m": 4,
+    "is_current_stream_capturing": false,
+    "max_block_n_default": 256,
+    "overlap_args": null,
+    "recipe_a": null,
+    "recipe_b": null,
+    "stream": 0
+  },
+  "schema_version": 2,
+  "sessions": [
+    {
+      "candidate": {
+        "max_ms": 0.13225600123405457,
+        "mean_ms": 0.10182293355464936,
+        "median_ms": 0.10022399947047234,
+        "min_ms": 0.09628800302743912,
+        "p10_ms": 0.09708800166845322,
+        "p90_ms": 0.10576000064611435
+      },
+      "candidate_ms": [
+        0.10576000064611435,
+        0.10054399818181992,
+        0.09628800302743912,
+        0.10211200267076492,
+        0.10307200253009796,
+        0.09795200079679489,
+        0.13225600123405457,
+        0.09935999661684036,
+        0.10172799974679947,
+        0.09913600236177444,
+        0.10476800054311752,
+        0.09708800166845322,
+        0.0987199991941452,
+        0.09763199836015701,
+        0.09811200201511383,
+        0.0981760025024414,
+        0.09667199850082397,
+        0.09747199714183807,
+        0.09862399846315384,
+        0.10063999891281128,
+        0.09948799759149551,
+        0.09638399630784988,
+        0.11542399972677231,
+        0.10108800232410431,
+        0.10355199873447418,
+        0.1019200012087822,
+        0.10489600151777267,
+        0.09990400075912476,
+        0.10496000200510025,
+        0.10096000134944916
+      ],
+      "clocks_after": [
+        {
+          "index": "0",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "200.88",
+          "sm_mhz": "1965",
+          "temp_c": "32",
+          "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+        },
+        {
+          "index": "1",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "145.25",
+          "sm_mhz": "120",
+          "temp_c": "33",
+          "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
+        },
+        {
+          "index": "2",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "202.72",
+          "sm_mhz": "1965",
+          "temp_c": "35",
+          "uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99"
+        },
+        {
+          "index": "3",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "145.34",
+          "sm_mhz": "150",
+          "temp_c": "31",
+          "uuid": "GPU-705cc39e-af1d-c4c0-d97d-4155237646af"
+        }
+      ],
+      "clocks_before": [
+        {
+          "index": "0",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "200.88",
+          "sm_mhz": "1965",
+          "temp_c": "32",
+          "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+        },
+        {
+          "index": "1",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "145.25",
+          "sm_mhz": "120",
+          "temp_c": "33",
+          "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
+        },
+        {
+          "index": "2",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "202.69",
+          "sm_mhz": "1965",
+          "temp_c": "35",
+          "uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99"
+        },
+        {
+          "index": "3",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "145.34",
+          "sm_mhz": "150",
+          "temp_c": "31",
+          "uuid": "GPU-705cc39e-af1d-c4c0-d97d-4155237646af"
+        }
+      ],
+      "correctness_after_timing": {
+        "active_rows": 128,
+        "allclose_rtol_2e-2_atol_2e-2": true,
+        "calc_diff": 0.0,
+        "finite": true,
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "return_contract": {
+          "candidate_is_out": false,
+          "candidate_type": "NoneType",
+          "matches": true,
+          "reference_is_out": false,
+          "reference_type": "NoneType"
+        }
+      },
+      "index": 0,
+      "paired_faster_count": 27,
+      "paired_slower_count": 3,
+      "paired_speedup": [
+        1.0366111919188816,
+        1.037555687244267,
+        1.0933864415191576,
+        1.0216232607657172,
+        1.1058677513302284,
+        1.0483501998000289,
+        0.791434784323225,
+        1.0566828283382723,
+        1.0943692849286797,
+        1.0535829125459415,
+        1.1224801541034481,
+        1.0942649454593842,
+        1.0463532985045858,
+        1.0557194798970844,
+        1.1223091392480617,
+        1.0860495136966342,
+        1.0840781447782737,
+        1.0666448308308751,
+        1.0914990448428654,
+        1.0257551412264083,
+        1.0630428112582193,
+        1.1401063089917853,
+        0.9024120079935724,
+        1.0737574885010852,
+        1.0781829625814674,
+        1.0254316851872416,
+        1.0033556591731614,
+        1.0426009226119273,
+        0.9823170808319124,
+        1.0570522888174432
+      ],
+      "passes_3pct_paired_median_gate": true,
+      "reference": {
+        "max_ms": 0.11760000139474869,
+        "mean_ms": 0.10653333316246669,
+        "median_ms": 0.10511999949812889,
+        "min_ms": 0.10268799960613251,
+        "p10_ms": 0.1032319962978363,
+        "p90_ms": 0.11164800077676773
+      },
+      "reference_ms": [
+        0.10963200032711029,
+        0.1043199971318245,
+        0.10527999699115753,
+        0.1043199971318245,
+        0.11398400366306305,
+        0.10268799960613251,
+        0.10467199981212616,
+        0.10499200224876404,
+        0.11132799834012985,
+        0.10444799810647964,
+        0.11760000139474869,
+        0.10623999685049057,
+        0.10329599678516388,
+        0.10307200253009796,
+        0.11011199653148651,
+        0.10662399977445602,
+        0.10480000078678131,
+        0.10396800190210342,
+        0.10764800012111664,
+        0.1032319962978363,
+        0.10576000064611435,
+        0.1098880022764206,
+        0.10416000336408615,
+        0.1085439994931221,
+        0.11164800077676773,
+        0.10451199859380722,
+        0.10524799674749374,
+        0.10416000336408615,
+        0.10310400277376175,
+        0.10672000050544739
+      ],
+      "speedup": {
+        "max_ms": 1.1401063089917853,
+        "mean_ms": 1.0500959083749946,
+        "median_ms": 1.0568675585778577,
+        "min_ms": 0.791434784323225,
+        "p10_ms": 1.0033556591731614,
+        "p90_ms": 1.1223091392480617
+      }
+    },
+    {
+      "candidate": {
+        "max_ms": 0.10883200168609619,
+        "mean_ms": 0.10095039953788122,
+        "median_ms": 0.10019199922680855,
+        "min_ms": 0.09692800045013428,
+        "p10_ms": 0.09785600006580353,
+        "p90_ms": 0.10531199723482132
+      },
+      "candidate_ms": [
+        0.10639999806880951,
+        0.10000000149011612,
+        0.10172799974679947,
+        0.1000640019774437,
+        0.09993600100278854,
+        0.1003199964761734,
+        0.09804800152778625,
+        0.0979200005531311,
+        0.10883200168609619,
+        0.10131199657917023,
+        0.09961599856615067,
+        0.10070399940013885,
+        0.1032319962978363,
+        0.09862399846315384,
+        0.0976639986038208,
+        0.10310400277376175,
+        0.10185600072145462,
+        0.0987199991941452,
+        0.10531199723482132,
+        0.09779199957847595,
+        0.09888000041246414,
+        0.09692800045013428,
+        0.10480000078678131,
+        0.10435199737548828,
+        0.10255999863147736,
+        0.1048320010304451,
+        0.09785600006580353,
+        0.10035199671983719,
+        0.09888000041246414,
+        0.09788800030946732
+      ],
+      "clocks_after": [
+        {
+          "index": "0",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "207.35",
+          "sm_mhz": "1965",
+          "temp_c": "32",
+          "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+        },
+        {
+          "index": "1",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "145.28",
+          "sm_mhz": "120",
+          "temp_c": "33",
+          "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
+        },
+        {
+          "index": "2",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "202.72",
+          "sm_mhz": "1965",
+          "temp_c": "35",
+          "uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99"
+        },
+        {
+          "index": "3",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "145.34",
+          "sm_mhz": "135",
+          "temp_c": "31",
+          "uuid": "GPU-705cc39e-af1d-c4c0-d97d-4155237646af"
+        }
+      ],
+      "clocks_before": [
+        {
+          "index": "0",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "207.20",
+          "sm_mhz": "1965",
+          "temp_c": "32",
+          "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+        },
+        {
+          "index": "1",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "145.25",
+          "sm_mhz": "120",
+          "temp_c": "33",
+          "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
+        },
+        {
+          "index": "2",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "202.72",
+          "sm_mhz": "1965",
+          "temp_c": "35",
+          "uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99"
+        },
+        {
+          "index": "3",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "145.30",
+          "sm_mhz": "150",
+          "temp_c": "31",
+          "uuid": "GPU-705cc39e-af1d-c4c0-d97d-4155237646af"
+        }
+      ],
+      "correctness_after_timing": {
+        "active_rows": 128,
+        "allclose_rtol_2e-2_atol_2e-2": true,
+        "calc_diff": 0.0,
+        "finite": true,
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "return_contract": {
+          "candidate_is_out": false,
+          "candidate_type": "NoneType",
+          "matches": true,
+          "reference_is_out": false,
+          "reference_type": "NoneType"
+        }
+      },
+      "index": 1,
+      "paired_faster_count": 25,
+      "paired_slower_count": 5,
+      "paired_speedup": [
+        1.2216542165875417,
+        1.1071999951124192,
+        1.0698333001433091,
+        1.1624559961633203,
+        1.0832532442150382,
+        1.0427432515873702,
+        1.0744124901784073,
+        1.116993441176023,
+        0.950896764222317,
+        1.0249526653667569,
+        1.0639255127416254,
+        1.0120750100878482,
+        1.024798557460382,
+        1.0590525605743075,
+        1.0661861546630211,
+        0.9975170513033133,
+        1.1240967571877774,
+        1.054457087991267,
+        0.9753874444214986,
+        1.066426674346421,
+        1.0974109910681193,
+        1.050841864563745,
+        0.9770992046220899,
+        1.1600736061861983,
+        1.0546021647075232,
+        0.9740537399558915,
+        1.1383256903261076,
+        1.0787627634592785,
+        1.066990273631764,
+        1.0536123190929119
+      ],
+      "passes_3pct_paired_median_gate": true,
+      "reference": {
+        "max_ms": 0.12998400628566742,
+        "mean_ms": 0.1074623999496301,
+        "median_ms": 0.10542399808764458,
+        "min_ms": 0.10185600072145462,
+        "p10_ms": 0.10239999741315842,
+        "p90_ms": 0.11631999909877777
+      },
+      "reference_ms": [
+        0.12998400628566742,
+        0.11072000116109848,
+        0.10883200168609619,
+        0.11631999909877777,
+        0.10825599730014801,
+        0.10460799932479858,
+        0.10534399747848511,
+        0.10937599837779999,
+        0.1034879982471466,
+        0.10384000092744827,
+        0.10598400235176086,
+        0.1019200012087822,
+        0.10579200088977814,
+        0.10444799810647964,
+        0.10412800312042236,
+        0.10284800082445145,
+        0.11449600011110306,
+        0.10409600287675858,
+        0.1027199998497963,
+        0.1042879968881607,
+        0.10851199924945831,
+        0.10185600072145462,
+        0.10239999741315842,
+        0.12105599790811539,
+        0.10815999656915665,
+        0.10211200267076492,
+        0.11139199882745743,
+        0.10825599730014801,
+        0.10550399869680405,
+        0.10313600301742554
+      ],
+      "speedup": {
+        "max_ms": 1.2216542165875417,
+        "mean_ms": 1.0650030264381198,
+        "median_ms": 1.0650558337023233,
+        "min_ms": 0.950896764222317,
+        "p10_ms": 0.9770992046220899,
+        "p90_ms": 1.1600736061861983
+      }
+    },
+    {
+      "candidate": {
+        "max_ms": 0.11212799698114395,
+        "mean_ms": 0.10208639949560165,
+        "median_ms": 0.10115200281143188,
+        "min_ms": 0.09600000083446503,
+        "p10_ms": 0.09756799787282944,
+        "p90_ms": 0.10963200032711029
+      },
+      "candidate_ms": [
+        0.10230399668216705,
+        0.10639999806880951,
+        0.10726399719715118,
+        0.10153599828481674,
+        0.10534399747848511,
+        0.1016639992594719,
+        0.10374400019645691,
+        0.09891200065612793,
+        0.10681600123643875,
+        0.09987200051546097,
+        0.10131199657917023,
+        0.10035199671983719,
+        0.10121600329875946,
+        0.11212799698114395,
+        0.09782399982213974,
+        0.09600000083446503,
+        0.09824000298976898,
+        0.10102400183677673,
+        0.09616000205278397,
+        0.09603200107812881,
+        0.11043199896812439,
+        0.09945599734783173,
+        0.09849599748849869,
+        0.10735999792814255,
+        0.10963200032711029,
+        0.09939199686050415,
+        0.10108800232410431,
+        0.10611200332641602,
+        0.09891200065612793,
+        0.09756799787282944
+      ],
+      "clocks_after": [
+        {
+          "index": "0",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "216.60",
+          "sm_mhz": "1965",
+          "temp_c": "32",
+          "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+        },
+        {
+          "index": "1",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "145.30",
+          "sm_mhz": "120",
+          "temp_c": "33",
+          "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
+        },
+        {
+          "index": "2",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "202.77",
+          "sm_mhz": "1965",
+          "temp_c": "35",
+          "uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99"
+        },
+        {
+          "index": "3",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "145.34",
+          "sm_mhz": "120",
+          "temp_c": "31",
+          "uuid": "GPU-705cc39e-af1d-c4c0-d97d-4155237646af"
+        }
+      ],
+      "clocks_before": [
+        {
+          "index": "0",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "212.68",
+          "sm_mhz": "1965",
+          "temp_c": "33",
+          "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+        },
+        {
+          "index": "1",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "145.30",
+          "sm_mhz": "120",
+          "temp_c": "33",
+          "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
+        },
+        {
+          "index": "2",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "202.81",
+          "sm_mhz": "1965",
+          "temp_c": "35",
+          "uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99"
+        },
+        {
+          "index": "3",
+          "mem_mhz": "3996",
+          "name": "NVIDIA B200",
+          "power_w": "145.36",
+          "sm_mhz": "135",
+          "temp_c": "31",
+          "uuid": "GPU-705cc39e-af1d-c4c0-d97d-4155237646af"
+        }
+      ],
+      "correctness_after_timing": {
+        "active_rows": 128,
+        "allclose_rtol_2e-2_atol_2e-2": true,
+        "calc_diff": 0.0,
+        "finite": true,
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "return_contract": {
+          "candidate_is_out": false,
+          "candidate_type": "NoneType",
+          "matches": true,
+          "reference_is_out": false,
+          "reference_type": "NoneType"
+        }
+      },
+      "index": 2,
+      "paired_faster_count": 24,
+      "paired_slower_count": 6,
+      "paired_speedup": [
+        1.0522365070013058,
+        1.0072180301812943,
+        0.9862768837090089,
+        1.0538922599476033,
+        1.051640381038815,
+        1.0097576340712802,
+        1.110425641993513,
+        1.0682626902115617,
+        0.9895146694812809,
+        1.1050945000717292,
+        1.0720151970904845,
+        1.0267857706319623,
+        1.09674359524363,
+        0.9275114596335509,
+        1.0608439710991442,
+        1.2466666801191038,
+        1.0495113969458991,
+        1.0342096576113715,
+        1.0652245785164962,
+        1.1369543036699647,
+        0.934511776197597,
+        1.0289575254866408,
+        1.0594541914017714,
+        1.0065574271068312,
+        0.9687682090077051,
+        1.0396007756424057,
+        1.0563469307703635,
+        0.9936670207340035,
+        1.1423487828629417,
+        1.1013447134499217
+      ],
+      "passes_3pct_paired_median_gate": true,
+      "reference": {
+        "max_ms": 0.1196800023317337,
+        "mean_ms": 0.106915200004975,
+        "median_ms": 0.10599999874830246,
+        "min_ms": 0.10233599692583084,
+        "p10_ms": 0.10304000228643417,
+        "p90_ms": 0.11299200356006622
+      },
+      "reference_ms": [
+        0.10764800012111664,
+        0.10716799646615982,
+        0.10579200088977814,
+        0.10700800269842148,
+        0.11078400164842606,
+        0.10265599936246872,
+        0.1151999980211258,
+        0.10566399991512299,
+        0.10569600015878677,
+        0.11036799848079681,
+        0.10860799998044968,
+        0.10304000228643417,
+        0.11100800335407257,
+        0.10400000214576721,
+        0.1037760004401207,
+        0.1196800023317337,
+        0.10310400277376175,
+        0.10447999835014343,
+        0.1024319976568222,
+        0.10918399691581726,
+        0.10320000350475311,
+        0.10233599692583084,
+        0.10435199737548828,
+        0.10806400328874588,
+        0.10620799660682678,
+        0.10332799702882767,
+        0.10678400099277496,
+        0.10543999820947647,
+        0.11299200356006622,
+        0.10745599865913391
+      ],
+      "speedup": {
+        "max_ms": 1.2466666801191038,
+        "mean_ms": 1.0494114386976394,
+        "median_ms": 1.0519384440200605,
+        "min_ms": 0.9275114596335509,
+        "p10_ms": 0.9862768837090089,
+        "p90_ms": 1.1369543036699647
+      }
+    }
+  ],
+  "stock_knobs": {
+    "alignment": 128,
+    "num_sms": 148,
+    "pdl": true,
+    "pdl_policy": {
+      "active_before_restore": true,
+      "active_during_setup_and_measurement": true,
+      "applicable": true,
+      "environment_key": "SGLANG_DEEPGEMM_PDL",
+      "family": "moe_grouped_masked",
+      "module_path": "/home/qinhaiyan/glm52-goal-runs/07-moe_w2_decode_kernel/sglang/build/deep-gemm-stock-0.1.4.post1/deep_gemm/__init__.py",
+      "original": false,
+      "policy_source": "sglang.srt.layers.deep_gemm_wrapper.entrypoint.update_deep_gemm_config",
+      "requested": true,
+      "restored": true,
+      "restored_value": false,
+      "setter_called_after_cuda_device_assignment": true
+    }
+  },
+  "tensor_abi": {
+    "activation_fp8": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        32,
+        1024,
+        2048
+      ],
+      "stride": [
+        2097152,
+        2048,
+        1
+      ]
+    },
+    "activation_scale": {
+      "contiguous": false,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        32,
+        1024,
+        4
+      ],
+      "stride": [
+        4096,
+        1,
+        1024
+      ]
+    },
+    "masked_m": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        32
+      ],
+      "stride": [
+        1
+      ]
+    },
+    "out": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        32,
+        1024,
+        6144
+      ],
+      "stride": [
+        6291456,
+        6144,
+        1
+      ]
+    },
+    "weight_fp8": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        32,
+        6144,
+        2048
+      ],
+      "stride": [
+        12582912,
+        2048,
+        1
+      ]
+    },
+    "weight_scale": {
+      "contiguous": false,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        32,
+        6144,
+        4
+      ],
+      "stride": [
+        24576,
+        1,
+        6144
+      ]
+    }
+  },
+  "workload": "moe_w2_grouped_decode_m16"
+}
+ptxas info    : 12 bytes gmem
+ptxas info    : Compiling entry function '_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_' for 'sm_100f'
+ptxas info    : Function properties for _ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 36 registers, used 9 barriers
+ptxas info    : Compile time = 80.596 ms

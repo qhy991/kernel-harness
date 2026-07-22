@@ -21,6 +21,7 @@ RUN_DIR="$ROOT/profile/$RUN_NAME"
 REPORT_DIR="$RUN_DIR/reports/$ATTEMPT"
 ATTEMPT_DIR="$RUN_DIR/analysis/profiles/$ATTEMPT"
 DERIVED_DIR="$ATTEMPT_DIR/analysis"
+NSYS_DERIVED_DIR="$DERIVED_DIR/nsys"
 HELPERS=/home/qinhaiyan/kernel-design-agents/skills/ncu-report-skill/helpers
 NCU_PYTHON=/opt/nvidia/nsight-compute/2026.1.1/extras/python
 
@@ -63,8 +64,32 @@ python3 "$HELPERS/plot_timeline.py" \
     --report "$REPORT_DIR/full_m16_current_source_m5.ncu-rep" --tag m16_source_m5 \
     --report "$REPORT_DIR/full_m32_current_source_m9.ncu-rep" --tag m32_source_m9
 
-mkdir -p "$DERIVED_DIR"
+mkdir -p "$DERIVED_DIR" "$NSYS_DERIVED_DIR"
 for bucket in m16 m32 m16_current_source_m5 m32_current_source_m9; do
+    sqlite="$ATTEMPT_DIR/nsys_${bucket}.sqlite"
+    if [[ ! -s "$sqlite" ]]; then
+        echo "Nsys SQLite export missing or empty: $sqlite" >&2
+        exit 65
+    fi
+    nsys stats --quiet --timeunit nsec \
+        --report cuda_api_trace --format csv --output - "$sqlite" \
+        > "$NSYS_DERIVED_DIR/nsys_cuda_api_trace_${bucket}.csv"
+    nsys stats --quiet --timeunit nsec \
+        --report cuda_gpu_trace:base --format csv --output - "$sqlite" \
+        > "$NSYS_DERIVED_DIR/nsys_cuda_gpu_trace_${bucket}.csv"
+    nsys stats --quiet --timeunit nsec \
+        --report cuda_kern_exec_trace:base --format csv --output - "$sqlite" \
+        > "$NSYS_DERIVED_DIR/nsys_cuda_kern_exec_trace_${bucket}.csv"
+    for trace in \
+        "$NSYS_DERIVED_DIR/nsys_cuda_api_trace_${bucket}.csv" \
+        "$NSYS_DERIVED_DIR/nsys_cuda_gpu_trace_${bucket}.csv" \
+        "$NSYS_DERIVED_DIR/nsys_cuda_kern_exec_trace_${bucket}.csv"; do
+        if [[ ! -s "$trace" ]]; then
+            echo "offline Nsys trace export missing or empty: $trace" >&2
+            exit 65
+        fi
+    done
+
     ncu --import "$REPORT_DIR/full_${bucket}.ncu-rep" --page details \
         > "$DERIVED_DIR/details_${bucket}.txt"
     ncu --import "$REPORT_DIR/full_${bucket}.ncu-rep" --page raw --csv \

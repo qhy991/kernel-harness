@@ -6,8 +6,10 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import importlib
 import json
+import math
 import os
 import re
 import sys
@@ -29,6 +31,69 @@ KINDS = {
     "nsys": ("nsys", ".nsys-rep", "nsys_metadata", "nsys_cuda_gpu_kern_sum"),
     "ncu_full": ("full", ".ncu-rep", "ncu_full_metadata", "ncu_full_details"),
     "ncu_source": ("source", ".ncu-rep", "ncu_source_metadata", "ncu_source_details"),
+}
+NSYS_TRACES = {
+    "api": "nsys_cuda_api_trace",
+    "gpu": "nsys_cuda_gpu_trace",
+    "kernel_exec": "nsys_cuda_kern_exec_trace",
+}
+REQUIRED_FULL_METRICS = {
+    "launch_occupancy": (
+        "launch__grid_size",
+        "launch__block_size",
+        "launch__cluster_size",
+        "launch__waves_per_multiprocessor",
+        "launch__registers_per_thread",
+        "launch__shared_mem_per_block",
+        "launch__shared_mem_per_block_dynamic",
+        "launch__occupancy_limit_registers",
+        "launch__occupancy_limit_shared_mem",
+        "launch__occupancy_limit_warps",
+        "sm__maximum_warps_per_active_cycle_pct",
+        "sm__warps_active.avg.pct_of_peak_sustained_active",
+    ),
+    "block_balance": (
+        "sm__cycles_active.avg",
+        "sm__cycles_active.max",
+        "sm__cycles_active.min",
+        "sm__cycles_active.sum",
+    ),
+    "scheduler_stalls": (
+        "smsp__warps_eligible.avg.per_cycle_active",
+        "smsp__issue_active.avg.pct_of_peak_sustained_active",
+        "smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio",
+        "smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio",
+        "smsp__average_warps_issue_stalled_wait_per_issue_active.ratio",
+        "smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio",
+        "smsp__pcsamp_sample_count",
+        "smsp__pcsamp_warps_issue_stalled_long_scoreboard",
+        "smsp__pcsamp_warps_issue_stalled_barrier",
+        "smsp__pcsamp_warps_issue_stalled_selected",
+    ),
+    "tensor_core": (
+        "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active",
+        "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_elapsed",
+        "sm__pipe_tensor_subpipe_hmma_cycles_active.avg.pct_of_peak_sustained_elapsed",
+    ),
+    "pm_timeline": (
+        "pmsampling:smsp__warps_issue_stalled_long_scoreboard.avg",
+        "pmsampling:smsp__warps_issue_stalled_short_scoreboard.avg",
+        "pmsampling:smsp__warps_issue_stalled_wait.avg",
+        "pmsampling:smsp__warps_issue_stalled_barrier.avg",
+    ),
+    "memory_access": (
+        "dram__bytes_read.sum",
+        "dram__bytes_read.sum.pct_of_peak_sustained_elapsed",
+        "dram__bytes_write.sum",
+        "dram__bytes_write.sum.pct_of_peak_sustained_elapsed",
+        "l1tex__t_sector_hit_rate.pct",
+        "lts__t_sector_hit_rate.pct",
+        "l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum",
+        "l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum",
+        "smsp__sass_average_data_bytes_per_sector_mem_global_op_ld.ratio",
+        "smsp__sass_inst_executed_op_local_ld.sum",
+        "smsp__sass_inst_executed_op_local_st.sum",
+    ),
 }
 
 if str(EVIDENCE) not in sys.path:
@@ -128,12 +193,28 @@ def audit_full_report(ncu_report: Any, report_path: Path) -> dict[str, Any]:
     expect(not missing, f"{report_path}: missing full-profile metric families: {missing}")
     expect("launch__registers_per_thread" in names, f"{report_path}: register metric missing")
     expect(any("waves_per_multiprocessor" in name for name in names), f"{report_path}: CTA-wave metric missing")
+    required_values: dict[str, dict[str, float | int]] = {}
+    for dimension, metric_names in REQUIRED_FULL_METRICS.items():
+        required_values[dimension] = {}
+        for name in metric_names:
+            expect(name in names, f"{report_path}: required {dimension} metric missing: {name}")
+            metric = action.metric_by_name(name)
+            expect(metric is not None, f"{report_path}: required metric unavailable: {name}")
+            value = metric.value()
+            expect(
+                isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                and math.isfinite(float(value)),
+                f"{report_path}: required metric is not finite numeric: {name}={value!r}",
+            )
+            required_values[dimension][name] = value
     return {
         "kernel": action.name(),
         "total_actions": total_actions,
         "target_actions": 1,
         "metric_count": len(names),
         "metric_family_counts": {key: len(values) for key, values in sorted(families.items())},
+        "required_metric_values": required_values,
     }
 
 
@@ -168,20 +249,169 @@ def audit_source_report(ncu_report: Any, report_path: Path) -> dict[str, Any]:
     }
 
 
+def canonical_nsys_field(field: str) -> str:
+    """Normalize an Nsys CSV field while retaining semantic punctuation."""
+
+    return re.sub(r"\s+\([^)]*\)$", "", field.strip()).casefold()
+
+
+def read_nsys_csv(path: Path, required_fields: set[str]) -> tuple[list[dict[str, str]], list[str]]:
+    """Read Nsys CSV after any human preamble without altering the raw extract."""
+
+    lines = path.read_text(encoding="utf-8", errors="strict").splitlines(keepends=True)
+    required = {canonical_nsys_field(field) for field in required_fields}
+    header_index = None
+    for index, line in enumerate(lines):
+        try:
+            fields = next(csv.reader([line]))
+        except csv.Error:
+            continue
+        canonical = [canonical_nsys_field(field) for field in fields]
+        if required.issubset(canonical):
+            header_index = index
+            break
+    expect(header_index is not None, f"{path}: Nsys CSV header missing after optional preamble")
+    reader = csv.DictReader(io.StringIO("".join(lines[header_index:])))
+    raw_fields = reader.fieldnames or []
+    canonical_fields = [canonical_nsys_field(field) for field in raw_fields]
+    expect(len(canonical_fields) == len(set(canonical_fields)), f"{path}: duplicate canonical CSV fields")
+    field_map = dict(zip(raw_fields, canonical_fields, strict=True))
+    rows = [
+        {field_map[field]: (value or "").strip() for field, value in row.items() if field is not None}
+        for row in reader
+        if any((value or "").strip() for value in row.values())
+    ]
+    expect(rows, f"{path}: Nsys CSV has no data rows")
+    return rows, canonical_fields
+
+
+def nsys_number(path: Path, row: dict[str, str], field: str, *, optional: bool = False) -> int | float | None:
+    value = row.get(canonical_nsys_field(field), "").replace(",", "").strip()
+    if not value and optional:
+        return None
+    expect(bool(value), f"{path}: missing numeric field {field}")
+    try:
+        number = float(value)
+    except ValueError as exc:
+        raise RuntimeError(f"{path}: invalid numeric field {field}={value!r}") from exc
+    expect(math.isfinite(number), f"{path}: non-finite numeric field {field}={value!r}")
+    return int(number) if number.is_integer() else number
+
+
 def audit_nsys_extract(path: Path) -> dict[str, Any]:
-    with path.open(newline="") as handle:
-        reader = csv.DictReader(handle)
-        rows = list(reader)
-        fields = reader.fieldnames or []
-    name_field = next((field for field in fields if field.strip().casefold() in {"name", "kernel name"}), None)
-    instances_field = next((field for field in fields if field.strip().casefold() == "instances"), None)
-    expect(name_field is not None and instances_field is not None, f"{path}: malformed Nsys kernel summary")
+    rows, fields = read_nsys_csv(path, {"instances"})
+    name_field = next((field for field in fields if field in {"name", "kernel name"}), None)
+    expect(name_field is not None, f"{path}: malformed Nsys kernel summary")
     targets = [row for row in rows if TARGET_KERNEL in row.get(name_field, "")]
     expect(len(targets) == 1, f"{path}: expected one aggregated target row; got {len(targets)}")
-    raw_instances = targets[0][instances_field].replace(",", "").strip()
-    occurrences = int(float(raw_instances))
+    occurrences = nsys_number(path, targets[0], "instances")
     expect(occurrences == 1, f"{path}: expected one target occurrence; got {occurrences}")
     return {"target_rows": 1, "target_occurrences": occurrences}
+
+
+def audit_nsys_trace_exports(
+    api_path: Path, gpu_path: Path, kernel_exec_path: Path
+) -> dict[str, Any]:
+    api_rows, _ = read_nsys_csv(api_path, {"start", "duration", "name", "corrid"})
+    gpu_rows, _ = read_nsys_csv(
+        gpu_path,
+        {
+            "start",
+            "duration",
+            "corrid",
+            "grdx",
+            "grdy",
+            "grdz",
+            "blkx",
+            "blky",
+            "blkz",
+            "reg/trd",
+            "stcsmem",
+            "dymsmem",
+            "device",
+            "strm",
+            "name",
+        },
+    )
+    exec_rows, _ = read_nsys_csv(
+        kernel_exec_path,
+        {"api start", "api dur", "kernel start", "kernel dur", "total dur", "devid", "api function", "kernel name"},
+    )
+    gpu_targets = [row for row in gpu_rows if TARGET_KERNEL in row["name"]]
+    exec_targets = [row for row in exec_rows if TARGET_KERNEL in row["kernel name"]]
+    expect(len(gpu_targets) == 1, f"{gpu_path}: expected one target GPU trace row; got {len(gpu_targets)}")
+    expect(
+        len(exec_targets) == 1,
+        f"{kernel_exec_path}: expected one target kernel-exec row; got {len(exec_targets)}",
+    )
+    gpu = gpu_targets[0]
+    execution = exec_targets[0]
+    corrid = nsys_number(gpu_path, gpu, "corrid")
+    api_targets = [
+        row
+        for row in api_rows
+        if nsys_number(api_path, row, "corrid") == corrid
+    ]
+    expect(len(api_targets) == 1, f"{api_path}: target CorrID {corrid} did not map to one API row")
+    api = api_targets[0]
+    expect(api["name"] == "cuLaunchKernelEx", f"{api_path}: unexpected target launch API {api['name']!r}")
+
+    api_start = nsys_number(api_path, api, "start")
+    api_duration = nsys_number(api_path, api, "duration")
+    kernel_start = nsys_number(gpu_path, gpu, "start")
+    kernel_duration = nsys_number(gpu_path, gpu, "duration")
+    expect(nsys_number(kernel_exec_path, execution, "api start") == api_start, "Nsys API start mismatch")
+    expect(nsys_number(kernel_exec_path, execution, "api dur") == api_duration, "Nsys API duration mismatch")
+    expect(nsys_number(kernel_exec_path, execution, "kernel start") == kernel_start, "Nsys kernel start mismatch")
+    expect(
+        nsys_number(kernel_exec_path, execution, "kernel dur") == kernel_duration,
+        "Nsys kernel duration mismatch",
+    )
+    expect(execution["api function"] == "cuLaunchKernelEx", "Nsys kernel-exec API mismatch")
+    expect("B200" in gpu["device"], f"{gpu_path}: target did not execute on B200")
+    expect(nsys_number(gpu_path, gpu, "grdx") == 148, f"{gpu_path}: target grid is not 148 CTAs")
+    expect(nsys_number(gpu_path, gpu, "blkx") == 256, f"{gpu_path}: target block is not 256 threads")
+    expect(nsys_number(gpu_path, gpu, "reg/trd") > 0, f"{gpu_path}: register count missing")
+
+    synchronizations = [row for row in api_rows if row["name"] == "cudaDeviceSynchronize"]
+    profiler_starts = [row for row in api_rows if row["name"] == "cuProfilerStart"]
+    expect(len(profiler_starts) == 1, f"{api_path}: expected one cuProfilerStart")
+    expect(synchronizations, f"{api_path}: expected a post-launch cudaDeviceSynchronize")
+    expect(
+        all(nsys_number(api_path, row, "start") >= api_start for row in synchronizations),
+        f"{api_path}: synchronization preceded target launch",
+    )
+    return {
+        "target_kernel": gpu["name"],
+        "correlation_id": corrid,
+        "api_function": api["name"],
+        "api_start_ns": api_start,
+        "api_duration_ns": api_duration,
+        "kernel_start_ns": kernel_start,
+        "kernel_duration_ns": kernel_duration,
+        "total_duration_ns": nsys_number(kernel_exec_path, execution, "total dur"),
+        "queue_start_ns": nsys_number(kernel_exec_path, execution, "queue start", optional=True),
+        "queue_duration_ns": nsys_number(kernel_exec_path, execution, "queue dur", optional=True),
+        "device": gpu["device"],
+        "stream": nsys_number(gpu_path, gpu, "strm"),
+        "grid": [
+            nsys_number(gpu_path, gpu, "grdx"),
+            nsys_number(gpu_path, gpu, "grdy"),
+            nsys_number(gpu_path, gpu, "grdz"),
+        ],
+        "block": [
+            nsys_number(gpu_path, gpu, "blkx"),
+            nsys_number(gpu_path, gpu, "blky"),
+            nsys_number(gpu_path, gpu, "blkz"),
+        ],
+        "registers_per_thread": nsys_number(gpu_path, gpu, "reg/trd"),
+        "static_shared_memory_mb": nsys_number(gpu_path, gpu, "stcsmem"),
+        "dynamic_shared_memory_mb": nsys_number(gpu_path, gpu, "dymsmem"),
+        "device_synchronize_calls": len(synchronizations),
+        "device_synchronize_total_ns": sum(
+            nsys_number(api_path, row, "duration") for row in synchronizations
+        ),
+    }
 
 
 def config_signature(log_path: Path) -> str:
@@ -220,6 +450,8 @@ def main() -> int:
     profile_analysis_root = require_directory(run_dir / "analysis" / "profiles", run_dir / "analysis")
     report_dir = require_directory(report_root / args.attempt, report_root)
     attempt_dir = require_directory(profile_analysis_root / args.attempt, profile_analysis_root)
+    derived_dir = require_directory(attempt_dir / "analysis", attempt_dir)
+    nsys_trace_dir = require_directory(derived_dir / "nsys", derived_dir)
     cache_dir = require_directory(run_dir / "cache", run_dir)
 
     expected_reports = {
@@ -250,10 +482,20 @@ def main() -> int:
     observed_logs = {path.name for path in report_dir.glob("*.log")}
     observed_metadata = {path.name for path in attempt_dir.glob("*_metadata_*.json")}
     observed_extracts = {path.name for path in attempt_dir.glob("*.csv")}
+    expected_nsys_traces = {
+        f"{stem}_{bucket}.csv"
+        for bucket in BUCKETS
+        for stem in NSYS_TRACES.values()
+    }
+    observed_nsys_traces = {path.name for path in nsys_trace_dir.glob("*.csv")}
     expect(observed_reports == expected_reports, "profile report set is incomplete or contaminated")
     expect(observed_logs == expected_logs, "profile log set is incomplete or contaminated")
     expect(observed_metadata == expected_metadata, "config metadata set is incomplete or contaminated")
     expect(observed_extracts == expected_extracts, "profile extract set is incomplete or contaminated")
+    expect(
+        observed_nsys_traces == expected_nsys_traces,
+        "offline Nsys trace export set is incomplete or contaminated",
+    )
 
     ncu_report = load_ncu_report()
     artifact_hashes: dict[str, str] = {str(manifest_path): sha256(manifest_path)}
@@ -263,6 +505,7 @@ def main() -> int:
     stock_sms: set[int] = set()
     config_signatures: set[str] = set()
     required_count = 0
+    trace_count = 0
 
     for bucket, workload in BUCKETS.items():
         report_audits[workload] = {}
@@ -286,6 +529,18 @@ def main() -> int:
 
             if kind == "nsys":
                 audit = audit_nsys_extract(extract)
+                trace_paths = {
+                    trace_kind: require_artifact(
+                        nsys_trace_dir / f"{trace_stem}_{bucket}.csv", nsys_trace_dir
+                    )
+                    for trace_kind, trace_stem in NSYS_TRACES.items()
+                }
+                audit["trace_exports"] = audit_nsys_trace_exports(
+                    trace_paths["api"], trace_paths["gpu"], trace_paths["kernel_exec"]
+                )
+                for trace_path in trace_paths.values():
+                    artifact_hashes[str(trace_path.relative_to(ROOT))] = sha256(trace_path)
+                    trace_count += 1
             elif kind == "ncu_full":
                 audit = audit_full_report(ncu_report, report)
                 expect(TARGET_KERNEL in extract.read_text(errors="replace"), f"{extract}: target absent")
@@ -298,6 +553,7 @@ def main() -> int:
             required_count += 1
 
     expect(required_count == 12, f"internal artifact matrix error: {required_count}")
+    expect(trace_count == 12, f"internal Nsys trace matrix error: {trace_count}")
     expect(len(gpu_uuids) == len(gpu_names) == len(stock_sms) == 1, "mixed GPU/SM provenance")
     expect(all("B200" in name for name in gpu_names), f"profile was not collected on B200: {gpu_names}")
     expect(stock_sms == {148}, f"unexpected stock SM count: {stock_sms}")
@@ -310,7 +566,7 @@ def main() -> int:
     }
     expect(cache_hashes, f"empty JIT cache: {cache_dir}")
     payload = {
-        "schema_version": 1,
+        "schema_version": 2,
         "validation": "PASS",
         "campaign_id": campaign_id,
         "selection": {
@@ -334,6 +590,7 @@ def main() -> int:
             "config_metadata": 12,
             "logs": 12,
             "extracts": 12,
+            "nsys_trace_exports": 12,
             "jit_cache_files": len(cache_hashes),
         },
         "reports": report_audits,
