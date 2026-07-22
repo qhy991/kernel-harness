@@ -1,0 +1,328 @@
+{
+  "entry": {
+    "class": "DeepseekSparseAttnBackend",
+    "dsa_decode_impl": "trtllm",
+    "dsa_prefill_impl": "trtllm",
+    "execution_mode": "eager",
+    "forward_mode": "1",
+    "kv_cache_dtype": "torch.float8_e4m3fn",
+    "method": "forward_extend",
+    "raw_fp8_cache": true,
+    "source": "/home/qinhaiyan/glm52-goal-runs/03-dsa_prefill_attention/sglang/python/sglang/srt/layers/attention/dsa_backend.py",
+    "source_sha256": "c55b55e166bb10407070ecfb00bbf0650d54dd1d804715560ca59a7920b01adb",
+    "use_fused_topk": true,
+    "use_mha": false
+  },
+  "entry_inputs": {
+    "k_nope": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        4096,
+        1,
+        512
+      ],
+      "stride": [
+        512,
+        512,
+        1
+      ]
+    },
+    "k_rope": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        4096,
+        1,
+        64
+      ],
+      "stride": [
+        64,
+        64,
+        1
+      ]
+    },
+    "q_nope": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        4096,
+        64,
+        512
+      ],
+      "stride": [
+        32768,
+        512,
+        1
+      ]
+    },
+    "q_rope": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        4096,
+        64,
+        64
+      ],
+      "stride": [
+        4096,
+        64,
+        1
+      ]
+    },
+    "topk_physical": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        4096,
+        2048
+      ],
+      "stride": [
+        2048,
+        1
+      ]
+    }
+  },
+  "leaf": {
+    "backend": "trtllm-gen",
+    "block_tables": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        4096,
+        1,
+        2048
+      ],
+      "stride": [
+        2048,
+        2048,
+        1
+      ]
+    },
+    "block_tables_max": 32816,
+    "block_tables_min": 64,
+    "bmm1_scale": 0.0625,
+    "capturing": false,
+    "kv_cache": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        513,
+        1,
+        64,
+        576
+      ],
+      "stride": [
+        36864,
+        36864,
+        576,
+        1
+      ]
+    },
+    "kv_lora_rank": 512,
+    "max_seq_len": 32768,
+    "python_stack": [
+      {
+        "file": "/home/qinhaiyan/glm52-goal-runs/03-dsa_prefill_attention/sglang/python/sglang/srt/layers/attention/dsa_backend.py",
+        "function": "_forward_trtllm"
+      },
+      {
+        "file": "/home/qinhaiyan/glm52-goal-runs/03-dsa_prefill_attention/sglang/python/sglang/srt/layers/attention/dsa_backend.py",
+        "function": "forward_extend"
+      },
+      {
+        "file": "/home/qinhaiyan/glm52-goal-runs/03-dsa_prefill_attention/kernel-harness/serving_native/dsa_backend_fixture.py",
+        "function": "run"
+      },
+      {
+        "file": "/home/qinhaiyan/glm52-goal-runs/03-dsa_prefill_attention/kernel-harness/profile/dsa-backend-prefill-m4096-fixture-20260722/harness/probe_backend.py",
+        "function": "main"
+      },
+      {
+        "file": "/home/qinhaiyan/glm52-goal-runs/03-dsa_prefill_attention/kernel-harness/profile/dsa-backend-prefill-m4096-fixture-20260722/harness/probe_backend.py",
+        "function": "<module>"
+      }
+    ],
+    "qk_nope_head_dim": 192,
+    "qk_rope_head_dim": 64,
+    "query": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        4096,
+        1,
+        64,
+        576
+      ],
+      "stride": [
+        36864,
+        36864,
+        576,
+        1
+      ]
+    },
+    "seq_lens": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        4096
+      ],
+      "stride": [
+        1
+      ]
+    },
+    "seq_lens_max": 2048,
+    "seq_lens_min": 2048,
+    "sparse_mla_top_k": 2048,
+    "stream": 0,
+    "workspace": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.uint8",
+      "shape": [
+        402653184
+      ],
+      "stride": [
+        1
+      ]
+    },
+    "workspace_bytes": 402653184
+  },
+  "leaf_hit_count": 1,
+  "metadata": {
+    "cache_seqlens": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        1
+      ],
+      "stride": [
+        1
+      ]
+    },
+    "dsa_cache_seqlens": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        4096
+      ],
+      "stride": [
+        1
+      ]
+    },
+    "dsa_cache_seqlens_max": 2048,
+    "dsa_cache_seqlens_min": 2048,
+    "extend_seq_lens": [
+      4096
+    ],
+    "max_seq_len_k": 32768,
+    "max_seq_len_q": 4096,
+    "page_table_1": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        1,
+        32768
+      ],
+      "stride": [
+        32768,
+        1
+      ]
+    },
+    "real_page_table": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        1,
+        512
+      ],
+      "stride": [
+        512,
+        1
+      ]
+    }
+  },
+  "output": {
+    "contiguous": true,
+    "device": "cuda:0",
+    "dtype": "torch.bfloat16",
+    "shape": [
+      4096,
+      1,
+      64,
+      512
+    ],
+    "stride": [
+      32768,
+      32768,
+      512,
+      1
+    ]
+  },
+  "output_finite": true,
+  "runtime": {
+    "compute_capability": [
+      10,
+      0
+    ],
+    "cuda": "13.0",
+    "cuda_visible_devices": "0",
+    "device_name": "NVIDIA B200",
+    "device_uuid": "30b619de-87f2-1862-0d07-a595da8fe417",
+    "sm_count": 148,
+    "torch": "2.11.0+cu130"
+  },
+  "schema_version": 1,
+  "scope": "DeepseekSparseAttnBackend.forward_extend through fused RoPE/FP8 conversion, raw paged KV write, fused physical top-k, and TRTLLM-gen; model projections, live indexer, collectives, scheduler, and server E2E excluded",
+  "trace_kind": "checkpoint_free_real_backend_class_hit_counter",
+  "workload": {
+    "distributed": false,
+    "family": "dsa_backend_prefill",
+    "name": "dsa_backend_prefill_m4096_ctx32768_fixture",
+    "notes": "Checkpoint-free production-ABI fixture. Reaches the real DSA backend metadata, fused RoPE/FP8 quantization, raw FP8 KV write, fused physical top-k page table, and TRTLLM-gen call. It excludes model projections, live indexer scoring/top-k, collectives, scheduler, and server E2E.",
+    "params": {
+      "attention_dp": 8,
+      "attention_tp": 1,
+      "context": 32768,
+      "context_parallel": 1,
+      "deployment_world_size": 8,
+      "execution_mode": "eager",
+      "fixture_scope": "backend_class_without_checkpoint",
+      "head_dim": 576,
+      "heads": 64,
+      "kv_cache_dtype": "float8_e4m3fn",
+      "kv_input_dtype": "bfloat16",
+      "kv_lora_rank": 512,
+      "local_tokens": 4096,
+      "output_dtype": "bfloat16",
+      "page_size": 64,
+      "prefix_tokens": 28672,
+      "qk_head_dim": 256,
+      "qk_nope_head_dim": 192,
+      "qk_rope_head_dim": 64,
+      "query_input_dtype": "bfloat16",
+      "requests": 1,
+      "sequence_distribution": "single_sequence_final_chunk_scattered_topk",
+      "sparse_topk": 2048,
+      "tokens_per_request": 4096,
+      "value_dim": 512,
+      "workspace_bytes": 402653184
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.srt.layers.attention.dsa_backend.DeepseekSparseAttnBackend.forward_extend",
+    "world_size": 1
+  }
+}

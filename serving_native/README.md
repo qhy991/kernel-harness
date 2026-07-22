@@ -43,6 +43,15 @@ serving_native/run.sh linear_indexer_wq_b_decode_m16 \
 serving_native/run.sh dsa_trtllm_prefill_m4096_ctx32768 \
   --candidate serving_native/candidates/reference.py
 
+# Checkpoint-free real backend-class fixture (still not a live server request)
+serving_native/run.sh dsa_backend_prefill_m4096_ctx32768_fixture \
+  --candidate serving_native/candidates/reference.py
+
+# Four-GPU rank-local DSA leaf diagnostic (still not TP8 acceptance)
+/home/qinhaiyan/glm52-goal-runs/with_all_gpus_lock.sh \
+  serving_native/run.sh dsa_trtllm_prefill_m4096_ctx32768_dp4_diag \
+  --candidate serving_native/candidates/reference.py
+
 # Eight-GPU SGLang GroupCoordinator AllGather
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
   serving_native/run.sh dp_allgather_decode_m16 \
@@ -117,15 +126,27 @@ buckets do not need to win. Configure that policy in SGLang with, for example,
 - separate `moe_gate`/`moe_up` assumptions are replaced by
   M16/M32 variants of fused W13, SwiGLU+quant, and W2.
 - `flash_mla_sparse_fwd` is replaced by `dsa_trtllm_decode_m16/m32`.
-- DSA prefill is represented separately by
-  `dsa_trtllm_prefill_m4096_ctx32768`: FP8 paged KV, 64 heads, top-k 2048,
-  page size 64, and one final 4K chunk of a 32K sequence. This distribution is
-  encoded in the name. Two diagnostic correctness distributions are also named:
+- DSA prefill has a legacy compact-pool leaf
+  (`dsa_trtllm_prefill_m4096_ctx32768`) and the backend-class-exact physical
+  pool leaf (`dsa_trtllm_prefill_m4096_ctx32768_rawpool`). The latter has 513
+  FP8 pages: SGLang's leading 64-slot dummy page plus 512 usable pages, 64
+  heads, top-k 2048, and one final 4K chunk of a 32K sequence. Two diagnostic
+  correctness distributions are also named:
   the same sequence with trailing top-k, and eight 512-token final chunks at
   context 4096 with scattered top-k. They are not claims about the live indexer.
+- `dsa_backend_prefill_m4096_ctx32768_fixture` goes beyond the direct leaf and
+  invokes `DeepseekSparseAttnBackend.forward_extend` with GLM's BF16 inputs and
+  raw 576-byte FP8 TRTLLM cache. It covers metadata, fused RoPE/quantization,
+  cache writes, and the attention leaf, but remains explicitly checkpoint-free:
+  it does not claim live indexer, scheduling, collectives, or server E2E coverage.
+  Run it only through `serving_native/run.sh`; its SGLang test seam is
+  deliberately process-scoped.
 - communication is represented explicitly by M16/M32 AllGather and DeepEP tasks.
 - the four-GPU diagnostic lane adds M16/M32 AllReduce, AllGather, and DeepEP
-  tasks with `world_size=4`; EP4 has 64 local experts per rank.
+  tasks with `world_size=4`; EP4 has 64 local experts per rank. It also has an
+  explicitly diagnostic DSA prefill replay that runs the unchanged rank-local
+  leaf ABI on all four GPUs and reports rank-max latency; it is not TP8/DP8
+  production acceptance.
 
 Run the GPU-free structural check with:
 

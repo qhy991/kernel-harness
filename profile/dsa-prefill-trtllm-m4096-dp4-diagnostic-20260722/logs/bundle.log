@@ -1,0 +1,33 @@
+bundle_start_utc=2026-07-22T15:19:17Z
+scheduler_selected_physical_gpus=0,1,2,3 logical_gpus=0,1,2,3
+0, GPU-30b619de-87f2-1862-0d07-a595da8fe417, NVIDIA B200, 00000000:05:00.0, P0, 1965, 3996, 33, 198.56
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 00000000:06:00.0, P0, 1965, 3996, 36, 209.91
+2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 00000000:07:00.0, P0, 712, 3996, 35, 173.08
+3, GPU-705cc39e-af1d-c4c0-d97d-4155237646af, NVIDIA B200, 00000000:08:00.0, P0, 1965, 3996, 33, 207.28
+7f5253a0c9feb4f8a6e9aeaf1e6c57c8abc15ac4
+5a444f66cf5764d2d76003a3a4c4631af152a253
+ M serving_native/README.md
+ M serving_native/runner.py
+ M serving_native/selftest.py
+ M serving_native/workloads.py
+?? profile/dsa-backend-prefill-m4096-fixture-20260722/
+?? profile/dsa-prefill-trtllm-m4096-dp4-diagnostic-20260722/
+?? profile/dsa-prefill-trtllm-m4096-rawpool-tactic-oracle-20260722/
+?? profile/dsa-prefill-trtllm-m4096-tactic-oracle-20260722/
+?? serving_native/candidates/dsa_prefill_swaps_tactic/
+?? serving_native/dsa_backend_fixture.py
+645321a6d60504969970e5bc1593b731a6580059e4f048c7d6dfc611246185fc  /home/qinhaiyan/glm52-goal-runs/03-dsa_prefill_attention/kernel-harness/serving_native/runner.py
+e05a4cf9e422ec587ad4ffe61f02c37d9f14352f401bbff41390b19e45bedd91  /home/qinhaiyan/glm52-goal-runs/03-dsa_prefill_attention/kernel-harness/serving_native/workloads.py
+cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf  /home/qinhaiyan/glm52-goal-runs/03-dsa_prefill_attention/kernel-harness/serving_native/candidates/reference.py
+paired_start tag=dp4_stock_stock_01 workload=dsa_trtllm_prefill_m4096_ctx32768_dp4_diag world_size=4 repeat=20
+{"workload":"dsa_trtllm_prefill_m4096_ctx32768_dp4_diag","world_size":4,"reference_rank_max_ms":0.9110719859600067,"candidate_rank_max_ms":0.9051999747753143,"speedup":1.0035635907824974,"gate":false}
+paired_start tag=dp4_stock_stock_02 workload=dsa_trtllm_prefill_m4096_ctx32768_dp4_diag world_size=4 repeat=20
+{"workload":"dsa_trtllm_prefill_m4096_ctx32768_dp4_diag","world_size":4,"reference_rank_max_ms":0.9409440159797668,"candidate_rank_max_ms":0.9430400133132935,"speedup":1.0049599110527911,"gate":false}
+paired_start tag=dp4_stock_stock_03 workload=dsa_trtllm_prefill_m4096_ctx32768_dp4_diag world_size=4 repeat=20
+{"workload":"dsa_trtllm_prefill_m4096_ctx32768_dp4_diag","world_size":4,"reference_rank_max_ms":0.9416479766368866,"candidate_rank_max_ms":0.9528800249099731,"speedup":0.9861108995550607,"gate":false}
+nsys_start variant=dp4-stock world_size=4
+0, GPU-30b619de-87f2-1862-0d07-a595da8fe417, NVIDIA B200, 00000000:05:00.0, P0, 120, 3996, 31, 140.54
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 00000000:06:00.0, P0, 120, 3996, 35, 146.63
+2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 00000000:07:00.0, P0, 120, 3996, 34, 143.40
+3, GPU-705cc39e-af1d-c4c0-d97d-4155237646af, NVIDIA B200, 00000000:08:00.0, P0, 1965, 3996, 34, 207.34
+bundle_end_utc=2026-07-22T15:21:22Z

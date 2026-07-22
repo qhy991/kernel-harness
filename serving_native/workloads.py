@@ -32,6 +32,50 @@ _DECODE_M_BUCKETS = (16, 32)
 
 
 WORKLOADS: dict[str, Workload] = {
+    "dsa_backend_prefill_m4096_ctx32768_fixture": Workload(
+        "dsa_backend_prefill_m4096_ctx32768_fixture",
+        "dsa_backend_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa_backend."
+            "DeepseekSparseAttnBackend.forward_extend"
+        ),
+        dict(
+            local_tokens=4096,
+            requests=1,
+            tokens_per_request=4096,
+            prefix_tokens=28672,
+            context=32768,
+            heads=64,
+            qk_nope_head_dim=192,
+            kv_lora_rank=512,
+            qk_rope_head_dim=64,
+            head_dim=576,
+            qk_head_dim=256,
+            value_dim=512,
+            sparse_topk=2048,
+            page_size=64,
+            workspace_bytes=384 * 1024 * 1024,
+            query_input_dtype="bfloat16",
+            kv_input_dtype="bfloat16",
+            kv_cache_dtype="float8_e4m3fn",
+            output_dtype="bfloat16",
+            sequence_distribution="single_sequence_final_chunk_scattered_topk",
+            execution_mode="eager",
+            attention_tp=1,
+            attention_dp=8,
+            context_parallel=1,
+            deployment_world_size=8,
+            fixture_scope="backend_class_without_checkpoint",
+        ),
+        (
+            "Checkpoint-free production-ABI fixture. Reaches the real DSA backend "
+            "metadata, fused RoPE/FP8 quantization, raw FP8 KV write, fused physical "
+            "top-k page table, and TRTLLM-gen call. It excludes model projections, "
+            "live indexer scoring/top-k, collectives, scheduler, and server E2E."
+        ),
+    ),
     "dsa_trtllm_prefill_m4096_ctx32768": Workload(
         "dsa_trtllm_prefill_m4096_ctx32768",
         "dsa_trtllm_prefill",
@@ -71,10 +115,106 @@ WORKLOADS: dict[str, Workload] = {
             deployment_world_size=8,
         ),
         (
-            "Rank-local B200 TP8/DP8/EP8 ABI: the final 4096-token chunk of one "
-            "32768-token sequence. Each query has a deterministic scattered causal "
-            "top-2048 table. Standalone world_size=1 isolates the exact production "
-            "FlashInfer/TRT-LLM call; eight-rank serving acceptance remains separate."
+            "Legacy compact-pool rank-local leaf: the final 4096-token chunk of one "
+            "32768-token sequence with deterministic scattered causal top-2048. It "
+            "omits SGLang's leading dummy cache page; use the separately named "
+            "rawpool workload for the backend-class-exact physical layout."
+        ),
+    ),
+    "dsa_trtllm_prefill_m4096_ctx32768_rawpool": Workload(
+        "dsa_trtllm_prefill_m4096_ctx32768_rawpool",
+        "dsa_trtllm_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa_backend."
+            "DeepseekSparseAttnBackend._forward_trtllm -> "
+            "flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla"
+        ),
+        dict(
+            local_tokens=4096,
+            requests=1,
+            tokens_per_request=4096,
+            prefix_tokens=28672,
+            prefix_tokens_per_request=28672,
+            context=32768,
+            context_per_request=32768,
+            heads=64,
+            qk_nope_head_dim=192,
+            kv_lora_rank=512,
+            qk_rope_head_dim=64,
+            head_dim=576,
+            qk_head_dim=256,
+            value_dim=512,
+            sparse_topk=2048,
+            page_size=64,
+            dummy_pages=1,
+            physical_token_offset=64,
+            physical_pages=513,
+            workspace_bytes=384 * 1024 * 1024,
+            query_dtype="float8_e4m3fn",
+            kv_dtype="float8_e4m3fn",
+            output_dtype="bfloat16",
+            sequence_distribution="single_sequence_final_chunk_scattered_topk",
+            execution_mode="eager",
+            attention_tp=1,
+            attention_dp=8,
+            context_parallel=1,
+            deployment_world_size=8,
+        ),
+        (
+            "Exact rank-local leaf ABI observed from the checkpoint-free real backend "
+            "fixture: 513 FP8 pages include SGLang's leading 64-slot dummy page, so "
+            "physical sparse indices are offset by 64. Standalone world_size=1 "
+            "isolates the leaf; TP8/DP8/EP8 serving acceptance remains separate."
+        ),
+    ),
+    "dsa_trtllm_prefill_m4096_ctx32768_dp4_diag": Workload(
+        "dsa_trtllm_prefill_m4096_ctx32768_dp4_diag",
+        "dsa_trtllm_prefill",
+        "prefill",
+        4,
+        (
+            "sglang.srt.layers.attention.dsa_backend."
+            "DeepseekSparseAttnBackend._forward_trtllm -> "
+            "flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla"
+        ),
+        dict(
+            local_tokens=4096,
+            requests=1,
+            tokens_per_request=4096,
+            prefix_tokens=28672,
+            prefix_tokens_per_request=28672,
+            context=32768,
+            context_per_request=32768,
+            heads=64,
+            qk_nope_head_dim=192,
+            kv_lora_rank=512,
+            qk_rope_head_dim=64,
+            head_dim=576,
+            qk_head_dim=256,
+            value_dim=512,
+            sparse_topk=2048,
+            page_size=64,
+            dummy_pages=1,
+            physical_token_offset=64,
+            physical_pages=513,
+            workspace_bytes=384 * 1024 * 1024,
+            query_dtype="float8_e4m3fn",
+            kv_dtype="float8_e4m3fn",
+            output_dtype="bfloat16",
+            sequence_distribution="single_sequence_final_chunk_scattered_topk",
+            execution_mode="eager",
+            attention_tp=1,
+            attention_dp=4,
+            context_parallel=1,
+            diagnostic_world_size=4,
+            production_deployment_world_size=8,
+        ),
+        (
+            "Four-B200 diagnostic only: replay the same rank-local M=4096 FP8 "
+            "TRT-LLM leaf ABI independently on every DP4 rank and gate on rank-max "
+            "latency. This does not weaken or replace TP8/DP8/EP8 acceptance."
         ),
     ),
     "dsa_trtllm_prefill_m4096_ctx32768_trailing": Workload(

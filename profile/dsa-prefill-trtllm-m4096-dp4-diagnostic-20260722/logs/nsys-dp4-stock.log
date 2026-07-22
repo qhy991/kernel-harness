@@ -1,0 +1,77 @@
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W722 15:21:05.919062200 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+{
+  "candidate": null,
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.9804960191249847,
+    "min_ms": 0.938975989818573,
+    "p95_ms": 1.0216319561004639
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "reference_samples_ms": [
+    0.9444479942321777,
+    1.0253119468688965,
+    1.0179200172424316,
+    0.9923840165138245,
+    0.968608021736145,
+    0.938975989818573,
+    1.0216319561004639,
+    0.9508479833602905
+  ],
+  "schema_version": 1,
+  "timing_contract": "maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "dsa_trtllm_prefill",
+    "name": "dsa_trtllm_prefill_m4096_ctx32768_dp4_diag",
+    "notes": "Four-B200 diagnostic only: replay the same rank-local M=4096 FP8 TRT-LLM leaf ABI independently on every DP4 rank and gate on rank-max latency. This does not weaken or replace TP8/DP8/EP8 acceptance.",
+    "params": {
+      "attention_dp": 4,
+      "attention_tp": 1,
+      "context": 32768,
+      "context_parallel": 1,
+      "context_per_request": 32768,
+      "diagnostic_world_size": 4,
+      "dummy_pages": 1,
+      "execution_mode": "eager",
+      "head_dim": 576,
+      "heads": 64,
+      "kv_dtype": "float8_e4m3fn",
+      "kv_lora_rank": 512,
+      "local_tokens": 4096,
+      "output_dtype": "bfloat16",
+      "page_size": 64,
+      "physical_pages": 513,
+      "physical_token_offset": 64,
+      "prefix_tokens": 28672,
+      "prefix_tokens_per_request": 28672,
+      "production_deployment_world_size": 8,
+      "qk_head_dim": 256,
+      "qk_nope_head_dim": 192,
+      "qk_rope_head_dim": 64,
+      "query_dtype": "float8_e4m3fn",
+      "requests": 1,
+      "sequence_distribution": "single_sequence_final_chunk_scattered_topk",
+      "sparse_topk": 2048,
+      "tokens_per_request": 4096,
+      "value_dim": 512,
+      "workspace_bytes": 402653184
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.srt.layers.attention.dsa_backend.DeepseekSparseAttnBackend._forward_trtllm -> flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla",
+    "world_size": 4
+  }
+}
+Collecting data...
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-193f.qdstrm'
+[1/1] [0%                          ] nsys-dp4-stock.nsys-rep[1/1] [0%                          ] nsys-dp4-stock.nsys-rep[1/1] [7%                          ] nsys-dp4-stock.nsys-rep[1/1] [8%                          ] nsys-dp4-stock.nsys-rep[1/1] [7%                          ] nsys-dp4-stock.nsys-rep[1/1] [8%                          ] nsys-dp4-stock.nsys-rep[1/1] [7%                          ] nsys-dp4-stock.nsys-rep[1/1] [6%                          ] nsys-dp4-stock.nsys-rep[1/1] [5%                          ] nsys-dp4-stock.nsys-rep[1/1] [5%                          ] nsys-dp4-stock.nsys-rep[1/1] [6%                          ] nsys-dp4-stock.nsys-rep[1/1] [7%                          ] nsys-dp4-stock.nsys-rep[1/1] [8%                          ] nsys-dp4-stock.nsys-rep[1/1] [10%                         ] nsys-dp4-stock.nsys-rep[1/1] [11%                         ] nsys-dp4-stock.nsys-rep[1/1] [12%                         ] nsys-dp4-stock.nsys-rep[1/1] [14%                         ] nsys-dp4-stock.nsys-rep[1/1] [=15%                        ] nsys-dp4-stock.nsys-rep[1/1] [=16%                        ] nsys-dp4-stock.nsys-rep[1/1] [=17%                        ] nsys-dp4-stock.nsys-rep[1/1] [==19%                       ] nsys-dp4-stock.nsys-rep[1/1] [==20%                       ] nsys-dp4-stock.nsys-rep[1/1] [==21%                       ] nsys-dp4-stock.nsys-rep[1/1] [===22%                      ] nsys-dp4-stock.nsys-rep[1/1] [===23%                      ] nsys-dp4-stock.nsys-rep[1/1] [====25%                     ] nsys-dp4-stock.nsys-rep[1/1] [====26%                     ] nsys-dp4-stock.nsys-rep[1/1] [====27%                     ] nsys-dp4-stock.nsys-rep[1/1] [====28%                     ] nsys-dp4-stock.nsys-rep[1/1] [=====30%                    ] nsys-dp4-stock.nsys-rep[1/1] [=====31%                    ] nsys-dp4-stock.nsys-rep[1/1] [=====32%                    ] nsys-dp4-stock.nsys-rep[1/1] [======33%                   ] nsys-dp4-stock.nsys-rep[1/1] [======35%                   ] nsys-dp4-stock.nsys-rep[1/1] [=======36%                  ] nsys-dp4-stock.nsys-rep[1/1] [=======37%                  ] nsys-dp4-stock.nsys-rep[1/1] [=======38%                  ] nsys-dp4-stock.nsys-rep[1/1] [========40%                 ] nsys-dp4-stock.nsys-rep[1/1] [========41%                 ] nsys-dp4-stock.nsys-rep[1/1] [========42%                 ] nsys-dp4-stock.nsys-rep[1/1] [=========43%                ] nsys-dp4-stock.nsys-rep[1/1] [=========44%                ] nsys-dp4-stock.nsys-rep[1/1] [=========46%                ] nsys-dp4-stock.nsys-rep[1/1] [==========47%               ] nsys-dp4-stock.nsys-rep[1/1] [==========48%               ] nsys-dp4-stock.nsys-rep[1/1] [==========49%               ] nsys-dp4-stock.nsys-rep[1/1] [===========50%              ] nsys-dp4-stock.nsys-rep[1/1] [===========51%              ] nsys-dp4-stock.nsys-rep[1/1] [========================100%] nsys-dp4-stock.nsys-rep[1/1] [========================100%] nsys-dp4-stock.nsys-rep
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/03-dsa_prefill_attention/kernel-harness/profile/dsa-prefill-trtllm-m4096-dp4-diagnostic-20260722/reports/nsys-dp4-stock.nsys-rep

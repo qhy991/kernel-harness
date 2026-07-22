@@ -28,6 +28,9 @@ def main() -> int:
     assert "indexer_wk_weights_decode_m16" in names
     assert "dsa_trtllm_decode_m32" in names
     assert "dsa_trtllm_prefill_m4096_ctx32768" in names
+    assert "dsa_trtllm_prefill_m4096_ctx32768_rawpool" in names
+    assert "dsa_backend_prefill_m4096_ctx32768_fixture" in names
+    assert "dsa_trtllm_prefill_m4096_ctx32768_dp4_diag" in names
     assert "dsa_trtllm_prefill_m4096_ctx32768_trailing" in names
     assert "dsa_trtllm_prefill_m4096_8seq_ctx4096_each" in names
     assert "moe_w13_grouped_decode_m16" in names
@@ -71,6 +74,85 @@ def main() -> int:
     assert dsa_prefill.params["workspace_bytes"] == 384 * 1024 * 1024
     assert dsa_prefill.params["execution_mode"] == "eager"
     assert dsa_prefill.params["context_parallel"] == 1
+    dsa_prefill_rawpool = WORKLOADS["dsa_trtllm_prefill_m4096_ctx32768_rawpool"]
+    assert dsa_prefill_rawpool.params["dummy_pages"] == 1
+    assert dsa_prefill_rawpool.params["physical_token_offset"] == 64
+    assert dsa_prefill_rawpool.params["physical_pages"] == 513
+    assert {
+        key: dsa_prefill_rawpool.params[key]
+        for key in (
+            "local_tokens",
+            "prefix_tokens",
+            "context",
+            "heads",
+            "head_dim",
+            "sparse_topk",
+            "page_size",
+            "query_dtype",
+            "kv_dtype",
+            "output_dtype",
+            "sequence_distribution",
+        )
+    } == {
+        key: dsa_prefill.params[key]
+        for key in (
+            "local_tokens",
+            "prefix_tokens",
+            "context",
+            "heads",
+            "head_dim",
+            "sparse_topk",
+            "page_size",
+            "query_dtype",
+            "kv_dtype",
+            "output_dtype",
+            "sequence_distribution",
+        )
+    }
+    dsa_backend_fixture = WORKLOADS["dsa_backend_prefill_m4096_ctx32768_fixture"]
+    assert dsa_backend_fixture.source_symbol.endswith(
+        "DeepseekSparseAttnBackend.forward_extend"
+    )
+    assert dsa_backend_fixture.params["fixture_scope"] == "backend_class_without_checkpoint"
+    assert dsa_backend_fixture.params["kv_cache_dtype"] == "float8_e4m3fn"
+    assert dsa_backend_fixture.params["qk_nope_head_dim"] == 192
+    assert dsa_backend_fixture.params["qk_head_dim"] == 256
+    dsa_prefill_dp4 = WORKLOADS["dsa_trtllm_prefill_m4096_ctx32768_dp4_diag"]
+    assert dsa_prefill_dp4.world_size == 4
+    assert dsa_prefill_dp4.params["attention_dp"] == 4
+    assert dsa_prefill_dp4.params["production_deployment_world_size"] == 8
+    assert dsa_prefill_dp4.params["physical_pages"] == 513
+    assert {
+        key: dsa_prefill_dp4.params[key]
+        for key in (
+            "local_tokens",
+            "prefix_tokens",
+            "context",
+            "heads",
+            "head_dim",
+            "sparse_topk",
+            "page_size",
+            "query_dtype",
+            "kv_dtype",
+            "output_dtype",
+            "sequence_distribution",
+        )
+    } == {
+        key: dsa_prefill.params[key]
+        for key in (
+            "local_tokens",
+            "prefix_tokens",
+            "context",
+            "heads",
+            "head_dim",
+            "sparse_topk",
+            "page_size",
+            "query_dtype",
+            "kv_dtype",
+            "output_dtype",
+            "sequence_distribution",
+        )
+    }
     assert {
         workload.params["sequence_distribution"]
         for workload in WORKLOADS.values()

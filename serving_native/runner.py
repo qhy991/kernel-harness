@@ -80,6 +80,7 @@ class Runtime:
         self._deepep_buffer_facade = None
         self._normal_dispatch_config = None
         self._normal_combine_config = None
+        self._dsa_backend_fixture = None
 
         if not torch.cuda.is_available():
             raise RuntimeError("serving-native workloads require CUDA")
@@ -132,6 +133,9 @@ class Runtime:
         self.torch.distributed.barrier(group=self.device_group)
 
     def close(self) -> None:
+        if self._dsa_backend_fixture is not None:
+            self._dsa_backend_fixture.close()
+            self._dsa_backend_fixture = None
         if self.workload.distributed and self.torch.distributed.is_initialized():
             self.torch.distributed.barrier(group=self.device_group)
             try:
@@ -160,6 +164,12 @@ class Runtime:
             return self._build_dsa_trtllm()
         if family == "dsa_trtllm_prefill":
             return self._build_dsa_trtllm_prefill()
+        if family == "dsa_backend_prefill":
+            from serving_native.dsa_backend_fixture import build_backend_fixture
+
+            inputs = build_backend_fixture(self)
+            self._dsa_backend_fixture = inputs["fixture"]
+            return inputs
         if family == "allgather":
             return self._build_allgather()
         if family == "allreduce":
@@ -410,7 +420,13 @@ class Runtime:
             )
             * 0.05
         ).to(self.torch.float8_e4m3fn)
-        num_pages = (context + page - 1) // page
+        dummy_pages = p.get("dummy_pages", 0)
+        physical_token_offset = p.get("physical_token_offset", dummy_pages * page)
+        if physical_token_offset != dummy_pages * page:
+            raise RuntimeError("DSA prefill physical offset must match full dummy pages")
+        num_pages = (context + page - 1) // page + dummy_pages
+        if p.get("physical_pages", num_pages) != num_pages:
+            raise RuntimeError("DSA prefill declared physical page count mismatch")
         kv_cache = (
             self.torch.randn(
                 (num_pages, 1, page, head_dim),
@@ -420,6 +436,8 @@ class Runtime:
             )
             * 0.05
         ).to(self.torch.float8_e4m3fn)
+        if dummy_pages:
+            kv_cache[:dummy_pages].zero_()
 
         rows = self.torch.arange(tokens, device=self.device, dtype=self.torch.int64)[:, None]
         cols = self.torch.arange(topk, device=self.device, dtype=self.torch.int64)[None, :]
@@ -435,7 +453,11 @@ class Runtime:
             selected_local = causal_limits - topk + cols
         else:
             raise RuntimeError(f"unsupported DSA prefill distribution: {distribution}")
-        selected_tokens = request_ids * context_per_request + selected_local
+        selected_tokens = (
+            physical_token_offset
+            + request_ids * context_per_request
+            + selected_local
+        )
         block_tables = selected_tokens.to(self.torch.int32).unsqueeze(1)
 
         return {
@@ -664,6 +686,8 @@ class Runtime:
                 backend="trtllm-gen",
             )
             return TaskResult(out.squeeze(1) if out.ndim == 4 and out.shape[1] == 1 else out)
+        if family == "dsa_backend_prefill":
+            return TaskResult(inputs["fixture"].run(inputs))
         if family == "allgather":
             self.tp_group.all_gather_into_tensor(inputs["output"], inputs["local"])
             return TaskResult(inputs["output"])

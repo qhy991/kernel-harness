@@ -1,0 +1,137 @@
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W722 15:20:43.153846219 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+{
+  "candidate": {
+    "median_ms": 0.9528800249099731,
+    "min_ms": 0.8982719779014587,
+    "p95_ms": 0.9964159727096558,
+    "paired_p10_speedup": 0.9574446771640567,
+    "paired_p90_speedup": 1.0663674596660775,
+    "paired_speedups": [
+      0.9260908109076391,
+      0.9579434830536481,
+      0.9820427582236857,
+      0.9896419269702028,
+      1.0561521970407233,
+      0.9574446771640567,
+      0.9437664554695717,
+      0.9618937054924382,
+      0.9669869226567851,
+      0.974439460767077,
+      1.0251956994611373,
+      1.1613121445826664,
+      1.0391817630916427,
+      1.1337950770200933,
+      1.0567023128245832,
+      1.0663674596660775,
+      0.9825798721399187,
+      0.9757783191200341,
+      1.0028987407636665,
+      1.011641716918228
+    ],
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/03-dsa_prefill_attention/kernel-harness/serving_native/candidates/reference.py",
+    "samples_ms": [
+      0.9702720046043396,
+      0.9952319860458374,
+      0.948032021522522,
+      0.9329919815063477,
+      0.9625279903411865,
+      0.9692800045013428,
+      0.9964159727096558,
+      0.9388480186462402,
+      0.9625279903411865,
+      0.9577280282974243,
+      0.9157119989395142,
+      0.8994240164756775,
+      0.9073600172996521,
+      0.9009600281715393,
+      0.900704026222229,
+      0.8982719779014587,
+      1.0029759407043457,
+      0.9723520278930664,
+      0.927295982837677,
+      0.9675520062446594
+    ],
+    "speedup": 0.9861108995550607
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.9416479766368866,
+    "min_ms": 0.8985599875450134,
+    "p95_ms": 1.0215040445327759
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "reference_samples_ms": [
+    0.8985599875450134,
+    0.9533759951591492,
+    0.931007981300354,
+    0.9233279824256897,
+    1.0165760517120361,
+    0.9280319809913635,
+    0.9403839707374573,
+    0.9030719995498657,
+    0.9307519793510437,
+    0.933247983455658,
+    0.9387840032577515,
+    1.0445120334625244,
+    0.9429119825363159,
+    1.0215040445327759,
+    0.9517760276794434,
+    0.9578880071640015,
+    0.9855039715766907,
+    0.9488000273704529,
+    0.9299839735031128,
+    0.9788159728050232
+  ],
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "dsa_trtllm_prefill",
+    "name": "dsa_trtllm_prefill_m4096_ctx32768_dp4_diag",
+    "notes": "Four-B200 diagnostic only: replay the same rank-local M=4096 FP8 TRT-LLM leaf ABI independently on every DP4 rank and gate on rank-max latency. This does not weaken or replace TP8/DP8/EP8 acceptance.",
+    "params": {
+      "attention_dp": 4,
+      "attention_tp": 1,
+      "context": 32768,
+      "context_parallel": 1,
+      "context_per_request": 32768,
+      "diagnostic_world_size": 4,
+      "dummy_pages": 1,
+      "execution_mode": "eager",
+      "head_dim": 576,
+      "heads": 64,
+      "kv_dtype": "float8_e4m3fn",
+      "kv_lora_rank": 512,
+      "local_tokens": 4096,
+      "output_dtype": "bfloat16",
+      "page_size": 64,
+      "physical_pages": 513,
+      "physical_token_offset": 64,
+      "prefix_tokens": 28672,
+      "prefix_tokens_per_request": 28672,
+      "production_deployment_world_size": 8,
+      "qk_head_dim": 256,
+      "qk_nope_head_dim": 192,
+      "qk_rope_head_dim": 64,
+      "query_dtype": "float8_e4m3fn",
+      "requests": 1,
+      "sequence_distribution": "single_sequence_final_chunk_scattered_topk",
+      "sparse_topk": 2048,
+      "tokens_per_request": 4096,
+      "value_dim": 512,
+      "workspace_bytes": 402653184
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.srt.layers.attention.dsa_backend.DeepseekSparseAttnBackend._forward_trtllm -> flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla",
+    "world_size": 4
+  }
+}
