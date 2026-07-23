@@ -3,10 +3,10 @@ set -euo pipefail
 
 # CPU-only analysis of immutable profiler reports.
 ROOT=/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness
-PAIR=${ROOT}/profile/moe-w13-prefill-paired-nsys-20260723a
-STOCK=${ROOT}/profile/moe-w13-prefill-stock-ncu-20260723a
-PSUM=${ROOT}/profile/moe-w13-prefill-psum-ncu-20260723a
-COMPARE=${ROOT}/profile/moe-w13-prefill-psum-vs-stock-20260723a
+PAIR=${ROOT}/profile/moe-w13-prefill-paired-nsys-20260723b
+STOCK=${ROOT}/profile/moe-w13-prefill-stock-ncu-20260723b
+PSUM=${ROOT}/profile/moe-w13-prefill-psum-ncu-20260723b
+COMPARE=${ROOT}/profile/moe-w13-prefill-psum-vs-stock-20260723b
 HELPERS=/home/qinhaiyan/kernel-design-agents/skills/ncu-report-skill/helpers
 NCU_PY=/opt/nvidia/nsight-compute/2026.1.1/extras/python
 

@@ -9,9 +9,9 @@ SGLANG=/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/sglang
 TASK=moe_w13_grouped_prefill_m4096
 CANDIDATE=${ROOT}/serving_native/candidates/moe_w13_contig_psum.py
 EVIDENCE=${ROOT}/serving_native/evidence/09_moe_w13_prefill
-PAIR=${ROOT}/profile/moe-w13-prefill-paired-nsys-20260723a
-STOCK=${ROOT}/profile/moe-w13-prefill-stock-ncu-20260723a
-PSUM=${ROOT}/profile/moe-w13-prefill-psum-ncu-20260723a
+PAIR=${ROOT}/profile/moe-w13-prefill-paired-nsys-20260723b
+STOCK=${ROOT}/profile/moe-w13-prefill-stock-ncu-20260723b
+PSUM=${ROOT}/profile/moe-w13-prefill-psum-ncu-20260723b
 CACHE=${PAIR}/harness/deep_gemm_lineinfo_cache
 
 if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
@@ -35,7 +35,7 @@ mkdir -p \
   "${PSUM}"/{harness,reports,analysis}
 
 cd "${ROOT}"
-exec >"${EVIDENCE}/profile_collection_20260723a.log" 2>&1
+exec >"${EVIDENCE}/profile_collection_20260723b.log" 2>&1
 export CUDA_VISIBLE_DEVICES=0
 export SGLANG_ROOT="${SGLANG}"
 export PYTHONPATH="${SGLANG}/python:${ROOT}"
@@ -100,13 +100,13 @@ nsys export --type=sqlite --force-overwrite=false \
   --output="${PAIR}/reports/paired.sqlite" \
   "${PAIR}/reports/paired.nsys-rep"
 nsys stats --report=cuda_gpu_trace:mangled --format=csv \
-  "${PAIR}/reports/paired.nsys-rep" \
+  "${PAIR}/reports/paired.sqlite" \
   >"${PAIR}/analysis/cuda_gpu_trace.csv"
 nsys stats --report=cuda_gpu_kern_gb_sum:mangled --format=csv \
-  "${PAIR}/reports/paired.nsys-rep" \
+  "${PAIR}/reports/paired.sqlite" \
   >"${PAIR}/analysis/cuda_gpu_kern_gb_sum.csv"
 nsys stats --report=cuda_kern_exec_trace:mangled --format=csv \
-  "${PAIR}/reports/paired.nsys-rep" \
+  "${PAIR}/reports/paired.sqlite" \
   >"${PAIR}/analysis/cuda_kern_exec_trace.csv"
 
 stock_count=$(awk '/ELNS_8GemmTypeE1E/{n++} END{print n+0}' \
