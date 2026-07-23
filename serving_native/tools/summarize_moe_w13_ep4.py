@@ -39,6 +39,12 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _runner_percentile(values: list[float], fraction: float) -> float:
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, max(0, int(fraction * len(ordered)) - 1))
+    return ordered[index]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("campaign")
@@ -140,6 +146,9 @@ def main() -> int:
                 "reference_p50_ms": statistics.median(references),
                 "candidate_p50_ms": statistics.median(candidates),
                 "paired_speedup_p50": statistics.median(ratios),
+                "paired_speedup_p10": _runner_percentile(ratios, 0.1),
+                "paired_speedup_min": min(ratios),
+                "passes_3pct_pooled_median": statistics.median(ratios) >= 1.03,
                 "trial_median_speedups": [
                     payload["candidate"]["speedup"] for payload in payloads
                 ],
@@ -160,13 +169,14 @@ def main() -> int:
         "",
         "These world-size-4 results are not TP8/DP8/EP8 evidence.",
         "",
-        "| Arm | Task | Reference p50 ms | Candidate p50 ms | Paired p50 |",
-        "|---|---|---:|---:|---:|",
+        "| Arm | Task | Reference p50 ms | Candidate p50 ms | Paired p50 | Paired p10 | Minimum |",
+        "|---|---|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
         lines.append(
             "| {arm} | {task} | {reference_p50_ms:.6f} | "
-            "{candidate_p50_ms:.6f} | {paired_speedup_p50:.6f}x |".format(
+            "{candidate_p50_ms:.6f} | {paired_speedup_p50:.6f}x | "
+            "{paired_speedup_p10:.6f}x | {paired_speedup_min:.6f}x |".format(
                 **row
             )
         )
