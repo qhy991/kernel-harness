@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "id": "glm52--o_proj_prefill--b200--20260723a",
+  "date": "2026-07-23",
+  "model": "glm52",
+  "task": "glm52/o_proj_prefill",
+  "op": "attention O projection",
+  "family": "packed-fp8-linear-gemm",
+  "phase": "prefill",
+  "shapes": {
+    "K": 16384,
+    "N": 6144,
+    "M_sweep": [
+      4096
+    ],
+    "scale_abi": "packed int32 UE8M0"
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "8f450dbdf",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "deep_gemm": "v0.1.4"
+  },
+  "baseline_kernel": "SGLang packed-UE8M0 deep_gemm.fp8_gemm_nt SM100 six-stage kernel",
+  "bottleneck": {
+    "kind": "compute",
+    "evidence": "Nsight Compute on the exact production packed kernel shows a nearly saturated tensor pipeline, secondary DRAM demand, no register spills, and shared-memory-limited single-CTA residency; reducing one pipeline stage preserves residency but lowers tensor activity and increases latency."
+  },
+  "approaches": [
+    {
+      "technique": "deep-gemm-compiled-dim-specialization",
+      "summary": "Use the existing exact-bucket compiled-NK dispatcher with unchanged packed activation, scale, weight, and output tensors.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The instruction-count reduction did not produce a repeatable gate-sized leaf or full-region latency gain."
+    },
+    {
+      "technique": "deep-gemm-supported-config-sweep",
+      "summary": "Sweep compiled dimensions, PDL, and supported SM-count launch settings for the production shape.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "Direct-call deltas were dominated by bypassing the production wrapper and did not survive exact dispatcher and containing-region measurements."
+    },
+    {
+      "technique": "deep-gemm-five-stage-pipeline",
+      "summary": "Specialize the exact SM100 shape from six to five shared-memory pipeline stages in an isolated DeepGEMM overlay.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Lower shared memory did not unlock another resident CTA and instead reduced tensor-pipeline utilization, regressing both the exact leaf and Fp8LinearMethod.apply region in every paired series."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "no-recipe"
+  },
+  "lesson": "For large compute-bound SM100 FP8 GEMMs already sustaining high tensor activity, reducing pipeline depth is useful only if it changes residency or preserves operand readiness. A smaller shared-memory footprint alone can under-buffer TMA and make long-scoreboard/barrier behavior worse.",
+  "transfers_to": [
+    "large-M packed-FP8 linear GEMMs on SM100",
+    "DeepGEMM pipeline-stage tuning",
+    "single-CTA tensor-bound kernels"
+  ],
+  "caveats": [
+    "The knowledge result fields are null because this session's primary evidence is the serving-native packed ABI, not an evaluate_task.py result.json from the non-production float32-scale frozen task.",
+    "A full TP8/DP8 GLM-5.2 FP8 checkpoint and eight-GPU end-to-end lane were unavailable; no candidate was promoted and stock fallback remains active.",
+    "The conclusion is specific to M4096, N6144, K16384 and does not validate other prefill buckets."
+  ],
+  "agent": "Codex GPT-5"
+}

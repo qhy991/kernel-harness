@@ -25,6 +25,18 @@
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 
+## deep-gemm-compiled-dim-specialization
+
+- `glm52--o_proj_prefill--b200--20260723a` [no-win] attention O projection/prefill — For large compute-bound SM100 FP8 GEMMs already sustaining high tensor activity, reducing pipeline depth is useful only if it changes residency or preserves operand readiness. A smaller shared-memory footprint alone can under-buffer TMA and make long-scoreboard/barrier behavior worse.
+
+## deep-gemm-five-stage-pipeline
+
+- `glm52--o_proj_prefill--b200--20260723a` [no-win] attention O projection/prefill — For large compute-bound SM100 FP8 GEMMs already sustaining high tensor activity, reducing pipeline depth is useful only if it changes residency or preserves operand readiness. A smaller shared-memory footprint alone can under-buffer TMA and make long-scoreboard/barrier behavior worse.
+
+## deep-gemm-supported-config-sweep
+
+- `glm52--o_proj_prefill--b200--20260723a` [no-win] attention O projection/prefill — For large compute-bound SM100 FP8 GEMMs already sustaining high tensor activity, reducing pipeline depth is useful only if it changes residency or preserves operand readiness. A smaller shared-memory footprint alone can under-buffer TMA and make long-scoreboard/barrier behavior worse.
+
 ## deepgemm-num-sms-sweep
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.

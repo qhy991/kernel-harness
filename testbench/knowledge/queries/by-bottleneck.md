@@ -2,6 +2,10 @@
 
 # by-bottleneck
 
+## compute
+
+- `glm52--o_proj_prefill--b200--20260723a` [no-win] attention O projection/prefill — For large compute-bound SM100 FP8 GEMMs already sustaining high tensor activity, reducing pipeline depth is useful only if it changes residency or preserves operand readiness. A smaller shared-memory footprint alone can under-buffer TMA and make long-scoreboard/barrier behavior worse.
+
 ## kernel-count
 
 - `glm52--routed_swiglu_prefill--b200--20260715a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — Contiguous SwiGLU+FP8 GLM prefill wins that write quantized payloads into provided out buffers ARE real sglang drop-ins at the dsv4/sgl_kernel launch site. If integrate fails on Float8, fix the harness compare path before abandoning the solution.

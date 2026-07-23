@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -305,6 +305,63 @@
         "The swizzled DSV4 kernel requires a different scale tensor layout and rejected the task buffer with a TensorMatcher stride/size error."
       ],
       "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "compute::deep-gemm-supported-config-sweep",
+      "bottleneck": "compute",
+      "technique": "deep-gemm-supported-config-sweep",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "attention O projection"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Direct-call deltas were dominated by bypassing the production wrapper and did not survive exact dispatcher and containing-region measurements."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "compute::deep-gemm-five-stage-pipeline",
+      "bottleneck": "compute",
+      "technique": "deep-gemm-five-stage-pipeline",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "attention O projection"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Lower shared memory did not unlock another resident CTA and instead reduced tensor-pipeline utilization, regressing both the exact leaf and Fp8LinearMethod.apply region in every paired series."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "compute::deep-gemm-compiled-dim-specialization",
+      "bottleneck": "compute",
+      "technique": "deep-gemm-compiled-dim-specialization",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "attention O projection"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The instruction-count reduction did not produce a repeatable gate-sized leaf or full-region latency gain."
+      ],
+      "suggested_owner": "doc|reviewer",
       "promoted": false,
       "recurring": false
     }
