@@ -87,6 +87,10 @@ collection is rooted at Kernel-Harness commit
 - `.venv/bin/python serving_native/selftest.py`: 40 fixed workloads.
 - Direct execution of ten relevant SGLang unit-test functions: passed.
 - Python bytecode compilation and both worktree `git diff --check`: passed.
-- The base `verify_harness.py` currently reports 48 pre-existing generated-task
-  sync mismatches and a missing historical `runs/index.jsonl`. No forbidden
-  generated/oracle file was changed to mask that infrastructure state.
+- `verify_harness.py` under the required all-GPU lock: passed, including all
+  24 generated task directories in sync with `glm52_ops`.
+- A CPU-only invocation with `CUDA_VISIBLE_DEVICES=` reports 48 apparent
+  problem/README differences because the generator explicitly omits GPU tensor
+  tables without CUDA. No generated/oracle file was changed in response.
+- Pointer audit retains one advisory corpus issue: historical
+  `runs/index.jsonl` is absent. This goal cites no result pointer.

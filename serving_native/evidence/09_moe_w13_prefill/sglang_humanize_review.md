@@ -87,10 +87,10 @@ No merge-blocking source defect was found in the opt-in wrapper change.
 The code is intentionally not production-ready. The main residual risk is not
 the wrapper API; it is whether retaining `expert_start_loc` and selecting PSUM
 inside the real normal-DeepEP path preserves CUDA graph, stream, overlap,
-output-gap, and following-stage semantics. Required before promotion:
+output-gap, and following-stage semantics. The B200 packed-ABI component gate,
+paired Nsys, and source-mapped NCU evidence have since passed and are preserved
+by this goal. Still required before promotion:
 
-- B200 packed-ABI correctness and paired component results;
-- source-mapped NCU and paired Nsys evidence;
 - checkpoint-derived TP8/DP8/EP8 routing capture;
 - full dispatch/W13/SwiGLU/W2/combine graph and overlap validation;
 - end-to-end SGLang accuracy and performance.
