@@ -1,0 +1,28 @@
+Nsight Systems 20260723b selected launch summary
+
+Matching launches:
+  stock GemmType=1: 5
+  psum  GemmType=5: 5
+
+Five-launch kernel durations (ns), sorted:
+  stock: 631453 631997 633117 640861 642781
+  psum:  598557 601053 601277 609438 614270
+
+Kernel statistics:
+  stock median_us=633.117 mean_us=636.0418
+  psum  median_us=601.277 mean_us=604.9190
+  median speedup=1.052953963x
+
+Final timed pair, CUPTI device timestamps (ns):
+  stock start_event=9280580908 kernel_start=9280652620
+        kernel_end=9281285737 end_event=9281291241
+        pre_kernel_us=71.712 kernel_us=633.117 post_kernel_us=5.504
+        marker_span_us=710.333
+  psum  start_event=9281429256 kernel_start=9281432008
+        kernel_end=9282033061 end_event=9282038789
+        pre_kernel_us=2.752 kernel_us=601.053 post_kernel_us=5.728
+        marker_span_us=609.533
+
+Each device-event window contains one target kernel and zero memcpy/memset
+operations. The runner's one-repeat CUDA-event ratio is rejected because host
+launch preparation occurs on different sides of the start marker.

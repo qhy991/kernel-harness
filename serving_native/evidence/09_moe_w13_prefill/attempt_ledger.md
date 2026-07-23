@@ -36,6 +36,12 @@
   from the selected arm at this noise floor, so retain the explicit M1024
   contract. Output-gap zeroing fell to 1.039054x and `compiled_dims=mnk`
   reached only 1.050259x, so neither adds a justified production delta.
+- Profiler delta: NCU measures 629.824 -> 599.328 us (1.050884x) and
+  five-launch Nsys medians measure 633.117 -> 601.277 us (1.052954x).
+  Input TMA traffic is unchanged; scalar global loads fall 94.128%, and
+  UTCQMMA, TMEM-load, and output-TMA work each fall 5.545%. Registers rise
+  38 -> 50, shared-store conflicts rise 43.476%, and neither change affects
+  the shared-memory-limited one-CTA-per-SM residency.
 - Risk: a replay-only routing distribution may favor a schedule that is not
   stable under live checkpoint routing; graph and containing-region semantics
   remain separate gates.
@@ -45,3 +51,25 @@
   diagnostic validation only. Do not enable it in production.
 - Rollback point: SGLang commit immediately before the opt-in wrapper controls;
   stock callers remain byte-for-byte equivalent at runtime.
+
+## A2 — speculative DeepGEMM/CuTe rewrite
+
+- Hypothesis considered: edit the PSUM kernel's remaining barrier, shared-store,
+  or endpoint-control path after the configuration win.
+- Baseline evidence: the selected kernel already holds the tensor pipe active
+  for 83.9023% of elapsed cycles. Its dominant residual hotspot is
+  `mbarrier.try_wait.parity`; PSUM also adds branch, MIO, and shared-conflict
+  work while reducing tail/output work.
+- Expected effect of a source rewrite: reduce PSUM synchronization/control
+  overhead without restoring row-wise expert lookup or changing UTCQMMA/TMA
+  work.
+- Risk: these sites are coupled to the two-CTA TMA/tensor pipeline. More
+  importantly, the production adapter that supplies real `ep_scatter`
+  endpoints, full padded-output semantics, graph behavior, and eight-rank
+  overlap has not passed its containing-region gate.
+- Decision: reject before source modification. A speculative kernel rewrite
+  would optimize behind an unvalidated production boundary; the existing
+  library-native specialization already clears the component gate. First
+  validate endpoint retention and the TP8 region, then use the preserved NCU
+  hotspots for any source experiment.
+- Rollback point: none; no DeepGEMM/CuTe source file was changed.
