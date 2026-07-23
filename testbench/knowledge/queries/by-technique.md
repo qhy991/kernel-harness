@@ -6,6 +6,10 @@
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714c` [win] Routed Expert Gate+Up NVFP4/decode — For fixed-shape GLM-5.2 NVFP4 MoE decode harness tasks, do not pass small CUDA scalar tensors through .item() in solution.py. If values are fixed by task.json/definition axes, use Python constants or shape-derived Python ints so the timed call contains the real FlashInfer work instead of device-host synchronization. Validate each FlashInfer routing knob with repeat-3 because several correct API choices differ mostly by noise.
 
+## balanced-logits-chunks
+
+- `glm52_production--indexer_score_prefill--b200--20260723a` [no-win] indexer_score/prefill — For chunked indexer scoring, test representative variable-context ranges rather than only dense rectangles: equal row counts can rebalance causal work without reducing launches. Promote such a schedule only after the complete producer, graph-split, attention-consumer, and unchanged distributed server gates all retain the gain.
+
 ## baseline-pass-through
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714b` [no-win] Routed Expert Gate+Up NVFP4/decode — For GLM-5.2 NVFP4 MoE decode on sm_100, enabling FlashInfer PDL may shift median latency by about 1-2%, but it is not stable enough to satisfy the conservative gate on the M=16/32 sweep. The main remaining headroom is likely reducing fixed TRT-LLM runner overhead or exposing a gate-up-only primitive instead of timing the fused MoE path.
@@ -24,6 +28,10 @@
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
+
+## deepgemm-device-kernel-fork
+
+- `glm52_production--indexer_score_prefill--b200--20260723a` [no-win] indexer_score/prefill — For chunked indexer scoring, test representative variable-context ranges rather than only dense rectangles: equal row counts can rebalance causal work without reducing launches. Promote such a schedule only after the complete producer, graph-split, attention-consumer, and unchanged distributed server gates all retain the gain.
 
 ## deepgemm-num-sms-sweep
 
@@ -46,6 +54,10 @@
 
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
+
+## fail-closed-mixed-context-dispatch
+
+- `glm52_production--indexer_score_prefill--b200--20260723a` [no-win] indexer_score/prefill — For chunked indexer scoring, test representative variable-context ranges rather than only dense rectangles: equal row counts can rebalance causal work without reducing launches. Promote such a schedule only after the complete producer, graph-split, attention-consumer, and unchanged distributed server gates all retain the gain.
 
 ## fixed-sequence-flag
 
@@ -80,6 +92,10 @@
 ## packed-deepgemm-lower-op
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## page-cache-gather-launch-tuning
+
+- `glm52_production--indexer_score_prefill--b200--20260723a` [no-win] indexer_score/prefill — For chunked indexer scoring, test representative variable-context ranges rather than only dense rectangles: equal row counts can rebalance causal work without reducing launches. Promote such a schedule only after the complete producer, graph-split, attention-consumer, and unchanged distributed server gates all retain the gain.
 
 ## preserve-device-tensor-scales
 

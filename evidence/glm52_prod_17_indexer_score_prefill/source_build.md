@@ -36,3 +36,10 @@ until its score, complete-indexer, graph-split, selected-DSA, and unchanged
 eight-rank model-server gates all pass. Stock SGLang therefore remains the
 only active production policy. The candidate files are reproducible source
 artifacts, not an enabled runtime dispatch.
+
+The focused mixed-context candidate passed the pooled score-only threshold
+but missed the complete-indexer, exact graph-split, and selected-DSA
+containing-region thresholds. Its final enable policy is therefore the empty
+set: every production signature uses stock SGLang. No build artifact,
+environment flag, import override, or runtime monkey patch is required to
+restore that state because the experiment stayed external to SGLang.

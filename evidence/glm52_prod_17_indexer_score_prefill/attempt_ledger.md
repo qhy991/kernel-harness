@@ -86,5 +86,26 @@ declined rather than introducing a speculative fork.
 - Required gates: three alternating series each for score, complete indexer,
   exact PCG/BCG split region, and selected TRT-LLM DSA consumption, plus
   Nsys stock/candidate captures in one GPU lease.
-- Decision: pending the mixed confirmation campaign. Even a local pass
-  remains unpromoted until the unchanged eight-rank model-server gate can run.
+- Correctness: PASS in all twelve alternating mixed-context runs and in both
+  stock-fallback controls. The score gate compares row-wise selected-page sets;
+  the DSA gate also compares the floating attention output.
+- Paired result: pooled score-only latency reached 1.03291x and all three
+  score series were non-regressing. The complete indexer reached 1.00395x,
+  the exact graph-split region 0.99829x, and indexer plus the selected
+  TRT-LLM DSA consumer 1.00773x. All three containing-region results missed
+  the 3% gate and each had at least one series below stock. The fail-closed
+  main and c256 controls also missed the 3% gate, as expected for direct
+  stock fallback.
+- Profiler delta: the confirmation capture again reduced the mixed score
+  kernels (958.559 to 863.100 µs), but the paired complete-region gate did
+  not retain a deployable gain. The selected attention kernel was unchanged
+  (840.670 versus 840.254 µs), making the score change progressively less
+  material in the real DSA region.
+- Risk: enabling a policy from the score-only result would promote a bucket
+  that fails the complete, graph, and selected-consumer gates and has no
+  local end-to-end server validation.
+- Decision: reject promotion. Keep the exact candidate as reproducible
+  evidence, leave SGLang unmodified, and retain stock dispatch for every
+  bucket. The unavailable unchanged eight-rank server gate is an additional
+  external blocker, not a waived requirement.
+- Rollback: none required; the experiment never changed the SGLang runtime.

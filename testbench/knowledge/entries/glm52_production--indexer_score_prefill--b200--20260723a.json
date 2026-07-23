@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "glm52_production--indexer_score_prefill--b200--20260723a",
+  "date": "2026-07-23",
+  "model": "glm52_production",
+  "task": "glm52_production/indexer_score_prefill",
+  "op": "indexer_score",
+  "family": "fp8-mqa-logits-topk",
+  "phase": "prefill",
+  "shapes": {
+    "regime": "fixed rank-local production prefill with rectangular and mixed-context distributions"
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "f93f8867b"
+  },
+  "baseline_kernel": "production DeepGEMM SM100 MQA logits with SGL-Kernel PAGED top-k",
+  "bottleneck": {
+    "kind": "other",
+    "evidence": "Same-device Nsight captures show that chunk balance changes MQA and top-k scheduling only for nonuniform query ranges, while producer, top-k, and selected DSA work dilute that score-only effect in every required containing region."
+  },
+  "approaches": [
+    {
+      "technique": "balanced-logits-chunks",
+      "summary": "Equalize rows across the minimum safe number of existing production logits chunks while preserving the cached OOM budget.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Rectangular maximum-concurrency requests retain essentially the same aggregate library-kernel work and the broad schedule can regress the score path."
+    },
+    {
+      "technique": "fail-closed-mixed-context-dispatch",
+      "summary": "Enable balanced chunks only for an exact host-visible mixed-context signature and fall back to stock for every other bucket.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The score-only signal did not survive the complete-indexer, graph-split, and selected-DSA containing-region promotion gates."
+    },
+    {
+      "technique": "deepgemm-device-kernel-fork",
+      "summary": "Evaluate whether the reached all-SM MQA kernel has an evidence-backed source-level rewrite opportunity.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "Resource and instruction evidence showed no spills or deployable whole-region opportunity, and the installed cubin lacked source-line information."
+    },
+    {
+      "technique": "page-cache-gather-launch-tuning",
+      "summary": "Test alternate launch shapes for the reached production page-cache K-and-scale gather.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The gather is too small a fraction of the containing region for launch tuning to meet the promotion threshold even under an impossible complete-elimination bound."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "no-recipe"
+  },
+  "lesson": "For chunked indexer scoring, test representative variable-context ranges rather than only dense rectangles: equal row counts can rebalance causal work without reducing launches. Promote such a schedule only after the complete producer, graph-split, attention-consumer, and unchanged distributed server gates all retain the gain.",
+  "transfers_to": [
+    "variable-length chunked attention or indexer score paths",
+    "production dispatch policies keyed entirely from host metadata",
+    "library-kernel pipelines whose isolated gain is diluted by fused consumers"
+  ],
+  "caveats": [
+    "The unchanged eight-rank production server gate could not run locally because the host has fewer GPUs and the local model snapshot lacks weights and tokenizer assets.",
+    "The conclusion is specific to the reached SM100 DeepGEMM and PAGED top-k backend."
+  ],
+  "agent": "Codex GPT-5"
+}

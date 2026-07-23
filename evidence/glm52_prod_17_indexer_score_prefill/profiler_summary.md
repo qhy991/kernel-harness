@@ -55,6 +55,44 @@ The individual MQA launches change from 212.640+180.448 µs at
 shape/scheduling effect for nonuniform query ranges, not fewer launches or a
 different kernel.
 
+## Focused mixed-context confirmation
+
+Campaign `20260723T142005Z-mixed-confirmation` put all twelve alternating
+score/complete/graph/DSA series, both fallback controls, and eight Nsys
+captures in one wrapper invocation on the same physical GPU UUID as the
+first campaign. Every recorded command exited 0 and both checksum manifests
+verify.
+
+The exact host-metadata predicate retained a score-only signal, but that
+signal did not pass any required containing-region gate:
+
+| Mixed-context scope | pooled paired p50 | correctness | 3% gate | no series regression |
+|---|---:|---|---|---|
+| score/top-k | 1.03291x | PASS | PASS | PASS |
+| complete indexer | 1.00395x | PASS | FAIL | FAIL |
+| exact PCG/BCG split region | 0.99829x | PASS | FAIL | FAIL |
+| complete indexer + TRT-LLM DSA | 1.00773x | PASS | FAIL | FAIL |
+
+The paired score series were 1.05924x, 1.00547x, and 1.03532x. That
+distribution is why the pooled result is reported instead of selecting only
+the favorable runs. The exact-signature fallback controls for the main and
+c256 rectangles were 0.97495x and 1.01957x and both missed the 3% gate.
+
+Nsys independently reproduced the chunk-scheduling effect, while also
+showing its dilution. These are captured kernel sums from one instrumented
+invocation per variant, not substitutes for the alternating latency gate:
+
+| Mixed-context scope | stock kernel µs | balanced kernel µs |
+|---|---:|---:|
+| score/top-k | 958.559 | 863.100 |
+| complete indexer | 1,046.524 | 952.379 |
+| exact graph-split indexer | 1,046.845 | 947.773 |
+| complete indexer + TRT-LLM DSA | 1,891.066 | 1,794.589 |
+
+The selected TRT-LLM attention kernel itself was unchanged at 840.670 versus
+840.254 µs. The candidate therefore changes score scheduling only; it does
+not reduce producer, launch, synchronization, or attention-consumer work.
+
 ## Nsight Compute: resource and traffic evidence
 
 The reached `sm100_mqa_logits` launch uses all 148 SMs, 384 threads per
@@ -88,5 +126,7 @@ The score path is not one uniformly rewritable kernel. The unchunked bucket
 is dominated by top-k and already uses one all-SM MQA launch. The rectangular
 chunked bucket preserves nearly identical total MQA/top-k work under equal
 chunks and becomes strongly diluted by producer and DSA kernels. Only the
-nonuniform mixed-context schedule shows score-level load-balancing headroom;
-its complete, graph-split, and DSA regions are the required next gate.
+nonuniform mixed-context schedule shows score-level load-balancing headroom.
+Its complete, graph-split, and DSA regions all failed the promotion threshold,
+so the binding result is no replacement rather than an isolated score-only
+dispatch.

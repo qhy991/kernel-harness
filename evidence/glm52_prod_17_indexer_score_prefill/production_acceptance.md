@@ -31,9 +31,14 @@ not eight. Therefore a real eight-rank SGLang model-server launch cannot be
 performed in this environment. Downloading hundreds of gigabytes of model
 weights or weakening the rank count is outside this goal's authority.
 
-The four-GPU diagnostic is recorded separately. Stock SGLang remains the
-fallback unless and until the unchanged official gate is run on an
-eight-B200 host with the complete model artifact.
+The independent four-GPU diagnostic was requested three times through the
+global lock. The scheduler returned exit 75 twice for active CUDA processes
+and once for another pending/running four-GPU request. No direct invocation,
+rank-count substitution, or unpaired result was used. This is recorded as an
+external diagnostic blocker, not as an acceptance result.
+
+Stock SGLang remains the fallback unless and until the unchanged official
+gate is run on an eight-B200 host with the complete model artifact.
 
 ## Promotion consequence
 

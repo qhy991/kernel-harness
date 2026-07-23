@@ -12,6 +12,11 @@
 - `git diff --check`: PASS.
 - First campaign status: 72 recorded commands, all exit 0.
 - First campaign and profiler SHA-256 manifests: PASS after verification.
+- Mixed confirmation status: 32 recorded commands, all exit 0.
+- Mixed confirmation campaign and profiler SHA-256 manifests: PASS after
+  verification.
+- Knowledge validation: 13 entries, zero lint problems; generated indices
+  and distillation are current.
 
 ## Repository-wide verifier
 
@@ -20,7 +25,7 @@ task projection check. Its independent checks pass:
 
 - harness Python compilation;
 - 24-task structural selftest;
-- knowledge lint (12 existing entries at the time);
+- knowledge lint (13 entries);
 - knowledge index freshness;
 - knowledge distillation freshness;
 - scoped `git diff --check`;
@@ -43,6 +48,18 @@ sample arrays, runtime metadata, source snapshots, and checksum manifests;
 ## GPU gates
 
 The initial exact baseline/source-attempt campaign and all profilers completed
-under one flexible-GPU lease. The mixed-context confirmation and the
-independent four-rank diagnostic are recorded below when their scheduled
-wrapper invocations complete.
+under one flexible-GPU lease. The mixed-context confirmation then completed
+all alternating score/complete/graph/DSA series, fallback controls, and Nsys
+captures under a second single wrapper lease on the same physical GPU UUID.
+All correctness checks passed. Only the score-only mixed bucket met the
+pooled 3% threshold; the complete indexer, exact graph split, and selected
+TRT-LLM DSA regions did not.
+
+Three four-GPU lock requests returned exit 75: the first two observed active
+external or scheduled CUDA processes, and the third observed another
+four-GPU request already pending or running. No wrapper was bypassed;
+CPU-only work continued and no four-rank measurement is claimed.
+
+A subsequent CUDA-dependent repository-verifier retry was also correctly
+denied by the flexible wrapper while that four-GPU request held priority.
+The CPU-only verifier result above remains the recorded result.

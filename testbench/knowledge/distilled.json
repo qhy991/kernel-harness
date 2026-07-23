@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -100,6 +100,25 @@
       "recurring": false
     },
     {
+      "class": "other::page-cache-gather-launch-tuning",
+      "bottleneck": "other",
+      "technique": "page-cache-gather-launch-tuning",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_score"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The gather is too small a fraction of the containing region for launch tuning to meet the promotion threshold even under an impossible complete-elimination bound."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "other::fixed-sequence-flag",
       "bottleneck": "other",
       "technique": "fixed-sequence-flag",
@@ -119,6 +138,25 @@
       "recurring": false
     },
     {
+      "class": "other::fail-closed-mixed-context-dispatch",
+      "bottleneck": "other",
+      "technique": "fail-closed-mixed-context-dispatch",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_score"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The score-only signal did not survive the complete-indexer, graph-split, and selected-DSA containing-region promotion gates."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "other::effective-topk-table-slice",
       "bottleneck": "other",
       "technique": "effective-topk-table-slice",
@@ -132,6 +170,25 @@
       ],
       "whys": [
         "FlashInfer requires the page-table width to equal sparse_mla_top_k, and the valid sliced version was slower on the smoke row while deviating numerically from the production-shaped call."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "other::deepgemm-device-kernel-fork",
+      "bottleneck": "other",
+      "technique": "deepgemm-device-kernel-fork",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_score"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Resource and instruction evidence showed no spills or deployable whole-region opportunity, and the installed cubin lacked source-line information."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,
@@ -170,6 +227,25 @@
       ],
       "whys": [
         "The direct grid removed prefix-scan work but scalar conversion and store code measured 47.2 us on M=16, still slower than SGLang's vectorized production kernel."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "other::balanced-logits-chunks",
+      "bottleneck": "other",
+      "technique": "balanced-logits-chunks",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_score"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Rectangular maximum-concurrency requests retain essentially the same aggregate library-kernel work and the broad schedule can regress the score path."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,
