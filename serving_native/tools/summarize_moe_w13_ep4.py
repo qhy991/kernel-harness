@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Strict summary for the goal-18 four-rank diagnostic campaign."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+from collections import defaultdict
+from pathlib import Path
+
+
+EXPECTED_EXTENSION = (
+    "3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0"
+)
+EXPECTED_GROUPS = (
+    {
+        ("identity", f"ep4_deepep_ll_{region}_decode_m{bucket}")
+        for region in ("dispatch", "combine")
+        for bucket in (16, 32)
+    }
+    | {
+        (arm, f"ep4_deepep_ll_moe_region_decode_m{bucket}")
+        for arm in ("identity", "direct")
+        for bucket in (16, 32)
+    }
+)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("campaign")
+    args = parser.parse_args()
+    root = Path(args.campaign).expanduser().resolve()
+    groups = defaultdict(list)
+    errors = []
+    for path in sorted((root / "results").glob("*.json")):
+        payload = json.loads(path.read_text())
+        if payload.get("schema_version") != 2:
+            errors.append(f"{path.name}: schema_version is not 2")
+            continue
+        workload = payload.get("workload", {})
+        if workload.get("world_size") != 4:
+            errors.append(f"{path.name}: not world_size=4")
+        provenance = payload.get("runtime_provenance", {})
+        ranks = provenance.get("per_rank", [])
+        if len(ranks) != 4:
+            errors.append(f"{path.name}: expected four rank identities")
+        for rank in ranks:
+            deep_ep = rank.get("deep_ep", {})
+            if deep_ep.get("extension_sha256") != EXPECTED_EXTENSION:
+                errors.append(f"{path.name}: unexpected DeepEP extension")
+        candidate = payload.get("candidate")
+        if not isinstance(candidate, dict):
+            errors.append(f"{path.name}: paired candidate result required")
+            continue
+        if payload.get("initial_candidate_correctness", {}).get("passed") is not True:
+            errors.append(f"{path.name}: initial correctness did not pass")
+        if len(payload["reference"].get("samples_ms", [])) != 10:
+            errors.append(f"{path.name}: expected ten reference samples")
+        if len(candidate.get("samples_ms", [])) != 10:
+            errors.append(f"{path.name}: expected ten candidate samples")
+        try:
+            arm, task, trial_text = path.stem.split("__", 2)
+            trial = int(trial_text.removeprefix("trial"))
+        except Exception:
+            errors.append(f"{path.name}: invalid filename")
+            continue
+        if trial not in (1, 2, 3):
+            errors.append(f"{path.name}: invalid trial")
+        groups[(arm, task)].append(payload)
+
+    actual_groups = set(groups)
+    for arm, task in sorted(EXPECTED_GROUPS - actual_groups):
+        errors.append(f"{arm}/{task}: required group is missing")
+    for arm, task in sorted(actual_groups - EXPECTED_GROUPS):
+        errors.append(f"{arm}/{task}: unexpected group")
+
+    rows = []
+    for (arm, task), payloads in sorted(groups.items()):
+        if len(payloads) != 3:
+            errors.append(f"{arm}/{task}: expected three trials")
+            continue
+        references = [
+            float(value)
+            for payload in payloads
+            for value in payload["reference"]["samples_ms"]
+        ]
+        candidates = [
+            float(value)
+            for payload in payloads
+            for value in payload["candidate"]["samples_ms"]
+        ]
+        ratios = [
+            float(value)
+            for payload in payloads
+            for value in payload["candidate"]["paired_speedups"]
+        ]
+        rows.append(
+            {
+                "arm": arm,
+                "task": task,
+                "reference_p50_ms": statistics.median(references),
+                "candidate_p50_ms": statistics.median(candidates),
+                "paired_speedup_p50": statistics.median(ratios),
+                "trial_median_speedups": [
+                    payload["candidate"]["speedup"] for payload in payloads
+                ],
+            }
+        )
+    summary = {
+        "schema_version": 1,
+        "scope": "diagnostic_ep4_not_production",
+        "groups": rows,
+        "errors": errors,
+        "passed": not errors,
+    }
+    (root / "campaign_summary.json").write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + "\n"
+    )
+    lines = [
+        "# Goal 18 EP4 diagnostic",
+        "",
+        "These world-size-4 results are not TP8/DP8/EP8 evidence.",
+        "",
+        "| Arm | Task | Reference p50 ms | Candidate p50 ms | Paired p50 |",
+        "|---|---|---:|---:|---:|",
+    ]
+    for row in rows:
+        lines.append(
+            "| {arm} | {task} | {reference_p50_ms:.6f} | "
+            "{candidate_p50_ms:.6f} | {paired_speedup_p50:.6f}x |".format(
+                **row
+            )
+        )
+    lines.extend(["", f"Strict errors: {len(errors)}"])
+    if errors:
+        lines.extend(["", *[f"- {error}" for error in errors]])
+    (root / "campaign_summary.md").write_text("\n".join(lines) + "\n")
+    print(json.dumps(summary, indent=2, sort_keys=True))
+    return 0 if not errors else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

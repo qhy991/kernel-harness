@@ -28,6 +28,9 @@ def main() -> int:
     assert "indexer_wk_weights_decode_m16" in names
     assert "dsa_trtllm_decode_m32" in names
     assert "moe_w13_grouped_decode_m16" in names
+    assert "moe_w13_handoff_decode_m32" in names
+    assert "moe_w13_grouped_decode_m16_current_source_m5" in names
+    assert "moe_compute_region_decode_m32_current_source_m9" in names
     assert "moe_w2_grouped_decode_m32" in names
     assert "deepep_normal_dispatch_prefill" in names
     assert "deepep_ll_combine_decode_m16" in names
@@ -37,6 +40,7 @@ def main() -> int:
     assert "tp4_allgather_decode_m16" in names
     assert "ep4_deepep_ll_dispatch_decode_m16" in names
     assert "ep4_deepep_ll_combine_decode_m32" in names
+    assert "ep4_deepep_ll_moe_region_decode_m16" in names
     assert "ep4_deepep_normal_dispatch_prefill" in names
     assert not any("index_k_proj" in name for name in names)
     assert not any("moe_gate" in name or "moe_up" in name for name in names)
@@ -58,11 +62,27 @@ def main() -> int:
         if workload.family in ("deepep_ll_dispatch", "deepep_ll_combine")
     } == decode_ms
     for workload in WORKLOADS.values():
-        if workload.family in ("moe_grouped_masked", "moe_swiglu_quant"):
+        if workload.family in (
+            "moe_grouped_masked",
+            "moe_swiglu_quant",
+            "moe_w13_handoff",
+            "moe_compute_region",
+        ):
             m = workload.params["decode_m"]
             assert m in decode_ms
-            assert workload.params["expected_m"] == m // 4
+            expected_m = (
+                m // 4 + 1
+                if workload.params.get("current_source_expected_m_headroom")
+                else m // 4
+            )
+            assert workload.params["expected_m"] == expected_m
             assert workload.params["valid_assignments"] == m * 8
+    for workload in WORKLOADS.values():
+        if workload.family == "deepep_ll_moe_region":
+            assert workload.world_size == 4
+            assert workload.params["experts_per_rank"] == 64
+            assert workload.params["expert_slab"] == 512
+            assert workload.params["expected_m"] in (3, 5)
 
     sglang_root = Path(os.environ.get("SGLANG_ROOT", "/home/qinhaiyan/sglang"))
     source_checks = {

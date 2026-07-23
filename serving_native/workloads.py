@@ -175,6 +175,115 @@ def _add_decode_bucket(m: int) -> None:
             name, family, "decode", 1, symbol, params, notes
         )
 
+    w13_pipeline_symbol = (
+        "torch.empty -> "
+        "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+        "grouped_gemm_nt_f8f8bf16_masked"
+    )
+    name = f"moe_w13_handoff_decode_{suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "moe_w13_handoff",
+        "decode",
+        1,
+        w13_pipeline_symbol,
+        dict(**moe, k=6144, n=4096),
+        (
+            "Fused W13 output allocation plus production wrapper launch after "
+            "an already-packed DeepEP low-latency handoff; excludes DeepEP."
+        ),
+    )
+
+    compute_symbol = (
+        "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+        "grouped_gemm_nt_f8f8bf16_masked -> "
+        "sglang.srt.layers.moe.moe_runner.deep_gemm."
+        "_varlen_deep_gemm_silu_mul_quant -> "
+        "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+        "grouped_gemm_nt_f8f8bf16_masked"
+    )
+    name = f"moe_compute_region_decode_{suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "moe_compute_region",
+        "decode",
+        1,
+        compute_symbol,
+        dict(
+            **moe,
+            k=6144,
+            n=4096,
+            w13_k=6144,
+            w13_n=4096,
+            w2_k=2048,
+            w2_n=6144,
+        ),
+        (
+            "Single-GPU W13->SwiGLU/quant->W2 compute region at the plan's "
+            "expected_m; excludes DeepEP communication and EP8 acceptance."
+        ),
+    )
+
+    # Current source adds one expert-wide headroom row before integer division.
+    # Preserve that checkout behavior separately from the plan's fixed 4/8
+    # catalogue until a live EP8 trace resolves the deployed value.
+    source_expected_m = (
+        m * 8 * _COMMON["topk"] + _COMMON["experts"]
+    ) // _COMMON["experts"]
+    source_moe = {
+        **moe,
+        "expected_m": source_expected_m,
+        "current_source_expected_m_headroom": True,
+    }
+    source_suffix = f"{suffix}_current_source_m{source_expected_m}"
+    name = f"moe_w13_grouped_decode_{source_suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "moe_grouped_masked",
+        "decode",
+        1,
+        grouped_symbol,
+        dict(**source_moe, k=6144, n=4096),
+        (
+            "Current-source fused W13 component with the DeepEP-LL one-row "
+            "expected_m headroom; not live EP8 communication evidence."
+        ),
+    )
+    name = f"moe_w13_handoff_decode_{source_suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "moe_w13_handoff",
+        "decode",
+        1,
+        w13_pipeline_symbol,
+        dict(**source_moe, k=6144, n=4096),
+        (
+            "Current-source packed handoff, allocation, and W13 wrapper with "
+            "one-row expected_m headroom; excludes DeepEP."
+        ),
+    )
+    name = f"moe_compute_region_decode_{source_suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "moe_compute_region",
+        "decode",
+        1,
+        compute_symbol,
+        dict(
+            **source_moe,
+            k=6144,
+            n=4096,
+            w13_k=6144,
+            w13_n=4096,
+            w2_k=2048,
+            w2_n=6144,
+        ),
+        (
+            "Current-source W13->SwiGLU/quant->W2 compute region with "
+            "DeepEP-LL expected_m headroom; excludes dispatch/combine."
+        ),
+    )
+
     name = f"dsa_trtllm_decode_{suffix}"
     WORKLOADS[name] = Workload(
         name,
@@ -359,6 +468,43 @@ def _add_four_gpu_lane() -> None:
                 dict(deepep_decode),
                 notes,
             )
+
+        expected_m = (
+            m * world_size * _COMMON["topk"] + _COMMON["experts"]
+        ) // _COMMON["experts"]
+        name = f"ep4_deepep_ll_moe_region_decode_{suffix}"
+        WORKLOADS[name] = Workload(
+            name,
+            "deepep_ll_moe_region",
+            "decode",
+            world_size,
+            (
+                "deep_ep.Buffer.low_latency_dispatch -> "
+                "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+                "grouped_gemm_nt_f8f8bf16_masked -> "
+                "sglang.srt.layers.moe.moe_runner.deep_gemm."
+                "_varlen_deep_gemm_silu_mul_quant -> "
+                "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+                "grouped_gemm_nt_f8f8bf16_masked -> "
+                "deep_ep.Buffer.low_latency_combine"
+            ),
+            dict(
+                **deepep_decode,
+                experts_per_rank=_COMMON["experts"] // world_size,
+                expert_slab=deepep_decode["max_dispatch_tokens"] * world_size,
+                expected_m=expected_m,
+                group_size=128,
+                w13_k=6144,
+                w13_n=4096,
+                w2_k=2048,
+                w2_n=6144,
+            ),
+            (
+                "Lower-level eager no-overlap EP4 diagnostic of the full "
+                "dispatch-to-combine region; never EP8, production graph, or "
+                "active-overlap acceptance."
+            ),
+        )
 
 
 _add_four_gpu_lane()
