@@ -157,6 +157,8 @@ def main() -> int:
     for required_report in (
         "cuda_gpu_kern_sum:mangled",
         "cuda_api_sum",
+        "cuda_api_trace",
+        "cuda_kern_exec_trace:mangled",
         "nvtx_gpu_proj_trace",
         "nvtx_kern_sum:mangled",
         "nvtx_pushpop_trace",

@@ -143,6 +143,14 @@ for bucket in m16 m32; do
     "${report}.nsys-rep" \
     >"${OUTPUT}/profiles/analysis/${base}_cuda_api_sum.csv"
   nsys stats --sqlite="${sqlite}" \
+    --report=cuda_api_trace --format=csv \
+    "${report}.nsys-rep" \
+    >"${OUTPUT}/profiles/analysis/${base}_cuda_api_trace.csv"
+  nsys stats --sqlite="${sqlite}" \
+    --report=cuda_kern_exec_trace:mangled --format=csv \
+    "${report}.nsys-rep" \
+    >"${OUTPUT}/profiles/analysis/${base}_cuda_kern_exec_trace.csv"
+  nsys stats --sqlite="${sqlite}" \
     --report=nvtx_gpu_proj_trace --format=csv \
     "${report}.nsys-rep" \
     >"${OUTPUT}/profiles/analysis/${base}_nvtx_gpu_proj_trace.csv"
@@ -156,6 +164,9 @@ for bucket in m16 m32; do
     >"${OUTPUT}/profiles/analysis/${base}_nvtx_pushpop_trace.csv"
 done
 test "$(find "${OUTPUT}/profiles/reports" -name '*.nsys-rep' -type f | wc -l)" -eq 2
+
+"${PY}" "${ROOT}/serving_native/tools/summarize_moe_w13_ep4_profiles.py" \
+  "${OUTPUT}" >"${OUTPUT}/profiles/summarizer.log" 2>&1
 
 find "${OUTPUT}" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum \
   >"${OUTPUT}/SHA256SUMS"
