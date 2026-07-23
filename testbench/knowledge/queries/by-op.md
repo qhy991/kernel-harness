@@ -28,3 +28,7 @@
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
+
+## q_b
+
+- `glm52--q_b_decode--b200--20260723a` [no-win] q_b/decode — For tiny-M SM100 DeepGEMM, a faster Python submission path can look like a large CUDA-event win while the underlying kernel is slower. Always validate with CUDA Graph replay and NCU; moving tiny scale transfers from TMA to a consumer warp can add more shared-store and scoreboard cost than it removes.

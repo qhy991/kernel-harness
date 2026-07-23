@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -62,6 +62,25 @@
       "recurring": true
     },
     {
+      "class": "synchronization::static-nk-specialization",
+      "bottleneck": "synchronization",
+      "technique": "static-nk-specialization",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "q_b"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Removing dynamic dimensions did not offset the extra scale-staging work."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "synchronization::routing-method-topk-type-1",
       "bottleneck": "synchronization",
       "technique": "routing-method-topk-type-1",
@@ -75,6 +94,44 @@
       ],
       "whys": [
         "Correctness passed, but repeat-3 regressed/noised out: geomean speedup 1.002 and conservative min speedup 0.8679. Keep routing_method_type=2 for this task."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::prefetch-vector-store-and-warp-broadcast",
+      "bottleneck": "synchronization",
+      "technique": "prefetch-vector-store-and-warp-broadcast",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "q_b"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The final kernel remained slower in graph replay at both production buckets even after reducing redundant loads."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::packed-native-warp-scale-staging",
+      "bottleneck": "synchronization",
+      "technique": "packed-native-warp-scale-staging",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "q_b"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Replacing stock scale TMAs with ordinary warp loads and shared stores increased device instructions and synchronization work."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

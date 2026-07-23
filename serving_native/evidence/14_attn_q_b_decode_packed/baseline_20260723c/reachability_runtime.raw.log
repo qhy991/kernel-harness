@@ -1,0 +1,1678 @@
+{
+  "buckets": [
+    {
+      "caller_input": {
+        "data_ptr": 125975098556416,
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.bfloat16",
+        "is_contiguous": true,
+        "shape": [
+          16,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ]
+      },
+      "checkpoint_weight": {
+        "data_ptr": 125974133866496,
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.float8_e4m3fn",
+        "is_contiguous": true,
+        "shape": [
+          16384,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ]
+      },
+      "checkpoint_weight_scale": {
+        "data_ptr": 125975098696192,
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "is_contiguous": false,
+        "shape": [
+          16384,
+          4
+        ],
+        "stride": [
+          1,
+          16384
+        ]
+      },
+      "eager_output": {
+        "data_ptr": 125975098958336,
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.bfloat16",
+        "is_contiguous": true,
+        "shape": [
+          16,
+          16384
+        ],
+        "stride": [
+          16384,
+          1
+        ]
+      },
+      "graph_eager_max_abs_diff": 0.0,
+      "graph_output": {
+        "data_ptr": 125974203105792,
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.bfloat16",
+        "is_contiguous": true,
+        "shape": [
+          16,
+          16384
+        ],
+        "stride": [
+          16384,
+          1
+        ]
+      },
+      "graph_replay_max_abs_diff": 0.0,
+      "prequantized_serving_native_inputs": {
+        "weight_fp8": {
+          "data_ptr": 125974133866496,
+          "data_ptr_mod_16": 0,
+          "device": "cuda:0",
+          "dtype": "torch.float8_e4m3fn",
+          "is_contiguous": true,
+          "shape": [
+            16384,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "weight_scale": {
+          "data_ptr": 125975098696192,
+          "data_ptr_mod_16": 0,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "is_contiguous": false,
+          "shape": [
+            16384,
+            4
+          ],
+          "stride": [
+            1,
+            16384
+          ]
+        },
+        "x_fp8": {
+          "data_ptr": 125975098621952,
+          "data_ptr_mod_16": 0,
+          "device": "cuda:0",
+          "dtype": "torch.float8_e4m3fn",
+          "is_contiguous": true,
+          "shape": [
+            16,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "x_scale": {
+          "data_ptr": 125975098654720,
+          "data_ptr_mod_16": 0,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "is_contiguous": false,
+          "shape": [
+            16,
+            4
+          ],
+          "stride": [
+            1,
+            16
+          ]
+        }
+      },
+      "runtime": {
+        "default_stream": 0,
+        "device": "cuda:0",
+        "graph_stream": 110686946385824,
+        "rank": 0,
+        "world_size": 1
+      },
+      "selected_backend": {
+        "deepgemm_entry": {
+          "module": "torch._ops.sglang",
+          "object_type": "OpOverloadPacket",
+          "qualname": "pybind11_detail_function_record_v1_system_libstdcpp_gxx_abi_1xxx_use_cxx11_abi_1.deep_gemm_fp8_fp8_bf16_nt",
+          "source_file": ""
+        },
+        "linear": {
+          "module": "sglang.srt.layers.quantization.fp8_utils",
+          "object_type": "function",
+          "qualname": "deepgemm_w8a8_block_fp8_linear_with_fallback",
+          "source_file": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/sglang/python/sglang/srt/layers/quantization/fp8_utils.py"
+        },
+        "packed_leaf": {
+          "module": "sglang.kernels.ops.quantization.fp8_kernel",
+          "object_type": "function",
+          "qualname": "w8a8_block_fp8_matmul_deepgemm",
+          "source_file": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/sglang/python/sglang/kernels/ops/quantization/fp8_kernel.py"
+        }
+      },
+      "trace": [
+        {
+          "bias": false,
+          "block_size": [
+            128,
+            128
+          ],
+          "forward_m": 16,
+          "forward_mode": "2",
+          "graph_capture_active": false,
+          "input": {
+            "data_ptr": 125975098556416,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.bfloat16",
+            "is_contiguous": true,
+            "shape": [
+              16,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "op_name": "q_b_proj",
+          "stage": "deepgemm_w8a8_block_fp8_linear_with_fallback",
+          "stream": 0,
+          "weight": {
+            "data_ptr": 125974133866496,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "weight_scale": {
+            "data_ptr": 125975098696192,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          }
+        },
+        {
+          "A": {
+            "data_ptr": 125975098655232,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "As": {
+            "data_ptr": 125975098688000,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16,
+              4
+            ],
+            "stride": [
+              1,
+              16
+            ]
+          },
+          "B": {
+            "data_ptr": 125974133866496,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "Bs": {
+            "data_ptr": 125975098696192,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          },
+          "block_size": [
+            128,
+            128
+          ],
+          "forward_m": 16,
+          "forward_mode": "2",
+          "graph_capture_active": false,
+          "op_name": "q_b_proj",
+          "output_dtype": "torch.bfloat16",
+          "stage": "w8a8_block_fp8_matmul_deepgemm",
+          "stream": 0
+        },
+        {
+          "A": {
+            "data_ptr": 125975098655232,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "As": {
+            "data_ptr": 125975098688000,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16,
+              4
+            ],
+            "stride": [
+              1,
+              16
+            ]
+          },
+          "B": {
+            "data_ptr": 125974133866496,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "Bs": {
+            "data_ptr": 125975098696192,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          },
+          "C": {
+            "data_ptr": 125975098958336,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.bfloat16",
+            "is_contiguous": true,
+            "shape": [
+              16,
+              16384
+            ],
+            "stride": [
+              16384,
+              1
+            ]
+          },
+          "deep_gemm_module": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+          "forward_m": 16,
+          "forward_mode": "2",
+          "graph_capture_active": false,
+          "op_name": "q_b_proj",
+          "output_aliases_input": false,
+          "stage": "deep_gemm.fp8_gemm_nt",
+          "stream": 0
+        },
+        {
+          "bias": false,
+          "block_size": [
+            128,
+            128
+          ],
+          "forward_m": 16,
+          "forward_mode": "2",
+          "graph_capture_active": false,
+          "input": {
+            "data_ptr": 125975098556416,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.bfloat16",
+            "is_contiguous": true,
+            "shape": [
+              16,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "op_name": "q_b_proj",
+          "stage": "deepgemm_w8a8_block_fp8_linear_with_fallback",
+          "stream": 110686946385824,
+          "weight": {
+            "data_ptr": 125974133866496,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "weight_scale": {
+            "data_ptr": 125975098696192,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          }
+        },
+        {
+          "A": {
+            "data_ptr": 125974414884864,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "As": {
+            "data_ptr": 125974414917632,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16,
+              4
+            ],
+            "stride": [
+              1,
+              16
+            ]
+          },
+          "B": {
+            "data_ptr": 125974133866496,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "Bs": {
+            "data_ptr": 125975098696192,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          },
+          "block_size": [
+            128,
+            128
+          ],
+          "forward_m": 16,
+          "forward_mode": "2",
+          "graph_capture_active": false,
+          "op_name": "q_b_proj",
+          "output_dtype": "torch.bfloat16",
+          "stage": "w8a8_block_fp8_matmul_deepgemm",
+          "stream": 110686946385824
+        },
+        {
+          "A": {
+            "data_ptr": 125974414884864,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "As": {
+            "data_ptr": 125974414917632,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16,
+              4
+            ],
+            "stride": [
+              1,
+              16
+            ]
+          },
+          "B": {
+            "data_ptr": 125974133866496,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "Bs": {
+            "data_ptr": 125975098696192,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          },
+          "C": {
+            "data_ptr": 125974414918144,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.bfloat16",
+            "is_contiguous": true,
+            "shape": [
+              16,
+              16384
+            ],
+            "stride": [
+              16384,
+              1
+            ]
+          },
+          "deep_gemm_module": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+          "forward_m": 16,
+          "forward_mode": "2",
+          "graph_capture_active": false,
+          "op_name": "q_b_proj",
+          "output_aliases_input": false,
+          "stage": "deep_gemm.fp8_gemm_nt",
+          "stream": 110686946385824
+        },
+        {
+          "bias": false,
+          "block_size": [
+            128,
+            128
+          ],
+          "forward_m": 16,
+          "forward_mode": "2",
+          "graph_capture_active": true,
+          "input": {
+            "data_ptr": 125975098556416,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.bfloat16",
+            "is_contiguous": true,
+            "shape": [
+              16,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "op_name": "q_b_proj",
+          "stage": "deepgemm_w8a8_block_fp8_linear_with_fallback",
+          "stream": 110686946385824,
+          "weight": {
+            "data_ptr": 125974133866496,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "weight_scale": {
+            "data_ptr": 125975098696192,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          }
+        },
+        {
+          "A": {
+            "data_ptr": 125974203072512,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "As": {
+            "data_ptr": 125974203105280,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16,
+              4
+            ],
+            "stride": [
+              1,
+              16
+            ]
+          },
+          "B": {
+            "data_ptr": 125974133866496,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "Bs": {
+            "data_ptr": 125975098696192,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          },
+          "block_size": [
+            128,
+            128
+          ],
+          "forward_m": 16,
+          "forward_mode": "2",
+          "graph_capture_active": true,
+          "op_name": "q_b_proj",
+          "output_dtype": "torch.bfloat16",
+          "stage": "w8a8_block_fp8_matmul_deepgemm",
+          "stream": 110686946385824
+        },
+        {
+          "A": {
+            "data_ptr": 125974203072512,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "As": {
+            "data_ptr": 125974203105280,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16,
+              4
+            ],
+            "stride": [
+              1,
+              16
+            ]
+          },
+          "B": {
+            "data_ptr": 125974133866496,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "Bs": {
+            "data_ptr": 125975098696192,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          },
+          "C": {
+            "data_ptr": 125974203105792,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.bfloat16",
+            "is_contiguous": true,
+            "shape": [
+              16,
+              16384
+            ],
+            "stride": [
+              16384,
+              1
+            ]
+          },
+          "deep_gemm_module": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+          "forward_m": 16,
+          "forward_mode": "2",
+          "graph_capture_active": true,
+          "op_name": "q_b_proj",
+          "output_aliases_input": false,
+          "stage": "deep_gemm.fp8_gemm_nt",
+          "stream": 110686946385824
+        }
+      ],
+      "workload": {
+        "name": "linear_attn_q_b_decode_m16",
+        "params": {
+          "k": 2048,
+          "m": 16,
+          "n": 16384
+        },
+        "phase": "decode",
+        "world_size": 1
+      }
+    },
+    {
+      "caller_input": {
+        "data_ptr": 125974205693952,
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.bfloat16",
+        "is_contiguous": true,
+        "shape": [
+          32,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ]
+      },
+      "checkpoint_weight": {
+        "data_ptr": 125974481993728,
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.float8_e4m3fn",
+        "is_contiguous": true,
+        "shape": [
+          16384,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ]
+      },
+      "checkpoint_weight_scale": {
+        "data_ptr": 125974205825024,
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "is_contiguous": false,
+        "shape": [
+          16384,
+          4
+        ],
+        "stride": [
+          1,
+          16384
+        ]
+      },
+      "eager_output": {
+        "data_ptr": 125974206087168,
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.bfloat16",
+        "is_contiguous": true,
+        "shape": [
+          32,
+          16384
+        ],
+        "stride": [
+          16384,
+          1
+        ]
+      },
+      "graph_eager_max_abs_diff": 0.0,
+      "graph_output": {
+        "data_ptr": 125974549168640,
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.bfloat16",
+        "is_contiguous": true,
+        "shape": [
+          32,
+          16384
+        ],
+        "stride": [
+          16384,
+          1
+        ]
+      },
+      "graph_replay_max_abs_diff": 0.0,
+      "prequantized_serving_native_inputs": {
+        "weight_fp8": {
+          "data_ptr": 125974481993728,
+          "data_ptr_mod_16": 0,
+          "device": "cuda:0",
+          "dtype": "torch.float8_e4m3fn",
+          "is_contiguous": true,
+          "shape": [
+            16384,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "weight_scale": {
+          "data_ptr": 125974205825024,
+          "data_ptr_mod_16": 0,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "is_contiguous": false,
+          "shape": [
+            16384,
+            4
+          ],
+          "stride": [
+            1,
+            16384
+          ]
+        },
+        "x_fp8": {
+          "data_ptr": 125975100531200,
+          "data_ptr_mod_16": 0,
+          "device": "cuda:0",
+          "dtype": "torch.float8_e4m3fn",
+          "is_contiguous": true,
+          "shape": [
+            32,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "x_scale": {
+          "data_ptr": 125975098655232,
+          "data_ptr_mod_16": 0,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "is_contiguous": false,
+          "shape": [
+            32,
+            4
+          ],
+          "stride": [
+            1,
+            32
+          ]
+        }
+      },
+      "runtime": {
+        "default_stream": 0,
+        "device": "cuda:0",
+        "graph_stream": 110686947771408,
+        "rank": 0,
+        "world_size": 1
+      },
+      "selected_backend": {
+        "deepgemm_entry": {
+          "module": "torch._ops.sglang",
+          "object_type": "OpOverloadPacket",
+          "qualname": "pybind11_detail_function_record_v1_system_libstdcpp_gxx_abi_1xxx_use_cxx11_abi_1.deep_gemm_fp8_fp8_bf16_nt",
+          "source_file": ""
+        },
+        "linear": {
+          "module": "sglang.srt.layers.quantization.fp8_utils",
+          "object_type": "function",
+          "qualname": "deepgemm_w8a8_block_fp8_linear_with_fallback",
+          "source_file": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/sglang/python/sglang/srt/layers/quantization/fp8_utils.py"
+        },
+        "packed_leaf": {
+          "module": "sglang.kernels.ops.quantization.fp8_kernel",
+          "object_type": "function",
+          "qualname": "w8a8_block_fp8_matmul_deepgemm",
+          "source_file": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/sglang/python/sglang/kernels/ops/quantization/fp8_kernel.py"
+        }
+      },
+      "trace": [
+        {
+          "bias": false,
+          "block_size": [
+            128,
+            128
+          ],
+          "forward_m": 32,
+          "forward_mode": "2",
+          "graph_capture_active": false,
+          "input": {
+            "data_ptr": 125974205693952,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.bfloat16",
+            "is_contiguous": true,
+            "shape": [
+              32,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "op_name": "q_b_proj",
+          "stage": "deepgemm_w8a8_block_fp8_linear_with_fallback",
+          "stream": 0,
+          "weight": {
+            "data_ptr": 125974481993728,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "weight_scale": {
+            "data_ptr": 125974205825024,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          }
+        },
+        {
+          "A": {
+            "data_ptr": 125975098556416,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              32,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "As": {
+            "data_ptr": 125975098621952,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              32,
+              4
+            ],
+            "stride": [
+              1,
+              32
+            ]
+          },
+          "B": {
+            "data_ptr": 125974481993728,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "Bs": {
+            "data_ptr": 125974205825024,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          },
+          "block_size": [
+            128,
+            128
+          ],
+          "forward_m": 32,
+          "forward_mode": "2",
+          "graph_capture_active": false,
+          "op_name": "q_b_proj",
+          "output_dtype": "torch.bfloat16",
+          "stage": "w8a8_block_fp8_matmul_deepgemm",
+          "stream": 0
+        },
+        {
+          "A": {
+            "data_ptr": 125975098556416,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              32,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "As": {
+            "data_ptr": 125975098621952,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              32,
+              4
+            ],
+            "stride": [
+              1,
+              32
+            ]
+          },
+          "B": {
+            "data_ptr": 125974481993728,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "Bs": {
+            "data_ptr": 125974205825024,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          },
+          "C": {
+            "data_ptr": 125974206087168,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.bfloat16",
+            "is_contiguous": true,
+            "shape": [
+              32,
+              16384
+            ],
+            "stride": [
+              16384,
+              1
+            ]
+          },
+          "deep_gemm_module": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+          "forward_m": 32,
+          "forward_mode": "2",
+          "graph_capture_active": false,
+          "op_name": "q_b_proj",
+          "output_aliases_input": false,
+          "stage": "deep_gemm.fp8_gemm_nt",
+          "stream": 0
+        },
+        {
+          "bias": false,
+          "block_size": [
+            128,
+            128
+          ],
+          "forward_m": 32,
+          "forward_mode": "2",
+          "graph_capture_active": false,
+          "input": {
+            "data_ptr": 125974205693952,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.bfloat16",
+            "is_contiguous": true,
+            "shape": [
+              32,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "op_name": "q_b_proj",
+          "stage": "deepgemm_w8a8_block_fp8_linear_with_fallback",
+          "stream": 110686947771408,
+          "weight": {
+            "data_ptr": 125974481993728,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "weight_scale": {
+            "data_ptr": 125974205825024,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          }
+        },
+        {
+          "A": {
+            "data_ptr": 125974278569984,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              32,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "As": {
+            "data_ptr": 125974278635520,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              32,
+              4
+            ],
+            "stride": [
+              1,
+              32
+            ]
+          },
+          "B": {
+            "data_ptr": 125974481993728,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "Bs": {
+            "data_ptr": 125974205825024,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          },
+          "block_size": [
+            128,
+            128
+          ],
+          "forward_m": 32,
+          "forward_mode": "2",
+          "graph_capture_active": false,
+          "op_name": "q_b_proj",
+          "output_dtype": "torch.bfloat16",
+          "stage": "w8a8_block_fp8_matmul_deepgemm",
+          "stream": 110686947771408
+        },
+        {
+          "A": {
+            "data_ptr": 125974278569984,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              32,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "As": {
+            "data_ptr": 125974278635520,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              32,
+              4
+            ],
+            "stride": [
+              1,
+              32
+            ]
+          },
+          "B": {
+            "data_ptr": 125974481993728,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "Bs": {
+            "data_ptr": 125974205825024,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          },
+          "C": {
+            "data_ptr": 125974278636032,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.bfloat16",
+            "is_contiguous": true,
+            "shape": [
+              32,
+              16384
+            ],
+            "stride": [
+              16384,
+              1
+            ]
+          },
+          "deep_gemm_module": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+          "forward_m": 32,
+          "forward_mode": "2",
+          "graph_capture_active": false,
+          "op_name": "q_b_proj",
+          "output_aliases_input": false,
+          "stage": "deep_gemm.fp8_gemm_nt",
+          "stream": 110686947771408
+        },
+        {
+          "bias": false,
+          "block_size": [
+            128,
+            128
+          ],
+          "forward_m": 32,
+          "forward_mode": "2",
+          "graph_capture_active": true,
+          "input": {
+            "data_ptr": 125974205693952,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.bfloat16",
+            "is_contiguous": true,
+            "shape": [
+              32,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "op_name": "q_b_proj",
+          "stage": "deepgemm_w8a8_block_fp8_linear_with_fallback",
+          "stream": 110686947771408,
+          "weight": {
+            "data_ptr": 125974481993728,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "weight_scale": {
+            "data_ptr": 125974205825024,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          }
+        },
+        {
+          "A": {
+            "data_ptr": 125974549102592,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              32,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "As": {
+            "data_ptr": 125974549168128,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              32,
+              4
+            ],
+            "stride": [
+              1,
+              32
+            ]
+          },
+          "B": {
+            "data_ptr": 125974481993728,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "Bs": {
+            "data_ptr": 125974205825024,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          },
+          "block_size": [
+            128,
+            128
+          ],
+          "forward_m": 32,
+          "forward_mode": "2",
+          "graph_capture_active": true,
+          "op_name": "q_b_proj",
+          "output_dtype": "torch.bfloat16",
+          "stage": "w8a8_block_fp8_matmul_deepgemm",
+          "stream": 110686947771408
+        },
+        {
+          "A": {
+            "data_ptr": 125974549102592,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              32,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "As": {
+            "data_ptr": 125974549168128,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              32,
+              4
+            ],
+            "stride": [
+              1,
+              32
+            ]
+          },
+          "B": {
+            "data_ptr": 125974481993728,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.float8_e4m3fn",
+            "is_contiguous": true,
+            "shape": [
+              16384,
+              2048
+            ],
+            "stride": [
+              2048,
+              1
+            ]
+          },
+          "Bs": {
+            "data_ptr": 125974205825024,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.int32",
+            "is_contiguous": false,
+            "shape": [
+              16384,
+              4
+            ],
+            "stride": [
+              1,
+              16384
+            ]
+          },
+          "C": {
+            "data_ptr": 125974549168640,
+            "data_ptr_mod_16": 0,
+            "device": "cuda:0",
+            "dtype": "torch.bfloat16",
+            "is_contiguous": true,
+            "shape": [
+              32,
+              16384
+            ],
+            "stride": [
+              16384,
+              1
+            ]
+          },
+          "deep_gemm_module": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+          "forward_m": 32,
+          "forward_mode": "2",
+          "graph_capture_active": true,
+          "op_name": "q_b_proj",
+          "output_aliases_input": false,
+          "stage": "deep_gemm.fp8_gemm_nt",
+          "stream": 110686947771408
+        }
+      ],
+      "workload": {
+        "name": "linear_attn_q_b_decode_m32",
+        "params": {
+          "k": 2048,
+          "m": 32,
+          "n": 16384
+        },
+        "phase": "decode",
+        "world_size": 1
+      }
+    }
+  ],
+  "environment": {
+    "SGLANG_GLM52_OPT": "0",
+    "SGLANG_GLM52_OPT_PROFILE": "serving_safe",
+    "capability": [
+      10,
+      0
+    ],
+    "deep_gemm_module": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+    "deep_gemm_num_sms": 148,
+    "device_name": "NVIDIA B200",
+    "sms": 148
+  },
+  "evidence_kind": "production-shaped runtime and CUDA-graph call trace",
+  "limitation": "Exact production callables and rank-local ABI with graph capture/replay; the full GLM-5.2 checkpoint and TP8 server are not loaded by this trace.",
+  "schema_version": 1
+}
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2573821-b8515ec7-9e253275-05a97cfe/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2573821-b8515ec7-9e253275-05a97cfe/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2573821-f6aa8055-bb97641f-acaa34e2/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2573821-f6aa8055-bb97641f-acaa34e2/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2573821-2916af19-1cadbcc2-702a4b07/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2573821-2916af19-1cadbcc2-702a4b07/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda

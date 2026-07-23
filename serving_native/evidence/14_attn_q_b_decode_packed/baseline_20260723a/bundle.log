@@ -1,0 +1,65 @@
+Kernel-Harness HEAD: bcd005409e65786af82c86f621507ebef12b2766
+Kernel-Harness status:
+?? serving_native/evidence/
+SGLang HEAD: f93f8867b4bc124c9809c9110ec7361ed11b6b4a
+SGLang status:
+<clean>
+selected physical GPU from wrapper: 1
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 00000000:06:00.0, 120 MHz, 3996 MHz, P0, 151.71 W
+	[4mGPU0	GPU1	GPU2	GPU3	CPU Affinity	NUMA Affinity	GPU NUMA ID[0m
+GPU0	 X 	NV18	NV18	NV18	0-119	0		N/A
+GPU1	NV18	 X 	NV18	NV18	0-119	0		N/A
+GPU2	NV18	NV18	 X 	NV18	0-119	0		N/A
+GPU3	NV18	NV18	NV18	 X 	0-119	0		N/A
+
+Legend:
+
+  X    = Self
+  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)
+  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node
+  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)
+  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)
+  PIX  = Connection traversing at most a single PCIe bridge
+  NV#  = Connection traversing a bonded set of # NVLinks
+NVIDIA (R) Nsight Compute Command Line Profiler
+Copyright (c) 2018-2026 NVIDIA Corporation
+Version 2026.1.1.0 (build 37634170) (public-release)
+NVIDIA Nsight Systems version 2025.6.3.541-256337736014v0
+python:      /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/.venv/bin/python
+venv:        /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/.venv
+cuda home:   /usr/local/cuda
+sglang:      checkout /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/sglang (f93f8867b)
+gpu:         NVIDIA B200 sm_100
+visible gpus:1  CUDA_VISIBLE_DEVICES=1
+torch/cuda:  2.11.0+cu130 / 13.0
+M3 kernels:  present in SGLANG_DIR
+
+Environment check passed.
+python /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12
+torch 2.11.0+cu130 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/__init__.py
+sglang /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/sglang/python/sglang/__init__.py
+deep_gemm /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py
+cuda 13.0
+device NVIDIA B200
+capability (10, 0)
+sms 148
+deep_gemm_num_sms 148
+Traceback (most recent call last):
+  File "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/evidence/14_attn_q_b_decode_packed/capture_reachability.py", line 275, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/evidence/14_attn_q_b_decode_packed/capture_reachability.py", line 220, in main
+    "deepgemm_entry": source_meta(selected_deepgemm),
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/evidence/14_attn_q_b_decode_packed/capture_reachability.py", line 36, in source_meta
+    "source_file": str(inspect.getsourcefile(obj) or inspect.getfile(obj)),
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/.venv/lib/python3.12/inspect.py", line 955, in getsourcefile
+    filename = getfile(object)
+               ^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/.venv/lib/python3.12/site-packages/torch/package/package_importer.py", line 744, in _patched_getfile
+    return _orig_getfile(object)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/.venv/lib/python3.12/inspect.py", line 935, in getfile
+    raise TypeError('module, class, method, function, traceback, frame, or '
+TypeError: module, class, method, function, traceback, frame, or code object was expected, got OpOverloadPacket

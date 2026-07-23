@@ -1,0 +1,950 @@
+2026-07-23T10:52:34+00:00
+CUDA_VISIBLE_DEVICES=1
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 00000000:06:00.0, 120 MHz, 3996 MHz, P0, 148.67 W
+	[4mGPU0	GPU1	GPU2	GPU3	CPU Affinity	NUMA Affinity	GPU NUMA ID[0m
+GPU0	 X 	NV18	NV18	NV18	0-119	0		N/A
+GPU1	NV18	 X 	NV18	NV18	0-119	0		N/A
+GPU2	NV18	NV18	 X 	NV18	0-119	0		N/A
+GPU3	NV18	NV18	NV18	 X 	0-119	0		N/A
+
+Legend:
+
+  X    = Self
+  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)
+  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node
+  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)
+  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)
+  PIX  = Connection traversing at most a single PCIe bridge
+  NV#  = Connection traversing a bonded set of # NVLinks
+NVIDIA (R) Nsight Compute Command Line Profiler
+Copyright (c) 2018-2026 NVIDIA Corporation
+Version 2026.1.1.0 (build 37634170) (public-release)
+NVIDIA Nsight Systems version 2025.6.3.541-256337736014v0
+python:      /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/.venv/bin/python
+venv:        /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/.venv
+cuda home:   /usr/local/cuda
+sglang:      checkout /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/sglang (f93f8867b)
+gpu:         NVIDIA B200 sm_100
+visible gpus:1  CUDA_VISIBLE_DEVICES=1
+torch/cuda:  2.11.0+cu130 / 13.0
+M3 kernels:  present in SGLANG_DIR
+
+Environment check passed.
+..glm52_opt packed q_b path failed (test failure); falling back to stock
+..
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+{
+  "candidate": {
+    "median_ms": 0.03713599964976311,
+    "min_ms": 0.03248000144958496,
+    "p95_ms": 0.05407999828457832,
+    "paired_p10_speedup": 1.1784297835616773,
+    "paired_p90_speedup": 1.8188034235658253,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 1.4170376619105727
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.051872000098228455,
+    "min_ms": 0.04492799937725067,
+    "p95_ms": 0.07840000092983246
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.03651200048625469,
+    "min_ms": 0.031968001276254654,
+    "p95_ms": 0.048608001321554184,
+    "paired_p10_speedup": 1.2416451808746891,
+    "paired_p90_speedup": 1.6716980415099683,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 1.4169847233499993
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.051952000707387924,
+    "min_ms": 0.045343998819589615,
+    "p95_ms": 0.06831999868154526
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.03726400062441826,
+    "min_ms": 0.0323840007185936,
+    "p95_ms": 0.05167999863624573,
+    "paired_p10_speedup": 1.2226720682120276,
+    "paired_p90_speedup": 1.640062576426024,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 1.4096636084295455
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.05326399952173233,
+    "min_ms": 0.04684799909591675,
+    "p95_ms": 0.06867200136184692
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.03959999978542328,
+    "min_ms": 0.031936001032590866,
+    "p95_ms": 0.05929600074887276,
+    "paired_p10_speedup": 1.1638855799710142,
+    "paired_p90_speedup": 1.8465702871129506,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 1.465676619094105
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.0598399993032217,
+    "min_ms": 0.047200001776218414,
+    "p95_ms": 0.08579199761152267
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.037167999893426895,
+    "min_ms": 0.03174399957060814,
+    "p95_ms": 0.05491200089454651,
+    "paired_p10_speedup": 1.171245966748512,
+    "paired_p90_speedup": 1.678764541240466,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 1.4288646735950046
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.05241600051522255,
+    "min_ms": 0.045343998819589615,
+    "p95_ms": 0.06937599927186966
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.036927999928593636,
+    "min_ms": 0.03126399964094162,
+    "p95_ms": 0.05167999863624573,
+    "paired_p10_speedup": 1.173501614069067,
+    "paired_p90_speedup": 1.7823530413063091,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 1.4354732703430129
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.05167999863624573,
+    "min_ms": 0.045024000108242035,
+    "p95_ms": 0.07177600264549255
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.037487998604774475,
+    "min_ms": 0.032575998455286026,
+    "p95_ms": 0.05651199817657471,
+    "paired_p10_speedup": 1.1518761657132952,
+    "paired_p90_speedup": 1.6520963013264596,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp_static_nk.py",
+    "speedup": 1.3794932798842314
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.05270399898290634,
+    "min_ms": 0.046592000871896744,
+    "p95_ms": 0.06908799707889557
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.04742399975657463,
+    "min_ms": 0.03855999931693077,
+    "p95_ms": 0.06278400123119354,
+    "paired_p10_speedup": 1.1957055886426637,
+    "paired_p90_speedup": 1.624577955151095,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp_static_nk.py",
+    "speedup": 1.3814793492482573
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.06572799757122993,
+    "min_ms": 0.05459199845790863,
+    "p95_ms": 0.08352000266313553
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.039343999698758125,
+    "min_ms": 0.032735999673604965,
+    "p95_ms": 0.07126399874687195,
+    "paired_p10_speedup": 1.1333632413204457,
+    "paired_p90_speedup": 1.862706301972429,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp_static_nk.py",
+    "speedup": 1.4096204987115484
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.056991999968886375,
+    "min_ms": 0.046271998435258865,
+    "p95_ms": 0.10924799740314484
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.04745600000023842,
+    "min_ms": 0.040352001786231995,
+    "p95_ms": 0.06351999938488007,
+    "paired_p10_speedup": 1.258022250802976,
+    "paired_p90_speedup": 1.7412718809457366,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp_static_nk.py",
+    "speedup": 1.426741443554052
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.068207997828722,
+    "min_ms": 0.05827200040221214,
+    "p95_ms": 0.09062399715185165
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.035360001027584076,
+    "min_ms": 0.031039999797940254,
+    "p95_ms": 0.045471999794244766,
+    "paired_p10_speedup": 1.2604074680687924,
+    "paired_p90_speedup": 1.638144332557051,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp_static_nk.py",
+    "speedup": 1.4108416284021714
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.04982399940490723,
+    "min_ms": 0.04428799822926521,
+    "p95_ms": 0.06803199648857117
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.037151999771595,
+    "min_ms": 0.03187200054526329,
+    "p95_ms": 0.05539200082421303,
+    "paired_p10_speedup": 1.1161137283867857,
+    "paired_p90_speedup": 1.8465396217844938,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp_static_nk.py",
+    "speedup": 1.4200549477728108
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.0517439991235733,
+    "min_ms": 0.04444799944758415,
+    "p95_ms": 0.07955200225114822
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+WARNING: Device-side CUDA Event completion trace is currently enabled.
+         This may increase runtime overhead and the likelihood of false
+         dependencies across CUDA Streams. If you wish to avoid this, please
+         disable the feature with --cuda-event-trace=false.
+{
+  "candidate": {
+    "median_ms": 0.06176000088453293,
+    "min_ms": 0.0522879995405674,
+    "p95_ms": 0.06259199976921082,
+    "paired_p10_speedup": 1.1772020922909292,
+    "paired_p90_speedup": 1.8251533515947471,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 1.5850672911201684
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.08556800335645676,
+    "min_ms": 0.0727040022611618,
+    "p95_ms": 0.11423999816179276
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Collecting data...
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-4a11.qdstrm'
+[1/1] [0%                          ] exact-m16.nsys-rep[1/1] [0%                          ] exact-m16.nsys-rep[1/1] [8%                          ] exact-m16.nsys-rep[1/1] [=16%                        ] exact-m16.nsys-rep[1/1] [=17%                        ] exact-m16.nsys-rep[1/1] [==18%                       ] exact-m16.nsys-rep[1/1] [====27%                     ] exact-m16.nsys-rep[1/1] [=======37%                  ] exact-m16.nsys-rep[1/1] [=========46%                ] exact-m16.nsys-rep[1/1] [============56%             ] exact-m16.nsys-rep[1/1] [=============59%            ] exact-m16.nsys-rep[1/1] [========================100%] exact-m16.nsys-rep[1/1] [========================100%] exact-m16.nsys-rep
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-candidate-20260723a/reports/exact-m16.nsys-rep
+WARNING: Device-side CUDA Event completion trace is currently enabled.
+         This may increase runtime overhead and the likelihood of false
+         dependencies across CUDA Streams. If you wish to avoid this, please
+         disable the feature with --cuda-event-trace=false.
+{
+  "candidate": {
+    "median_ms": 0.07807999849319458,
+    "min_ms": 0.05894400179386139,
+    "p95_ms": 0.08697599917650223,
+    "paired_p10_speedup": 0.9778318071836987,
+    "paired_p90_speedup": 1.7757371554621182,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 1.4353963240062038
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.10304000228643417,
+    "min_ms": 0.08460800349712372,
+    "p95_ms": 0.1175680011510849
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Collecting data...
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-436a.qdstrm'
+[1/1] [0%                          ] exact-m32.nsys-rep[1/1] [0%                          ] exact-m32.nsys-rep[1/1] [8%                          ] exact-m32.nsys-rep[1/1] [=16%                        ] exact-m32.nsys-rep[1/1] [=17%                        ] exact-m32.nsys-rep[1/1] [==18%                       ] exact-m32.nsys-rep[1/1] [====28%                     ] exact-m32.nsys-rep[1/1] [=======38%                  ] exact-m32.nsys-rep[1/1] [==========48%               ] exact-m32.nsys-rep[1/1] [=============58%            ] exact-m32.nsys-rep[1/1] [=============59%            ] exact-m32.nsys-rep[1/1] [========================100%] exact-m32.nsys-rep[1/1] [========================100%] exact-m32.nsys-rep
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-candidate-20260723a/reports/exact-m32.nsys-rep
+WARNING: Device-side CUDA Event completion trace is currently enabled.
+         This may increase runtime overhead and the likelihood of false
+         dependencies across CUDA Streams. If you wish to avoid this, please
+         disable the feature with --cuda-event-trace=false.
+{
+  "candidate": {
+    "median_ms": 0.05728000029921532,
+    "min_ms": 0.05180799961090088,
+    "p95_ms": 0.05923200026154518,
+    "paired_p10_speedup": 1.339599805207302,
+    "paired_p90_speedup": 1.602234601846269,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp_static_nk.py",
+    "speedup": 1.4978382271391657
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.09177599847316742,
+    "min_ms": 0.07068800181150436,
+    "p95_ms": 0.09904000163078308
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Collecting data...
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-9be9.qdstrm'
+[1/1] [0%                          ] static_nk-m16.nsys-rep[1/1] [0%                          ] static_nk-m16.nsys-rep[1/1] [7%                          ] static_nk-m16.nsys-rep[1/1] [=15%                        ] static_nk-m16.nsys-rep[1/1] [=16%                        ] static_nk-m16.nsys-rep[1/1] [=17%                        ] static_nk-m16.nsys-rep[1/1] [==18%                       ] static_nk-m16.nsys-rep[1/1] [====27%                     ] static_nk-m16.nsys-rep[1/1] [=======36%                  ] static_nk-m16.nsys-rep[1/1] [=========46%                ] static_nk-m16.nsys-rep[1/1] [============55%             ] static_nk-m16.nsys-rep[1/1] [=============59%            ] static_nk-m16.nsys-rep[1/1] [========================100%] static_nk-m16.nsys-rep[1/1] [========================100%] static_nk-m16.nsys-rep
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-candidate-20260723a/reports/static_nk-m16.nsys-rep
+WARNING: Device-side CUDA Event completion trace is currently enabled.
+         This may increase runtime overhead and the likelihood of false
+         dependencies across CUDA Streams. If you wish to avoid this, please
+         disable the feature with --cuda-event-trace=false.
+{
+  "candidate": {
+    "median_ms": 0.07395199686288834,
+    "min_ms": 0.0652799978852272,
+    "p95_ms": 0.07702399790287018,
+    "paired_p10_speedup": 1.4054522672476788,
+    "paired_p90_speedup": 1.9322957481863217,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp_static_nk.py",
+    "speedup": 1.6817616119812893
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.1295360028743744,
+    "min_ms": 0.10131199657917023,
+    "p95_ms": 0.13635200262069702
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Collecting data...
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-b7c1.qdstrm'
+[1/1] [0%                          ] static_nk-m32.nsys-rep[1/1] [0%                          ] static_nk-m32.nsys-rep[1/1] [7%                          ] static_nk-m32.nsys-rep[1/1] [=15%                        ] static_nk-m32.nsys-rep[1/1] [=16%                        ] static_nk-m32.nsys-rep[1/1] [=17%                        ] static_nk-m32.nsys-rep[1/1] [====26%                     ] static_nk-m32.nsys-rep[1/1] [=======36%                  ] static_nk-m32.nsys-rep[1/1] [=========45%                ] static_nk-m32.nsys-rep[1/1] [============54%             ] static_nk-m32.nsys-rep[1/1] [=============58%            ] static_nk-m32.nsys-rep[1/1] [========================100%] static_nk-m32.nsys-rep[1/1] [========================100%] static_nk-m32.nsys-rep
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-candidate-20260723a/reports/static_nk-m32.nsys-rep
+{
+  "candidate": {
+    "median_ms": 1803.9549560546875,
+    "min_ms": 1803.9549560546875,
+    "p95_ms": 1803.9549560546875,
+    "paired_p10_speedup": 0.00023555355863173695,
+    "paired_p90_speedup": 0.00023555355863173695,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 0.00023555355863173695
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.4249280095100403,
+    "min_ms": 0.4249280095100403,
+    "p95_ms": 0.4249280095100403
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 9085.435546875,
+    "min_ms": 9085.435546875,
+    "p95_ms": 9085.435546875,
+    "paired_p10_speedup": 3.2935350708191535e-05,
+    "paired_p90_speedup": 3.2935350708191535e-05,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 3.2935350708191535e-05
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.29923200607299805,
+    "min_ms": 0.29923200607299805,
+    "p95_ms": 0.29923200607299805
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 1779.2021484375,
+    "min_ms": 1779.2021484375,
+    "p95_ms": 1779.2021484375,
+    "paired_p10_speedup": 0.0001857551787776126,
+    "paired_p90_speedup": 0.0001857551787776126,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 0.0001857551787776126
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.33049601316452026,
+    "min_ms": 0.33049601316452026,
+    "p95_ms": 0.33049601316452026
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 9356.8212890625,
+    "min_ms": 9356.8212890625,
+    "p95_ms": 9356.8212890625,
+    "paired_p10_speedup": 5.7058691822248294e-05,
+    "paired_p90_speedup": 5.7058691822248294e-05,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 5.7058691822248294e-05
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.5338879823684692,
+    "min_ms": 0.5338879823684692,
+    "p95_ms": 0.5338879823684692
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 1877.06005859375,
+    "min_ms": 1877.06005859375,
+    "p95_ms": 1877.06005859375,
+    "paired_p10_speedup": 0.00018408361096070489,
+    "paired_p90_speedup": 0.00018408361096070489,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 0.00018408361096070489
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.3455359935760498,
+    "min_ms": 0.3455359935760498,
+    "p95_ms": 0.3455359935760498
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 7759.3173828125,
+    "min_ms": 7759.3173828125,
+    "p95_ms": 7759.3173828125,
+    "paired_p10_speedup": 5.69080971196907e-05,
+    "paired_p90_speedup": 5.69080971196907e-05,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp_static_nk.py",
+    "speedup": 5.69080971196907e-05
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.441567987203598,
+    "min_ms": 0.441567987203598,
+    "p95_ms": 0.441567987203598
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 1930.9537353515625,
+    "min_ms": 1930.9537353515625,
+    "p95_ms": 1930.9537353515625,
+    "paired_p10_speedup": 0.0001550487768094497,
+    "paired_p90_speedup": 0.0001550487768094497,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp_static_nk.py",
+    "speedup": 0.0001550487768094497
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.2993920147418976,
+    "min_ms": 0.2993920147418976,
+    "p95_ms": 0.2993920147418976
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 9401.5322265625,
+    "min_ms": 9401.5322265625,
+    "p95_ms": 9401.5322265625,
+    "paired_p10_speedup": 3.0684361512252134e-05,
+    "paired_p90_speedup": 3.0684361512252134e-05,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp_static_nk.py",
+    "speedup": 3.0684361512252134e-05
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.2884800136089325,
+    "min_ms": 0.2884800136089325,
+    "p95_ms": 0.2884800136089325
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 1867.6302490234375,
+    "min_ms": 1867.6302490234375,
+    "p95_ms": 1867.6302490234375,
+    "paired_p10_speedup": 0.00024698678366881103,
+    "paired_p90_speedup": 0.00024698678366881103,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp_static_nk.py",
+    "speedup": 0.00024698678366881103
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.4612799882888794,
+    "min_ms": 0.4612799882888794,
+    "p95_ms": 0.4612799882888794
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+PACKED_EXPERIMENT_BUNDLE_COMPLETE

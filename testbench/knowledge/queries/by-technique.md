@@ -81,6 +81,14 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## packed-native-warp-scale-staging
+
+- `glm52--q_b_decode--b200--20260723a` [no-win] q_b/decode — For tiny-M SM100 DeepGEMM, a faster Python submission path can look like a large CUDA-event win while the underlying kernel is slower. Always validate with CUDA Graph replay and NCU; moving tiny scale transfers from TMA to a consumer warp can add more shared-store and scoreboard cost than it removes.
+
+## prefetch-vector-store-and-warp-broadcast
+
+- `glm52--q_b_decode--b200--20260723a` [no-win] q_b/decode — For tiny-M SM100 DeepGEMM, a faster Python submission path can look like a large CUDA-event win while the underlying kernel is slower. Always validate with CUDA Graph replay and NCU; moving tiny scale transfers from TMA to a consumer warp can add more shared-store and scoreboard cost than it removes.
+
 ## preserve-device-tensor-scales
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
@@ -113,6 +121,10 @@
 ## sglang-triton-w8a8-block-fp8
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## static-nk-specialization
+
+- `glm52--q_b_decode--b200--20260723a` [no-win] q_b/decode — For tiny-M SM100 DeepGEMM, a faster Python submission path can look like a large CUDA-event win while the underlying kernel is slower. Always validate with CUDA Graph replay and NCU; moving tiny scale transfers from TMA to a consumer warp can add more shared-store and scoreboard cost than it removes.
 
 ## triton-direct-active-row-kernel
 

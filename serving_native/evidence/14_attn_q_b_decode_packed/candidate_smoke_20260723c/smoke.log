@@ -1,0 +1,84 @@
+index, uuid, name, pci.bus_id
+0, GPU-30b619de-87f2-1862-0d07-a595da8fe417, NVIDIA B200, 00000000:05:00.0
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 00000000:06:00.0
+2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 00000000:07:00.0
+3, GPU-705cc39e-af1d-c4c0-d97d-4155237646af, NVIDIA B200, 00000000:08:00.0
+..glm52_opt packed q_b path failed (test failure); falling back to stock
+..
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+{
+  "candidate": {
+    "median_ms": 0.053279999643564224,
+    "min_ms": 0.053279999643564224,
+    "p95_ms": 0.053279999643564224,
+    "paired_p10_speedup": 2.1939940740755244,
+    "paired_p90_speedup": 2.1939940740755244,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 2.1939940740755244
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.11689600348472595,
+    "min_ms": 0.11689600348472595,
+    "p95_ms": 0.11689600348472595
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m16",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/evidence/14_attn_q_b_decode_packed/candidate_smoke_20260723c/jit_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/evidence/14_attn_q_b_decode_packed/candidate_smoke_20260723c/jit_cache/tmp/2711435-9a012282-1629c024-98e9ca88/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/evidence/14_attn_q_b_decode_packed/candidate_smoke_20260723c/jit_cache/tmp/2711435-9a012282-1629c024-98e9ca88/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -I/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/sglang/third_party/DeepGEMM-GLM52/overlays/bad3d7b363dd93913bb30944035fc4fb47621d19/site/deep_gemm_experimental/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+{
+  "candidate": {
+    "median_ms": 0.05801599845290184,
+    "min_ms": 0.05801599845290184,
+    "p95_ms": 0.05801599845290184,
+    "paired_p10_speedup": 2.352454620015692,
+    "paired_p90_speedup": 2.352454620015692,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/candidates/q_b_packed_warp.py",
+    "speedup": 2.352454620015692
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.13648000359535217,
+    "min_ms": 0.13648000359535217,
+    "p95_ms": 0.13648000359535217
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_q_b_decode_m32",
+    "notes": "DP-attention Q-B uses all 64 heads on each rank.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 16384
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/evidence/14_attn_q_b_decode_packed/candidate_smoke_20260723c/jit_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/evidence/14_attn_q_b_decode_packed/candidate_smoke_20260723c/jit_cache/tmp/2712045-91fc71c2-a4544e40-4749903d/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/serving_native/evidence/14_attn_q_b_decode_packed/candidate_smoke_20260723c/jit_cache/tmp/2712045-91fc71c2-a4544e40-4749903d/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -I/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/sglang/third_party/DeepGEMM-GLM52/overlays/bad3d7b363dd93913bb30944035fc4fb47621d19/site/deep_gemm_experimental/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+CANDIDATE_SMOKE_COMPLETE

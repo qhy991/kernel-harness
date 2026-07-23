@@ -1,0 +1,559 @@
+TASK q_b/decode  run=20260723T102514Z-de110a  candidate=testbench/tasks/glm52/q_b_decode/candidate.py sha=69b7b27d055c
+     timing=cupti-cold-l2-device-kernel-median iters=30 warmup=3 repeat=10  S=65536 seed=0  device=cuda:0
+
+     roofline: fp8 peak 4.50 PFLOP/s, HBM 8.0 TB/s, ridge 562.5 FLOP/byte -> reward = utilisation of whichever resource binds
+
+  shape    ok  calc_diff   cand_us    ref_us  speedup  sp_cons  verdict      AI   bound   TFLOP/s     MFU      GB/s      BW   reward
+   M=16  PASS   0.00e+00     34.22     33.97   0.993x   0.972x  neutral    31.5  memory      31.4   0.70%     997.0  12.46%   0.1246
+        └ ref   baseline                                                                     31.6   0.70%    1004.4  12.56%   0.1256
+         WARN   timing samples spread 2.18x (cand 35.1-71.3us, ref 35.2-76.7us) — sp_cons unreliable, re-run before trusting it
+   M=32  PASS   0.00e+00     63.38     62.00   0.978x   0.504x  neutral    61.9  memory      33.9   0.75%     547.1   6.84%   0.0684
+        └ ref   baseline                                                                     34.6   0.77%     559.3   6.99%   0.0699
+
+VERDICT: CORRECT
+0/2 shapes WIN, 0 regressed, 2 neutral   geomean_speedup=0.9853x  best_reward=0.1246
+performance_gate: >=1 win AND 0 regressions -> NOT MET
+  (every shape is inside the noise band — a candidate that only matches the baseline is not a win)
+WARNING: unstable timing on glm52-q_b_decode-M32 — the conservative margin above is not trustworthy; re-run.
+result=runs/glm52/q_b_decode/20260723T102514Z-de110a/result.json
+
+RESULT_JSON_BEGIN
+{
+  "schema_version": "1.3",
+  "task": {
+    "name": "q_b_decode",
+    "model": "glm52",
+    "operator": "q_b",
+    "phase": "decode",
+    "S": 65536,
+    "seed": 0,
+    "family": "gemm",
+    "output_kind": "dense",
+    "backend": "deep_gemm.fp8_gemm_nt",
+    "diff_tol": 5e-06,
+    "rel_tol": 0.015703125,
+    "abs_tol_factor": 0.0001,
+    "performance_gate": {
+      "min_speedup": 1.0,
+      "basis": "conservative (q=0.9)"
+    }
+  },
+  "run": {
+    "run_id": "20260723T102514Z-de110a",
+    "started_utc": "2026-07-23T10:25:14Z",
+    "finished_utc": "2026-07-23T10:25:23Z",
+    "repeat": 10,
+    "repeat_scope": "in-process",
+    "iterations": 30,
+    "warmup": 3,
+    "timing_protocol": "cupti-cold-l2-device-kernel-median",
+    "device": "cuda:0",
+    "auto_gpu": false,
+    "gpu_lock_enabled": true,
+    "gpu_lock_held": true,
+    "gpu_physical_index": 1,
+    "gpu_lock_path": "/tmp/kernel-harness-locks/gpu1.lock",
+    "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
+    "reward_standard": "rewardbench bound-aware roofline (PR2)",
+    "result_dir": "runs/glm52/q_b_decode/20260723T102514Z-de110a"
+  },
+  "candidate": {
+    "path": "testbench/tasks/glm52/q_b_decode/candidate.py",
+    "sha256": "69b7b27d055cf10e384176543e3e106465fc303b09511ac3a9cf17bc45125524",
+    "is_reference_fallback": false,
+    "external": false,
+    "git": {
+      "in_repo": true,
+      "path": "testbench/tasks/glm52/q_b_decode/candidate.py",
+      "dirty": false,
+      "status": []
+    }
+  },
+  "environment": {
+    "hostname": "dry-vm-embraces-fin-03",
+    "python": "3.12.13",
+    "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+    "git_sha": "bcd005409e65786af82c86f621507ebef12b2766",
+    "git_branch": "goal/glm52-prod-14-attn_q_b_decode_packed",
+    "git_dirty": true,
+    "git_status": [
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723a/harness/deep_gemm_lineinfo_cache/cache/kernel.sm100_fp8_fp4_gemm_1d1d.b145247e2b9d297518bed659c6369c39/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723a/harness/deep_gemm_lineinfo_cache/cache/kernel.sm100_fp8_fp4_gemm_1d1d.b145247e2b9d297518bed659c6369c39/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723a/harness/deep_gemm_lineinfo_cache/cache/kernel.transpose_and_pack_fp32_into_ue8m0.062b975556ccf0105bc4e9d600f54578/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723a/harness/deep_gemm_lineinfo_cache/cache/kernel.transpose_and_pack_fp32_into_ue8m0.062b975556ccf0105bc4e9d600f54578/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/analysis/deep_gemm_jit_symbols.txt"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/analysis/deep_gemm_lineinfo_cache.sha256"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/analysis/nsys_cuda_gpu_kern_gb_sum_m16.csv"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/analysis/nsys_cuda_gpu_trace_m16.csv"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/analysis/nsys_cuda_gpu_trace_m32.csv"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/analysis/nsys_cuda_kern_exec_trace_m16.csv"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/cache/kernel.pack_fp32_into_ue8m0.641a1a31eaf996c34c84c15b71fb6610/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/cache/kernel.pack_fp32_into_ue8m0.641a1a31eaf996c34c84c15b71fb6610/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/cache/kernel.sm100_fp8_fp4_gemm_1d1d.909e38421a3d91f179a5eb2feb8fc210/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/cache/kernel.sm100_fp8_fp4_gemm_1d1d.909e38421a3d91f179a5eb2feb8fc210/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/cache/kernel.sm100_fp8_fp4_gemm_1d1d.b145247e2b9d297518bed659c6369c39/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/cache/kernel.sm100_fp8_fp4_gemm_1d1d.b145247e2b9d297518bed659c6369c39/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/cache/kernel.transpose_and_pack_fp32_into_ue8m0.062b975556ccf0105bc4e9d600f54578/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/cache/kernel.transpose_and_pack_fp32_into_ue8m0.062b975556ccf0105bc4e9d600f54578/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/cache/kernel.transpose_fp32.6e3f79ded401dacbf8212ae617c75d91/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/cache/kernel.transpose_fp32.6e3f79ded401dacbf8212ae617c75d91/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/harness/nsys_m16_runner.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/harness/nsys_m32_runner.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/reports/stock-m16.nsys-rep"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/reports/stock-m16.sqlite"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/reports/stock-m32.nsys-rep"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723b/reports/stock-m32.sqlite"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/cache/kernel.pack_fp32_into_ue8m0.641a1a31eaf996c34c84c15b71fb6610/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/cache/kernel.pack_fp32_into_ue8m0.641a1a31eaf996c34c84c15b71fb6610/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/cache/kernel.sm100_fp8_fp4_gemm_1d1d.909e38421a3d91f179a5eb2feb8fc210/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/cache/kernel.sm100_fp8_fp4_gemm_1d1d.909e38421a3d91f179a5eb2feb8fc210/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/cache/kernel.sm100_fp8_fp4_gemm_1d1d.b145247e2b9d297518bed659c6369c39/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/cache/kernel.sm100_fp8_fp4_gemm_1d1d.b145247e2b9d297518bed659c6369c39/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/cache/kernel.transpose_and_pack_fp32_into_ue8m0.062b975556ccf0105bc4e9d600f54578/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/cache/kernel.transpose_and_pack_fp32_into_ue8m0.062b975556ccf0105bc4e9d600f54578/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/cache/kernel.transpose_fp32.6e3f79ded401dacbf8212ae617c75d91/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/cache/kernel.transpose_fp32.6e3f79ded401dacbf8212ae617c75d91/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723a/FAILURE.md"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723a/bundle.log"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723a/check_env.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723a/gpu_identity.csv"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723a/import_identity.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723a/ncu_version.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723a/nsys_version.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723a/reachability_runtime.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723a/source_sha256.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723a/topology.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/FAILURE.md"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/bundle.log"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/check_env.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/gpu_identity.csv"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/import_identity.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/ncu_version.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/nsys_version.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/pairs/m16_identity_pair_1.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/pairs/m16_identity_pair_2.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/pairs/m16_identity_pair_3.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/pairs/m32_identity_pair_1.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/pairs/m32_identity_pair_2.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/pairs/m32_identity_pair_3.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/reachability_runtime.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/source_sha256.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/synthetic/exit_code.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/synthetic/f32_task_stdout.log"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723b/topology.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/bundle.log"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/check_env.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/gpu_identity.csv"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/import_identity.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/ncu_version.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/nsys_version.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/pairs/m16_identity_pair_1.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/pairs/m16_identity_pair_2.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/pairs/m16_identity_pair_3.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/pairs/m32_identity_pair_1.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/pairs/m32_identity_pair_2.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/pairs/m32_identity_pair_3.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/reachability_runtime.json"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/source_sha256.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/synthetic/f32_task_stdout.log"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/baseline_20260723c/topology.txt"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/capture_reachability.py"
+      },
+      {
+        "status": "??",
+        "path": "serving_native/evidence/14_attn_q_b_decode_packed/run_baseline_profile_bundle.sh"
+      }
+    ],
+    "cuda_visible_devices": "1",
+    "torch": "2.11.0+cu130",
+    "deep_gemm": "0.1.4",
+    "sgl_kernel": "0.4.4",
+    "cuda": "13.0",
+    "gpu": "NVIDIA B200",
+    "gpu_capability": "10.0",
+    "gpu_memory_gb": 191.5,
+    "gpu_count": 1,
+    "driver": "610.43.02\n610.43.02\n610.43.02\n610.43.02"
+  },
+  "cost_model": {
+    "gpu": "NVIDIA B200",
+    "hbm_bytes_per_s": 8000000000000.0,
+    "peak_flops_fp8": 4500000000000000.0,
+    "peak_flops_bf16": 2250000000000000.0,
+    "source": "rewardbench (PR2) + testbench/harness/profile.py; opbench/mfu.py's 7.7e12 not used"
+  },
+  "per_shape": [
+    {
+      "uuid": "glm52-q_b_decode-M16",
+      "axes": {
+        "M": 16,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.0222,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 262144,
+      "cosine": 0.9999999999999999,
+      "best_fit_scale": 0.9999999999999999,
+      "timing_spread": 1.04,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 1073741824.0,
+      "bytes_hbm": 34120704.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 34.224,
+      "candidate_us_lo": 33.858,
+      "candidate_us_hi": 34.992,
+      "reference_us": 33.97,
+      "reference_us_lo": 33.71,
+      "reference_us_hi": 35.057,
+      "samples": 10,
+      "candidate_us_p90": 34.729,
+      "reference_us_p10": 33.771,
+      "conservative_quantile": 0.9,
+      "speedup": 0.9926,
+      "speedup_conservative": 0.9724,
+      "speedup_optimistic": 1.0079,
+      "shape_verdict": "neutral",
+      "bound": "memory",
+      "arithmetic_intensity": 31.468923501695627,
+      "ridge": 562.5,
+      "reward": 0.1246227208976157,
+      "reference_reward": 0.12555547214801405,
+      "achieved_tflops": 31.373942964001866,
+      "achieved_gbps": 996.9817671809255,
+      "compute_util": 0.0069719873253337485,
+      "bw_util": 0.1246227208976157
+    },
+    {
+      "uuid": "glm52-q_b_decode-M32",
+      "axes": {
+        "M": 32,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.0247,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 524288,
+      "cosine": 1.0,
+      "best_fit_scale": 1.0,
+      "timing_spread": 2.182,
+      "timing_unstable": true,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 2147483648.0,
+      "bytes_hbm": 34678784.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 63.384,
+      "candidate_us_lo": 35.116,
+      "candidate_us_hi": 71.28,
+      "reference_us": 62.0,
+      "reference_us_lo": 35.168,
+      "reference_us_hi": 76.721,
+      "samples": 10,
+      "candidate_us_p90": 69.925,
+      "reference_us_p10": 35.24,
+      "conservative_quantile": 0.9,
+      "speedup": 0.9782,
+      "speedup_conservative": 0.504,
+      "speedup_optimistic": 1.9181,
+      "shape_verdict": "neutral",
+      "bound": "memory",
+      "arithmetic_intensity": 61.92499852359298,
+      "ridge": 562.5,
+      "reward": 0.06838998647140258,
+      "reference_reward": 0.06991718514994012,
+      "achieved_tflops": 33.8803984901612,
+      "achieved_gbps": 547.1198917712208,
+      "compute_util": 0.007528977442258044,
+      "bw_util": 0.06838998647140258
+    }
+  ],
+  "aggregate": {
+    "min_speedup": 0.9782,
+    "geomean_speedup": 0.9853,
+    "min_speedup_conservative": 0.504,
+    "best_reward": 0.1246,
+    "worst_reward": 0.0684,
+    "worst_calc_diff": 0.0,
+    "shapes_evaluated": 2,
+    "complete_sweep": true,
+    "timing_unstable_shapes": [
+      "glm52-q_b_decode-M32"
+    ],
+    "shapes_won": 0,
+    "shapes_regressed": 0,
+    "shapes_neutral": 2,
+    "regressed_shapes": []
+  },
+  "verdict": {
+    "correct": true,
+    "performance_ok": false,
+    "status": "CORRECT",
+    "exit_code": 1,
+    "terminal_state": "NO_WIN_WITH_EVIDENCE",
+    "terminal_reason": "correct complete sweep, but every shape was inside the noise band"
+  }
+}
+RESULT_JSON_END
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2582528-ad215034-838239d6-204664e7/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2582528-ad215034-838239d6-204664e7/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2582528-27403b8d-03f40953-533f22c0/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/profile/q-b-decode-packed-stock-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2582528-27403b8d-03f40953-533f22c0/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/14-attn_q_b_decode_packed/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
