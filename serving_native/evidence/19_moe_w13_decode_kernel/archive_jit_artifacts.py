@@ -30,8 +30,8 @@ STOCK_CACHE = EVIDENCE_DIR / "overlay_stock_jit_cache" / "cache"
 ARCHIVE_ROOT = EVIDENCE_DIR / "raw" / "jit_artifacts"
 
 TARGET_RE = re.compile(
-    r"Major::K,\s*cute::UMMA::Major::K,\s*128,\s*(?P<block_m>\d+),"
-    r"\s*128,\s*0,\s*4096,\s*6144,",
+    r"Major::K,\s*cute::UMMA::Major::K,\s*128,\s*128,\s*128,"
+    r"\s*0,\s*4096,\s*6144,\s*(?P<block_m>\d+),\s*128,\s*128,",
     re.MULTILINE,
 )
 OPCODE_RE = re.compile(

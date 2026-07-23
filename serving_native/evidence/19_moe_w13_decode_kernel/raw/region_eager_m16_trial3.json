@@ -1,0 +1,43 @@
+{
+  "candidate": {
+    "median_ms": 0.23809599876403809,
+    "min_ms": 0.22966399788856506,
+    "p95_ms": 0.25574401021003723,
+    "paired_p10_speedup": 1.0068746604040024,
+    "paired_p90_speedup": 1.0786718657170888,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/candidates/moe_w13_deepgemm_overlay_region.py",
+    "speedup": 1.0381192629367102
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.24616000056266785,
+    "min_ms": 0.24198399484157562,
+    "p95_ms": 0.2633279860019684
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "moe_compute_region",
+    "name": "moe_compute_region_decode_m16",
+    "notes": "Packed-FP8 W13 -> fused SwiGLU/quant -> packed-FP8 W2 local compute region; excludes DeepEP communication and EP8 acceptance.",
+    "params": {
+      "decode_m": 16,
+      "expected_m": 4,
+      "expert_slab": 1024,
+      "experts_per_rank": 32,
+      "group_size": 128,
+      "k": 6144,
+      "n": 4096,
+      "topk": 8,
+      "valid_assignments": 128,
+      "w2_k": 2048,
+      "w2_n": 6144
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.srt.layers.deep_gemm_wrapper.entrypoint.grouped_gemm_nt_f8f8bf16_masked -> sglang.srt.layers.moe.moe_runner.deep_gemm._varlen_deep_gemm_silu_mul_quant -> sglang.srt.layers.deep_gemm_wrapper.entrypoint.grouped_gemm_nt_f8f8bf16_masked",
+    "world_size": 1
+  }
+}

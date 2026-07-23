@@ -35,9 +35,6 @@ for mode in stock overlay; do
     stem="clean_fp8_nsys_${mode}_${bucket}"
     nsys profile \
       --trace=cuda,nvtx,osrt \
-      --capture-range=nvtx \
-      --nvtx-capture=glm52_w13_profile \
-      --capture-range-end=stop \
       --sample=none \
       --cpuctxsw=none \
       --force-overwrite=true \

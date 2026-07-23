@@ -86,12 +86,56 @@ failed or confounded experiment would erase useful evidence.
   `a674bcf69df64d26d0144098a66920360d2f66f3`.
 - Expected PTX/SASS effect: block-M 32 for expected-M 4/5/8/9, reduced
   expert-tail tensor/store work, unchanged register/spill class.
-- Correctness, paired result, profiler delta, and decision: pending the
-  serialized `fp8_clean_overlay_*` campaign.
+- Correctness: all fixed, zero/ramp, and block-boundary masks match stock
+  exactly for valid rows; anomaly count and calc-diff are zero. Direct eager,
+  direct graph, SGLang eager/graph dispatch, return-value preservation, and
+  unsupported-M fallback pass for all four plan/current-source buckets.
+- Paired W13 result: median-of-three speedups are 1.082041 (plan M16),
+  1.076218 (plan M32), 1.083370 (current-source M16/expected-M5), and
+  1.082451 (current-source M32/expected-M9). All 12 individual trials cross
+  the 3% median gate.
+- Containing local compute region: CUDA-graph median-of-three speedups are
+  1.043216, 1.040348, 1.036834, and 1.036621 in the same bucket order, with
+  all graph trials correct and above 3%. Eager medians are 1.035622,
+  1.035979, 1.027140, and 1.037285; the current-source M16 bucket and one plan
+  M16 trial do not consistently clear 3%, so they are not described as stable
+  eager wins.
+- PTXAS/SASS result: stock and overlay both use 36 registers and 9 barriers.
+  Static SASS falls from 1,416 to 1,152 instructions; `UTMASTG.2D` falls
+  16→4, `LDTM.16` 32→8, and `STSM.16.MT88.4` 16→4. NCU dynamic counters are
+  still required before the profiler claim is complete.
+- Decision: retain as an opt-in diagnostic implementation only. The clean
+  kernel and graph-region results justify external EP8 acceptance, but cannot
+  replace that gate.
 - Risk: smaller block-M changes pipeline stages and scheduling; containing
   region and exact graph replay must agree with the isolated GEMM result.
 - Rollback: stock is the default and the pinned loader rejects every other
   artifact ID.
+
+## 6. CLC/persistent scheduler rewrite
+
+- Hypothesis: dynamic CLC work distribution might reduce grouped-GEMM tail
+  underfill.
+- Baseline evidence: DeepGEMM already launches 148 persistent CTAs. Both
+  block-M choices produce 1,024 expert/N tiles, seven waves, and 136 active
+  CTAs in the last wave according to the printed clean heuristic record.
+- Delta: none.
+- Outcome: abandoned before implementation.
+- Why: changing block-M attacks fourfold padded work inside each expert tile,
+  while CLC would not change this geometry's tile count and has little last-wave
+  slack to recover.
+- Risk: a new scheduler would expand the correctness and graph surface without
+  evidence that scheduling is the binding loss.
+
+## 7. Nsys NVTX capture-range mode
+
+- Hypothesis: restrict Nsys collection to the single named W13 NVTX range.
+- Delta: `--capture-range=nvtx` with `--nvtx-capture=glm52_w13_profile`.
+- Outcome: error; preserved as `raw/failed_nsys_capture_range_stock_m16_*`.
+- Why: this installed Nsys build completed the target call but emitted “No
+  reports were generated,” so the stats input did not exist.
+- Decision: rerun whole-process tracing (two calls: one warmup plus one target)
+  and distinguish stock/overlay by their block-M-specialized kernel names.
 
 ## Promotion boundary
 
