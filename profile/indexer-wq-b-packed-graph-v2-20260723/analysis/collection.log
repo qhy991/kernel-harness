@@ -1,0 +1,1069 @@
+2026-07-23T10:58:48+00:00
+0, GPU-30b619de-87f2-1862-0d07-a595da8fe417, NVIDIA B200, 00000000:05:00.0, 120 MHz, 1965 MHz, 1000.00 W
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 00000000:06:00.0, 120 MHz, 1965 MHz, 1000.00 W
+2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 00000000:07:00.0, 120 MHz, 1965 MHz, 1000.00 W
+3, GPU-705cc39e-af1d-c4c0-d97d-4155237646af, NVIDIA B200, 00000000:08:00.0, 120 MHz, 1965 MHz, 1000.00 W
+python:      /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv/bin/python
+venv:        /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv
+cuda home:   /usr/local/cuda
+sglang:      checkout /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang (f93f8867b)
+gpu:         NVIDIA B200 sm_100
+visible gpus:1  CUDA_VISIBLE_DEVICES=0
+torch/cuda:  2.11.0+cu130 / 13.0
+M3 kernels:  present in SGLANG_DIR
+
+Environment check passed.
+bcd005409e65786af82c86f621507ebef12b2766
+?? profile/
+?? serving_native/candidates/indexer_wq_b_packed.py
+f93f8867b4bc124c9809c9110ec7361ed11b6b4a
+0c385ac56c15edc6ef3e0c909ea07d4b5be45c95683ac12fb6e0515515879103  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py
+9c4b4d6de262a33a78e0ee1e80c4fab921fde57605b2de85f0a119d7365875ca  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v1-20260723/harness/compare_graph.py
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   8%|▊         | 1234/16384 [00:00<00:01, 12331.31it/s]DeepGEMM warmup:  16%|█▋        | 2695/16384 [00:00<00:01, 13669.57it/s]DeepGEMM warmup:  26%|██▌       | 4180/16384 [00:00<00:00, 14205.68it/s]DeepGEMM warmup:  34%|███▍      | 5601/16384 [00:00<00:00, 13886.30it/s]DeepGEMM warmup:  43%|████▎     | 6991/16384 [00:00<00:00, 13491.69it/s]DeepGEMM warmup:  52%|█████▏    | 8452/16384 [00:00<00:00, 13859.74it/s]DeepGEMM warmup:  60%|██████    | 9889/16384 [00:00<00:00, 14022.65it/s]DeepGEMM warmup:  69%|██████▉   | 11368/16384 [00:00<00:00, 14261.71it/s]DeepGEMM warmup:  79%|███████▊  | 12870/16384 [00:00<00:00, 14494.67it/s]DeepGEMM warmup:  87%|████████▋ | 14321/16384 [00:01<00:00, 13868.10it/s]DeepGEMM warmup:  96%|█████████▌| 15714/16384 [00:01<00:00, 13156.45it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13554.83it/s]
+{
+  "results": [
+    {
+      "candidate": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+      "candidate_median_ms": 0.008799999952316284,
+      "candidate_samples_ms": [
+        0.010015999898314476,
+        0.010208000428974628,
+        0.009247999638319016,
+        0.008895999751985073,
+        0.009664000011980534,
+        0.009056000038981438,
+        0.008704000152647495,
+        0.008352000266313553,
+        0.00863999966531992,
+        0.008895999751985073,
+        0.008608000352978706,
+        0.009727999567985535,
+        0.009184000082314014,
+        0.009247999638319016,
+        0.010080000385642052,
+        0.008927999995648861,
+        0.008767999708652496,
+        0.008352000266313553,
+        0.008191999979317188,
+        0.00886400043964386,
+        0.008287999778985977,
+        0.008927999995648861,
+        0.008736000396311283,
+        0.009216000325977802,
+        0.00825599953532219,
+        0.008576000109314919,
+        0.009855999611318111,
+        0.009920000098645687,
+        0.00886400043964386,
+        0.009375999681651592,
+        0.020576000213623047,
+        0.009375999681651592,
+        0.00886400043964386,
+        0.009375999681651592,
+        0.008736000396311283,
+        0.009216000325977802,
+        0.008320000022649765,
+        0.008767999708652496,
+        0.009056000038981438,
+        0.00863999966531992,
+        0.009151999838650227,
+        0.009056000038981438,
+        0.00848000030964613,
+        0.008383999578654766,
+        0.008736000396311283,
+        0.00979200005531311,
+        0.00825599953532219,
+        0.008767999708652496,
+        0.00863999966531992,
+        0.008576000109314919,
+        0.008448000065982342,
+        0.009696000255644321,
+        0.008991999551653862,
+        0.008224000222980976,
+        0.00863999966531992,
+        0.008704000152647495,
+        0.008576000109314919,
+        0.009344000369310379,
+        0.008799999952316284,
+        0.008960000239312649,
+        0.00979200005531311,
+        0.00863999966531992,
+        0.00825599953532219,
+        0.008736000396311283,
+        0.01027199998497963,
+        0.008608000352978706,
+        0.008767999708652496,
+        0.008799999952316284,
+        0.009056000038981438,
+        0.008671999908983707,
+        0.008736000396311283,
+        0.008767999708652496,
+        0.008448000065982342,
+        0.00886400043964386,
+        0.008799999952316284,
+        0.008671999908983707,
+        0.008799999952316284,
+        0.008991999551653862,
+        0.008895999751985073,
+        0.008991999551653862,
+        0.008224000222980976,
+        0.009503999724984169,
+        0.008608000352978706,
+        0.008799999952316284,
+        0.008191999979317188,
+        0.008736000396311283,
+        0.008287999778985977,
+        0.00825599953532219,
+        0.008608000352978706,
+        0.008799999952316284,
+        0.008767999708652496,
+        0.008767999708652496,
+        0.00863999966531992,
+        0.008960000239312649,
+        0.017632000148296356,
+        0.010080000385642052,
+        0.009119999594986439,
+        0.009535999968647957,
+        0.008767999708652496,
+        0.008895999751985073
+      ],
+      "correctness": "passed_eager_and_graph_replay",
+      "execution_mode": "cuda_graph_replay",
+      "m": 16,
+      "paired_order": [
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference"
+      ],
+      "paired_p10_speedup": 1.1020477773662185,
+      "paired_p50_speedup": 1.2017885274220008,
+      "paired_p90_speedup": 1.3569348181596532,
+      "paired_speedups": [
+        1.9520766838518744,
+        1.1191222467572268,
+        1.131487888576434,
+        1.356115107537086,
+        1.1655629215658516,
+        1.1943463289991594,
+        1.4080882325404573,
+        1.3831417684334288,
+        1.1851852011543658,
+        1.2086331176264842,
+        1.3643122137627572,
+        1.0855263964095063,
+        1.1567944007070101,
+        1.190311465378928,
+        1.0603174553311656,
+        1.1971326572412677,
+        1.2007299750769234,
+        1.1839079908634047,
+        1.2382812460031971,
+        1.3465702871129506,
+        1.328185363761932,
+        1.1577060423411705,
+        1.183150076933254,
+        1.2222221885372344,
+        1.3023256443565865,
+        1.1940298053627065,
+        1.0551948496801271,
+        1.0645161502317182,
+        1.2743682052540712,
+        1.1023890669718894,
+        0.5443234586104609,
+        1.0989761709151804,
+        1.2166064557125877,
+        1.2184301154925457,
+        1.1904761397107464,
+        1.170138864677804,
+        1.384615401836586,
+        1.1897810924516132,
+        1.1448762963802446,
+        1.2444444827704777,
+        1.1503496784586367,
+        1.310954064694421,
+        1.411320686749334,
+        1.244274904132311,
+        1.1208790763617313,
+        1.0849673009906715,
+        1.2868217622663627,
+        2.4270073783523576,
+        1.2814814798845635,
+        1.1865671706624705,
+        1.2196969872354348,
+        1.224422416249888,
+        1.2028470797670783,
+        1.2684824889504536,
+        1.1777778448483363,
+        1.1801470364008664,
+        1.1679104210173092,
+        1.047945169980317,
+        1.210909110536137,
+        1.221428588504798,
+        1.2287581985299711,
+        1.2925926760315611,
+        1.4224807023544324,
+        1.1684981645931343,
+        1.8255451120252675,
+        1.24535307056218,
+        1.1605840013052113,
+        1.2072727191910024,
+        1.1519434879716852,
+        1.19926200847147,
+        1.3553112729151344,
+        1.2737227029429286,
+        1.4015151189437163,
+        1.162454841784441,
+        1.1527272723424287,
+        1.19926200847147,
+        1.294545476481565,
+        1.199288333630586,
+        1.1474820946006425,
+        1.1743773178198516,
+        1.2373540745871134,
+        1.1313131550689368,
+        1.2899627492623964,
+        1.11999996190044,
+        1.3085937131405956,
+        1.1904761397107464,
+        1.2432433039837865,
+        1.3255815238946973,
+        1.20446089213515,
+        1.210909110536137,
+        1.3357664419652606,
+        1.2299270662233255,
+        1.2444444827704777,
+        1.160714257872612,
+        0.6007259266427132,
+        1.0539682008788802,
+        1.1157895435549054,
+        1.1476510571819953,
+        1.2262774032754344,
+        1.2410072563807795
+      ],
+      "reference_median_ms": 0.010672000236809254,
+      "reference_samples_ms": [
+        0.019551999866962433,
+        0.01142400037497282,
+        0.010463999584317207,
+        0.01206399966031313,
+        0.011264000087976456,
+        0.010816000401973724,
+        0.012256000190973282,
+        0.011552000418305397,
+        0.010239999741315842,
+        0.010751999914646149,
+        0.011744000017642975,
+        0.01056000031530857,
+        0.010623999871313572,
+        0.011008000001311302,
+        0.010688000358641148,
+        0.010688000358641148,
+        0.010528000071644783,
+        0.0098879998549819,
+        0.010143999941647053,
+        0.011935999616980553,
+        0.011008000001311302,
+        0.01033599954098463,
+        0.01033599954098463,
+        0.011264000087976456,
+        0.010751999914646149,
+        0.010239999741315842,
+        0.010400000028312206,
+        0.01056000031530857,
+        0.011296000331640244,
+        0.01033599954098463,
+        0.01119999960064888,
+        0.010304000228643417,
+        0.010784000158309937,
+        0.01142400037497282,
+        0.010400000028312206,
+        0.010784000158309937,
+        0.01152000017464161,
+        0.010432000271975994,
+        0.010367999784648418,
+        0.010751999914646149,
+        0.010528000071644783,
+        0.011872000060975552,
+        0.01196799986064434,
+        0.010432000271975994,
+        0.00979200005531311,
+        0.010623999871313572,
+        0.010623999871313572,
+        0.02127999998629093,
+        0.011071999557316303,
+        0.01017600018531084,
+        0.010304000228643417,
+        0.011872000060975552,
+        0.010816000401973724,
+        0.010432000271975994,
+        0.01017600018531084,
+        0.01027199998497963,
+        0.010015999898314476,
+        0.00979200005531311,
+        0.01065600011497736,
+        0.010944000445306301,
+        0.012032000347971916,
+        0.011168000288307667,
+        0.011744000017642975,
+        0.010208000428974628,
+        0.018751999363303185,
+        0.01071999967098236,
+        0.01017600018531084,
+        0.010623999871313572,
+        0.010432000271975994,
+        0.010400000028312206,
+        0.011839999817311764,
+        0.011168000288307667,
+        0.011839999817311764,
+        0.010304000228643417,
+        0.010143999941647053,
+        0.010400000028312206,
+        0.011392000131309032,
+        0.010784000158309937,
+        0.010208000428974628,
+        0.01056000031530857,
+        0.01017600018531084,
+        0.010751999914646149,
+        0.011103999800980091,
+        0.009855999611318111,
+        0.01071999967098236,
+        0.010400000028312206,
+        0.010304000228643417,
+        0.010944000445306301,
+        0.010367999784648418,
+        0.01065600011497736,
+        0.011711999773979187,
+        0.010784000158309937,
+        0.010751999914646149,
+        0.010400000028312206,
+        0.010591999627649784,
+        0.010623999871313572,
+        0.01017600018531084,
+        0.010944000445306301,
+        0.010751999914646149,
+        0.01104000024497509
+      ],
+      "repeat": 100
+    },
+    {
+      "candidate": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+      "candidate_median_ms": 0.011359999887645245,
+      "candidate_samples_ms": [
+        0.011872000060975552,
+        0.013439999893307686,
+        0.011872000060975552,
+        0.011807999573647976,
+        0.01071999967098236,
+        0.011776000261306763,
+        0.01104000024497509,
+        0.011552000418305397,
+        0.01027199998497963,
+        0.011455999687314034,
+        0.011776000261306763,
+        0.01142400037497282,
+        0.011136000044643879,
+        0.028063999488949776,
+        0.01228800043463707,
+        0.011392000131309032,
+        0.011136000044643879,
+        0.011711999773979187,
+        0.01119999960064888,
+        0.011327999643981457,
+        0.011136000044643879,
+        0.011296000331640244,
+        0.010944000445306301,
+        0.011648000217974186,
+        0.010463999584317207,
+        0.01142400037497282,
+        0.011231999844312668,
+        0.012640000320971012,
+        0.013088000006973743,
+        0.012191999703645706,
+        0.010944000445306301,
+        0.010688000358641148,
+        0.011103999800980091,
+        0.011680000461637974,
+        0.011231999844312668,
+        0.011648000217974186,
+        0.011552000418305397,
+        0.011071999557316303,
+        0.010688000358641148,
+        0.011071999557316303,
+        0.011008000001311302,
+        0.01158399973064661,
+        0.012992000207304955,
+        0.010816000401973724,
+        0.012095999903976917,
+        0.011359999887645245,
+        0.01244799979031086,
+        0.011615999974310398,
+        0.01158399973064661,
+        0.011231999844312668,
+        0.011680000461637974,
+        0.011168000288307667,
+        0.012512000277638435,
+        0.011872000060975552,
+        0.01104000024497509,
+        0.011327999643981457,
+        0.011487999930977821,
+        0.011264000087976456,
+        0.011359999887645245,
+        0.024064000695943832,
+        0.011231999844312668,
+        0.01152000017464161,
+        0.011168000288307667,
+        0.01158399973064661,
+        0.01228800043463707,
+        0.011648000217974186,
+        0.011359999887645245,
+        0.011648000217974186,
+        0.011487999930977821,
+        0.011359999887645245,
+        0.011487999930977821,
+        0.010495999827980995,
+        0.011455999687314034,
+        0.010912000201642513,
+        0.011359999887645245,
+        0.01158399973064661,
+        0.011359999887645245,
+        0.011392000131309032,
+        0.011359999887645245,
+        0.012640000320971012,
+        0.011807999573647976,
+        0.012128000147640705,
+        0.010944000445306301,
+        0.01104000024497509,
+        0.011264000087976456,
+        0.01104000024497509,
+        0.010688000358641148,
+        0.010784000158309937,
+        0.011168000288307667,
+        0.011264000087976456,
+        0.010784000158309937,
+        0.012512000277638435,
+        0.012319999746978283,
+        0.011103999800980091,
+        0.010847999714314938,
+        0.01142400037497282,
+        0.01152000017464161,
+        0.011103999800980091,
+        0.011296000331640244,
+        0.011327999643981457
+      ],
+      "correctness": "passed_eager_and_graph_replay",
+      "execution_mode": "cuda_graph_replay",
+      "m": 32,
+      "paired_order": [
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference",
+        "reference,candidate",
+        "candidate,reference"
+      ],
+      "paired_p10_speedup": 0.9189295689915421,
+      "paired_p50_speedup": 0.9858352137802722,
+      "paired_p90_speedup": 1.0838988148546418,
+      "paired_speedups": [
+        1.9568733009854589,
+        0.8380952512942543,
+        1.0431266990145411,
+        1.0216802249245056,
+        1.110447823693681,
+        0.9809782746237381,
+        1.101449286365657,
+        0.9778393284803303,
+        1.0498442537070665,
+        1.0139665058801934,
+        0.9510869015050476,
+        0.9579832008130811,
+        1.0028735850875987,
+        0.4310148276883959,
+        0.9374999810521943,
+        1.9719100622977295,
+        1.0172413432621998,
+        0.9590163986569615,
+        0.9800000133046087,
+        1.0169491999200548,
+        1.0086206716311,
+        1.016997131170383,
+        0.9736841814135287,
+        1.288461490795714,
+        1.0397553889704845,
+        1.0308123139688516,
+        0.9715100029286248,
+        0.9063290661715725,
+        0.8361858526493701,
+        0.9711286175451033,
+        0.9678361839059058,
+        1.0868263084327998,
+        1.0835735377904019,
+        0.9698629448849223,
+        0.9857549600058639,
+        0.9917582591112378,
+        0.9279777772510602,
+        1.0231213960350993,
+        0.9970059653265341,
+        1.020231284617052,
+        0.9534883563527148,
+        0.9834254485668172,
+        0.8694581397319322,
+        1.0946744986391808,
+        0.9682539572547881,
+        1.0647887344727989,
+        0.879177428475278,
+        0.9228649874905643,
+        0.9585635410197194,
+        0.9373219566928364,
+        0.9397259695063632,
+        1.0200572920145679,
+        0.8030690472358879,
+        0.9272237150247072,
+        0.9652173803010096,
+        0.9632768842326047,
+        0.9916434714270913,
+        0.9943181385983926,
+        0.9887323904402688,
+        0.5,
+        1.0256410554060655,
+        1.769444470943302,
+        1.0458452865430479,
+        0.9558010889817478,
+        0.9296874976315243,
+        0.9203296248604276,
+        1.0394365924677482,
+        0.9423076538675113,
+        0.963788268091841,
+        1.0140845324453194,
+        1.0027855365473584,
+        1.0518293088709718,
+        0.969273752100069,
+        1.0762463160397693,
+        0.9690140942063947,
+        1.0055249040759433,
+        0.9859154675546805,
+        1.0561797936522095,
+        0.9577464846466635,
+        0.8987341455045599,
+        0.9376693730600897,
+        0.9973614575136682,
+        0.994152002492377,
+        1.0434782535340064,
+        1.0142045708226826,
+        0.9797101595986539,
+        1.041916136879667,
+        0.9643916798627059,
+        0.94269339182119,
+        1.031249989664833,
+        1.0979228156064236,
+        0.8081841011509188,
+        0.9272727767526762,
+        0.9855908358662193,
+        1.129793557682377,
+        1.0700279714704208,
+        0.9555555411832938,
+        1.0,
+        0.9830027863825077,
+        0.9971752018585016
+      ],
+      "reference_median_ms": 0.011296000331640244,
+      "reference_samples_ms": [
+        0.023231999948620796,
+        0.011264000087976456,
+        0.012384000234305859,
+        0.01206399966031313,
+        0.01190400030463934,
+        0.011552000418305397,
+        0.012160000391304493,
+        0.011296000331640244,
+        0.010784000158309937,
+        0.011615999974310398,
+        0.01119999960064888,
+        0.010944000445306301,
+        0.011168000288307667,
+        0.012095999903976917,
+        0.01152000017464161,
+        0.022463999688625336,
+        0.011327999643981457,
+        0.011231999844312668,
+        0.010975999757647514,
+        0.01152000017464161,
+        0.011231999844312668,
+        0.011487999930977821,
+        0.01065600011497736,
+        0.01500799972563982,
+        0.010879999957978725,
+        0.011776000261306763,
+        0.010912000201642513,
+        0.011455999687314034,
+        0.010944000445306301,
+        0.011839999817311764,
+        0.010591999627649784,
+        0.011615999974310398,
+        0.012032000347971916,
+        0.011327999643981457,
+        0.011071999557316303,
+        0.011552000418305397,
+        0.01071999967098236,
+        0.011327999643981457,
+        0.01065600011497736,
+        0.011296000331640244,
+        0.010495999827980995,
+        0.011392000131309032,
+        0.011296000331640244,
+        0.011839999817311764,
+        0.011711999773979187,
+        0.012095999903976917,
+        0.010944000445306301,
+        0.01071999967098236,
+        0.011103999800980091,
+        0.010528000071644783,
+        0.010975999757647514,
+        0.011392000131309032,
+        0.010048000141978264,
+        0.011008000001311302,
+        0.01065600011497736,
+        0.010912000201642513,
+        0.011392000131309032,
+        0.01119999960064888,
+        0.011231999844312668,
+        0.012032000347971916,
+        0.01152000017464161,
+        0.02038400061428547,
+        0.011680000461637974,
+        0.011071999557316303,
+        0.01142400037497282,
+        0.01071999967098236,
+        0.011807999573647976,
+        0.010975999757647514,
+        0.011071999557316303,
+        0.01152000017464161,
+        0.01152000017464161,
+        0.01104000024497509,
+        0.011103999800980091,
+        0.011744000017642975,
+        0.011008000001311302,
+        0.011648000217974186,
+        0.01119999960064888,
+        0.012032000347971916,
+        0.010879999957978725,
+        0.011359999887645245,
+        0.011071999557316303,
+        0.012095999903976917,
+        0.010879999957978725,
+        0.01152000017464161,
+        0.01142400037497282,
+        0.010816000401973724,
+        0.011136000044643879,
+        0.010400000028312206,
+        0.010528000071644783,
+        0.011615999974310398,
+        0.011839999817311764,
+        0.010111999697983265,
+        0.01142400037497282,
+        0.010944000445306301,
+        0.012256000190973282,
+        0.012223999947309494,
+        0.011008000001311302,
+        0.011103999800980091,
+        0.011103999800980091,
+        0.011296000331640244
+      ],
+      "repeat": 100
+    }
+  ],
+  "schema_version": 1
+}
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1155/16384 [00:00<00:01, 11542.33it/s]DeepGEMM warmup:  16%|█▌        | 2567/16384 [00:00<00:01, 13052.49it/s]DeepGEMM warmup:  25%|██▍       | 4018/16384 [00:00<00:00, 13715.31it/s]DeepGEMM warmup:  33%|███▎      | 5457/16384 [00:00<00:00, 13980.50it/s]DeepGEMM warmup:  42%|████▏     | 6910/16384 [00:00<00:00, 14174.90it/s]DeepGEMM warmup:  51%|█████     | 8340/16384 [00:00<00:00, 14215.58it/s]DeepGEMM warmup:  60%|█████▉    | 9765/16384 [00:00<00:00, 14224.65it/s]DeepGEMM warmup:  68%|██████▊   | 11194/16384 [00:00<00:00, 14243.28it/s]DeepGEMM warmup:  77%|███████▋  | 12619/16384 [00:00<00:00, 12867.62it/s]DeepGEMM warmup:  85%|████████▌ | 13930/16384 [00:01<00:00, 12839.59it/s]DeepGEMM warmup:  93%|█████████▎| 15231/16384 [00:01<00:00, 12617.11it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 12974.29it/s]
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-96b4.qdstrm'
+[1/1] [0%                          ] nsys_m16_reference.nsys-repProcessing events...
+[1/1] [0%                          ] nsys_m16_reference.nsys-rep[1/1] [==========48%               ] nsys_m16_reference.nsys-rep[1/1] [=======================96%  ] nsys_m16_reference.nsys-rep[1/1] [========================98% ] nsys_m16_reference.nsys-rep[1/1] [========================100%] nsys_m16_reference.nsys-rep[1/1] [========================100%] nsys_m16_reference.nsys-rep
+{
+  "candidate": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+  "correctness": "passed_eager_and_graph_replay",
+  "execution_mode": "cuda_graph_replay",
+  "m": 16,
+  "profiled": "reference"
+}
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_reference.nsys-rep
+Generating SQLite file /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_reference.sqlite from /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_reference.nsys-rep
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_reference.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances  Avg (ns)  Med (ns)  Min (ns)  Max (ns)  StdDev (ns)                                                  Name                                                
+ --------  ---------------  ---------  --------  --------  --------  --------  -----------  ----------------------------------------------------------------------------------------------------
+    100.0             6816          1    6816.0    6816.0      6816      6816          0.0  void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, (unsigned …
+
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_reference.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_gpu_trace.py]... 
+
+ ** CUDA GPU Trace (cuda_gpu_trace):
+
+ Start (ns)  Duration (ns)  CorrId  GrdX  GrdY  GrdZ  BlkX  BlkY  BlkZ  Reg/Trd  StcSMem (MB)  DymSMem (MB)  Bytes (MB)  Throughput (MB/s)  SrcMemKd  DstMemKd      Device       Ctx  GreenCtx  Strm                                                  Name                                                
+ ----------  -------------  ------  ----  ----  ----  ----  ----  ----  -------  ------------  ------------  ----------  -----------------  --------  --------  ---------------  ---  --------  ----  ----------------------------------------------------------------------------------------------------
+   36507491           6816       8   148     1     1   256     1     1       37         0.000         0.230                                                     NVIDIA B200 (0)    1             141  void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, (unsigned …
+
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_reference.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_kern_exec_trace.py]... 
+
+ ** CUDA Kernel Launch & Exec Time Trace (cuda_kern_exec_trace):
+
+ API Start (ns)  API Dur (ns)  Queue Start (ns)  Queue Dur (ns)  Kernel Start (ns)  Kernel Dur (ns)  Total Dur (ns)    PID      TID    DevId       API Function          GridXYZ         BlockXYZ                                                 Kernel Name                                             
+ --------------  ------------  ----------------  --------------  -----------------  ---------------  --------------  -------  -------  -----  ----------------------  --------------  --------------  ----------------------------------------------------------------------------------------------------
+       36451629         55808          36507437              54           36507491             6816           62678  2856651  2856651      0  cudaGraphLaunch_v10000   148    1    1   256    1    1  void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, (unsigned …
+
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   5%|▌         | 868/16384 [00:00<00:01, 8674.26it/s]DeepGEMM warmup:  12%|█▏        | 1944/16384 [00:00<00:01, 9896.29it/s]DeepGEMM warmup:  20%|█▉        | 3204/16384 [00:00<00:01, 11129.39it/s]DeepGEMM warmup:  27%|██▋       | 4474/16384 [00:00<00:01, 11747.45it/s]DeepGEMM warmup:  34%|███▍      | 5649/16384 [00:00<00:00, 11185.09it/s]DeepGEMM warmup:  41%|████▏     | 6785/16384 [00:00<00:00, 11239.17it/s]DeepGEMM warmup:  48%|████▊     | 7913/16384 [00:00<00:00, 10986.40it/s]DeepGEMM warmup:  55%|█████▌    | 9015/16384 [00:00<00:00, 10833.31it/s]DeepGEMM warmup:  62%|██████▏   | 10101/16384 [00:00<00:00, 10702.79it/s]DeepGEMM warmup:  68%|██████▊   | 11187/16384 [00:01<00:00, 10748.62it/s]DeepGEMM warmup:  75%|███████▍  | 12263/16384 [00:01<00:00, 10656.03it/s]DeepGEMM warmup:  81%|████████▏ | 13331/16384 [00:01<00:00, 10662.61it/s]DeepGEMM warmup:  88%|████████▊ | 14398/16384 [00:01<00:00, 10637.59it/s]DeepGEMM warmup:  94%|█████████▍| 15463/16384 [00:01<00:00, 10632.96it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 10776.31it/s]
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-e95a.qdstrm'
+[1/1] [0%                          ] nsys_m16_candidate.nsys-repProcessing events...
+[1/1] [0%                          ] nsys_m16_candidate.nsys-rep[1/1] [==========48%               ] nsys_m16_candidate.nsys-rep[1/1] [========================97% ] nsys_m16_candidate.nsys-rep[1/1] [========================98% ] nsys_m16_candidate.nsys-rep[1/1] [========================100%] nsys_m16_candidate.nsys-rep[1/1] [========================100%] nsys_m16_candidate.nsys-rep
+{
+  "candidate": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+  "correctness": "passed_eager_and_graph_replay",
+  "execution_mode": "cuda_graph_replay",
+  "m": 16,
+  "profiled": "candidate"
+}
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_candidate.nsys-rep
+Generating SQLite file /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_candidate.sqlite from /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_candidate.nsys-rep
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_candidate.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances  Avg (ns)  Med (ns)  Min (ns)  Max (ns)  StdDev (ns)         Name       
+ --------  ---------------  ---------  --------  --------  --------  --------  -----------  ------------------
+    100.0             4800          1    4800.0    4800.0      4800      4800          0.0  _packed_ue8m0_gemm
+
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_candidate.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_gpu_trace.py]... 
+
+ ** CUDA GPU Trace (cuda_gpu_trace):
+
+ Start (ns)  Duration (ns)  CorrId  GrdX  GrdY  GrdZ  BlkX  BlkY  BlkZ  Reg/Trd  StcSMem (MB)  DymSMem (MB)  Bytes (MB)  Throughput (MB/s)  SrcMemKd  DstMemKd      Device       Ctx  GreenCtx  Strm         Name       
+ ----------  -------------  ------  ----  ----  ----  ----  ----  ----  -------  ------------  ------------  ----------  -----------------  --------  --------  ---------------  ---  --------  ----  ------------------
+   37871012           4800       8   256     1     1    64     1     1       48         0.000         0.029                                                     NVIDIA B200 (0)    1             142  _packed_ue8m0_gemm
+
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_candidate.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_kern_exec_trace.py]... 
+
+ ** CUDA Kernel Launch & Exec Time Trace (cuda_kern_exec_trace):
+
+ API Start (ns)  API Dur (ns)  Queue Start (ns)  Queue Dur (ns)  Kernel Start (ns)  Kernel Dur (ns)  Total Dur (ns)    PID      TID    DevId       API Function          GridXYZ         BlockXYZ        Kernel Name    
+ --------------  ------------  ----------------  --------------  -----------------  ---------------  --------------  -------  -------  -----  ----------------------  --------------  --------------  ------------------
+       37795535         76298                                             37871012             4800           80277  2864848  2864848      0  cudaGraphLaunch_v10000   256    1    1    64    1    1  _packed_ue8m0_gemm
+
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   9%|▉         | 1488/16384 [00:00<00:01, 14874.84it/s]DeepGEMM warmup:  19%|█▉        | 3130/16384 [00:00<00:00, 15780.80it/s]DeepGEMM warmup:  29%|██▉       | 4812/16384 [00:00<00:00, 16251.94it/s]DeepGEMM warmup:  39%|███▉      | 6446/16384 [00:00<00:00, 16286.30it/s]DeepGEMM warmup:  49%|████▉     | 8104/16384 [00:00<00:00, 16387.88it/s]DeepGEMM warmup:  59%|█████▉    | 9743/16384 [00:00<00:00, 16249.75it/s]DeepGEMM warmup:  70%|██████▉   | 11420/16384 [00:00<00:00, 16416.67it/s]DeepGEMM warmup:  80%|███████▉  | 13062/16384 [00:00<00:00, 15440.37it/s]DeepGEMM warmup:  89%|████████▉ | 14617/16384 [00:00<00:00, 14434.02it/s]DeepGEMM warmup:  98%|█████████▊| 16078/16384 [00:01<00:00, 13455.04it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 14874.80it/s]
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-2d7b.qdstrm'
+[1/1] [0%                          ] nsys_m32_reference.nsys-repProcessing events...
+[1/1] [0%                          ] nsys_m32_reference.nsys-rep[1/1] [==========48%               ] nsys_m32_reference.nsys-rep[1/1] [========================97% ] nsys_m32_reference.nsys-rep[1/1] [========================98% ] nsys_m32_reference.nsys-rep[1/1] [========================100%] nsys_m32_reference.nsys-rep[1/1] [========================100%] nsys_m32_reference.nsys-rep
+{
+  "candidate": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+  "correctness": "passed_eager_and_graph_replay",
+  "execution_mode": "cuda_graph_replay",
+  "m": 32,
+  "profiled": "reference"
+}
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m32_reference.nsys-rep
+Generating SQLite file /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m32_reference.sqlite from /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m32_reference.nsys-rep
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m32_reference.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances  Avg (ns)  Med (ns)  Min (ns)  Max (ns)  StdDev (ns)                                                  Name                                                
+ --------  ---------------  ---------  --------  --------  --------  --------  -----------  ----------------------------------------------------------------------------------------------------
+    100.0             6912          1    6912.0    6912.0      6912      6912          0.0  void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, (unsigned …
+
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m32_reference.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_gpu_trace.py]... 
+
+ ** CUDA GPU Trace (cuda_gpu_trace):
+
+ Start (ns)  Duration (ns)  CorrId  GrdX  GrdY  GrdZ  BlkX  BlkY  BlkZ  Reg/Trd  StcSMem (MB)  DymSMem (MB)  Bytes (MB)  Throughput (MB/s)  SrcMemKd  DstMemKd      Device       Ctx  GreenCtx  Strm                                                  Name                                                
+ ----------  -------------  ------  ----  ----  ----  ----  ----  ----  -------  ------------  ------------  ----------  -----------------  --------  --------  ---------------  ---  --------  ----  ----------------------------------------------------------------------------------------------------
+   38888419           6912       8   148     1     1   256     1     1       37         0.000         0.230                                                     NVIDIA B200 (0)    1             141  void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, (unsigned …
+
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m32_reference.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_kern_exec_trace.py]... 
+
+ ** CUDA Kernel Launch & Exec Time Trace (cuda_kern_exec_trace):
+
+ API Start (ns)  API Dur (ns)  Queue Start (ns)  Queue Dur (ns)  Kernel Start (ns)  Kernel Dur (ns)  Total Dur (ns)    PID      TID    DevId       API Function          GridXYZ         BlockXYZ                                                 Kernel Name                                             
+ --------------  ------------  ----------------  --------------  -----------------  ---------------  --------------  -------  -------  -----  ----------------------  --------------  --------------  ----------------------------------------------------------------------------------------------------
+       38828190         60590                                             38888419             6912           67141  2870249  2870249      0  cudaGraphLaunch_v10000   148    1    1   256    1    1  void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, (unsigned …
+
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1179/16384 [00:00<00:01, 11784.45it/s]DeepGEMM warmup:  14%|█▍        | 2358/16384 [00:00<00:01, 11587.66it/s]DeepGEMM warmup:  21%|██▏       | 3517/16384 [00:00<00:01, 11478.87it/s]DeepGEMM warmup:  29%|██▉       | 4758/16384 [00:00<00:00, 11841.44it/s]DeepGEMM warmup:  37%|███▋      | 6113/16384 [00:00<00:00, 12448.99it/s]DeepGEMM warmup:  45%|████▍     | 7359/16384 [00:00<00:00, 12377.01it/s]DeepGEMM warmup:  53%|█████▎    | 8637/16384 [00:00<00:00, 12505.14it/s]DeepGEMM warmup:  61%|██████    | 9917/16384 [00:00<00:00, 12596.40it/s]DeepGEMM warmup:  70%|██████▉   | 11399/16384 [00:00<00:00, 13286.53it/s]DeepGEMM warmup:  78%|███████▊  | 12756/16384 [00:01<00:00, 13371.31it/s]DeepGEMM warmup:  86%|████████▌ | 14126/16384 [00:01<00:00, 13471.35it/s]DeepGEMM warmup:  94%|█████████▍| 15474/16384 [00:01<00:00, 13068.57it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 12612.00it/s]
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-4a7b.qdstrm'
+[1/1] [0%                          ] nsys_m32_candidate.nsys-repProcessing events...
+[1/1] [0%                          ] nsys_m32_candidate.nsys-rep[1/1] [==========48%               ] nsys_m32_candidate.nsys-rep[1/1] [=======================96%  ] nsys_m32_candidate.nsys-rep[1/1] [========================98% ] nsys_m32_candidate.nsys-rep[1/1] [========================100%] nsys_m32_candidate.nsys-rep[1/1] [========================100%] nsys_m32_candidate.nsys-rep
+{
+  "candidate": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+  "correctness": "passed_eager_and_graph_replay",
+  "execution_mode": "cuda_graph_replay",
+  "m": 32,
+  "profiled": "candidate"
+}
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m32_candidate.nsys-rep
+Generating SQLite file /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m32_candidate.sqlite from /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m32_candidate.nsys-rep
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m32_candidate.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances  Avg (ns)  Med (ns)  Min (ns)  Max (ns)  StdDev (ns)         Name       
+ --------  ---------------  ---------  --------  --------  --------  --------  -----------  ------------------
+    100.0             6656          1    6656.0    6656.0      6656      6656          0.0  _packed_ue8m0_gemm
+
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m32_candidate.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_gpu_trace.py]... 
+
+ ** CUDA GPU Trace (cuda_gpu_trace):
+
+ Start (ns)  Duration (ns)  CorrId  GrdX  GrdY  GrdZ  BlkX  BlkY  BlkZ  Reg/Trd  StcSMem (MB)  DymSMem (MB)  Bytes (MB)  Throughput (MB/s)  SrcMemKd  DstMemKd      Device       Ctx  GreenCtx  Strm         Name       
+ ----------  -------------  ------  ----  ----  ----  ----  ----  ----  -------  ------------  ------------  ----------  -----------------  --------  --------  ---------------  ---  --------  ----  ------------------
+   32897028           6656       8   256     1     1   128     1     1       48         0.000         0.031                                                     NVIDIA B200 (0)    1             142  _packed_ue8m0_gemm
+
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m32_candidate.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_kern_exec_trace.py]... 
+
+ ** CUDA Kernel Launch & Exec Time Trace (cuda_kern_exec_trace):
+
+ API Start (ns)  API Dur (ns)  Queue Start (ns)  Queue Dur (ns)  Kernel Start (ns)  Kernel Dur (ns)  Total Dur (ns)    PID      TID    DevId       API Function          GridXYZ         BlockXYZ        Kernel Name    
+ --------------  ------------  ----------------  --------------  -----------------  ---------------  --------------  -------  -------  -----  ----------------------  --------------  --------------  ------------------
+       32848955         47868          32896823             205           32897028             6656           54729  2874140  2874140      0  cudaGraphLaunch_v10000   256    1    1   128    1    1  _packed_ue8m0_gemm
+
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/__grp___packed_ue8m0_gemm.json
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.cubin
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.json
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.llir
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.ptx
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.source
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.ttgir
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.ttir
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/S33M4WN4DAAL5ABRKDY3ZML2AOPVZUHS7OBMEKKKU4ZPHMISKEYQ/__triton_launcher.cpython-312-x86_64-linux-gnu.so
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/__grp___packed_ue8m0_gemm.json
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.cubin
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.json
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.llir
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.ptx
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.source
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.ttgir
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.ttir
+/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/XU5DT2AO5BD5AEHEYGLPP5LRDFHHCUEJT4LGDVLB4STXUGVGHFPA/cuda_utils.cpython-312-x86_64-linux-gnu.so
+04491f116d37b6b89a6a66a9a5cf4560050e24b9536d68eb70b0cdcc193ca13d  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/__grp___packed_ue8m0_gemm.json
+f6dda2b79116d0c1c8ba9347b4e62a23397a589b2d1ee132cd6c83d09ee5ecc7  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.cubin
+8fd3ffefa65f93deda72fbefa67e5c3490b9db0d1e124e2ebefd6eeb246ec8f5  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.json
+657dd249acc2b615be5b3c4546cad19e9ccdc4a23df9d1400a96d6b500de20c4  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.llir
+1ec208afee28311af1099a29fd5f37b6fcb9bb77dfce54327a7909cf67b86daf  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.ptx
+34c95b3d06c636bbbdfc5f422250a9b775b4b547bda557cb195e52d34ba366a5  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.source
+6969514727d02ecbeabed6f5d3792edf32a2041e1a83fbaa8cc14b902c081efa  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.ttgir
+5042a50a0d59296c6289be88a07803d36beb5a95abf9da16d6b6cfaba384ba33  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/7DH4UG4DGE6YBRHKXVZIEFUC7TWV6WEHWEQSUP2RKDZLZMSV3THA/_packed_ue8m0_gemm.ttir
+c3a6a50266743b29f44062b76413d20d26e37f774d84d223844e20f9c2fe729d  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/S33M4WN4DAAL5ABRKDY3ZML2AOPVZUHS7OBMEKKKU4ZPHMISKEYQ/__triton_launcher.cpython-312-x86_64-linux-gnu.so
+b145547d768c8020dbd3aab17e52999ee1ba0629f13cc4925bf5b7ca6ec209a4  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/__grp___packed_ue8m0_gemm.json
+22b7fa929425cd8179df622c2ef2d531f98ffa06efd770d24dd0c4d24dd02b75  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.cubin
+bff464287cce7d390ac1bd8c6f0a0b85b99a6030c0fdfab8529b07d7feba9d26  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.json
+724bc67e1c71a79acd659bbf0ac184924e8324033f9af014f045884bf994af24  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.llir
+92eff083fe23ea01d04ec12125ce4f709141d1ffcb938c8791a351808f7f93d6  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.ptx
+064bc43bc17ae88cae32935c385259f1fe4d744d40decb3d443490f16f6ffad9  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.source
+74cbcd5b95e33a8d5ee3b39b64a687ab5fb88962bc7dedbcd380f30c59a83fc7  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.ttgir
+f39e238823025edc60c1e2bd5c7dbaeadf30ef1261a4a2205560a8af2075cd8b  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/SMLA75TSTQGNFDEQ6UGHOOG4RTMDOPGCL4GBRCLFOPVC76CI42IA/_packed_ue8m0_gemm.ttir
+7061ea0942f57365fc451bdd600bc9961a287c2a34fcd555b05398364930bb16  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/triton_cache/XU5DT2AO5BD5AEHEYGLPP5LRDFHHCUEJT4LGDVLB4STXUGVGHFPA/cuda_utils.cpython-312-x86_64-linux-gnu.so
+2026-07-23T11:00:45+00:00

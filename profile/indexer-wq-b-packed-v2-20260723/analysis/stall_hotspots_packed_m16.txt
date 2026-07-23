@@ -1,0 +1,89 @@
+===== Stall hotspots for packed_m16 =====
+Total distinct (file, line) entries: 23
+
+Rank      Total File                            Line  Breakdown (stall: count)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+   0        113 indexer_wq_b_packed.py            79  wait: 49, selected: 41, short_scoreboard: 17, barrier: 6
+   1         56 indexer_wq_b_packed.py            65  long_scoreboard: 39, selected: 10, wait: 6, no_instructions: 1
+   2         26 indexer_wq_b_packed.py            34  no_instructions: 26
+   3         20 indexer_wq_b_packed.py            68  selected: 7, wait: 6, barrier: 3, no_instructions: 2, mio_throttle: 1, branch_resolving: 1
+   4         15 indexer_wq_b_packed.py            93  wait: 10, selected: 3, long_scoreboard: 2
+   5         12 indexer_wq_b_packed.py            83  long_scoreboard: 5, selected: 4, wait: 3
+   6         10 indexer_wq_b_packed.py            73  selected: 7, no_instructions: 2, wait: 1
+   7          7 indexer_wq_b_packed.py            30  selected: 5, wait: 2
+   8          7 indexer_wq_b_packed.py           101  drain: 6, branch_resolving: 1
+   9          6 indexer_wq_b_packed.py            85  long_scoreboard: 5, selected: 1
+  10          5 indexer_wq_b_packed.py            94  short_scoreboard: 3, selected: 2
+  11          4 indexer_wq_b_packed.py           104  short_scoreboard: 2, long_scoreboard: 1, selected: 1
+  12          4 indexer_wq_b_packed.py           105  wait: 2, selected: 2
+  13          3 indexer_wq_b_packed.py            99  selected: 3
+  14          2 indexer_wq_b_packed.py            59  wait: 2
+  15          2 indexer_wq_b_packed.py           103  wait: 1, selected: 1
+  16          2 indexer_wq_b_packed.py            74  no_instructions: 1, selected: 1
+  17          2 indexer_wq_b_packed.py            70  selected: 2
+  18          2 indexer_wq_b_packed.py            81  selected: 2
+  19          2 indexer_wq_b_packed.py            95  selected: 2
+  20          2 indexer_wq_b_packed.py            29  selected: 2
+  21          1 indexer_wq_b_packed.py            75  wait: 1
+  22          1 indexer_wq_b_packed.py            84  no_instructions: 1
+
+
+===== Per-stall-type top lines =====
+
+--- long_scoreboard ---
+        39  indexer_wq_b_packed.py:65
+         5  indexer_wq_b_packed.py:83
+         5  indexer_wq_b_packed.py:85
+         2  indexer_wq_b_packed.py:93
+         1  indexer_wq_b_packed.py:104
+
+--- short_scoreboard ---
+        17  indexer_wq_b_packed.py:79
+         3  indexer_wq_b_packed.py:94
+         2  indexer_wq_b_packed.py:104
+
+--- wait ---
+        49  indexer_wq_b_packed.py:79
+        10  indexer_wq_b_packed.py:93
+         6  indexer_wq_b_packed.py:65
+         6  indexer_wq_b_packed.py:68
+         3  indexer_wq_b_packed.py:83
+         2  indexer_wq_b_packed.py:30
+         2  indexer_wq_b_packed.py:59
+         2  indexer_wq_b_packed.py:105
+         1  indexer_wq_b_packed.py:73
+         1  indexer_wq_b_packed.py:75
+
+--- mio_throttle ---
+         1  indexer_wq_b_packed.py:68
+
+--- drain ---
+         6  indexer_wq_b_packed.py:101
+
+--- no_instructions ---
+        26  indexer_wq_b_packed.py:34
+         2  indexer_wq_b_packed.py:68
+         2  indexer_wq_b_packed.py:73
+         1  indexer_wq_b_packed.py:65
+         1  indexer_wq_b_packed.py:74
+         1  indexer_wq_b_packed.py:84
+
+--- selected ---
+        41  indexer_wq_b_packed.py:79
+        10  indexer_wq_b_packed.py:65
+         7  indexer_wq_b_packed.py:68
+         7  indexer_wq_b_packed.py:73
+         5  indexer_wq_b_packed.py:30
+         4  indexer_wq_b_packed.py:83
+         3  indexer_wq_b_packed.py:93
+         3  indexer_wq_b_packed.py:99
+         2  indexer_wq_b_packed.py:94
+         2  indexer_wq_b_packed.py:105
+
+--- branch_resolving ---
+         1  indexer_wq_b_packed.py:68
+         1  indexer_wq_b_packed.py:101
+
+--- barrier ---
+         6  indexer_wq_b_packed.py:79
+         3  indexer_wq_b_packed.py:68

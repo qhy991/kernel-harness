@@ -1,0 +1,14 @@
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1179/16384 [00:00<00:01, 11783.94it/s]DeepGEMM warmup:  16%|█▌        | 2585/16384 [00:00<00:01, 13120.32it/s]DeepGEMM warmup:  24%|██▍       | 4008/16384 [00:00<00:00, 13625.60it/s]DeepGEMM warmup:  33%|███▎      | 5434/16384 [00:00<00:00, 13874.68it/s]DeepGEMM warmup:  42%|████▏     | 6859/16384 [00:00<00:00, 14009.05it/s]DeepGEMM warmup:  51%|█████     | 8278/16384 [00:00<00:00, 14068.18it/s]DeepGEMM warmup:  59%|█████▉    | 9701/16384 [00:00<00:00, 14120.03it/s]DeepGEMM warmup:  68%|██████▊   | 11114/16384 [00:00<00:00, 14094.23it/s]DeepGEMM warmup:  77%|███████▋  | 12660/16384 [00:00<00:00, 14519.29it/s]DeepGEMM warmup:  86%|████████▌ | 14112/16384 [00:01<00:00, 13934.54it/s]DeepGEMM warmup:  95%|█████████▍| 15511/16384 [00:01<00:00, 13251.04it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13533.38it/s]
+Traceback (most recent call last):
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/runner.py", line 1009, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/runner.py", line 1005, in main
+    return run_task(args)
+           ^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/runner.py", line 893, in run_task
+    _compare(reference_snapshot, candidate_once)
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/runner.py", line 757, in _compare
+    raise AssertionError(f"{ref_name}: max abs diff {diff}")
+AssertionError: output.q_fp8: max abs diff 16.0

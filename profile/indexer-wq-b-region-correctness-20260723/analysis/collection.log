@@ -1,0 +1,675 @@
+2026-07-23T11:33:36+00:00
+0, GPU-30b619de-87f2-1862-0d07-a595da8fe417, NVIDIA B200, 00000000:05:00.0, 1965 MHz, 1965 MHz, 1000.00 W
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 00000000:06:00.0, 120 MHz, 1965 MHz, 1000.00 W
+2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 00000000:07:00.0, 120 MHz, 1965 MHz, 1000.00 W
+3, GPU-705cc39e-af1d-c4c0-d97d-4155237646af, NVIDIA B200, 00000000:08:00.0, 120 MHz, 1965 MHz, 1000.00 W
+python:      /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv/bin/python
+venv:        /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv
+cuda home:   /usr/local/cuda
+sglang:      checkout /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang (f93f8867b)
+gpu:         NVIDIA B200 sm_100
+visible gpus:1  CUDA_VISIBLE_DEVICES=1
+torch/cuda:  2.11.0+cu130 / 13.0
+M3 kernels:  present in SGLANG_DIR
+
+Environment check passed.
+bcd005409e65786af82c86f621507ebef12b2766
+ M serving_native/runner.py
+ M serving_native/selftest.py
+ M serving_native/workloads.py
+?? profile/
+?? serving_native/candidates/indexer_wq_b_packed.py
+?? serving_native/candidates/indexer_wq_b_region_sglang.py
+?? serving_native/candidates/indexer_wq_b_sglang_dispatch.py
+?? serving_native/indexer_region.py
+f93f8867b4bc124c9809c9110ec7361ed11b6b4a
+ M python/sglang/srt/layers/glm52_opt/fp8_gemm.py
+ M python/sglang/srt/layers/glm52_opt/registry.py
+ M test/registered/kernels/test_glm52_opt_registry.py
+?? python/sglang/srt/layers/glm52_opt/kernels/indexer_wq_b_packed.py
+bffca3418b71e20ef3fb73901ec959a569917a958cc9ef8bc39f392031a2f4cb  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-region-correctness-20260723/harness/diagnose_region.py
+8821349875aecb7395f84112fea33b13435bcf6dcd923fee740376a69119b997  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/indexer_region.py
+ae8bc42194d2e1eef8f824caf0b5d63a07410157d3d814842866480a1ea8aa2e  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang/python/sglang/srt/layers/glm52_opt/kernels/indexer_wq_b_packed.py
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1199/16384 [00:00<00:01, 11983.50it/s]DeepGEMM warmup:  16%|█▌        | 2569/16384 [00:00<00:01, 12991.11it/s]DeepGEMM warmup:  24%|██▍       | 3989/16384 [00:00<00:00, 13539.03it/s]DeepGEMM warmup:  33%|███▎      | 5424/16384 [00:00<00:00, 13857.63it/s]DeepGEMM warmup:  42%|████▏     | 6866/16384 [00:00<00:00, 14057.30it/s]DeepGEMM warmup:  51%|█████     | 8284/16384 [00:00<00:00, 14095.85it/s]DeepGEMM warmup:  59%|█████▉    | 9720/16384 [00:00<00:00, 14180.44it/s]DeepGEMM warmup:  68%|██████▊   | 11143/16384 [00:00<00:00, 14193.64it/s]DeepGEMM warmup:  77%|███████▋  | 12685/16384 [00:00<00:00, 14576.67it/s]DeepGEMM warmup:  86%|████████▋ | 14143/16384 [00:01<00:00, 14022.65it/s]DeepGEMM warmup:  95%|█████████▍| 15550/16384 [00:01<00:00, 13327.68it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13590.64it/s]
+{
+  "context": 4096,
+  "metrics": {
+    "head_weights_with_q_scale": {
+      "allclose_rtol_2e_2_atol_2e_2": true,
+      "calc_diff": 1.403653193676746e-08,
+      "cosine": 0.9999999859730858,
+      "dtype": "torch.float32",
+      "elements": 512,
+      "exact_mismatch_count": 1,
+      "exact_mismatch_fraction": 0.001953125,
+      "max_abs_error": 0.0012797713279724121,
+      "max_relative_error": 0.006421383935958147,
+      "mean_abs_error": 2.4995533749461174e-06,
+      "shape": [
+        16,
+        32,
+        1
+      ]
+    },
+    "index_k_cache_bytes": {
+      "allclose_rtol_2e_2_atol_2e_2": true,
+      "calc_diff": 0.0,
+      "cosine": 0.9999999999999998,
+      "dtype": "torch.uint8",
+      "elements": 2048,
+      "exact_mismatch_count": 0,
+      "exact_mismatch_fraction": 0.0,
+      "max_abs_error": 0.0,
+      "max_relative_error": 0.0,
+      "mean_abs_error": 0.0,
+      "shape": [
+        16,
+        128
+      ]
+    },
+    "index_k_scale_bytes": {
+      "allclose_rtol_2e_2_atol_2e_2": true,
+      "calc_diff": 0.0,
+      "cosine": 0.9999999999999999,
+      "dtype": "torch.uint8",
+      "elements": 64,
+      "exact_mismatch_count": 0,
+      "exact_mismatch_fraction": 0.0,
+      "max_abs_error": 0.0,
+      "max_relative_error": 0.0,
+      "mean_abs_error": 0.0,
+      "shape": [
+        16,
+        4
+      ]
+    },
+    "index_logits_fp32": {
+      "allclose_rtol_2e_2_atol_2e_2": false,
+      "calc_diff": 7.543480129434954e-08,
+      "cosine": 0.9999999245765693,
+      "dtype": "torch.float32",
+      "elements": 65536,
+      "exact_mismatch_count": 2044,
+      "exact_mismatch_fraction": 0.03118896484375,
+      "max_abs_error": 18.97161865234375,
+      "max_relative_error": 2.523827314376831,
+      "mean_abs_error": 0.13329288363456726,
+      "shape": [
+        16,
+        4096
+      ]
+    },
+    "linear_bf16": {
+      "allclose_rtol_2e_2_atol_2e_2": true,
+      "calc_diff": 3.742057774758223e-09,
+      "cosine": 0.9999999962586281,
+      "dtype": "torch.bfloat16",
+      "elements": 65536,
+      "exact_mismatch_count": 4,
+      "exact_mismatch_fraction": 6.103515625e-05,
+      "max_abs_error": 1.0,
+      "max_relative_error": 0.006369426846504211,
+      "mean_abs_error": 1.7166254110634327e-05,
+      "shape": [
+        16,
+        4096
+      ]
+    },
+    "query_fp8_after_rope_quant": {
+      "allclose_rtol_2e_2_atol_2e_2": false,
+      "calc_diff": 2.3060524967366547e-07,
+      "cosine": 0.9999997694078885,
+      "dtype": "torch.float8_e4m3fn",
+      "elements": 65536,
+      "exact_mismatch_count": 6,
+      "exact_mismatch_fraction": 9.1552734375e-05,
+      "max_abs_error": 16.0,
+      "max_relative_error": 0.1111111119389534,
+      "mean_abs_error": 0.0008258819580078125,
+      "shape": [
+        16,
+        32,
+        128
+      ]
+    },
+    "topk": {
+      "ordered_topk_equal_rows": 15,
+      "overlap_max": 2048,
+      "overlap_mean": 2047.8125,
+      "overlap_min": 2045,
+      "rows": 16,
+      "top1_equal_rows": 16,
+      "topk": 2048,
+      "topk_set_equal_rows": 15,
+      "total_changed_members": 3
+    }
+  },
+  "production_consumer": "deep_gemm.fp8_mqa_logits",
+  "strict_region_gate": {
+    "atol": 0.02,
+    "passed": false,
+    "rtol": 0.02
+  },
+  "task": "indexer_fused_prepare_store_fp8_decode_m16_eager_dual_stream"
+}
+2026-07-23T11:34:01+00:00
+2026-07-23T11:37:32+00:00
+0, GPU-30b619de-87f2-1862-0d07-a595da8fe417, NVIDIA B200, 00000000:05:00.0, 120 MHz, 1965 MHz, 1000.00 W
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 00000000:06:00.0, 120 MHz, 1965 MHz, 1000.00 W
+2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 00000000:07:00.0, 120 MHz, 1965 MHz, 1000.00 W
+3, GPU-705cc39e-af1d-c4c0-d97d-4155237646af, NVIDIA B200, 00000000:08:00.0, 120 MHz, 1965 MHz, 1000.00 W
+python:      /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv/bin/python
+venv:        /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv
+cuda home:   /usr/local/cuda
+sglang:      checkout /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang (f93f8867b)
+gpu:         NVIDIA B200 sm_100
+visible gpus:1  CUDA_VISIBLE_DEVICES=0
+torch/cuda:  2.11.0+cu130 / 13.0
+M3 kernels:  present in SGLANG_DIR
+
+Environment check passed.
+bcd005409e65786af82c86f621507ebef12b2766
+ M serving_native/runner.py
+ M serving_native/selftest.py
+ M serving_native/workloads.py
+?? profile/
+?? serving_native/candidates/indexer_wq_b_packed.py
+?? serving_native/candidates/indexer_wq_b_region_sglang.py
+?? serving_native/candidates/indexer_wq_b_sglang_dispatch.py
+?? serving_native/indexer_region.py
+f93f8867b4bc124c9809c9110ec7361ed11b6b4a
+ M python/sglang/srt/layers/glm52_opt/fp8_gemm.py
+ M python/sglang/srt/layers/glm52_opt/registry.py
+ M test/registered/kernels/test_glm52_opt_registry.py
+?? python/sglang/srt/layers/glm52_opt/kernels/indexer_wq_b_packed.py
+bffca3418b71e20ef3fb73901ec959a569917a958cc9ef8bc39f392031a2f4cb  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-region-correctness-20260723/harness/diagnose_region.py
+8821349875aecb7395f84112fea33b13435bcf6dcd923fee740376a69119b997  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/indexer_region.py
+8f4d0b02fd219401d5cc57474b359b2b290613bef8fb1b1b39eda057910eaf1c  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang/python/sglang/srt/layers/glm52_opt/kernels/indexer_wq_b_packed.py
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1197/16384 [00:00<00:01, 11962.88it/s]DeepGEMM warmup:  16%|█▌        | 2611/16384 [00:00<00:01, 13241.67it/s]DeepGEMM warmup:  25%|██▍       | 4062/16384 [00:00<00:00, 13818.23it/s]DeepGEMM warmup:  34%|███▎      | 5506/16384 [00:00<00:00, 14062.79it/s]DeepGEMM warmup:  42%|████▏     | 6954/16384 [00:00<00:00, 14211.98it/s]DeepGEMM warmup:  51%|█████     | 8382/16384 [00:00<00:00, 14234.66it/s]DeepGEMM warmup:  60%|█████▉    | 9808/16384 [00:00<00:00, 14241.09it/s]DeepGEMM warmup:  69%|██████▊   | 11233/16384 [00:00<00:00, 14158.27it/s]DeepGEMM warmup:  77%|███████▋  | 12649/16384 [00:00<00:00, 14064.83it/s]DeepGEMM warmup:  86%|████████▌ | 14056/16384 [00:01<00:00, 13653.26it/s]DeepGEMM warmup:  94%|█████████▍| 15424/16384 [00:01<00:00, 13088.08it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13490.48it/s]
+{
+  "context": 4096,
+  "metrics": {
+    "head_weights_with_q_scale": {
+      "allclose_rtol_2e_2_atol_2e_2": true,
+      "calc_diff": 1.403653193676746e-08,
+      "cosine": 0.9999999859730858,
+      "dtype": "torch.float32",
+      "elements": 512,
+      "exact_mismatch_count": 1,
+      "exact_mismatch_fraction": 0.001953125,
+      "max_abs_error": 0.0012797713279724121,
+      "max_relative_error": 0.006421383935958147,
+      "mean_abs_error": 2.4995533749461174e-06,
+      "shape": [
+        16,
+        32,
+        1
+      ]
+    },
+    "index_k_cache_bytes": {
+      "allclose_rtol_2e_2_atol_2e_2": true,
+      "calc_diff": 0.0,
+      "cosine": 0.9999999999999998,
+      "dtype": "torch.uint8",
+      "elements": 2048,
+      "exact_mismatch_count": 0,
+      "exact_mismatch_fraction": 0.0,
+      "max_abs_error": 0.0,
+      "max_relative_error": 0.0,
+      "mean_abs_error": 0.0,
+      "shape": [
+        16,
+        128
+      ]
+    },
+    "index_k_scale_bytes": {
+      "allclose_rtol_2e_2_atol_2e_2": true,
+      "calc_diff": 0.0,
+      "cosine": 0.9999999999999999,
+      "dtype": "torch.uint8",
+      "elements": 64,
+      "exact_mismatch_count": 0,
+      "exact_mismatch_fraction": 0.0,
+      "max_abs_error": 0.0,
+      "max_relative_error": 0.0,
+      "mean_abs_error": 0.0,
+      "shape": [
+        16,
+        4
+      ]
+    },
+    "index_logits_fp32": {
+      "allclose_rtol_2e_2_atol_2e_2": false,
+      "calc_diff": 7.543480129434954e-08,
+      "cosine": 0.9999999245765693,
+      "dtype": "torch.float32",
+      "elements": 65536,
+      "exact_mismatch_count": 2044,
+      "exact_mismatch_fraction": 0.03118896484375,
+      "max_abs_error": 18.97161865234375,
+      "max_relative_error": 2.523827314376831,
+      "mean_abs_error": 0.13329288363456726,
+      "shape": [
+        16,
+        4096
+      ]
+    },
+    "linear_bf16": {
+      "allclose_rtol_2e_2_atol_2e_2": true,
+      "calc_diff": 3.742057774758223e-09,
+      "cosine": 0.9999999962586281,
+      "dtype": "torch.bfloat16",
+      "elements": 65536,
+      "exact_mismatch_count": 4,
+      "exact_mismatch_fraction": 6.103515625e-05,
+      "max_abs_error": 1.0,
+      "max_relative_error": 0.006369426846504211,
+      "mean_abs_error": 1.7166254110634327e-05,
+      "shape": [
+        16,
+        4096
+      ]
+    },
+    "query_fp8_after_rope_quant": {
+      "allclose_rtol_2e_2_atol_2e_2": false,
+      "calc_diff": 2.3060524967366547e-07,
+      "cosine": 0.9999997694078885,
+      "dtype": "torch.float8_e4m3fn",
+      "elements": 65536,
+      "exact_mismatch_count": 6,
+      "exact_mismatch_fraction": 9.1552734375e-05,
+      "max_abs_error": 16.0,
+      "max_relative_error": 0.1111111119389534,
+      "mean_abs_error": 0.0008258819580078125,
+      "shape": [
+        16,
+        32,
+        128
+      ]
+    },
+    "topk": {
+      "ordered_topk_equal_rows": 15,
+      "overlap_max": 2048,
+      "overlap_mean": 2047.8125,
+      "overlap_min": 2045,
+      "rows": 16,
+      "top1_equal_rows": 16,
+      "topk": 2048,
+      "topk_set_equal_rows": 15,
+      "total_changed_members": 3
+    }
+  },
+  "production_consumer": "deep_gemm.fp8_mqa_logits",
+  "strict_region_gate": {
+    "atol": 0.02,
+    "passed": false,
+    "rtol": 0.02
+  },
+  "task": "indexer_fused_prepare_store_fp8_decode_m16_eager_dual_stream"
+}
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1196/16384 [00:00<00:01, 11954.34it/s]DeepGEMM warmup:  16%|█▌        | 2622/16384 [00:00<00:01, 13306.25it/s]DeepGEMM warmup:  25%|██▍       | 4051/16384 [00:00<00:00, 13752.97it/s]DeepGEMM warmup:  34%|███▎      | 5491/16384 [00:00<00:00, 14006.40it/s]DeepGEMM warmup:  42%|████▏     | 6918/16384 [00:00<00:00, 14097.05it/s]DeepGEMM warmup:  51%|█████     | 8355/16384 [00:00<00:00, 14186.64it/s]DeepGEMM warmup:  60%|██████    | 9871/16384 [00:00<00:00, 14503.08it/s]DeepGEMM warmup:  70%|██████▉   | 11415/16384 [00:00<00:00, 14800.05it/s]DeepGEMM warmup:  79%|███████▊  | 12896/16384 [00:00<00:00, 14416.97it/s]DeepGEMM warmup:  88%|████████▊ | 14340/16384 [00:01<00:00, 13820.64it/s]DeepGEMM warmup:  96%|█████████▌| 15728/16384 [00:01<00:00, 13127.50it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13452.91it/s]
+{
+  "note": "Region timing is diagnostic for variants that fail query correctness and cannot support promotion.",
+  "repeat": 100,
+  "strict_gate": {
+    "atol": 0.02,
+    "rtol": 0.02
+  },
+  "task": "indexer_fused_prepare_store_fp8_decode_m16_eager_dual_stream",
+  "variants": [
+    {
+      "block_n": 16,
+      "cache_k": {
+        "calc_diff": 0.0,
+        "elements": 2048,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "cache_scale": {
+        "calc_diff": 0.0,
+        "elements": 64,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "linear_bf16": {
+        "calc_diff": 3.742057774758223e-09,
+        "elements": 65536,
+        "exact_mismatch_count": 4,
+        "max_abs_error": 1.0,
+        "mean_abs_error": 1.7166254110634327e-05,
+        "strict_allclose": true
+      },
+      "name": "bn16_w2_s8",
+      "num_stages": 8,
+      "num_warps": 2,
+      "query_fp8": {
+        "calc_diff": 2.3060524967366547e-07,
+        "elements": 65536,
+        "exact_mismatch_count": 6,
+        "max_abs_error": 16.0,
+        "mean_abs_error": 0.0008258819580078125,
+        "strict_allclose": false
+      },
+      "region_graph_candidate_median_ms": 0.019967999309301376,
+      "region_graph_paired_p50_speedup": 0.9182164289403152,
+      "region_graph_reference_median_ms": 0.018271999433636665,
+      "status": "completed",
+      "weights": {
+        "calc_diff": 1.403653193676746e-08,
+        "elements": 512,
+        "exact_mismatch_count": 1,
+        "max_abs_error": 0.0012797713279724121,
+        "mean_abs_error": 2.4995533749461174e-06,
+        "strict_allclose": true
+      }
+    },
+    {
+      "block_n": 32,
+      "cache_k": {
+        "calc_diff": 0.0,
+        "elements": 2048,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "cache_scale": {
+        "calc_diff": 0.0,
+        "elements": 64,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "linear_bf16": {
+        "calc_diff": 3.742057774758223e-09,
+        "elements": 65536,
+        "exact_mismatch_count": 4,
+        "max_abs_error": 1.0,
+        "mean_abs_error": 1.7166254110634327e-05,
+        "strict_allclose": true
+      },
+      "name": "bn32_w2_s8",
+      "num_stages": 8,
+      "num_warps": 2,
+      "query_fp8": {
+        "calc_diff": 2.3060524967366547e-07,
+        "elements": 65536,
+        "exact_mismatch_count": 6,
+        "max_abs_error": 16.0,
+        "mean_abs_error": 0.0008258819580078125,
+        "strict_allclose": false
+      },
+      "region_graph_candidate_median_ms": 0.01788800023496151,
+      "region_graph_paired_p50_speedup": 1.005572063454779,
+      "region_graph_reference_median_ms": 0.018000000156462193,
+      "status": "completed",
+      "weights": {
+        "calc_diff": 1.403653193676746e-08,
+        "elements": 512,
+        "exact_mismatch_count": 1,
+        "max_abs_error": 0.0012797713279724121,
+        "mean_abs_error": 2.4995533749461174e-06,
+        "strict_allclose": true
+      }
+    },
+    {
+      "block_n": 32,
+      "cache_k": {
+        "calc_diff": 0.0,
+        "elements": 2048,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "cache_scale": {
+        "calc_diff": 0.0,
+        "elements": 64,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "linear_bf16": {
+        "calc_diff": 3.742057774758223e-09,
+        "elements": 65536,
+        "exact_mismatch_count": 4,
+        "max_abs_error": 1.0,
+        "mean_abs_error": 1.7166254110634327e-05,
+        "strict_allclose": true
+      },
+      "name": "bn32_w4_s8",
+      "num_stages": 8,
+      "num_warps": 4,
+      "query_fp8": {
+        "calc_diff": 2.3060524967366547e-07,
+        "elements": 65536,
+        "exact_mismatch_count": 6,
+        "max_abs_error": 16.0,
+        "mean_abs_error": 0.0008258819580078125,
+        "strict_allclose": false
+      },
+      "region_graph_candidate_median_ms": 0.01945599913597107,
+      "region_graph_paired_p50_speedup": 0.9284622879534585,
+      "region_graph_reference_median_ms": 0.017664000391960144,
+      "status": "completed",
+      "weights": {
+        "calc_diff": 1.403653193676746e-08,
+        "elements": 512,
+        "exact_mismatch_count": 1,
+        "max_abs_error": 0.0012797713279724121,
+        "mean_abs_error": 2.4995533749461174e-06,
+        "strict_allclose": true
+      }
+    },
+    {
+      "block_n": 64,
+      "cache_k": {
+        "calc_diff": 0.0,
+        "elements": 2048,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "cache_scale": {
+        "calc_diff": 0.0,
+        "elements": 64,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "linear_bf16": {
+        "calc_diff": 3.742057774758223e-09,
+        "elements": 65536,
+        "exact_mismatch_count": 4,
+        "max_abs_error": 1.0,
+        "mean_abs_error": 1.7166254110634327e-05,
+        "strict_allclose": true
+      },
+      "name": "bn64_w4_s8",
+      "num_stages": 8,
+      "num_warps": 4,
+      "query_fp8": {
+        "calc_diff": 2.3060524967366547e-07,
+        "elements": 65536,
+        "exact_mismatch_count": 6,
+        "max_abs_error": 16.0,
+        "mean_abs_error": 0.0008258819580078125,
+        "strict_allclose": false
+      },
+      "region_graph_candidate_median_ms": 0.015968000516295433,
+      "region_graph_paired_p50_speedup": 1.0917565314821693,
+      "region_graph_reference_median_ms": 0.017535999417304993,
+      "status": "completed",
+      "weights": {
+        "calc_diff": 1.403653193676746e-08,
+        "elements": 512,
+        "exact_mismatch_count": 1,
+        "max_abs_error": 0.0012797713279724121,
+        "mean_abs_error": 2.4995533749461174e-06,
+        "strict_allclose": true
+      }
+    },
+    {
+      "block_n": 64,
+      "cache_k": {
+        "calc_diff": 0.0,
+        "elements": 2048,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "cache_scale": {
+        "calc_diff": 0.0,
+        "elements": 64,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "linear_bf16": {
+        "calc_diff": 3.742057774758223e-09,
+        "elements": 65536,
+        "exact_mismatch_count": 4,
+        "max_abs_error": 1.0,
+        "mean_abs_error": 1.7166254110634327e-05,
+        "strict_allclose": true
+      },
+      "name": "bn64_w8_s8",
+      "num_stages": 8,
+      "num_warps": 8,
+      "query_fp8": {
+        "calc_diff": 2.3060524967366547e-07,
+        "elements": 65536,
+        "exact_mismatch_count": 6,
+        "max_abs_error": 16.0,
+        "mean_abs_error": 0.0008258819580078125,
+        "strict_allclose": false
+      },
+      "region_graph_candidate_median_ms": 0.017152000218629837,
+      "region_graph_paired_p50_speedup": 1.0492325855393743,
+      "region_graph_reference_median_ms": 0.017760000191628933,
+      "status": "completed",
+      "weights": {
+        "calc_diff": 1.403653193676746e-08,
+        "elements": 512,
+        "exact_mismatch_count": 1,
+        "max_abs_error": 0.0012797713279724121,
+        "mean_abs_error": 2.4995533749461174e-06,
+        "strict_allclose": true
+      }
+    },
+    {
+      "block_n": 128,
+      "cache_k": {
+        "calc_diff": 0.0,
+        "elements": 2048,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "cache_scale": {
+        "calc_diff": 0.0,
+        "elements": 64,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "linear_bf16": {
+        "calc_diff": 3.742057774758223e-09,
+        "elements": 65536,
+        "exact_mismatch_count": 4,
+        "max_abs_error": 1.0,
+        "mean_abs_error": 1.7166254110634327e-05,
+        "strict_allclose": true
+      },
+      "name": "bn128_w4_s8",
+      "num_stages": 8,
+      "num_warps": 4,
+      "query_fp8": {
+        "calc_diff": 2.3060524967366547e-07,
+        "elements": 65536,
+        "exact_mismatch_count": 6,
+        "max_abs_error": 16.0,
+        "mean_abs_error": 0.0008258819580078125,
+        "strict_allclose": false
+      },
+      "region_graph_candidate_median_ms": 0.017551999539136887,
+      "region_graph_paired_p50_speedup": 0.9907143378311345,
+      "region_graph_reference_median_ms": 0.017424000427126884,
+      "status": "completed",
+      "weights": {
+        "calc_diff": 1.403653193676746e-08,
+        "elements": 512,
+        "exact_mismatch_count": 1,
+        "max_abs_error": 0.0012797713279724121,
+        "mean_abs_error": 2.4995533749461174e-06,
+        "strict_allclose": true
+      }
+    },
+    {
+      "block_n": 128,
+      "cache_k": {
+        "calc_diff": 0.0,
+        "elements": 2048,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "cache_scale": {
+        "calc_diff": 0.0,
+        "elements": 64,
+        "exact_mismatch_count": 0,
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "strict_allclose": true
+      },
+      "linear_bf16": {
+        "calc_diff": 3.742057774758223e-09,
+        "elements": 65536,
+        "exact_mismatch_count": 4,
+        "max_abs_error": 1.0,
+        "mean_abs_error": 1.7166254110634327e-05,
+        "strict_allclose": true
+      },
+      "name": "bn128_w8_s8",
+      "num_stages": 8,
+      "num_warps": 8,
+      "query_fp8": {
+        "calc_diff": 2.3060524967366547e-07,
+        "elements": 65536,
+        "exact_mismatch_count": 6,
+        "max_abs_error": 16.0,
+        "mean_abs_error": 0.0008258819580078125,
+        "strict_allclose": false
+      },
+      "region_graph_candidate_median_ms": 0.017983999103307724,
+      "region_graph_paired_p50_speedup": 0.9907910990828346,
+      "region_graph_reference_median_ms": 0.01795199979096651,
+      "status": "completed",
+      "weights": {
+        "calc_diff": 1.403653193676746e-08,
+        "elements": 512,
+        "exact_mismatch_count": 1,
+        "max_abs_error": 0.0012797713279724121,
+        "mean_abs_error": 2.4995533749461174e-06,
+        "strict_allclose": true
+      }
+    }
+  ]
+}
+2026-07-23T11:38:06+00:00

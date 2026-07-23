@@ -1,0 +1,68 @@
+allocated physical GPU 1 (GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54) as logical GPU 0 for one locked command
+2026-07-23T10:19:37+00:00
+Linux dry-vm-embraces-fin-03 6.8.0-100-generic #100-Ubuntu SMP PREEMPT_DYNAMIC Tue Jan 13 16:40:06 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+GPU 0: NVIDIA B200 (UUID: GPU-30b619de-87f2-1862-0d07-a595da8fe417)
+GPU 1: NVIDIA B200 (UUID: GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54)
+GPU 2: NVIDIA B200 (UUID: GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99)
+GPU 3: NVIDIA B200 (UUID: GPU-705cc39e-af1d-c4c0-d97d-4155237646af)
+0, GPU-30b619de-87f2-1862-0d07-a595da8fe417, NVIDIA B200, 00000000:05:00.0, 1965 MHz, 1965 MHz, 1000.00 W
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 00000000:06:00.0, 120 MHz, 1965 MHz, 1000.00 W
+2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 00000000:07:00.0, 120 MHz, 1965 MHz, 1000.00 W
+3, GPU-705cc39e-af1d-c4c0-d97d-4155237646af, NVIDIA B200, 00000000:08:00.0, 120 MHz, 1965 MHz, 1000.00 W
+python:      /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv/bin/python
+venv:        /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv
+cuda home:   /usr/local/cuda
+sglang:      checkout /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang (f93f8867b)
+gpu:         NVIDIA B200 sm_100
+visible gpus:1  CUDA_VISIBLE_DEVICES=1
+torch/cuda:  2.11.0+cu130 / 13.0
+M3 kernels:  present in SGLANG_DIR
+
+Environment check passed.
+bcd005409e65786af82c86f621507ebef12b2766
+?? profile/
+f93f8867b4bc124c9809c9110ec7361ed11b6b4a
+7774b9e5139ae4cd87aa88ca43d5e51cbaa5a90765ca57d3d9ab42bd2f071288  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/runner.py
+321a0c746731e549131197bb4d0f77464726ad14763b96d358c4edd51c3b84da  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/workloads.py
+2399c19c2ecce0c16e33fdc75eccb49383ea1fdba84da1458e191dd39173b730  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
+0b58631251e9a1fa40cea44c1918ff17fd1a89a50f17fd6f970107f2f14c7a1a  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang/python/sglang/srt/layers/quantization/fp8_utils.py
+Traceback (most recent call last):
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/runner.py", line 946, in <module>
+    raise SystemExit(main())
+Generated kernel code:
+// Includes' hash value: 8b9aec98a1074229f0adecaecc750e82
+
+#include <deep_gemm/impls/smxx_layout.cuh>
+
+using namespace deep_gemm;
+
+static void __instantiate_kernel() {
+    auto ptr = reinterpret_cast<void*>(&transpose_and_pack_fp32_into_ue8m0<
+        512, 48, 16, 1, false
+    >);
+};
+
+Create directory: /home/qinhaiyan/.cache/deep_gemm/tmp/2547744-b857efa2-cc51a02a-0b1ca76b
+Running NVCC command: cd /home/qinhaiyan/.cache/deep_gemm/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/.cache/deep_gemm/tmp/2547744-b857efa2-cc51a02a-0b1ca76b/kernel.cu -cubin -o /home/qinhaiyan/.cache/deep_gemm/tmp/2547744-b857efa2-cc51a02a-0b1ca76b/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 --ptxas-options=--verbose,--warn-on-local-memory-usage -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+Running NVCC PTX command: cd /home/qinhaiyan/.cache/deep_gemm/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/.cache/deep_gemm/tmp/2547744-b857efa2-cc51a02a-0b1ca76b/kernel.cu -ptx -o /home/qinhaiyan/.cache/deep_gemm/tmp/2547744-b857efa2-cc51a02a-0b1ca76b/kernel.ptx -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 --ptxas-options=--verbose,--warn-on-local-memory-usage -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+                     ^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/runner.py", line 942, in main
+    return run_task(args)
+           ^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/runner.py", line 828, in run_task
+    inputs = runtime.build_inputs()
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/runner.py", line 152, in build_inputs
+    return self._build_packed_fp8_gemm()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/runner.py", line 195, in _build_packed_fp8_gemm
+    weight_scale = transform_scale_ue8m0(weight_scale_blocks, mn=n)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang/python/sglang/srt/layers/quantization/fp8_utils.py", line 1540, in transform_scale_ue8m0
+    sf = get_mn_major_tma_aligned_packed_ue8m0_tensor(sf)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/utils/layout.py", line 65, in get_mn_major_tma_aligned_packed_ue8m0_tensor
+    return _get_C().get_mn_major_tma_aligned_packed_ue8m0_tensor(sf)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python/tvm_ffi/cython/function.pxi", line 968, in tvm_ffi.core.Function.__call__
+RuntimeError: Assertion error (/deepgemm/csrc/apis/../jit_kernels/impls/../../jit/compiler.hpp:246): not std::regex_search(output, std::regex(R"(Local memory used)"))

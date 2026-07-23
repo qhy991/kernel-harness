@@ -1,0 +1,45 @@
+{
+  "candidate": null,
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.04617599956691265,
+    "min_ms": 0.042847998440265656,
+    "p95_ms": 0.06748799979686737
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_indexer_wq_b_decode_m16",
+    "notes": "Real DSA indexer.wq_b; distinct from self_attn.q_b_proj.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 4096
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.transpose_and_pack_fp32_into_ue8m0.ec3b9684c2bb8bfe2a4ab795edf9c8eb): 0.28 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.c31fc6eeccfa5fafa39b8b4c118a64ff): 1.01 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.d0f19e248a607c7be413357fdc6365f6): 1.15 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.f9951f47ddd8790684efc74a5c181a30): 0.97 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.31881c6c30d49d611089bf5276e5becb): 0.96 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.8de64eda9437d97b2afe92427d9ec326): 1.03 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.246b8efbacca4be11cd6cf149c5d0947): 0.94 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.f29d40185a2bfdb0e798bcd28ca11583): 1.04 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.930417ca9e8c87a6ab2f543c374f4113): 0.48 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.bfd0a0d189da371a887c9161a2b71e3e): 0.55 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.1debcfeec7d769745d73cf36274e4d42): 1.41 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.010fbab8cc2d3daddd72a22fe95be18d): 0.66 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.5dc81ee38d4eecfc1897e515d9f6f961): 0.68 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.3cd114779e19b21baf572d52242df8f4): 1.22 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.1bafef43c02f6afb23a6d162a2c00f2a): 0.67 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.beb6dd21a97d1025c11ac2f733f3fa88): 1.30 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.9542c21266b83d4e8de7458813325d58): 0.66 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.e93883ee23f0b368a8544d68fbf6d9e8): 1.27 ms
+Load time (/home/qinhaiyan/.cache/deep_gemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.cdecc13041f1678ee16ca6a2ef231ad6): 0.67 ms

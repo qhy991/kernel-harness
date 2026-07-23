@@ -1,0 +1,54 @@
+{
+  "date": "2026-07-23",
+  "task": "production indexer.wq_b decode M16/M32",
+  "attempts": [
+    {
+      "id": "native-packed-triton",
+      "hypothesis": "A skinny-M Triton GEMM that consumes the caller's packed int32 UE8M0 scales can reduce launch and device time without an adapter.",
+      "delta": "N4096/K2048 persistent Triton kernel, block-N portfolio, M16 and M32 selected independently.",
+      "expected_effect": "Fewer resources and a shorter standalone GEMM than the stock one-wave DeepGEMM kernel.",
+      "observed": "The standalone graph M16 paired p50 was 1.2017885274220008x and M32 was 0.9858352137802722x.",
+      "correctness": "Rejected: six post-RoPE/quant query elements differed, maximum absolute difference 16.0; the real fp8_mqa_logits consumer changed 2044 logits and three top-k members.",
+      "profiler_delta": "M16 changed from a 148-CTA, 256-thread, 37-register TCGEN05/TMEM DeepGEMM kernel to a 256-CTA, 64-thread, 48-register classic-HMMA Triton kernel; NCU duration changed from 10.656 us to 8.416 us with no spills.",
+      "risk": "Small BF16 accumulation changes cross FP8 quantization bins and alter sparse-index selection.",
+      "decision": "reject_incorrect",
+      "rollback": "Do not install the experimental SGLang Triton module; retain candidate and profiler artifacts only."
+    },
+    {
+      "id": "triton-tile-portfolio",
+      "hypothesis": "Changing block-N, warps, or stages may restore the stock accumulation order while retaining the standalone gain.",
+      "delta": "Tested block-N 16/32/64/128 with two, four, or eight warps and stage variants.",
+      "expected_effect": "A tile schedule with both strict query correctness and lower region latency.",
+      "observed": "Every completed variant reproduced the same six query mismatches and maximum absolute difference 16.0; region graph p50 ranged from 0.9182164289403152x to 1.0917565314821693x.",
+      "correctness": "All variants failed the strict query gate.",
+      "profiler_delta": "The portfolio changed launch geometry but not the accumulation-order failure class.",
+      "risk": "A favorable region sample can hide deterministic downstream numerical corruption.",
+      "decision": "reject_incorrect",
+      "rollback": "Keep stock DeepGEMM."
+    },
+    {
+      "id": "stock-deepgemm-sms-budget",
+      "hypothesis": "Keep stock math but reduce the alternate-stream persistent grid during graph capture so the concurrent BF16 wk_weights_proj can make progress.",
+      "delta": "Graph-only source dispatch selected 48 SMs for M16 and 32 SMs for M32; eager, unknown-M, non-B200, and non-packed ABI cases returned to stock.",
+      "expected_effect": "Preserve exact output while reducing the full-region critical path.",
+      "observed": "A 50-pair exploratory sweep looked favorable, but all six independent 200-pair source-integrated series were slower: M16 p50 0.976093190205902x to 0.9913338728631986x and M32 p50 0.9845441328722635x to 0.9857650746960125x.",
+      "correctness": "Passed eager and graph replay with alternating cache poison.",
+      "profiler_delta": "Nsight Systems confirmed the requested 48/32-CTA grids. The M16 candidate graph node span increased from about 17.44 us to 21.44 us and the M32 span from about 19.10 us to 20.34 us.",
+      "risk": "Short noisy samples overfit graph scheduler jitter; reducing the grid does not guarantee concurrent graph-node launch.",
+      "decision": "reject_slower",
+      "rollback": "Archive the source patch, restore the SGLang worktree to stock, and expose no enable flag."
+    },
+    {
+      "id": "four-rank-sms-budget-diagnostic",
+      "hypothesis": "Concurrent rank-local graph replay may reveal a stable benefit that is not visible in a single-rank region.",
+      "delta": "Ran four independent B200 rank-local replicas under one exclusive all-GPU lock, reducing each paired sample by maximum rank latency.",
+      "expected_effect": "Confirm bitwise semantics and determine whether the graph-only SM budget remains beneficial under concurrent rank activity.",
+      "observed": "M16 paired p50 was 1.0167502481813555x with p10 0.8749054277417997x; M32 paired p50 was 0.9236276781447347x with p10 0.8169701258848163x.",
+      "correctness": "All four ranks passed bitwise eager and CUDA Graph output comparison at M16 and M32.",
+      "profiler_delta": "This was a timing and correctness diagnostic, not an additional profiler collection; the source-integrated Nsight Systems evidence remains authoritative for the graph schedule.",
+      "risk": "The host provides four GPUs, so this diagnostic cannot establish the unchanged TP8/DP8/EP8 production gate.",
+      "decision": "reject_below_threshold_and_regression",
+      "rollback": "Keep the result labeled diagnostic-only and retain stock production dispatch."
+    }
+  ]
+}

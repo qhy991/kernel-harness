@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "id": "glm52-production--indexer-wq-b-decode--b200--20260723a",
+  "date": "2026-07-23",
+  "model": "glm52-production",
+  "task": "glm52-production/indexer_wq_b_decode",
+  "op": "indexer.wq_b",
+  "family": "packed-fp8-linear-region",
+  "phase": "decode",
+  "shapes": {
+    "K": 2048,
+    "N": 4096,
+    "M_sweep": [
+      16,
+      32
+    ],
+    "weight_scale_abi": "packed int32 UE8M0"
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "f93f8867b4bc",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "SGLang ReplicatedLinear packed-FP8 dispatch to DeepGEMM inside Indexer._fused_q_prepare_and_store",
+  "bottleneck": {
+    "kind": "synchronization",
+    "evidence": "Nsight Compute showed a low-utilization one-wave persistent GEMM, while Nsight Systems showed that launch and stream-ordering costs dominate the production-shaped fused prepare/store region."
+  },
+  "approaches": [
+    {
+      "technique": "native-packed-triton-gemm",
+      "summary": "Implemented a small-M Triton GEMM that consumed the production int32 UE8M0 scale ABI directly and swept tile and warp configurations.",
+      "outcome": "incorrect",
+      "geomean_speedup": null,
+      "why": "Small BF16 projection differences crossed downstream FP8 quantization boundaries, changed score logits, and altered top-k membership, so standalone GEMM correctness was insufficient for the consumer contract."
+    },
+    {
+      "technique": "deepgemm-persistent-sm-budget",
+      "summary": "Kept DeepGEMM arithmetic and packed-scale handling intact but reduced the persistent grid during graph capture to seek overlap with the concurrent key projection.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The source-integrated paired CUDA-graph series showed that the smaller grid lengthened the fused region and did not create reliable graph-node concurrency."
+    },
+    {
+      "technique": "shape-exact-serving-dispatch",
+      "summary": "Added exact hardware, graph-capture, tensor-ABI, profile, allowlist, and M-bucket guards around the SM-budget experiment.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "Reachability and bitwise correctness passed, but the guarded source path was removed because its production-region performance gate failed."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "no-recipe"
+  },
+  "lesson": "For numerically sensitive projections that feed FP8 quantization and top-k selection, validate the complete consumer chain before treating GEMM-level tolerance as sufficient. When a persistent GEMM overlaps another stream, tune and gate on the captured multi-stream region; a faster isolated kernel or a smaller persistent grid can still lose after synchronization.",
+  "transfers_to": [
+    "small-M packed-FP8 projections feeding quantization or routing",
+    "CUDA-graph multi-stream regions on sm_100",
+    "persistent GEMMs overlapping independent projection work"
+  ],
+  "caveats": [
+    "No full GLM-5.2 checkpoint was available on the host for model-level output validation.",
+    "The required TP8 acceptance topology could not run on the four-GPU host; any TP4 result is diagnostic only.",
+    "The frozen glm52/index_q_upproj_decode task uses a different scale ABI and is not interchangeable with this production region."
+  ],
+  "agent": "Codex GPT-5"
+}

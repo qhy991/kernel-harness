@@ -1,0 +1,88 @@
+allocated physical GPU 0 (GPU-30b619de-87f2-1862-0d07-a595da8fe417) as logical GPU 0 for one locked command
+2026-07-23T11:08:30+00:00
+0, GPU-30b619de-87f2-1862-0d07-a595da8fe417, NVIDIA B200, 00000000:05:00.0, 202 MHz, 1965 MHz, 1000.00 W
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 00000000:06:00.0, 120 MHz, 1965 MHz, 1000.00 W
+2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 00000000:07:00.0, 120 MHz, 1965 MHz, 1000.00 W
+3, GPU-705cc39e-af1d-c4c0-d97d-4155237646af, NVIDIA B200, 00000000:08:00.0, 120 MHz, 1965 MHz, 1000.00 W
+python:      /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv/bin/python
+venv:        /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv
+cuda home:   /usr/local/cuda
+sglang:      checkout /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang (f93f8867b)
+gpu:         NVIDIA B200 sm_100
+visible gpus:1  CUDA_VISIBLE_DEVICES=0
+torch/cuda:  2.11.0+cu130 / 13.0
+M3 kernels:  present in SGLANG_DIR
+
+Environment check passed.
+bcd005409e65786af82c86f621507ebef12b2766
+ M serving_native/runner.py
+ M serving_native/selftest.py
+ M serving_native/workloads.py
+?? profile/
+?? serving_native/candidates/indexer_wq_b_packed.py
+?? serving_native/candidates/indexer_wq_b_region_sglang.py
+?? serving_native/candidates/indexer_wq_b_sglang_dispatch.py
+?? serving_native/indexer_region.py
+f93f8867b4bc124c9809c9110ec7361ed11b6b4a
+ M python/sglang/srt/layers/glm52_opt/fp8_gemm.py
+ M python/sglang/srt/layers/glm52_opt/registry.py
+ M test/registered/kernels/test_glm52_opt_registry.py
+?? python/sglang/srt/layers/glm52_opt/kernels/indexer_wq_b_packed.py
+f7004407c1bfb8895b1097ccf95b422248f3b034da8707301e19dd516fa8345c  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_sglang_dispatch.py
+ea20279f0c42ce32b51313e7b2b86e42026d64844719ef84a9f026ae61f910ed  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-v2-20260723/harness/profile_candidate_once.py
+dbf4ec957b85cae5df8ec12087fe4e6d7c39444f86b28e50d0874eea95370a59  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang/python/sglang/srt/layers/glm52_opt/kernels/indexer_wq_b_packed.py
+41eb0062dc0d67ea839741ff0d12d6a440377ade219792939f87eb0117e6a966  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang/python/sglang/srt/layers/glm52_opt/fp8_gemm.py
+73c23075b97b847572a9afda6fdd4262b18bb21aa2e8ec6a6d9251484f0e24c6  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang/python/sglang/srt/layers/glm52_opt/registry.py
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1148/16384 [00:00<00:01, 11475.36it/s]DeepGEMM warmup:  15%|█▌        | 2523/16384 [00:00<00:01, 12812.63it/s]DeepGEMM warmup:  24%|██▍       | 3921/16384 [00:00<00:00, 13344.41it/s]DeepGEMM warmup:  33%|███▎      | 5374/16384 [00:00<00:00, 13808.82it/s]DeepGEMM warmup:  41%|████▏     | 6788/16384 [00:00<00:00, 13927.35it/s]DeepGEMM warmup:  50%|█████     | 8217/16384 [00:00<00:00, 14049.33it/s]DeepGEMM warmup:  59%|█████▊    | 9622/16384 [00:00<00:00, 13993.85it/s]DeepGEMM warmup:  68%|██████▊   | 11110/16384 [00:00<00:00, 14274.33it/s]DeepGEMM warmup:  77%|███████▋  | 12631/16384 [00:00<00:00, 14563.60it/s]DeepGEMM warmup:  86%|████████▌ | 14088/16384 [00:01<00:00, 13960.11it/s]DeepGEMM warmup:  95%|█████████▍| 15490/16384 [00:01<00:00, 13268.61it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13497.26it/s]
+Traceback (most recent call last):
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-v2-20260723/harness/profile_candidate_once.py", line 99, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-v2-20260723/harness/profile_candidate_once.py", line 64, in main
+    candidate_once = _as_result(candidate.run(inputs, runtime))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_sglang_dispatch.py", line 45, in run
+    out = try_dispatch_fp8_gemm(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang/python/sglang/srt/layers/glm52_opt/dispatch.py", line 130, in try_dispatch_fp8_gemm
+    ok, path = run_fp8_gemm(
+               ^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang/python/sglang/srt/layers/glm52_opt/fp8_gemm.py", line 220, in run_fp8_gemm
+    if run_indexer_wq_b_packed(x_fp8, w_fp8, x_scale, w_scale, out):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang/python/sglang/srt/layers/glm52_opt/kernels/indexer_wq_b_packed.py", line 109, in run_indexer_wq_b_packed
+    _indexer_wq_b_packed_kernel[(_N // _BLOCK_N,)](
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv/lib/python3.12/site-packages/triton/runtime/jit.py", line 370, in <lambda>
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv/lib/python3.12/site-packages/triton/runtime/jit.py", line 720, in run
+    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv/lib/python3.12/site-packages/triton/runtime/jit.py", line 849, in _do_compile
+    kernel = self.compile(src, target=target, options=options.__dict__)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv/lib/python3.12/site-packages/triton/compiler/compiler.py", line 304, in compile
+    module = src.make_ir(target, options, codegen_fns, module_map, context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv/lib/python3.12/site-packages/triton/compiler/compiler.py", line 80, in make_ir
+    return ast_to_ttir(self.fn, self, context=context, options=options, codegen_fns=codegen_fns,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+triton.compiler.errors.CompilationError: at 18:28:
+    stride_wn,
+    stride_wk,
+    stride_xm,
+    stride_xk,
+    stride_sxm,
+    stride_sxpack,
+    stride_swn,
+    stride_swpack,
+    stride_om,
+    stride_on,
+):
+    n0 = tl.program_id(0) * _BLOCK_N
+                            ^
+NameError("Cannot access global variable _BLOCK_N from within @jit'ed function. Triton kernels can only access global variables that are instanstiated as constexpr (`x = triton.language.constexpr(42)`). Note that this is different from annotating a variable as constexpr (`x: triton.language.constexpr = 42`), which is not supported.  Alternatively, set the envvar TRITON_ALLOW_NON_CONSTEXPR_GLOBALS=1, but we do not promise to support this forever.")

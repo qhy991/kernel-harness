@@ -1,0 +1,25 @@
+Generating SQLite file /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_candidate.sqlite from /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_candidate.nsys-rep
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_candidate.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances  Avg (ns)  Med (ns)  Min (ns)  Max (ns)  StdDev (ns)         Name       
+ --------  ---------------  ---------  --------  --------  --------  --------  -----------  ------------------
+    100.0             4800          1    4800.0    4800.0      4800      4800          0.0  _packed_ue8m0_gemm
+
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_candidate.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_gpu_trace.py]... 
+
+ ** CUDA GPU Trace (cuda_gpu_trace):
+
+ Start (ns)  Duration (ns)  CorrId  GrdX  GrdY  GrdZ  BlkX  BlkY  BlkZ  Reg/Trd  StcSMem (MB)  DymSMem (MB)  Bytes (MB)  Throughput (MB/s)  SrcMemKd  DstMemKd      Device       Ctx  GreenCtx  Strm         Name       
+ ----------  -------------  ------  ----  ----  ----  ----  ----  ----  -------  ------------  ------------  ----------  -----------------  --------  --------  ---------------  ---  --------  ----  ------------------
+   37871012           4800       8   256     1     1    64     1     1       48         0.000         0.029                                                     NVIDIA B200 (0)    1             142  _packed_ue8m0_gemm
+
+Processing [/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-graph-v2-20260723/reports/nsys_m16_candidate.sqlite] with [/opt/nvidia/nsight-systems/2025.6.3/host-linux-x64/reports/cuda_kern_exec_trace.py]... 
+
+ ** CUDA Kernel Launch & Exec Time Trace (cuda_kern_exec_trace):
+
+ API Start (ns)  API Dur (ns)  Queue Start (ns)  Queue Dur (ns)  Kernel Start (ns)  Kernel Dur (ns)  Total Dur (ns)    PID      TID    DevId       API Function          GridXYZ         BlockXYZ        Kernel Name    
+ --------------  ------------  ----------------  --------------  -----------------  ---------------  --------------  -------  -------  -----  ----------------------  --------------  --------------  ------------------
+       37795535         76298                                             37871012             4800           80277  2864848  2864848      0  cudaGraphLaunch_v10000   256    1    1    64    1    1  _packed_ue8m0_gemm
+

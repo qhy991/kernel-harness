@@ -29,6 +29,10 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## deepgemm-persistent-sm-budget
+
+- `glm52-production--indexer-wq-b-decode--b200--20260723a` [no-win] indexer.wq_b/decode — For numerically sensitive projections that feed FP8 quantization and top-k selection, validate the complete consumer chain before treating GEMM-level tolerance as sufficient. When a persistent GEMM overlaps another stream, tune and gate on the captured multi-stream region; a faster isolated kernel or a smaller persistent grid can still lose after synchronization.
+
 ## direct-output-two-stage-fallback
 
 - `glm52--routed_swiglu_prefill--b200--20260715a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — Contiguous SwiGLU+FP8 GLM prefill wins that write quantized payloads into provided out buffers ARE real sglang drop-ins at the dsv4/sgl_kernel launch site. If integrate fails on Float8, fix the harness compare path before abandoning the solution.
@@ -77,6 +81,10 @@
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 
+## native-packed-triton-gemm
+
+- `glm52-production--indexer-wq-b-decode--b200--20260723a` [no-win] indexer.wq_b/decode — For numerically sensitive projections that feed FP8 quantization and top-k selection, validate the complete consumer chain before treating GEMM-level tolerance as sufficient. When a persistent GEMM overlaps another stream, tune and gate on the captured multi-stream region; a faster isolated kernel or a smaller persistent grid can still lose after synchronization.
+
 ## packed-deepgemm-lower-op
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
@@ -113,6 +121,10 @@
 ## sglang-triton-w8a8-block-fp8
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## shape-exact-serving-dispatch
+
+- `glm52-production--indexer-wq-b-decode--b200--20260723a` [no-win] indexer.wq_b/decode — For numerically sensitive projections that feed FP8 quantization and top-k selection, validate the complete consumer chain before treating GEMM-level tolerance as sufficient. When a persistent GEMM overlaps another stream, tune and gate on the captured multi-stream region; a faster isolated kernel or a smaller persistent grid can still lose after synchronization.
 
 ## triton-direct-active-row-kernel
 

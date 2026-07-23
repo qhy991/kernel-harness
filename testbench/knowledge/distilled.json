@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -62,6 +62,25 @@
       "recurring": true
     },
     {
+      "class": "synchronization::shape-exact-serving-dispatch",
+      "bottleneck": "synchronization",
+      "technique": "shape-exact-serving-dispatch",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer.wq_b"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Reachability and bitwise correctness passed, but the guarded source path was removed because its production-region performance gate failed."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "synchronization::routing-method-topk-type-1",
       "bottleneck": "synchronization",
       "technique": "routing-method-topk-type-1",
@@ -75,6 +94,44 @@
       ],
       "whys": [
         "Correctness passed, but repeat-3 regressed/noised out: geomean speedup 1.002 and conservative min speedup 0.8679. Keep routing_method_type=2 for this task."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::native-packed-triton-gemm",
+      "bottleneck": "synchronization",
+      "technique": "native-packed-triton-gemm",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer.wq_b"
+      ],
+      "outcomes": [
+        "incorrect"
+      ],
+      "whys": [
+        "Small BF16 projection differences crossed downstream FP8 quantization boundaries, changed score logits, and altered top-k membership, so standalone GEMM correctness was insufficient for the consumer contract."
+      ],
+      "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::deepgemm-persistent-sm-budget",
+      "bottleneck": "synchronization",
+      "technique": "deepgemm-persistent-sm-budget",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer.wq_b"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The source-integrated paired CUDA-graph series showed that the smaller grid lengthened the fused region and did not create reliable graph-node concurrency."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

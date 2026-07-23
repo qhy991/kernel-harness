@@ -1,0 +1,48 @@
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   8%|▊         | 1262/16384 [00:00<00:01, 12618.81it/s]DeepGEMM warmup:  17%|█▋        | 2719/16384 [00:00<00:00, 13762.17it/s]DeepGEMM warmup:  26%|██▌       | 4196/16384 [00:00<00:00, 14219.03it/s]DeepGEMM warmup:  36%|███▌      | 5931/16384 [00:00<00:00, 15454.42it/s]DeepGEMM warmup:  47%|████▋     | 7712/16384 [00:00<00:00, 16301.96it/s]DeepGEMM warmup:  57%|█████▋    | 9343/16384 [00:00<00:00, 16144.74it/s]DeepGEMM warmup:  67%|██████▋   | 10958/16384 [00:00<00:00, 15936.58it/s]DeepGEMM warmup:  77%|███████▋  | 12553/16384 [00:00<00:00, 15678.86it/s]DeepGEMM warmup:  86%|████████▌ | 14122/16384 [00:00<00:00, 14670.91it/s]DeepGEMM warmup:  95%|█████████▌| 15601/16384 [00:01<00:00, 13712.32it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 14494.24it/s]
+{
+  "candidate": null,
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.4939200133085251,
+    "min_ms": 0.4496000111103058,
+    "p95_ms": 0.4496000111103058
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "reference_samples_ms": [
+    0.5382400155067444,
+    0.4496000111103058
+  ],
+  "schema_version": 1,
+  "timing_contract": "maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "indexer_fused_prepare_store_fp8",
+    "name": "indexer_fused_prepare_store_fp8_decode_m16_eager_dual_stream",
+    "notes": "Production-shaped FP8 decode region: packed indexer.wq_b on the alternate stream overlaps fused BF16 wk_weights_proj on the current stream, followed by fused Q/K preparation and page-64 index-K cache storage.",
+    "params": {
+      "execution_mode": "eager_dual_stream",
+      "fp8_block_size": [
+        128,
+        128
+      ],
+      "head_dim": 128,
+      "hidden": 6144,
+      "is_neox_style": false,
+      "layer_norm_eps": 1e-06,
+      "m": 16,
+      "max_position_embeddings": 1048576,
+      "n_heads": 32,
+      "page_size": 64,
+      "q_lora_rank": 2048,
+      "rope_head_dim": 64,
+      "rope_scaling": null,
+      "rope_theta": 8000000.0,
+      "wk_weights_output": 160,
+      "wq_output": 4096
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+    "world_size": 1
+  }
+}

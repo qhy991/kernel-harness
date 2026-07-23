@@ -1,0 +1,190 @@
+diff --git a/python/sglang/srt/layers/attention/dsa/dsa_indexer.py b/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
+index 76bab29f2..9eda87628 100644
+--- a/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
++++ b/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
+@@ -780,8 +780,12 @@ class Indexer(MultiPlatformOp):
+         # on the GEMMs it consumes, not on the other side's fused kernel.
+         current_stream = torch.cuda.current_stream()
+         self.alt_stream.wait_stream(current_stream)
++        wq_num_sms = self._graph_wq_overlap_num_sms(q_lora)
+         with torch.cuda.stream(self.alt_stream):
+-            q = self.wq_b(q_lora)[0].view(-1, self.n_heads, self.head_dim)
++            with deep_gemm_wrapper.configure_deep_gemm_num_sms(wq_num_sms):
++                q = self.wq_b(q_lora)[0].view(
++                    -1, self.n_heads, self.head_dim
++                )
+             if num_tokens is not None:
+                 q = q[:num_tokens]
+ 
+@@ -813,6 +817,39 @@ class Indexer(MultiPlatformOp):
+         current_stream.wait_stream(self.alt_stream)
+         return q_fp8, weights
+ 
++    def _graph_wq_overlap_num_sms(self, q_lora: torch.Tensor) -> Optional[int]:
++        """Select the exact B200 packed-FP8 graph buckets, else stock.
++
++        The SM budget changes only the persistent grid captured into the graph;
++        it does not replace the DeepGEMM kernel or change its packed-scale ABI.
++        Eager calls deliberately return ``None`` because per-call configuration
++        adds host latency and the production decode win is graph-replay-only.
++        """
++        if not torch.cuda.is_current_stream_capturing() or self.sm_count != 148:
++            return None
++        weight = getattr(self.wq_b, "weight", None)
++        weight_scale = getattr(self.wq_b, "weight_scale_inv", None)
++        if (
++            weight is None
++            or weight_scale is None
++            or tuple(q_lora.shape[1:]) != (2048,)
++            or tuple(weight.shape) != (4096, 2048)
++            or tuple(weight_scale.shape) != (4096, 4)
++            or q_lora.dtype != torch.bfloat16
++            or weight.dtype != torch.float8_e4m3fn
++            or weight_scale.dtype != torch.int32
++            or self.n_heads != 32
++            or self.head_dim != 128
++            or self.block_size != 128
++            or self.scale_fmt != "ue8m0"
++        ):
++            return None
++        from sglang.srt.layers.glm52_opt.dispatch import (
++            try_indexer_wq_overlap_num_sms,
++        )
++
++        return try_indexer_wq_overlap_num_sms(int(q_lora.shape[0]))
++
+     @staticmethod
+     def _update_rope_guarded(dst: torch.Tensor, src: torch.Tensor) -> None:
+         # On AMD with in-place RoPE kernels, self-aliasing can occur;
+diff --git a/python/sglang/srt/layers/glm52_opt/dispatch.py b/python/sglang/srt/layers/glm52_opt/dispatch.py
+index 949d174f4..8c42bd1e1 100644
+--- a/python/sglang/srt/layers/glm52_opt/dispatch.py
++++ b/python/sglang/srt/layers/glm52_opt/dispatch.py
+@@ -83,6 +83,41 @@ def _current_phase(token_num: int) -> str:
+     return infer_glm52_phase(get_forward_mode(), token_num)
+ 
+ 
++_INDEXER_WQ_GRAPH_SMS = {16: 48, 32: 32}
++
++
++def try_indexer_wq_overlap_num_sms(m: int) -> Optional[int]:
++    """Return the validated graph-capture SM budget, or keep stock scheduling.
++
++    The caller owns graph/ABI/hardware checks. Keeping policy lookup here makes
++    the source path obey the same serving-safe profile, explicit op allowlist,
++    per-M restriction, and hit-counter contract as every other GLM-5.2 swap.
++    """
++    if not config.is_enabled():
++        return None
++    phase = _current_phase(m)
++    spec = lookup("indexer_wq_overlap", phase, m=m)
++    if spec is None or spec.kind != "indexer":
++        _record_miss(
++            "indexer_wq_overlap_no_spec",
++            "indexer_wq_overlap",
++            phase,
++            m=m,
++        )
++        return None
++    num_sms = _INDEXER_WQ_GRAPH_SMS.get(m)
++    if num_sms is None:
++        _record_miss(
++            "indexer_wq_overlap_unsupported_m",
++            "indexer_wq_overlap",
++            phase,
++            m=m,
++        )
++        return None
++    _record_hit("indexer/wq_overlap_sms", "indexer_wq_overlap", phase, m=m)
++    return num_sms
++
++
+ def _nvtx_range(name: str):
+     """Context manager for Nsight NVTX ranges (no-op if unavailable)."""
+     from contextlib import contextmanager
+diff --git a/python/sglang/srt/layers/glm52_opt/registry.py b/python/sglang/srt/layers/glm52_opt/registry.py
+index 8b066cc89..d67514b4d 100644
+--- a/python/sglang/srt/layers/glm52_opt/registry.py
++++ b/python/sglang/srt/layers/glm52_opt/registry.py
+@@ -54,6 +54,12 @@ _DECODE: dict[str, KernelSpec] = {
+         "best-hechenxi-0720/index_q_upproj_decode",
+         "fp8_gemm",
+     ),
++    "indexer_wq_overlap": KernelSpec(
++        "indexer_wq_overlap",
++        "decode",
++        "source:Indexer._fused_q_prepare_and_store",
++        "indexer",
++    ),
+     "moe_gate_proj": KernelSpec(
+         "moe_gate_proj", "decode", "best/moe_gate_proj_decode_hbm40", "moe_masked"
+     ),
+@@ -103,6 +109,13 @@ _PREFILL_FULL: dict[str, KernelSpec] = {
+     ),
+ }
+ 
++# Decode buckets that have completed an operator-level graph oracle. This
++# built-in restriction is intersected with the optional environment allowlist,
++# so unknown/padded M never inherits a nearby overlap schedule.
++_VALIDATED_DECODE_M: dict[str, frozenset[int]] = {
++    "indexer_wq_overlap": frozenset({16, 32}),
++}
++
+ 
+ def _decode_table() -> dict[str, KernelSpec]:
+     """Profile / allowlist gated decode registry.
+@@ -157,6 +170,9 @@ def lookup(
+         return None
+     if spec is None or not spec.enabled:
+         return None
++    validated_m = _VALIDATED_DECODE_M.get(op_name) if phase == "decode" else None
++    if validated_m is not None and (m is None or int(m) not in validated_m):
++        return None
+     allowed_m = opt_m_buckets().get(op_name)
+     if allowed_m is not None and (m is None or int(m) not in allowed_m):
+         return None
+diff --git a/test/registered/kernels/test_glm52_opt_registry.py b/test/registered/kernels/test_glm52_opt_registry.py
+index 5075b4fcd..20d9c9fe3 100644
+--- a/test/registered/kernels/test_glm52_opt_registry.py
++++ b/test/registered/kernels/test_glm52_opt_registry.py
+@@ -45,6 +45,10 @@ def test_prefill_full_profile():
+ 
+ def test_decode_registry():
+     assert lookup("dsa_decode_attn", "decode") is not None
++    assert lookup("indexer_wq_overlap", "decode", m=16) is not None
++    assert lookup("indexer_wq_overlap", "decode", m=32) is not None
++    assert lookup("indexer_wq_overlap", "decode", m=64) is None
++    assert lookup("indexer_wq_overlap", "decode") is None
+ 
+ 
+ def test_serving_safe_requires_explicit_allowlist():
+@@ -100,6 +104,29 @@ def test_m_bucket_selectively_falls_back():
+                 os.environ[key] = old_value
+ 
+ 
++def test_indexer_wq_overlap_requires_explicit_allowlist():
++    old_profile = os.environ.get("SGLANG_GLM52_OPT_PROFILE")
++    old_ops = os.environ.get("SGLANG_GLM52_OPT_OPS")
++    try:
++        os.environ["SGLANG_GLM52_OPT_PROFILE"] = "serving_safe"
++        os.environ.pop("SGLANG_GLM52_OPT_OPS", None)
++        assert lookup("indexer_wq_overlap", "decode", m=16) is None
++
++        os.environ["SGLANG_GLM52_OPT_OPS"] = "indexer_wq_overlap"
++        assert lookup("indexer_wq_overlap", "decode", m=16) is not None
++        assert lookup("indexer_wq_overlap", "decode", m=32) is not None
++        assert lookup("indexer_wq_overlap", "decode", m=64) is None
++    finally:
++        if old_profile is None:
++            os.environ.pop("SGLANG_GLM52_OPT_PROFILE", None)
++        else:
++            os.environ["SGLANG_GLM52_OPT_PROFILE"] = old_profile
++        if old_ops is None:
++            os.environ.pop("SGLANG_GLM52_OPT_OPS", None)
++        else:
++            os.environ["SGLANG_GLM52_OPT_OPS"] = old_ops
++
++
+ def test_forward_m_context_tracks_local_bucket():
+     try:
+         set_forward_mode(None, 16)

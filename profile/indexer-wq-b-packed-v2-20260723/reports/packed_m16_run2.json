@@ -1,0 +1,35 @@
+{
+  "candidate": {
+    "median_ms": 0.044304000213742256,
+    "min_ms": 0.03868800029158592,
+    "p95_ms": 0.06207999959588051,
+    "paired_p10_speedup": 1.0027738654229226,
+    "paired_p90_speedup": 1.5584627656587176,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+    "speedup": 1.2989204900108278
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.05246399901807308,
+    "min_ms": 0.04598399996757507,
+    "p95_ms": 0.08303999900817871
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_indexer_wq_b_decode_m16",
+    "notes": "Real DSA indexer.wq_b; distinct from self_attn.q_b_proj.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 4096
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}

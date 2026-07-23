@@ -1,0 +1,274 @@
+2026-07-23T10:42:12+00:00
+0, GPU-30b619de-87f2-1862-0d07-a595da8fe417, NVIDIA B200, 00000000:05:00.0, 120 MHz, 1965 MHz, 1000.00 W
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 00000000:06:00.0, 120 MHz, 1965 MHz, 1000.00 W
+2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 00000000:07:00.0, 120 MHz, 1965 MHz, 1000.00 W
+3, GPU-705cc39e-af1d-c4c0-d97d-4155237646af, NVIDIA B200, 00000000:08:00.0, 120 MHz, 1965 MHz, 1000.00 W
+python:      /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv/bin/python
+venv:        /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/.venv
+cuda home:   /usr/local/cuda
+sglang:      checkout /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/sglang (f93f8867b)
+gpu:         NVIDIA B200 sm_100
+visible gpus:1  CUDA_VISIBLE_DEVICES=1
+torch/cuda:  2.11.0+cu130 / 13.0
+M3 kernels:  present in SGLANG_DIR
+
+Environment check passed.
+bcd005409e65786af82c86f621507ebef12b2766
+?? profile/
+?? serving_native/candidates/indexer_wq_b_packed.py
+f93f8867b4bc124c9809c9110ec7361ed11b6b4a
+0c385ac56c15edc6ef3e0c909ea07d4b5be45c95683ac12fb6e0515515879103  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py
+3f5721629133187de2be26284f56fa6f4d6c6870747a712e2b907e2d89ec5bef  /home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-v1-20260723/harness/profile_candidate_once.py
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   0%|          | 1/16384 [00:02<12:50:36,  2.82s/it]DeepGEMM warmup:   0%|          | 65/16384 [00:05<20:17, 13.40it/s]  DeepGEMM warmup:   1%|          | 129/16384 [00:08<15:35, 17.37it/s]DeepGEMM warmup:   1%|          | 145/16384 [00:11<21:13, 12.75it/s]DeepGEMM warmup:   2%|▏         | 257/16384 [00:14<12:05, 22.24it/s]DeepGEMM warmup:   2%|▏         | 321/16384 [00:17<12:02, 22.24it/s]DeepGEMM warmup:   2%|▏         | 385/16384 [00:20<11:54, 22.38it/s]DeepGEMM warmup:   3%|▎         | 449/16384 [00:22<12:02, 22.06it/s]DeepGEMM warmup:   3%|▎         | 513/16384 [00:25<12:02, 21.98it/s]DeepGEMM warmup:   4%|▎         | 577/16384 [00:28<11:53, 22.14it/s]DeepGEMM warmup:   4%|▍         | 641/16384 [00:31<11:38, 22.54it/s]DeepGEMM warmup:   5%|▍         | 769/16384 [00:34<08:44, 29.78it/s]DeepGEMM warmup:   5%|▌         | 833/16384 [00:37<09:24, 27.56it/s]DeepGEMM warmup:   5%|▌         | 897/16384 [00:40<10:04, 25.62it/s]DeepGEMM warmup:   6%|▋         | 1025/16384 [00:43<08:16, 30.96it/s]DeepGEMM warmup:   9%|▉         | 1441/16384 [00:45<03:48, 65.45it/s]DeepGEMM warmup:  10%|▉         | 1585/16384 [00:48<04:02, 61.11it/s]DeepGEMM warmup:  16%|█▋        | 2689/16384 [00:51<01:27, 156.73it/s]DeepGEMM warmup:  25%|██▌       | 4103/16384 [00:51<00:34, 360.92it/s]DeepGEMM warmup:  34%|███▍      | 5566/16384 [00:51<00:16, 652.50it/s]DeepGEMM warmup:  43%|████▎     | 7000/16384 [00:51<00:09, 1040.73it/s]DeepGEMM warmup:  51%|█████▏    | 8405/16384 [00:52<00:05, 1547.30it/s]DeepGEMM warmup:  60%|█████▉    | 9827/16384 [00:52<00:02, 2215.09it/s]DeepGEMM warmup:  69%|██████▊   | 11234/16384 [00:52<00:01, 3045.01it/s]DeepGEMM warmup:  78%|███████▊  | 12734/16384 [00:52<00:00, 4131.83it/s]DeepGEMM warmup:  86%|████████▌ | 14062/16384 [00:52<00:00, 5181.13it/s]DeepGEMM warmup:  94%|█████████▍| 15388/16384 [00:52<00:00, 6226.29it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:52<00:00, 311.17it/s] 
+{
+  "candidate": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+  "correctness": "passed",
+  "profile_range": "profile_indexer_wq_b_candidate",
+  "workload": "linear_indexer_wq_b_decode_m16"
+}
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   8%|▊         | 1231/16384 [00:00<00:01, 12304.82it/s]DeepGEMM warmup:  16%|█▋        | 2690/16384 [00:00<00:01, 13634.29it/s]DeepGEMM warmup:  25%|██▌       | 4175/16384 [00:00<00:00, 14187.74it/s]DeepGEMM warmup:  35%|███▍      | 5693/16384 [00:00<00:00, 14576.75it/s]DeepGEMM warmup:  44%|████▎     | 7151/16384 [00:00<00:00, 14343.04it/s]DeepGEMM warmup:  52%|█████▏    | 8586/16384 [00:00<00:00, 13310.28it/s]DeepGEMM warmup:  61%|██████▏   | 10065/16384 [00:00<00:00, 13763.84it/s]DeepGEMM warmup:  71%|███████   | 11585/16384 [00:00<00:00, 14200.95it/s]DeepGEMM warmup:  80%|███████▉  | 13044/16384 [00:00<00:00, 14317.05it/s]DeepGEMM warmup:  88%|████████▊ | 14483/16384 [00:01<00:00, 13751.07it/s]DeepGEMM warmup:  97%|█████████▋| 15867/16384 [00:01<00:00, 13063.71it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13568.07it/s]
+{
+  "candidate": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+  "correctness": "passed",
+  "profile_range": "profile_indexer_wq_b_candidate",
+  "workload": "linear_indexer_wq_b_decode_m32"
+}
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   8%|▊         | 1238/16384 [00:00<00:01, 12376.00it/s]DeepGEMM warmup:  16%|█▋        | 2671/16384 [00:00<00:01, 13519.37it/s]DeepGEMM warmup:  25%|██▌       | 4145/16384 [00:00<00:00, 14074.01it/s]DeepGEMM warmup:  34%|███▍      | 5641/16384 [00:00<00:00, 14420.35it/s]DeepGEMM warmup:  44%|████▎     | 7152/16384 [00:00<00:00, 14666.76it/s]DeepGEMM warmup:  53%|█████▎    | 8655/16384 [00:00<00:00, 14787.32it/s]DeepGEMM warmup:  62%|██████▏   | 10137/16384 [00:00<00:00, 14797.33it/s]DeepGEMM warmup:  71%|███████▏  | 11682/16384 [00:00<00:00, 15003.44it/s]DeepGEMM warmup:  80%|████████  | 13183/16384 [00:00<00:00, 14741.91it/s]DeepGEMM warmup:  89%|████████▉ | 14659/16384 [00:01<00:00, 13976.56it/s]DeepGEMM warmup:  98%|█████████▊| 16065/16384 [00:01<00:00, 13162.43it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13945.70it/s]
+{
+  "candidate": {
+    "median_ms": 0.04412800073623657,
+    "min_ms": 0.03840000182390213,
+    "p95_ms": 0.058880001306533813,
+    "paired_p10_speedup": 0.9524405511442469,
+    "paired_p90_speedup": 1.4672594844843407,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+    "speedup": 1.156965557271148
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.05233599990606308,
+    "min_ms": 0.045024000108242035,
+    "p95_ms": 0.06911999732255936
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_indexer_wq_b_decode_m16",
+    "notes": "Real DSA indexer.wq_b; distinct from self_attn.q_b_proj.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 4096
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   8%|▊         | 1337/16384 [00:00<00:01, 13362.69it/s]DeepGEMM warmup:  17%|█▋        | 2774/16384 [00:00<00:00, 13952.57it/s]DeepGEMM warmup:  26%|██▌       | 4228/16384 [00:00<00:00, 14220.35it/s]DeepGEMM warmup:  35%|███▍      | 5657/16384 [00:00<00:00, 14246.94it/s]DeepGEMM warmup:  43%|████▎     | 7109/16384 [00:00<00:00, 14343.74it/s]DeepGEMM warmup:  52%|█████▏    | 8575/16384 [00:00<00:00, 14448.73it/s]DeepGEMM warmup:  61%|██████▏   | 10041/16384 [00:00<00:00, 14515.76it/s]DeepGEMM warmup:  70%|███████   | 11526/16384 [00:00<00:00, 14620.97it/s]DeepGEMM warmup:  79%|███████▉  | 13006/16384 [00:00<00:00, 14676.60it/s]DeepGEMM warmup:  88%|████████▊ | 14474/16384 [00:01<00:00, 13975.97it/s]DeepGEMM warmup:  97%|█████████▋| 15879/16384 [00:01<00:00, 13201.15it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13854.96it/s]
+{
+  "candidate": {
+    "median_ms": 0.045392001047730446,
+    "min_ms": 0.038656000047922134,
+    "p95_ms": 0.0626240000128746,
+    "paired_p10_speedup": 1.0019841421079998,
+    "paired_p90_speedup": 1.5092807795126857,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+    "speedup": 1.176726138213903
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.053744001314044,
+    "min_ms": 0.046431999653577805,
+    "p95_ms": 0.07731200009584427
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_indexer_wq_b_decode_m32",
+    "notes": "Real DSA indexer.wq_b; distinct from self_attn.q_b_proj.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 4096
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   9%|▉         | 1455/16384 [00:00<00:01, 14546.75it/s]DeepGEMM warmup:  18%|█▊        | 2910/16384 [00:00<00:00, 14425.07it/s]DeepGEMM warmup:  27%|██▋       | 4392/16384 [00:00<00:00, 14600.34it/s]DeepGEMM warmup:  36%|███▌      | 5886/16384 [00:00<00:00, 14732.14it/s]DeepGEMM warmup:  45%|████▍     | 7360/16384 [00:00<00:00, 14623.54it/s]DeepGEMM warmup:  54%|█████▍    | 8847/16384 [00:00<00:00, 14704.18it/s]DeepGEMM warmup:  63%|██████▎   | 10318/16384 [00:00<00:00, 14653.91it/s]DeepGEMM warmup:  73%|███████▎  | 11909/16384 [00:00<00:00, 15051.20it/s]DeepGEMM warmup:  82%|████████▏ | 13415/16384 [00:00<00:00, 14518.76it/s]DeepGEMM warmup:  91%|█████████ | 14871/16384 [00:01<00:00, 13775.57it/s]DeepGEMM warmup:  99%|█████████▉| 16258/16384 [00:01<00:00, 13002.89it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 14030.75it/s]
+{
+  "candidate": {
+    "median_ms": 0.04545599967241287,
+    "min_ms": 0.036928001791238785,
+    "p95_ms": 0.07196799665689468,
+    "paired_p10_speedup": 0.8803300707864914,
+    "paired_p90_speedup": 1.572331129016862,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+    "speedup": 1.2981159630619858
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.056063998490571976,
+    "min_ms": 0.045152001082897186,
+    "p95_ms": 0.08748800307512283
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_indexer_wq_b_decode_m16",
+    "notes": "Real DSA indexer.wq_b; distinct from self_attn.q_b_proj.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 4096
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1190/16384 [00:00<00:01, 11892.78it/s]DeepGEMM warmup:  16%|█▌        | 2576/16384 [00:00<00:01, 13046.38it/s]DeepGEMM warmup:  24%|██▍       | 3986/16384 [00:00<00:00, 13526.09it/s]DeepGEMM warmup:  33%|███▎      | 5399/16384 [00:00<00:00, 13762.57it/s]DeepGEMM warmup:  42%|████▏     | 6833/16384 [00:00<00:00, 13967.39it/s]DeepGEMM warmup:  51%|█████     | 8274/16384 [00:00<00:00, 14116.20it/s]DeepGEMM warmup:  59%|█████▉    | 9706/16384 [00:00<00:00, 14179.19it/s]DeepGEMM warmup:  68%|██████▊   | 11124/16384 [00:00<00:00, 14160.87it/s]DeepGEMM warmup:  77%|███████▋  | 12646/16384 [00:00<00:00, 14488.73it/s]DeepGEMM warmup:  86%|████████▌ | 14095/16384 [00:01<00:00, 14018.37it/s]DeepGEMM warmup:  95%|█████████▍| 15501/16384 [00:01<00:00, 13325.89it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13558.58it/s]
+{
+  "candidate": {
+    "median_ms": 0.0453919991850853,
+    "min_ms": 0.0390079990029335,
+    "p95_ms": 0.05097600072622299,
+    "paired_p10_speedup": 1.021739078561902,
+    "paired_p90_speedup": 1.5730680691134666,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+    "speedup": 1.2824172556628715
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.0533440001308918,
+    "min_ms": 0.0459199994802475,
+    "p95_ms": 0.08044800162315369
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_indexer_wq_b_decode_m32",
+    "notes": "Real DSA indexer.wq_b; distinct from self_attn.q_b_proj.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 4096
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   8%|▊         | 1282/16384 [00:00<00:01, 12811.83it/s]DeepGEMM warmup:  17%|█▋        | 2766/16384 [00:00<00:00, 14002.88it/s]DeepGEMM warmup:  26%|██▌       | 4289/16384 [00:00<00:00, 14561.18it/s]DeepGEMM warmup:  36%|███▌      | 5817/16384 [00:00<00:00, 14843.72it/s]DeepGEMM warmup:  45%|████▍     | 7365/16384 [00:00<00:00, 15072.34it/s]DeepGEMM warmup:  54%|█████▍    | 8877/16384 [00:00<00:00, 15086.13it/s]DeepGEMM warmup:  63%|██████▎   | 10389/16384 [00:00<00:00, 15094.83it/s]DeepGEMM warmup:  73%|███████▎  | 12011/16384 [00:00<00:00, 15450.61it/s]DeepGEMM warmup:  83%|████████▎ | 13557/16384 [00:00<00:00, 14699.73it/s]DeepGEMM warmup:  92%|█████████▏| 15035/16384 [00:01<00:00, 13854.44it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 14166.90it/s]
+{
+  "candidate": {
+    "median_ms": 0.04476800002157688,
+    "min_ms": 0.0395519994199276,
+    "p95_ms": 0.05548800155520439,
+    "paired_p10_speedup": 1.0172414338816922,
+    "paired_p90_speedup": 1.6518126631210404,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+    "speedup": 1.277005192783486
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.05585600063204765,
+    "min_ms": 0.046592000871896744,
+    "p95_ms": 0.07327999919652939
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_indexer_wq_b_decode_m16",
+    "notes": "Real DSA indexer.wq_b; distinct from self_attn.q_b_proj.",
+    "params": {
+      "k": 2048,
+      "m": 16,
+      "n": 4096
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   6%|▌         | 913/16384 [00:00<00:01, 9123.96it/s]DeepGEMM warmup:  12%|█▏        | 1983/16384 [00:00<00:01, 10049.67it/s]DeepGEMM warmup:  19%|█▉        | 3087/16384 [00:00<00:01, 10500.04it/s]DeepGEMM warmup:  26%|██▌       | 4191/16384 [00:00<00:01, 10712.97it/s]DeepGEMM warmup:  32%|███▏      | 5282/16384 [00:00<00:01, 10782.45it/s]DeepGEMM warmup:  39%|███▉      | 6374/16384 [00:00<00:00, 10826.55it/s]DeepGEMM warmup:  46%|████▌     | 7464/16384 [00:00<00:00, 10850.45it/s]DeepGEMM warmup:  52%|█████▏    | 8550/16384 [00:00<00:00, 10845.12it/s]DeepGEMM warmup:  59%|█████▉    | 9643/16384 [00:00<00:00, 10868.15it/s]DeepGEMM warmup:  65%|██████▌   | 10730/16384 [00:01<00:00, 10851.74it/s]DeepGEMM warmup:  72%|███████▏  | 11816/16384 [00:01<00:00, 10835.10it/s]DeepGEMM warmup:  79%|███████▊  | 12900/16384 [00:01<00:00, 10832.65it/s]DeepGEMM warmup:  85%|████████▌ | 13984/16384 [00:01<00:00, 10806.17it/s]DeepGEMM warmup:  92%|█████████▏| 15065/16384 [00:01<00:00, 10787.27it/s]DeepGEMM warmup:  99%|█████████▉| 16195/16384 [00:01<00:00, 10941.09it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 10780.20it/s]
+{
+  "candidate": {
+    "median_ms": 0.05443199910223484,
+    "min_ms": 0.04572800174355507,
+    "p95_ms": 0.06940799951553345,
+    "paired_p10_speedup": 1.0738334452217766,
+    "paired_p90_speedup": 1.516719223717643,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+    "speedup": 1.2425674344415378
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.06777600198984146,
+    "min_ms": 0.05814399942755699,
+    "p95_ms": 0.08294399827718735
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_indexer_wq_b_decode_m32",
+    "notes": "Real DSA indexer.wq_b; distinct from self_attn.q_b_proj.",
+    "params": {
+      "k": 2048,
+      "m": 32,
+      "n": 4096
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1075/16384 [00:00<00:01, 10742.48it/s]DeepGEMM warmup:  14%|█▍        | 2371/16384 [00:00<00:01, 12042.04it/s]DeepGEMM warmup:  22%|██▏       | 3683/16384 [00:00<00:01, 12533.18it/s]DeepGEMM warmup:  30%|███       | 4995/16384 [00:00<00:00, 12764.25it/s]DeepGEMM warmup:  39%|███▊      | 6333/16384 [00:00<00:00, 12983.98it/s]DeepGEMM warmup:  47%|████▋     | 7677/16384 [00:00<00:00, 13138.13it/s]DeepGEMM warmup:  55%|█████▍    | 8991/16384 [00:00<00:00, 13103.23it/s]DeepGEMM warmup:  63%|██████▎   | 10302/16384 [00:00<00:00, 13098.34it/s]DeepGEMM warmup:  71%|███████   | 11612/16384 [00:00<00:00, 13087.83it/s]DeepGEMM warmup:  79%|███████▉  | 12930/16384 [00:01<00:00, 13113.54it/s]DeepGEMM warmup:  88%|████████▊ | 14347/16384 [00:01<00:00, 13435.26it/s]DeepGEMM warmup:  96%|█████████▌| 15691/16384 [00:01<00:00, 12893.62it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 12822.46it/s]
+{
+  "candidate": "/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/serving_native/candidates/indexer_wq_b_packed.py",
+  "correctness": "passed",
+  "profile_range": "profile_indexer_wq_b_candidate",
+  "workload": "linear_indexer_wq_b_decode_m16"
+}
+Processing events...
+Generated:
+	No reports were generated
+
+usage: nsys stats [<args>] <input-file>
+Try 'nsys stats --help' for more information.
+ERROR: Specified input file (/home/qinhaiyan/glm52-goal-runs/15-indexer_wq_b_decode/kernel-harness/profile/indexer-wq-b-packed-v1-20260723/reports/nsys_packed_m16.nsys-rep) does not exist.

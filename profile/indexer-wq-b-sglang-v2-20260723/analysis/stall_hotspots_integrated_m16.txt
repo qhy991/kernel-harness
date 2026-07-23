@@ -1,0 +1,77 @@
+===== Stall hotspots for integrated_m16 =====
+Total distinct (file, line) entries: 19
+
+Rank      Total File                            Line  Breakdown (stall: count)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+   0        123 indexer_wq_b_packed.py            66  wait: 51, selected: 41, short_scoreboard: 22, barrier: 9
+   1         51 indexer_wq_b_packed.py            54  long_scoreboard: 35, selected: 9, wait: 7
+   2         35 indexer_wq_b_packed.py            57  wait: 15, selected: 8, no_instructions: 7, branch_resolving: 2, barrier: 2, short_scoreboard: 1
+   3         19 indexer_wq_b_packed.py            25  no_instructions: 19
+   4         12 indexer_wq_b_packed.py            77  wait: 8, selected: 3, long_scoreboard: 1
+   5          8 indexer_wq_b_packed.py            79  wait: 4, selected: 4
+   6          8 indexer_wq_b_packed.py            21  selected: 8
+   7          7 indexer_wq_b_packed.py            62  wait: 4, selected: 3
+   8          7 indexer_wq_b_packed.py            83  wait: 4, selected: 3
+   9          6 indexer_wq_b_packed.py            78  short_scoreboard: 5, selected: 1
+  10          5 indexer_wq_b_packed.py            59  wait: 4, selected: 1
+  11          5 indexer_wq_b_packed.py            70  selected: 4, wait: 1
+  12          4 indexer_wq_b_packed.py            89  wait: 3, short_scoreboard: 1
+  13          4 indexer_wq_b_packed.py            72  selected: 3, wait: 1
+  14          4 indexer_wq_b_packed.py            49  wait: 2, branch_resolving: 1, selected: 1
+  15          3 indexer_wq_b_packed.py            63  short_scoreboard: 3
+  16          3 indexer_wq_b_packed.py            64  wait: 2, selected: 1
+  17          3 indexer_wq_b_packed.py            85  drain: 3
+  18          1 indexer_wq_b_packed.py            58  selected: 1
+
+
+===== Per-stall-type top lines =====
+
+--- long_scoreboard ---
+        35  indexer_wq_b_packed.py:54
+         1  indexer_wq_b_packed.py:77
+
+--- short_scoreboard ---
+        22  indexer_wq_b_packed.py:66
+         5  indexer_wq_b_packed.py:78
+         3  indexer_wq_b_packed.py:63
+         1  indexer_wq_b_packed.py:57
+         1  indexer_wq_b_packed.py:89
+
+--- wait ---
+        51  indexer_wq_b_packed.py:66
+        15  indexer_wq_b_packed.py:57
+         8  indexer_wq_b_packed.py:77
+         7  indexer_wq_b_packed.py:54
+         4  indexer_wq_b_packed.py:62
+         4  indexer_wq_b_packed.py:59
+         4  indexer_wq_b_packed.py:79
+         4  indexer_wq_b_packed.py:83
+         3  indexer_wq_b_packed.py:89
+         2  indexer_wq_b_packed.py:64
+
+--- drain ---
+         3  indexer_wq_b_packed.py:85
+
+--- no_instructions ---
+        19  indexer_wq_b_packed.py:25
+         7  indexer_wq_b_packed.py:57
+
+--- selected ---
+        41  indexer_wq_b_packed.py:66
+         9  indexer_wq_b_packed.py:54
+         8  indexer_wq_b_packed.py:57
+         8  indexer_wq_b_packed.py:21
+         4  indexer_wq_b_packed.py:79
+         4  indexer_wq_b_packed.py:70
+         3  indexer_wq_b_packed.py:77
+         3  indexer_wq_b_packed.py:62
+         3  indexer_wq_b_packed.py:72
+         3  indexer_wq_b_packed.py:83
+
+--- branch_resolving ---
+         2  indexer_wq_b_packed.py:57
+         1  indexer_wq_b_packed.py:49
+
+--- barrier ---
+         9  indexer_wq_b_packed.py:66
+         2  indexer_wq_b_packed.py:57
