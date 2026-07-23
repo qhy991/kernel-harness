@@ -149,7 +149,11 @@ def main() -> int:
         HERE / "tools/run_moe_w13_ep4_diagnostics.sh"
     ).read_text()
     assert "diagnostic_ep4_not_production" in ep4_campaign
-    assert "ep4_deepep_ll_moe_region_decode_${bucket}" in ep4_campaign
+    assert "profile_moe_w13_ep4_regions.sh" in ep4_campaign
+    ep4_profiler = (
+        HERE / "tools/profile_moe_w13_ep4_regions.sh"
+    ).read_text()
+    assert "ep4_deepep_ll_moe_region_decode_${bucket}" in ep4_profiler
     for required_report in (
         "cuda_gpu_kern_sum:mangled",
         "cuda_api_sum",
@@ -157,7 +161,7 @@ def main() -> int:
         "nvtx_kern_sum:mangled",
         "nvtx_pushpop_trace",
     ):
-        assert required_report in ep4_campaign
+        assert required_report in ep4_profiler
     print(f"serving_native selftest OK: {len(WORKLOADS)} fixed workloads")
     return 0
 
