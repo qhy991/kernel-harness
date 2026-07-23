@@ -26,6 +26,31 @@ and W2 stages; and communication includes both DP AllGather and both DeepEP mode
 These are deliberate test shapes, not a claim that every runtime step has the
 same M. Add another named workload when a different serving lane is needed.
 
+The indexer-score prefill lane additionally fixes the production page-64 FP8
+index-K cache, 32 index heads × 128 dimensions, index top-k 2048, and three
+local-M4096 context distributions:
+
+| Workload suffix | Local requests | Contexts | Dense-logits branch |
+|---|---:|---:|---|
+| `m4096` | 8 × extend 512 | 8K | unchunked |
+| `m4096_c256` | 32 × extend 128 | 8K | memory-budget chunked |
+| `m4096_mixed` | 16, extend sum 4096 | 2K–32K | nonuniform `ks/ke`, chunked |
+
+`indexer_score_prefill_*` calls the real
+`Indexer._get_topk_ragged` K-gather → DeepGEMM score → SGL-Kernel PAGED top-k
+method. `indexer_complete_prefill_*` adds the fused `wq_b` /
+`wk_weights_proj` Q/K preparation and cache store.
+`indexer_graph_split_prefill_*` invokes the exact mutating PCG/BCG eager
+split-op surface and its single-stream producer contract.
+`indexer_dsa_prefill_*` also consumes the indices with the selected SM100
+FlashInfer TRT-LLM DSA backend.
+The `m4096_mixed` suffix is shared across score, complete-indexer,
+graph-split, and DSA-consumer scopes so one fixed 2K–32K context distribution
+can be followed through every containing region.
+`tp4_indexer_score_prefill_m4096_c256_diagnostic` replicates the local c256
+score ABI on four ranks and reports maximum-rank latency. It remains a
+diagnostic and cannot satisfy the official eight-rank server gate.
+
 ## Commands
 
 ```bash
@@ -69,6 +94,12 @@ CUDA-event latency across all ranks. The target environment must provide the
 same `deep_ep` package as the SGLang image; the lightweight Kernel-Harness venv
 may not contain it. Point `KERNEL_HARNESS_PYTHON` at that environment when
 needed.
+
+JSON output includes every reference/candidate CUDA-event sample and every
+paired speedup ratio, in addition to p50/min/p95 and paired p10/p90 summaries.
+Indexer top-k correctness is row-wise set equality: the fused radix kernel
+uses atomics and does not promise index order, while changed membership is
+rejected. The containing DSA floating output is checked separately.
 
 The TP4 communication tasks call the production SGLang coordinator but this
 standalone runner measures eager execution. Decode AllReduce backend promotion

@@ -1,0 +1,137 @@
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1089/16384 [00:00<00:01, 10886.04it/s]DeepGEMM warmup:  15%|█▍        | 2404/16384 [00:00<00:01, 12212.62it/s]DeepGEMM warmup:  23%|██▎       | 3711/16384 [00:00<00:01, 12603.06it/s]DeepGEMM warmup:  31%|███       | 5019/16384 [00:00<00:00, 12788.06it/s]DeepGEMM warmup:  39%|███▉      | 6362/16384 [00:00<00:00, 13016.59it/s]DeepGEMM warmup:  47%|████▋     | 7696/16384 [00:00<00:00, 13123.95it/s]DeepGEMM warmup:  55%|█████▌    | 9012/16384 [00:00<00:00, 13132.87it/s]DeepGEMM warmup:  63%|██████▎   | 10336/16384 [00:00<00:00, 13164.41it/s]DeepGEMM warmup:  71%|███████   | 11653/16384 [00:00<00:00, 12938.81it/s]DeepGEMM warmup:  79%|███████▉  | 12948/16384 [00:01<00:00, 12412.46it/s]DeepGEMM warmup:  87%|████████▋ | 14266/16384 [00:01<00:00, 12637.91it/s]DeepGEMM warmup:  95%|█████████▍| 15534/16384 [00:01<00:00, 12648.09it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 12638.64it/s]
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-2f5c.qdstrm'
+[1/1] [0%                          ] nsys_complete_c256_stock.nsys-repProcessing events...
+[1/1] [0%                          ] nsys_complete_c256_stock.nsys-rep[1/1] [==========47%               ] nsys_complete_c256_stock.nsys-rep[1/1] [=======================95%  ] nsys_complete_c256_stock.nsys-rep[1/1] [========================97% ] nsys_complete_c256_stock.nsys-rep[1/1] [========================100%] nsys_complete_c256_stock.nsys-rep[1/1] [========================100%] nsys_complete_c256_stock.nsys-rep
+{
+  "correctness": "PASS",
+  "output_dtype": "torch.int32",
+  "output_shape": [
+    4096,
+    2048
+  ],
+  "runtime_metadata": {
+    "balanced_candidate_max_rows": 2048,
+    "batch_size_local": 32,
+    "chunked": true,
+    "clean_logits": false,
+    "containing_region": "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged",
+    "current_forward_skips_logits": false,
+    "dsa_consumer": null,
+    "dual_stream_prepare": true,
+    "expanded_seq_len_max": 8192,
+    "expanded_seq_len_min": 8065,
+    "extend_lens": [
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128,
+      128
+    ],
+    "free_memory_bytes_at_build": 190312284160,
+    "graph_split_region_may_skip_logits": false,
+    "hidden_shape": [
+      4096,
+      6144
+    ],
+    "k_count": 262144,
+    "k_producer": "fused_k_indexer_norm_rope_store",
+    "k_range": [
+      0,
+      262144
+    ],
+    "logits_budget_contract": "min(free_cuda_bytes * 0.2, total_cuda_bytes * (1 - mem_fraction_static) * 0.2, total_cuda_bytes * 0.3)",
+    "logits_bytes": 4294967296,
+    "mqa_backend": "deep_gemm.fp8_mqa_logits",
+    "outer_graph_contract": "prefill PCG/BCG split op executes this dynamic region eagerly",
+    "pipeline_parallel_size": 1,
+    "pipeline_recv_reserved_sms": 0,
+    "producer_stream_contract": "production eager dual-stream fused preparation",
+    "production_logits_budget_bytes": 3063848894,
+    "production_symbol_invoked": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._get_topk_ragged",
+    "q_count": 4096,
+    "q_lora_shape": [
+      4096,
+      2048
+    ],
+    "q_producer": "packed-UE8M0 wq_b + BF16 wk_weights_proj + fused_q_indexer_rope_first_quant",
+    "seq_lens": [
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192,
+      8192
+    ],
+    "short_extend_without_speculative_skips_logits": true,
+    "sm_count": 148,
+    "split_op_surface": null,
+    "stock_chunk_rows": [
+      2921,
+      1175
+    ],
+    "topk": 2048,
+    "topk_backend": "sgl-kernel",
+    "topk_transform": "paged",
+    "total_memory_bytes": 191490555904
+  },
+  "task": "indexer_complete_prefill_m4096_c256",
+  "variant": "stock"
+}
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/profile/indexer-score-prefill-20260723T134307Z/reports/nsys_complete_c256_stock.nsys-rep

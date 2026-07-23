@@ -148,6 +148,18 @@ class Runtime:
 
     def build_inputs(self) -> dict[str, Any]:
         family = self.workload.family
+        if family == "indexer_score_prefill":
+            from serving_native.indexer_score_prefill import build_inputs
+
+            return build_inputs(self)
+        if family in (
+            "indexer_complete_prefill",
+            "indexer_dsa_prefill",
+            "indexer_graph_split_prefill",
+        ):
+            from serving_native.indexer_prefill_region import build_inputs
+
+            return build_inputs(self)
         if family == "packed_fp8_gemm":
             return self._build_packed_fp8_gemm()
         if family == "bf16_linear":
@@ -398,6 +410,12 @@ class Runtime:
         """Restore destructive collective inputs outside the timed window."""
         if self.workload.family == "allreduce":
             inputs["local"].copy_(inputs["source"])
+        elif self.workload.family in (
+            "indexer_complete_prefill",
+            "indexer_dsa_prefill",
+            "indexer_graph_split_prefill",
+        ):
+            inputs["region"].prepare()
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
         if self.deep_ep_buffer is not None:
@@ -511,6 +529,18 @@ class Runtime:
 
     def reference(self, inputs: dict[str, Any], *, config: Any = None) -> TaskResult:
         family = self.workload.family
+        if family == "indexer_score_prefill":
+            return TaskResult(
+                {"topk_indices": self.run_indexer_score_prefill(inputs)}
+            )
+        if family in (
+            "indexer_complete_prefill",
+            "indexer_dsa_prefill",
+            "indexer_graph_split_prefill",
+        ):
+            if family == "indexer_graph_split_prefill":
+                return TaskResult(inputs["region"].run_graph_split())
+            return TaskResult(self.run_indexer_prefill_region(inputs))
         if family == "packed_fp8_gemm":
             from sglang.kernels.ops.quantization.fp8_kernel import (
                 w8a8_block_fp8_matmul_deepgemm,
@@ -604,6 +634,39 @@ class Runtime:
             event.current_stream_wait()
             return TaskResult(combined)
         raise NotImplementedError(family)
+
+    def run_indexer_score_prefill(
+        self,
+        inputs: dict[str, Any],
+        *,
+        budget_override_bytes: Optional[int] = None,
+    ):
+        from serving_native.indexer_score_prefill import run
+
+        return run(inputs, budget_override_bytes=budget_override_bytes)
+
+    def run_indexer_prefill_region(
+        self,
+        inputs: dict[str, Any],
+        *,
+        budget_override_bytes: Optional[int] = None,
+    ):
+        return inputs["region"].run(
+            budget_override_bytes=budget_override_bytes
+        )
+
+    def result_metadata(self, inputs: dict[str, Any]) -> dict[str, Any]:
+        if self.workload.family == "indexer_score_prefill":
+            from serving_native.indexer_score_prefill import describe
+
+            return describe(inputs)
+        if self.workload.family in (
+            "indexer_complete_prefill",
+            "indexer_dsa_prefill",
+            "indexer_graph_split_prefill",
+        ):
+            return inputs["region"].describe()
+        return {}
 
     def _run_deepep_normal_dispatch(self, inputs: dict[str, Any], config: Any) -> TaskResult:
         self._deepep_buffer_facade.set_dispatch_mode_as_normal()
@@ -718,6 +781,17 @@ def _compare(reference: TaskResult, candidate: TaskResult) -> None:
                 if not torch.allclose(ref_f, cand_f, rtol=2e-2, atol=2e-2, equal_nan=False):
                     diff = (ref_f - cand_f).abs().max().item()
                     raise AssertionError(f"{ref_name}: max abs diff {diff}")
+            elif ref_name.endswith(".topk_indices"):
+                # SGL-Kernel's radix top-k uses atomics and deliberately does
+                # not promise output order. DSA consumes the selected page set,
+                # so correctness is row-wise set equality, including -1
+                # padding multiplicity.
+                ref_sorted = torch.sort(ref_value, dim=-1).values
+                cand_sorted = torch.sort(cand_value, dim=-1).values
+                if not torch.equal(ref_sorted, cand_sorted):
+                    raise AssertionError(
+                        f"{ref_name}: row-wise top-k set mismatch"
+                    )
             elif not torch.equal(ref_value, cand_value):
                 raise AssertionError(f"{ref_name}: integer tensor mismatch")
         elif ref_value != cand_value:
@@ -871,7 +945,9 @@ def run_task(args: argparse.Namespace) -> int:
                 else "maximum CUDA-event latency across ranks"
             ),
             "candidate": None,
+            "runtime_metadata": runtime.result_metadata(inputs),
         }
+        result["reference"]["samples_ms"] = reference_values
         if candidate_module is not None:
             assert candidate_values is not None
             candidate_summary = _summary(candidate_values)
@@ -891,6 +967,12 @@ def run_task(args: argparse.Namespace) -> int:
             candidate_summary["paired_p90_speedup"] = ordered_ratios[
                 min(len(ordered_ratios) - 1, max(0, int(0.9 * len(ordered_ratios)) - 1))
             ]
+            candidate_summary["samples_ms"] = candidate_values
+            candidate_summary["paired_speedups"] = paired_ratios
+            candidate_summary["correctness"] = "PASS"
+            candidate_describe = getattr(candidate_module, "describe", None)
+            if callable(candidate_describe):
+                candidate_summary["metadata"] = candidate_describe()
             result["candidate"] = candidate_summary
 
         if runtime.rank == 0:

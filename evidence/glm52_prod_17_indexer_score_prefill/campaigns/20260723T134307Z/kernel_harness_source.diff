@@ -1,0 +1,600 @@
+diff --git a/serving_native/README.md b/serving_native/README.md
+index 316eb17..66b1c1e 100644
+--- a/serving_native/README.md
++++ b/serving_native/README.md
+@@ -26,6 +26,28 @@ and W2 stages; and communication includes both DP AllGather and both DeepEP mode
+ These are deliberate test shapes, not a claim that every runtime step has the
+ same M. Add another named workload when a different serving lane is needed.
+ 
++The indexer-score prefill lane additionally fixes the production page-64 FP8
++index-K cache, 32 index heads × 128 dimensions, index top-k 2048, and three
++local-M4096 context distributions:
++
++| Workload suffix | Local requests | Contexts | Dense-logits branch |
++|---|---:|---:|---|
++| `m4096` | 8 × extend 512 | 8K | unchunked |
++| `m4096_c256` | 32 × extend 128 | 8K | memory-budget chunked |
++| `m4096_mixed` | 16, extend sum 4096 | 2K–32K | nonuniform `ks/ke`, chunked |
++
++`indexer_score_prefill_*` calls the real
++`Indexer._get_topk_ragged` K-gather → DeepGEMM score → SGL-Kernel PAGED top-k
++method. `indexer_complete_prefill_*` adds the fused `wq_b` /
++`wk_weights_proj` Q/K preparation and cache store.
++`indexer_graph_split_prefill_*` invokes the exact mutating PCG/BCG eager
++split-op surface and its single-stream producer contract.
++`indexer_dsa_prefill_*` also consumes the indices with the selected SM100
++FlashInfer TRT-LLM DSA backend.
++`tp4_indexer_score_prefill_m4096_c256_diagnostic` replicates the local c256
++score ABI on four ranks and reports maximum-rank latency. It remains a
++diagnostic and cannot satisfy the official eight-rank server gate.
++
+ ## Commands
+ 
+ ```bash
+@@ -70,6 +92,12 @@ same `deep_ep` package as the SGLang image; the lightweight Kernel-Harness venv
+ may not contain it. Point `KERNEL_HARNESS_PYTHON` at that environment when
+ needed.
+ 
++JSON output includes every reference/candidate CUDA-event sample and every
++paired speedup ratio, in addition to p50/min/p95 and paired p10/p90 summaries.
++Indexer top-k correctness is row-wise set equality: the fused radix kernel
++uses atomics and does not promise index order, while changed membership is
++rejected. The containing DSA floating output is checked separately.
++
+ The TP4 communication tasks call the production SGLang coordinator but this
+ standalone runner measures eager execution. Decode AllReduce backend promotion
+ still requires a CUDA-graph SGLang replay and end-to-end confirmation, because
+diff --git a/serving_native/runner.py b/serving_native/runner.py
+index 15a59d8..9e91319 100644
+--- a/serving_native/runner.py
++++ b/serving_native/runner.py
+@@ -148,6 +148,18 @@ class Runtime:
+ 
+     def build_inputs(self) -> dict[str, Any]:
+         family = self.workload.family
++        if family == "indexer_score_prefill":
++            from serving_native.indexer_score_prefill import build_inputs
++
++            return build_inputs(self)
++        if family in (
++            "indexer_complete_prefill",
++            "indexer_dsa_prefill",
++            "indexer_graph_split_prefill",
++        ):
++            from serving_native.indexer_prefill_region import build_inputs
++
++            return build_inputs(self)
+         if family == "packed_fp8_gemm":
+             return self._build_packed_fp8_gemm()
+         if family == "bf16_linear":
+@@ -398,6 +410,12 @@ class Runtime:
+         """Restore destructive collective inputs outside the timed window."""
+         if self.workload.family == "allreduce":
+             inputs["local"].copy_(inputs["source"])
++        elif self.workload.family in (
++            "indexer_complete_prefill",
++            "indexer_dsa_prefill",
++            "indexer_graph_split_prefill",
++        ):
++            inputs["region"].prepare()
+ 
+     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
+         if self.deep_ep_buffer is not None:
+@@ -511,6 +529,18 @@ class Runtime:
+ 
+     def reference(self, inputs: dict[str, Any], *, config: Any = None) -> TaskResult:
+         family = self.workload.family
++        if family == "indexer_score_prefill":
++            return TaskResult(
++                {"topk_indices": self.run_indexer_score_prefill(inputs)}
++            )
++        if family in (
++            "indexer_complete_prefill",
++            "indexer_dsa_prefill",
++            "indexer_graph_split_prefill",
++        ):
++            if family == "indexer_graph_split_prefill":
++                return TaskResult(inputs["region"].run_graph_split())
++            return TaskResult(self.run_indexer_prefill_region(inputs))
+         if family == "packed_fp8_gemm":
+             from sglang.kernels.ops.quantization.fp8_kernel import (
+                 w8a8_block_fp8_matmul_deepgemm,
+@@ -605,6 +635,39 @@ class Runtime:
+             return TaskResult(combined)
+         raise NotImplementedError(family)
+ 
++    def run_indexer_score_prefill(
++        self,
++        inputs: dict[str, Any],
++        *,
++        budget_override_bytes: Optional[int] = None,
++    ):
++        from serving_native.indexer_score_prefill import run
++
++        return run(inputs, budget_override_bytes=budget_override_bytes)
++
++    def run_indexer_prefill_region(
++        self,
++        inputs: dict[str, Any],
++        *,
++        budget_override_bytes: Optional[int] = None,
++    ):
++        return inputs["region"].run(
++            budget_override_bytes=budget_override_bytes
++        )
++
++    def result_metadata(self, inputs: dict[str, Any]) -> dict[str, Any]:
++        if self.workload.family == "indexer_score_prefill":
++            from serving_native.indexer_score_prefill import describe
++
++            return describe(inputs)
++        if self.workload.family in (
++            "indexer_complete_prefill",
++            "indexer_dsa_prefill",
++            "indexer_graph_split_prefill",
++        ):
++            return inputs["region"].describe()
++        return {}
++
+     def _run_deepep_normal_dispatch(self, inputs: dict[str, Any], config: Any) -> TaskResult:
+         self._deepep_buffer_facade.set_dispatch_mode_as_normal()
+         buffer = self.deep_ep_buffer
+@@ -718,6 +781,17 @@ def _compare(reference: TaskResult, candidate: TaskResult) -> None:
+                 if not torch.allclose(ref_f, cand_f, rtol=2e-2, atol=2e-2, equal_nan=False):
+                     diff = (ref_f - cand_f).abs().max().item()
+                     raise AssertionError(f"{ref_name}: max abs diff {diff}")
++            elif ref_name.endswith(".topk_indices"):
++                # SGL-Kernel's radix top-k uses atomics and deliberately does
++                # not promise output order. DSA consumes the selected page set,
++                # so correctness is row-wise set equality, including -1
++                # padding multiplicity.
++                ref_sorted = torch.sort(ref_value, dim=-1).values
++                cand_sorted = torch.sort(cand_value, dim=-1).values
++                if not torch.equal(ref_sorted, cand_sorted):
++                    raise AssertionError(
++                        f"{ref_name}: row-wise top-k set mismatch"
++                    )
+             elif not torch.equal(ref_value, cand_value):
+                 raise AssertionError(f"{ref_name}: integer tensor mismatch")
+         elif ref_value != cand_value:
+@@ -871,7 +945,9 @@ def run_task(args: argparse.Namespace) -> int:
+                 else "maximum CUDA-event latency across ranks"
+             ),
+             "candidate": None,
++            "runtime_metadata": runtime.result_metadata(inputs),
+         }
++        result["reference"]["samples_ms"] = reference_values
+         if candidate_module is not None:
+             assert candidate_values is not None
+             candidate_summary = _summary(candidate_values)
+@@ -891,6 +967,12 @@ def run_task(args: argparse.Namespace) -> int:
+             candidate_summary["paired_p90_speedup"] = ordered_ratios[
+                 min(len(ordered_ratios) - 1, max(0, int(0.9 * len(ordered_ratios)) - 1))
+             ]
++            candidate_summary["samples_ms"] = candidate_values
++            candidate_summary["paired_speedups"] = paired_ratios
++            candidate_summary["correctness"] = "PASS"
++            candidate_describe = getattr(candidate_module, "describe", None)
++            if callable(candidate_describe):
++                candidate_summary["metadata"] = candidate_describe()
+             result["candidate"] = candidate_summary
+ 
+         if runtime.rank == 0:
+diff --git a/serving_native/selftest.py b/serving_native/selftest.py
+index d05fa4b..c0df536 100644
+--- a/serving_native/selftest.py
++++ b/serving_native/selftest.py
+@@ -6,6 +6,7 @@ import ast
+ import os
+ import sys
+ from pathlib import Path
++from types import SimpleNamespace
+ 
+ 
+ HERE = Path(__file__).resolve().parent
+@@ -24,6 +25,16 @@ def main() -> int:
+ 
+     names = set(WORKLOADS)
+     assert "linear_indexer_wq_b_decode_m16" in names
++    assert "indexer_score_prefill_m4096" in names
++    assert "indexer_score_prefill_m4096_c256" in names
++    assert "indexer_score_prefill_m4096_mixed" in names
++    assert "tp4_indexer_score_prefill_m4096_c256_diagnostic" in names
++    assert "indexer_complete_prefill_m4096" in names
++    assert "indexer_complete_prefill_m4096_c256" in names
++    assert "indexer_graph_split_prefill_m4096" in names
++    assert "indexer_graph_split_prefill_m4096_c256" in names
++    assert "indexer_dsa_prefill_m4096" in names
++    assert "indexer_dsa_prefill_m4096_c256" in names
+     assert "linear_indexer_wq_b_decode_m32" in names
+     assert "indexer_wk_weights_decode_m16" in names
+     assert "dsa_trtllm_decode_m32" in names
+@@ -40,6 +51,76 @@ def main() -> int:
+     assert "ep4_deepep_normal_dispatch_prefill" in names
+     assert not any("index_k_proj" in name for name in names)
+     assert not any("moe_gate" in name or "moe_up" in name for name in names)
++    score_workloads = [
++        workload
++        for workload in WORKLOADS.values()
++        if workload.family
++        in (
++            "indexer_score_prefill",
++            "indexer_complete_prefill",
++            "indexer_dsa_prefill",
++            "indexer_graph_split_prefill",
++        )
++    ]
++    assert len(score_workloads) == 10
++    for workload in score_workloads:
++        assert sum(workload.params["extend_lens"]) == 4096
++        assert len(workload.params["extend_lens"]) == len(
++            workload.params["seq_lens"]
++        )
++        assert workload.params["sparse_topk"] == 2048
++        assert workload.params["page_size"] == 64
++        assert workload.params["topk_transform"] == "paged"
++
++    from serving_native.indexer_score_prefill import balanced_budget_bytes
++
++    assert (
++        balanced_budget_bytes(
++            SimpleNamespace(
++                stock_chunk_rows=[2921, 1175],
++                q_offset=4096,
++                stock_max_rows=2921,
++                k_offset=262144,
++            )
++        )
++        == 2048 * 262144 * 4
++    )
++    assert (
++        balanced_budget_bytes(
++            SimpleNamespace(
++                stock_chunk_rows=[4096],
++                q_offset=4096,
++                stock_max_rows=4096,
++                k_offset=65536,
++            )
++        )
++        is None
++    )
++
++    import torch
++
++    from serving_native.runner import TaskResult, _compare
++
++    reference_topk = TaskResult(
++        {"topk_indices": torch.tensor([[3, 1, -1]], dtype=torch.int32)}
++    )
++    _compare(
++        reference_topk,
++        TaskResult(
++            {"topk_indices": torch.tensor([[1, -1, 3]], dtype=torch.int32)}
++        ),
++    )
++    try:
++        _compare(
++            reference_topk,
++            TaskResult(
++                {"topk_indices": torch.tensor([[1, -1, 4]], dtype=torch.int32)}
++            ),
++        )
++    except AssertionError:
++        pass
++    else:
++        raise AssertionError("indexer top-k set mismatch was not rejected")
+ 
+     decode_ms = {16, 32}
+     assert {
+@@ -72,6 +153,9 @@ def main() -> int:
+         "python/sglang/srt/layers/attention/dsa/dsa_indexer.py": (
+             "self.wq_b = ReplicatedLinear",
+             "self.wk_weights_proj = ReplicatedLinear",
++            "def _get_topk_ragged(",
++            "deep_gemm.fp8_mqa_logits(",
++            "clean_logits=False",
+         ),
+         "python/sglang/srt/layers/attention/dsa_backend.py": (
+             "trtllm_batch_decode_with_kv_cache_mla",
+diff --git a/serving_native/workloads.py b/serving_native/workloads.py
+index 6564870..d0b754b 100644
+--- a/serving_native/workloads.py
++++ b/serving_native/workloads.py
+@@ -32,6 +32,297 @@ _DECODE_M_BUCKETS = (16, 32)
+ 
+ 
+ WORKLOADS: dict[str, Workload] = {
++    "indexer_score_prefill_m4096": Workload(
++        "indexer_score_prefill_m4096",
++        "indexer_score_prefill",
++        "prefill",
++        1,
++        (
++            "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._get_topk_ragged "
++            "-> deep_gemm.fp8_mqa_logits "
++            "-> sgl_kernel.fast_topk_transform_fused"
++        ),
++        dict(
++            extend_lens=[512] * 8,
++            seq_lens=[8192] * 8,
++            heads=32,
++            head_dim=128,
++            sparse_topk=2048,
++            page_size=64,
++            mem_fraction_static=0.92,
++            logits_free_mem_fraction=0.2,
++            topk_transform="paged",
++        ),
++        (
++            "Official balanced TP8/DP8 prefill lane: local M=4096, eight local "
++            "requests, K=65536; normally below the B200 logits-memory guard."
++        ),
++    ),
++    "indexer_score_prefill_m4096_c256": Workload(
++        "indexer_score_prefill_m4096_c256",
++        "indexer_score_prefill",
++        "prefill",
++        1,
++        (
++            "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._get_topk_ragged "
++            "-> deep_gemm.fp8_mqa_logits "
++            "-> sgl_kernel.fast_topk_transform_fused"
++        ),
++        dict(
++            extend_lens=[128] * 32,
++            seq_lens=[8192] * 32,
++            heads=32,
++            head_dim=128,
++            sparse_topk=2048,
++            page_size=64,
++            mem_fraction_static=0.92,
++            logits_free_mem_fraction=0.2,
++            topk_transform="paged",
++        ),
++        (
++            "Same local M=4096 at the official max-running-requests=256 "
++            "global concurrency (32 requests per DP rank); K=262144 and the "
++            "production memory guard chunks dense logits."
++        ),
++    ),
++    "indexer_score_prefill_m4096_mixed": Workload(
++        "indexer_score_prefill_m4096_mixed",
++        "indexer_score_prefill",
++        "prefill",
++        1,
++        (
++            "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._get_topk_ragged "
++            "-> deep_gemm.fp8_mqa_logits "
++            "-> sgl_kernel.fast_topk_transform_fused"
++        ),
++        dict(
++            extend_lens=[
++                64,
++                64,
++                128,
++                128,
++                192,
++                192,
++                256,
++                256,
++                256,
++                256,
++                384,
++                384,
++                384,
++                384,
++                384,
++                384,
++            ],
++            seq_lens=[
++                2048,
++                2048,
++                4096,
++                4096,
++                8192,
++                8192,
++                8192,
++                8192,
++                16384,
++                16384,
++                16384,
++                16384,
++                32768,
++                32768,
++                32768,
++                32768,
++            ],
++            heads=32,
++            head_dim=128,
++            sparse_topk=2048,
++            page_size=64,
++            mem_fraction_static=0.92,
++            logits_free_mem_fraction=0.2,
++            topk_transform="paged",
++        ),
++        (
++            "Local M=4096 with mixed request progress and contexts from 2K "
++            "through 32K; K=241664 exercises nonuniform ks/ke and chunking."
++        ),
++    ),
++    "tp4_indexer_score_prefill_m4096_c256_diagnostic": Workload(
++        "tp4_indexer_score_prefill_m4096_c256_diagnostic",
++        "indexer_score_prefill",
++        "prefill",
++        4,
++        (
++            "four-rank diagnostic: "
++            "sglang.srt.layers.attention.dsa.dsa_indexer."
++            "Indexer._get_topk_ragged -> deep_gemm.fp8_mqa_logits "
++            "-> sgl_kernel.fast_topk_transform_fused"
++        ),
++        dict(
++            extend_lens=[128] * 32,
++            seq_lens=[8192] * 32,
++            heads=32,
++            head_dim=128,
++            sparse_topk=2048,
++            page_size=64,
++            mem_fraction_static=0.92,
++            logits_free_mem_fraction=0.2,
++            topk_transform="paged",
++        ),
++        (
++            "Independent four-GPU diagnostic: replicate the production local "
++            "c256 ABI on every rank and gate on maximum rank latency. This is "
++            "not the official TP8/DP8/EP8 model-server acceptance lane."
++        ),
++    ),
++    "indexer_complete_prefill_m4096": Workload(
++        "indexer_complete_prefill_m4096",
++        "indexer_complete_prefill",
++        "prefill",
++        1,
++        (
++            "sglang.srt.layers.attention.dsa.dsa_indexer."
++            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged"
++        ),
++        dict(
++            extend_lens=[512] * 8,
++            seq_lens=[8192] * 8,
++            hidden=6144,
++            q_lora_rank=2048,
++            heads=32,
++            head_dim=128,
++            sparse_topk=2048,
++            page_size=64,
++            mem_fraction_static=0.92,
++            logits_free_mem_fraction=0.2,
++            topk_transform="paged",
++        ),
++        "Complete fused indexer region for the official local-M4096 point.",
++    ),
++    "indexer_complete_prefill_m4096_c256": Workload(
++        "indexer_complete_prefill_m4096_c256",
++        "indexer_complete_prefill",
++        "prefill",
++        1,
++        (
++            "sglang.srt.layers.attention.dsa.dsa_indexer."
++            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged"
++        ),
++        dict(
++            extend_lens=[128] * 32,
++            seq_lens=[8192] * 32,
++            hidden=6144,
++            q_lora_rank=2048,
++            heads=32,
++            head_dim=128,
++            sparse_topk=2048,
++            page_size=64,
++            mem_fraction_static=0.92,
++            logits_free_mem_fraction=0.2,
++            topk_transform="paged",
++        ),
++        "Complete fused indexer region at global concurrency 256 / local 32.",
++    ),
++    "indexer_graph_split_prefill_m4096": Workload(
++        "indexer_graph_split_prefill_m4096",
++        "indexer_graph_split_prefill",
++        "prefill",
++        1,
++        (
++            "sglang.pcg_dsa_indexer_prefill_split -> "
++            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged"
++        ),
++        dict(
++            extend_lens=[512] * 8,
++            seq_lens=[8192] * 8,
++            hidden=6144,
++            q_lora_rank=2048,
++            heads=32,
++            head_dim=128,
++            sparse_topk=2048,
++            page_size=64,
++            mem_fraction_static=0.92,
++            logits_free_mem_fraction=0.2,
++            topk_transform="paged",
++        ),
++        (
++            "Exact mutating PCG/BCG eager split-op contract for the official "
++            "local-M4096 point; single-stream preparation between graph segments."
++        ),
++    ),
++    "indexer_graph_split_prefill_m4096_c256": Workload(
++        "indexer_graph_split_prefill_m4096_c256",
++        "indexer_graph_split_prefill",
++        "prefill",
++        1,
++        (
++            "sglang.pcg_dsa_indexer_prefill_split -> "
++            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged"
++        ),
++        dict(
++            extend_lens=[128] * 32,
++            seq_lens=[8192] * 32,
++            hidden=6144,
++            q_lora_rank=2048,
++            heads=32,
++            head_dim=128,
++            sparse_topk=2048,
++            page_size=64,
++            mem_fraction_static=0.92,
++            logits_free_mem_fraction=0.2,
++            topk_transform="paged",
++        ),
++        (
++            "Exact mutating PCG/BCG eager split-op contract at global "
++            "concurrency 256 / local 32, including logits chunking."
++        ),
++    ),
++    "indexer_dsa_prefill_m4096": Workload(
++        "indexer_dsa_prefill_m4096",
++        "indexer_dsa_prefill",
++        "prefill",
++        1,
++        (
++            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged "
++            "-> flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla"
++        ),
++        dict(
++            extend_lens=[512] * 8,
++            seq_lens=[8192] * 8,
++            hidden=6144,
++            q_lora_rank=2048,
++            heads=32,
++            head_dim=128,
++            sparse_topk=2048,
++            page_size=64,
++            mem_fraction_static=0.92,
++            logits_free_mem_fraction=0.2,
++            topk_transform="paged",
++        ),
++        "Complete indexer plus the selected SM100 TRT-LLM DSA consumer.",
++    ),
++    "indexer_dsa_prefill_m4096_c256": Workload(
++        "indexer_dsa_prefill_m4096_c256",
++        "indexer_dsa_prefill",
++        "prefill",
++        1,
++        (
++            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged "
++            "-> flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla"
++        ),
++        dict(
++            extend_lens=[128] * 32,
++            seq_lens=[8192] * 32,
++            hidden=6144,
++            q_lora_rank=2048,
++            heads=32,
++            head_dim=128,
++            sparse_topk=2048,
++            page_size=64,
++            mem_fraction_static=0.92,
++            logits_free_mem_fraction=0.2,
++            topk_transform="paged",
++        ),
++        "Chunked complete indexer plus selected TRT-LLM DSA consumer.",
++    ),
+     "dp_allgather_prefill": Workload(
+         "dp_allgather_prefill",
+         "allgather",

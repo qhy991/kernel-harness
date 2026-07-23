@@ -29,9 +29,380 @@ class Workload:
 
 _COMMON = dict(hidden=6144, experts=256, topk=8)
 _DECODE_M_BUCKETS = (16, 32)
+_INDEXER_MIXED_EXTEND_LENS = [
+    64,
+    64,
+    128,
+    128,
+    192,
+    192,
+    256,
+    256,
+    256,
+    256,
+    384,
+    384,
+    384,
+    384,
+    384,
+    384,
+]
+_INDEXER_MIXED_SEQ_LENS = [
+    2048,
+    2048,
+    4096,
+    4096,
+    8192,
+    8192,
+    8192,
+    8192,
+    16384,
+    16384,
+    16384,
+    16384,
+    32768,
+    32768,
+    32768,
+    32768,
+]
 
 
 WORKLOADS: dict[str, Workload] = {
+    "indexer_score_prefill_m4096": Workload(
+        "indexer_score_prefill_m4096",
+        "indexer_score_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._get_topk_ragged "
+            "-> deep_gemm.fp8_mqa_logits "
+            "-> sgl_kernel.fast_topk_transform_fused"
+        ),
+        dict(
+            extend_lens=[512] * 8,
+            seq_lens=[8192] * 8,
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        (
+            "Official balanced TP8/DP8 prefill lane: local M=4096, eight local "
+            "requests, K=65536; normally below the B200 logits-memory guard."
+        ),
+    ),
+    "indexer_score_prefill_m4096_c256": Workload(
+        "indexer_score_prefill_m4096_c256",
+        "indexer_score_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._get_topk_ragged "
+            "-> deep_gemm.fp8_mqa_logits "
+            "-> sgl_kernel.fast_topk_transform_fused"
+        ),
+        dict(
+            extend_lens=[128] * 32,
+            seq_lens=[8192] * 32,
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        (
+            "Same local M=4096 at the official max-running-requests=256 "
+            "global concurrency (32 requests per DP rank); K=262144 and the "
+            "production memory guard chunks dense logits."
+        ),
+    ),
+    "indexer_score_prefill_m4096_mixed": Workload(
+        "indexer_score_prefill_m4096_mixed",
+        "indexer_score_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._get_topk_ragged "
+            "-> deep_gemm.fp8_mqa_logits "
+            "-> sgl_kernel.fast_topk_transform_fused"
+        ),
+        dict(
+            extend_lens=_INDEXER_MIXED_EXTEND_LENS.copy(),
+            seq_lens=_INDEXER_MIXED_SEQ_LENS.copy(),
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        (
+            "Local M=4096 with mixed request progress and contexts from 2K "
+            "through 32K; K=241664 exercises nonuniform ks/ke and chunking."
+        ),
+    ),
+    "tp4_indexer_score_prefill_m4096_c256_diagnostic": Workload(
+        "tp4_indexer_score_prefill_m4096_c256_diagnostic",
+        "indexer_score_prefill",
+        "prefill",
+        4,
+        (
+            "four-rank diagnostic: "
+            "sglang.srt.layers.attention.dsa.dsa_indexer."
+            "Indexer._get_topk_ragged -> deep_gemm.fp8_mqa_logits "
+            "-> sgl_kernel.fast_topk_transform_fused"
+        ),
+        dict(
+            extend_lens=[128] * 32,
+            seq_lens=[8192] * 32,
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        (
+            "Independent four-GPU diagnostic: replicate the production local "
+            "c256 ABI on every rank and gate on maximum rank latency. This is "
+            "not the official TP8/DP8/EP8 model-server acceptance lane."
+        ),
+    ),
+    "indexer_complete_prefill_m4096": Workload(
+        "indexer_complete_prefill_m4096",
+        "indexer_complete_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa.dsa_indexer."
+            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged"
+        ),
+        dict(
+            extend_lens=[512] * 8,
+            seq_lens=[8192] * 8,
+            hidden=6144,
+            q_lora_rank=2048,
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        "Complete fused indexer region for the official local-M4096 point.",
+    ),
+    "indexer_complete_prefill_m4096_c256": Workload(
+        "indexer_complete_prefill_m4096_c256",
+        "indexer_complete_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa.dsa_indexer."
+            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged"
+        ),
+        dict(
+            extend_lens=[128] * 32,
+            seq_lens=[8192] * 32,
+            hidden=6144,
+            q_lora_rank=2048,
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        "Complete fused indexer region at global concurrency 256 / local 32.",
+    ),
+    "indexer_complete_prefill_m4096_mixed": Workload(
+        "indexer_complete_prefill_m4096_mixed",
+        "indexer_complete_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa.dsa_indexer."
+            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged"
+        ),
+        dict(
+            extend_lens=_INDEXER_MIXED_EXTEND_LENS.copy(),
+            seq_lens=_INDEXER_MIXED_SEQ_LENS.copy(),
+            hidden=6144,
+            q_lora_rank=2048,
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        "Complete fused indexer region for the fixed mixed-context distribution.",
+    ),
+    "indexer_graph_split_prefill_m4096": Workload(
+        "indexer_graph_split_prefill_m4096",
+        "indexer_graph_split_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.pcg_dsa_indexer_prefill_split -> "
+            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged"
+        ),
+        dict(
+            extend_lens=[512] * 8,
+            seq_lens=[8192] * 8,
+            hidden=6144,
+            q_lora_rank=2048,
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        (
+            "Exact mutating PCG/BCG eager split-op contract for the official "
+            "local-M4096 point; single-stream preparation between graph segments."
+        ),
+    ),
+    "indexer_graph_split_prefill_m4096_c256": Workload(
+        "indexer_graph_split_prefill_m4096_c256",
+        "indexer_graph_split_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.pcg_dsa_indexer_prefill_split -> "
+            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged"
+        ),
+        dict(
+            extend_lens=[128] * 32,
+            seq_lens=[8192] * 32,
+            hidden=6144,
+            q_lora_rank=2048,
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        (
+            "Exact mutating PCG/BCG eager split-op contract at global "
+            "concurrency 256 / local 32, including logits chunking."
+        ),
+    ),
+    "indexer_graph_split_prefill_m4096_mixed": Workload(
+        "indexer_graph_split_prefill_m4096_mixed",
+        "indexer_graph_split_prefill",
+        "prefill",
+        1,
+        (
+            "sglang.pcg_dsa_indexer_prefill_split -> "
+            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged"
+        ),
+        dict(
+            extend_lens=_INDEXER_MIXED_EXTEND_LENS.copy(),
+            seq_lens=_INDEXER_MIXED_SEQ_LENS.copy(),
+            hidden=6144,
+            q_lora_rank=2048,
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        (
+            "Exact PCG/BCG eager split-op contract for the fixed mixed-context "
+            "distribution, including logits chunking."
+        ),
+    ),
+    "indexer_dsa_prefill_m4096": Workload(
+        "indexer_dsa_prefill_m4096",
+        "indexer_dsa_prefill",
+        "prefill",
+        1,
+        (
+            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged "
+            "-> flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla"
+        ),
+        dict(
+            extend_lens=[512] * 8,
+            seq_lens=[8192] * 8,
+            hidden=6144,
+            q_lora_rank=2048,
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        "Complete indexer plus the selected SM100 TRT-LLM DSA consumer.",
+    ),
+    "indexer_dsa_prefill_m4096_c256": Workload(
+        "indexer_dsa_prefill_m4096_c256",
+        "indexer_dsa_prefill",
+        "prefill",
+        1,
+        (
+            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged "
+            "-> flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla"
+        ),
+        dict(
+            extend_lens=[128] * 32,
+            seq_lens=[8192] * 32,
+            hidden=6144,
+            q_lora_rank=2048,
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        "Chunked complete indexer plus selected TRT-LLM DSA consumer.",
+    ),
+    "indexer_dsa_prefill_m4096_mixed": Workload(
+        "indexer_dsa_prefill_m4096_mixed",
+        "indexer_dsa_prefill",
+        "prefill",
+        1,
+        (
+            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_ragged "
+            "-> flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla"
+        ),
+        dict(
+            extend_lens=_INDEXER_MIXED_EXTEND_LENS.copy(),
+            seq_lens=_INDEXER_MIXED_SEQ_LENS.copy(),
+            hidden=6144,
+            q_lora_rank=2048,
+            heads=32,
+            head_dim=128,
+            sparse_topk=2048,
+            page_size=64,
+            mem_fraction_static=0.92,
+            logits_free_mem_fraction=0.2,
+            topk_transform="paged",
+        ),
+        (
+            "Fixed mixed-context complete indexer plus the selected TRT-LLM "
+            "DSA consumer."
+        ),
+    ),
     "dp_allgather_prefill": Workload(
         "dp_allgather_prefill",
         "allgather",

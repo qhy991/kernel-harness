@@ -1,0 +1,90 @@
+# Attempt ledger
+
+## A0 — frozen-task-only tuning (rejected before measurement)
+
+- Hypothesis: optimize the old `index_score_prefill` candidate in isolation.
+- Rejection: it does not include production page-cache gathering, the current
+  PAGED fused top-k handoff, memory-budget chunking, or the fused producer.
+- Decision: leave the frozen task untouched and build an exact serving-native
+  workload.
+
+## A1 — equalize rows across the minimum safe chunk count
+
+- Hypothesis: the stock `max_rows=floor(budget/bytes_per_row)` schedule leaves
+  a large tail chunk (`2921+1175` at c256). Keeping the same two launches but
+  using `2048+2048` may reduce the longest-kernel tail and improve top-k
+  handoff locality.
+- Baseline evidence: production's cached 3,063,848,894-byte static budget and
+  the c256 4-GiB logits matrix force two chunks.
+- Delta: the external candidate computes
+  `ceil(M / ceil(M/stock_max_rows))` and temporarily supplies the corresponding
+  smaller budget to the exact production method. Unchunked cases call
+  `runtime.reference` directly.
+- Expected runtime effect: same kernel code, same number of score and top-k
+  launches, no chunk above the stock byte budget, less launch-duration
+  imbalance, no new tensor adapter/copy/synchronization.
+- Correctness: PASS for all nine exact score/complete/graph/DSA workloads.
+  SGL-Kernel top-k is intentionally unordered, so the gate checks row-wise
+  selected-page-set equality; the DSA lanes additionally compare the floating
+  attention output.
+- Paired result: the main and c256 score/region workloads all missed the 3%
+  gate. The pooled c256 score result was 0.96917x and the complete, graph,
+  and DSA results were 0.99571x, 0.99887x, and 1.00693x. The mixed score-only
+  distribution reached 1.04642x with all three series non-regressing.
+- Profiler delta: c256 captured kernel time was effectively unchanged
+  (452.192 µs stock, 453.151 µs balanced), while mixed score kernel time fell
+  from 957.312 to 862.559 µs because the nonuniform `ks/ke` work was divided
+  more evenly.
+- Risk: applying the schedule to every two-chunk bucket regresses the c256
+  score path and would be an unsafe broad dispatch.
+- Decision: reject the broad candidate. Follow the mixed-only signal through
+  a host-metadata, fail-closed bucket and all containing-region gates in A4.
+- Rollback: remove candidate selection; stock SGLang is never overwritten.
+
+## A2 — device-kernel rewrite threshold
+
+A DeepGEMM/CUTLASS rewrite is attempted only if NCU shows a concrete
+instruction, occupancy, or memory-transaction limit not already at the library
+kernel's roof. PTX/SASS claims require source-level NCU evidence. If A1 misses
+the 3% gate and the dominant MQA kernel is already efficient, this avenue is
+declined rather than introducing a speculative fork.
+
+- Evidence: MQA uses all 148 SMs, 168 registers/thread, 221,696 bytes shared
+  memory/block, one block/SM, and has no local-memory loads or stores. The
+  stock c256 head+tail NCU time (84.512+53.248 µs) is the same as two
+  balanced launches (2×68.992 µs). Top-k likewise retains the same aggregate
+  work.
+- Decision: decline a library fork. Resource pressure exists, but neither the
+  paired region data nor the per-chunk device totals identify a deployable
+  3% region opportunity. The installed cubin also lacks line information, so
+  inventing a source edit would not satisfy the source-evidence rule.
+
+## A3 — tune the reached K+scale gather launch
+
+- Hypothesis: alternate Triton block/warp choices might improve the
+  production page-64 `GetKAndS` gather.
+- Delta: three external variants launch the existing production Triton kernel
+  with `(BLOCK_SIZE, num_warps)` of `(64,4)`, `(128,4)`, and `(128,8)`.
+- Correctness: an untimed diagnostic compared all 33,554,432 K bytes and
+  1,048,576 scale bytes for the c256 fixture; all three variants were exact.
+- Profiler evidence: the stock gather is 5.632 µs / 1.9% of the unchunked
+  Nsys score range and 8.512 µs in NCU while reading 8.66 MB at 1.018 TB/s.
+  It is only 13.6 µs in the c256 score capture and 13.856 µs / 1.0% of the
+  complete DSA region.
+- Decision: reject before a formal performance campaign. Even eliminating the
+  measured kernel entirely cannot satisfy the 3% containing-region gate, and
+  the variants add no fusion or byte reduction.
+
+## A4 — fail-closed mixed-context bucket
+
+- Hypothesis: A1's mixed-context result reflects real `ks/ke` load balancing,
+  but only that exact host-visible request distribution should be eligible.
+- Delta: `indexer_score_balanced_mixed_bucket.py` enables `2048+2048` only for
+  local M4096, K241664, batch 16, the fixed extend/context vectors, and stock
+  chunks `3169+927`. Every other signature directly invokes stock. Dispatch
+  reads no device value and does not synchronize.
+- Required gates: three alternating series each for score, complete indexer,
+  exact PCG/BCG split region, and selected TRT-LLM DSA consumption, plus
+  Nsys stock/candidate captures in one GPU lease.
+- Decision: pending the mixed confirmation campaign. Even a local pass
+  remains unpromoted until the unchanged eight-rank model-server gate can run.

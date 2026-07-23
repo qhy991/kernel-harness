@@ -6,6 +6,7 @@ import ast
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 
 HERE = Path(__file__).resolve().parent
@@ -24,6 +25,19 @@ def main() -> int:
 
     names = set(WORKLOADS)
     assert "linear_indexer_wq_b_decode_m16" in names
+    assert "indexer_score_prefill_m4096" in names
+    assert "indexer_score_prefill_m4096_c256" in names
+    assert "indexer_score_prefill_m4096_mixed" in names
+    assert "tp4_indexer_score_prefill_m4096_c256_diagnostic" in names
+    assert "indexer_complete_prefill_m4096" in names
+    assert "indexer_complete_prefill_m4096_c256" in names
+    assert "indexer_complete_prefill_m4096_mixed" in names
+    assert "indexer_graph_split_prefill_m4096" in names
+    assert "indexer_graph_split_prefill_m4096_c256" in names
+    assert "indexer_graph_split_prefill_m4096_mixed" in names
+    assert "indexer_dsa_prefill_m4096" in names
+    assert "indexer_dsa_prefill_m4096_c256" in names
+    assert "indexer_dsa_prefill_m4096_mixed" in names
     assert "linear_indexer_wq_b_decode_m32" in names
     assert "indexer_wk_weights_decode_m16" in names
     assert "dsa_trtllm_decode_m32" in names
@@ -40,6 +54,96 @@ def main() -> int:
     assert "ep4_deepep_normal_dispatch_prefill" in names
     assert not any("index_k_proj" in name for name in names)
     assert not any("moe_gate" in name or "moe_up" in name for name in names)
+    score_workloads = [
+        workload
+        for workload in WORKLOADS.values()
+        if workload.family
+        in (
+            "indexer_score_prefill",
+            "indexer_complete_prefill",
+            "indexer_dsa_prefill",
+            "indexer_graph_split_prefill",
+        )
+    ]
+    assert len(score_workloads) == 13
+    for workload in score_workloads:
+        assert sum(workload.params["extend_lens"]) == 4096
+        assert len(workload.params["extend_lens"]) == len(
+            workload.params["seq_lens"]
+        )
+        assert workload.params["sparse_topk"] == 2048
+        assert workload.params["page_size"] == 64
+        assert workload.params["topk_transform"] == "paged"
+
+    from serving_native.indexer_score_prefill import balanced_budget_bytes
+
+    assert (
+        balanced_budget_bytes(
+            SimpleNamespace(
+                stock_chunk_rows=[2921, 1175],
+                q_offset=4096,
+                stock_max_rows=2921,
+                k_offset=262144,
+            )
+        )
+        == 2048 * 262144 * 4
+    )
+    assert (
+        balanced_budget_bytes(
+            SimpleNamespace(
+                stock_chunk_rows=[4096],
+                q_offset=4096,
+                stock_max_rows=4096,
+                k_offset=65536,
+            )
+        )
+        is None
+    )
+
+    from serving_native.candidates.indexer_score_balanced_mixed_bucket import (
+        _enabled as mixed_bucket_enabled,
+    )
+
+    mixed_fixture = SimpleNamespace(
+        q_offset=4096,
+        k_offset=241664,
+        batch_size=16,
+        extend_lens=WORKLOADS[
+            "indexer_score_prefill_m4096_mixed"
+        ].params["extend_lens"],
+        seq_lens=WORKLOADS[
+            "indexer_score_prefill_m4096_mixed"
+        ].params["seq_lens"],
+        stock_chunk_rows=[3169, 927],
+    )
+    assert mixed_bucket_enabled(mixed_fixture)
+    mixed_fixture.stock_chunk_rows = [2048, 2048]
+    assert not mixed_bucket_enabled(mixed_fixture)
+
+    import torch
+
+    from serving_native.runner import TaskResult, _compare
+
+    reference_topk = TaskResult(
+        {"topk_indices": torch.tensor([[3, 1, -1]], dtype=torch.int32)}
+    )
+    _compare(
+        reference_topk,
+        TaskResult(
+            {"topk_indices": torch.tensor([[1, -1, 3]], dtype=torch.int32)}
+        ),
+    )
+    try:
+        _compare(
+            reference_topk,
+            TaskResult(
+                {"topk_indices": torch.tensor([[1, -1, 4]], dtype=torch.int32)}
+            ),
+        )
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError("indexer top-k set mismatch was not rejected")
 
     decode_ms = {16, 32}
     assert {
@@ -72,6 +176,9 @@ def main() -> int:
         "python/sglang/srt/layers/attention/dsa/dsa_indexer.py": (
             "self.wq_b = ReplicatedLinear",
             "self.wk_weights_proj = ReplicatedLinear",
+            "def _get_topk_ragged(",
+            "deep_gemm.fp8_mqa_logits(",
+            "clean_logits=False",
         ),
         "python/sglang/srt/layers/attention/dsa_backend.py": (
             "trtllm_batch_decode_with_kv_cache_mla",
