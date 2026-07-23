@@ -1,0 +1,223 @@
+{
+  "candidate": {
+    "median_ms": 0.16630399972200394,
+    "min_ms": 0.1615999937057495,
+    "p95_ms": 0.16899199783802032,
+    "paired_p10_speedup": 0.9772641191401165,
+    "paired_p90_speedup": 1.0160954269697866,
+    "paired_speedups": [
+      1.0022429205996186,
+      1.00644909476794,
+      0.9665392523545056,
+      0.9772641191401165,
+      0.9925460399975448,
+      1.0160954269697866,
+      1.0439604558575213,
+      0.9968664079294836,
+      1.0051635059762092,
+      0.9866408853496828
+    ],
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/serving_native/candidates/reference.py",
+    "samples_ms": [
+      0.1712000072002411,
+      0.1637440025806427,
+      0.16735999286174774,
+      0.16889600455760956,
+      0.16313600540161133,
+      0.16899199783802032,
+      0.1615999937057495,
+      0.16339200735092163,
+      0.16732800006866455,
+      0.16527999937534332
+    ],
+    "sha256": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf",
+    "speedup": 0.9995546642645511
+  },
+  "deep_gemm_pdl": {
+    "applicable": true,
+    "applied_before_input_setup_and_timing": true,
+    "module_path": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+    "policy_source": "sglang.srt.layers.deep_gemm_wrapper.entrypoint.update_deep_gemm_config",
+    "requested": true,
+    "resolved": true,
+    "setter_called": true,
+    "setter_present": true
+  },
+  "execution_mode": "eager_cuda_event",
+  "fresh_input_correctness": {
+    "different_input_epoch": 1,
+    "passed": true
+  },
+  "initial_candidate_correctness": {
+    "passed": true
+  },
+  "input_abi": {
+    "activation_fp8": {
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "is_contiguous": true,
+      "shape": [
+        32,
+        1024,
+        6144
+      ],
+      "stride": [
+        6291456,
+        6144,
+        1
+      ]
+    },
+    "activation_scale": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "is_contiguous": false,
+      "shape": [
+        32,
+        1024,
+        12
+      ],
+      "stride": [
+        12288,
+        1,
+        1024
+      ]
+    },
+    "expected_m": 8,
+    "masked_m": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "is_contiguous": true,
+      "shape": [
+        32
+      ],
+      "stride": [
+        1
+      ]
+    },
+    "valid_counts": [
+      4,
+      5,
+      9,
+      7,
+      5,
+      9,
+      11,
+      9,
+      8,
+      11,
+      14,
+      6,
+      9,
+      5,
+      8,
+      5,
+      6,
+      9,
+      13,
+      7,
+      7,
+      5,
+      8,
+      14,
+      11,
+      7,
+      8,
+      7,
+      7,
+      9,
+      8,
+      5
+    ],
+    "weight_fp8": {
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "is_contiguous": true,
+      "shape": [
+        32,
+        4096,
+        6144
+      ],
+      "stride": [
+        25165824,
+        6144,
+        1
+      ]
+    },
+    "weight_scale": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "is_contiguous": false,
+      "shape": [
+        32,
+        4096,
+        12
+      ],
+      "stride": [
+        49152,
+        1,
+        4096
+      ]
+    }
+  },
+  "reference": {
+    "median_ms": 0.16492800414562225,
+    "min_ms": 0.16176000237464905,
+    "p95_ms": 0.17158399522304535,
+    "samples_ms": [
+      0.17158399522304535,
+      0.1648000031709671,
+      0.16176000237464905,
+      0.1650560051202774,
+      0.1619199961423874,
+      0.1717119961977005,
+      0.16870400309562683,
+      0.16288000345230103,
+      0.16819199919700623,
+      0.16307200491428375
+    ]
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "runtime_provenance": {
+    "cuda_visible_devices": "0",
+    "per_rank": [
+      {
+        "current_stream": 0,
+        "device_capability": [
+          10,
+          0
+        ],
+        "device_name": "NVIDIA B200",
+        "device_uuid": "30b619de-87f2-1862-0d07-a595da8fe417",
+        "local_rank": 0,
+        "rank": 0
+      }
+    ],
+    "python": "3.12.13",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "world_size": 1
+  },
+  "schema_version": 2,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "moe_w13_handoff",
+    "name": "moe_w13_handoff_decode_m32",
+    "notes": "Fused W13 output allocation plus production wrapper launch after an already-packed DeepEP low-latency handoff; excludes DeepEP.",
+    "params": {
+      "decode_m": 32,
+      "expected_m": 8,
+      "expert_slab": 1024,
+      "experts_per_rank": 32,
+      "group_size": 128,
+      "k": 6144,
+      "n": 4096,
+      "topk": 8,
+      "valid_assignments": 256
+    },
+    "phase": "decode",
+    "source_symbol": "torch.empty -> sglang.srt.layers.deep_gemm_wrapper.entrypoint.grouped_gemm_nt_f8f8bf16_masked",
+    "world_size": 1
+  }
+}
