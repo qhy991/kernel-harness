@@ -1,0 +1,302 @@
+Kernel-Harness HEAD: fed655e121e5913893c4cbc1372fd176e1b81812
+Kernel-Harness status:
+?? serving_native/evidence/13_attn_o_prefill/baseline_20260723b/
+SGLang HEAD: f93f8867b4bc124c9809c9110ec7361ed11b6b4a
+SGLang status:
+<clean>
+selected physical GPU from wrapper: 1
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 00000000:06:00.0, 120 MHz, 3996 MHz, P0, 149.42 W
+	[4mGPU0	GPU1	GPU2	GPU3	CPU Affinity	NUMA Affinity	GPU NUMA ID[0m
+GPU0	 X 	NV18	NV18	NV18	0-119	0		N/A
+GPU1	NV18	 X 	NV18	NV18	0-119	0		N/A
+GPU2	NV18	NV18	 X 	NV18	0-119	0		N/A
+GPU3	NV18	NV18	NV18	 X 	0-119	0		N/A
+
+Legend:
+
+  X    = Self
+  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)
+  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node
+  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)
+  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)
+  PIX  = Connection traversing at most a single PCIe bridge
+  NV#  = Connection traversing a bonded set of # NVLinks
+NVIDIA (R) Nsight Compute Command Line Profiler
+Copyright (c) 2018-2026 NVIDIA Corporation
+Version 2026.1.1.0 (build 37634170) (public-release)
+NVIDIA Nsight Systems version 2025.6.3.541-256337736014v0
+python:      /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/bin/python
+venv:        /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv
+cuda home:   /usr/local/cuda
+sglang:      checkout /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang (f93f8867b)
+gpu:         NVIDIA B200 sm_100
+visible gpus:1  CUDA_VISIBLE_DEVICES=1
+torch/cuda:  2.11.0+cu130 / 13.0
+M3 kernels:  present in SGLANG_DIR
+
+Environment check passed.
+python /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12
+torch 2.11.0+cu130 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/__init__.py
+sglang /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/python/sglang/__init__.py
+deep_gemm /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py
+cuda 13.0
+device NVIDIA B200
+capability (10, 0)
+sms 148
+deep_gemm_num_sms 148
+{
+  "candidate": {
+    "median_ms": 0.30299200117588043,
+    "min_ms": 0.29766398668289185,
+    "p95_ms": 0.30687999725341797,
+    "paired_p10_speedup": 0.9887769480578155,
+    "paired_p90_speedup": 1.0110450149465602,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "speedup": 0.9989003021572406
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.30275198817253113,
+    "min_ms": 0.2995840013027191,
+    "p95_ms": 0.30646398663520813
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.3043359965085983,
+    "min_ms": 0.2996479868888855,
+    "p95_ms": 0.30643200874328613,
+    "paired_p10_speedup": 0.9883041020984712,
+    "paired_p90_speedup": 1.009611301108616,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "speedup": 0.9974237382897576
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.30319999158382416,
+    "min_ms": 0.29894399642944336,
+    "p95_ms": 0.3072640001773834
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.30371201038360596,
+    "min_ms": 0.2993920147418976,
+    "p95_ms": 0.31142398715019226,
+    "paired_p10_speedup": 0.9865376475994004,
+    "paired_p90_speedup": 1.038130711398904,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "speedup": 1.0016906038418578
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.3032959997653961,
+    "min_ms": 0.29951998591423035,
+    "p95_ms": 0.34303998947143555
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+WARNING: Device-side CUDA Event completion trace is currently enabled.
+         This may increase runtime overhead and the likelihood of false
+         dependencies across CUDA Streams. If you wish to avoid this, please
+         disable the feature with --cuda-event-trace=false.
+{
+  "candidate": {
+    "median_ms": 0.3338879942893982,
+    "min_ms": 0.3245759904384613,
+    "p95_ms": 0.3338879942893982,
+    "paired_p10_speedup": 0.9335825250535059,
+    "paired_p90_speedup": 0.9995071142928316,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "speedup": 0.9995071142928316
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.32441601157188416,
+    "min_ms": 0.31171199679374695,
+    "p95_ms": 0.32441601157188416
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Collecting data...
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-be6f.qdstrm'
+[1/1] [0%                          ] stock-m4096.nsys-rep[1/1] [0%                          ] stock-m4096.nsys-rep[1/1] [8%                          ] stock-m4096.nsys-rep[1/1] [=17%                        ] stock-m4096.nsys-rep[1/1] [==18%                       ] stock-m4096.nsys-rep[1/1] [==19%                       ] stock-m4096.nsys-rep[1/1] [=====30%                    ] stock-m4096.nsys-rep[1/1] [========40%                 ] stock-m4096.nsys-rep[1/1] [===========50%              ] stock-m4096.nsys-rep[1/1] [=============59%            ] stock-m4096.nsys-rep[1/1] [========================100%] stock-m4096.nsys-rep[1/1] [========================100%] stock-m4096.nsys-rep
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-stock-20260723b/reports/stock-m4096.nsys-rep
+Processing 66382 events: 
+[1%                                                                            ][2%                                                                            ][3%                                                                            ][=4%                                                                           ][=5%                                                                           ][==6%                                                                          ][===7%                                                                         ][====8%                                                                        ][=====9%                                                                       ][====10%                                                                       ][=====11%                                                                      ][======12%                                                                     ][=======13%                                                                    ][=======14%                                                                    ][========15%                                                                   ][=========16%                                                                  ][==========17%                                                                 ][===========18%                                                                ][===========19%                                                                ][============20%                                                               ][=============21%                                                              ][==============22%                                                             ][==============23%                                                             ][===============24%                                                            ][================25%                                                           ][=================26%                                                          ][==================27%                                                         ][==================28%                                                         ][===================29%                                                        ][====================30%                                                       ][=====================31%                                                      ][=====================32%                                                      ][======================33%                                                     ][=======================34%                                                    ][========================35%                                                   ][=========================36%                                                  ][=========================37%                                                  ][==========================38%                                                 ][===========================39%                                                ][============================40%                                               ][============================41%                                               ][=============================42%                                              ][==============================43%                                             ][===============================44%                                            ][================================45%                                           ][================================46%                                           ][=================================47%                                          ][==================================48%                                         ][===================================49%                                        ][====================================50%                                       ][====================================51%                                       ][=====================================52%                                      ][======================================53%                                     ][=======================================54%                                    ][=======================================55%                                    ][========================================56%                                   ][=========================================57%                                  ][==========================================58%                                 ][===========================================59%                                ][===========================================60%                                ][============================================61%                               ][=============================================62%                              ][==============================================63%                             ][==============================================64%                             ][===============================================65%                            ][================================================66%                           ][=================================================67%                          ][==================================================68%                         ][==================================================69%                         ][===================================================70%                        ][====================================================71%                       ][=====================================================72%                      ][=====================================================73%                      ][======================================================74%                     ][=======================================================75%                    ][========================================================76%                   ][=========================================================77%                  ][=========================================================78%                  ][==========================================================79%                 ][===========================================================80%                ][============================================================81%               ][============================================================82%               ][=============================================================83%              ][==============================================================84%             ][===============================================================85%            ][================================================================86%           ][================================================================87%           ][=================================================================88%          ][==================================================================89%         ][===================================================================90%        ][===================================================================91%        ][====================================================================92%       ][=====================================================================93%      ][======================================================================94%     ][=======================================================================95%    ][=======================================================================96%    ][========================================================================97%   ][=========================================================================98%  ][==========================================================================99% ][==========================================================================100%]
+{
+  "candidate": {
+    "median_ms": 0.9047039747238159,
+    "min_ms": 0.9047039747238159,
+    "p95_ms": 0.9047039747238159,
+    "paired_p10_speedup": 1540.5586254268726,
+    "paired_p90_speedup": 1540.5586254268726,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "speedup": 1540.5586254268726
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 1393.74951171875,
+    "min_ms": 1393.74951171875,
+    "p95_ms": 1393.74951171875
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 1.0140800476074219,
+    "min_ms": 1.0140800476074219,
+    "p95_ms": 1.0140800476074219,
+    "paired_p10_speedup": 8422.296477138074,
+    "paired_p90_speedup": 8422.296477138074,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "speedup": 8422.296477138074
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 8540.8828125,
+    "min_ms": 8540.8828125,
+    "p95_ms": 8540.8828125
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+{
+  "candidate": {
+    "median_ms": 0.8782399892807007,
+    "min_ms": 0.8782399892807007,
+    "p95_ms": 0.8782399892807007,
+    "paired_p10_speedup": 2392.4727965576117,
+    "paired_p90_speedup": 2392.4727965576117,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "speedup": 2392.4727965576117
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 2101.165283203125,
+    "min_ms": 2101.165283203125,
+    "p95_ms": 2101.165283203125
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}

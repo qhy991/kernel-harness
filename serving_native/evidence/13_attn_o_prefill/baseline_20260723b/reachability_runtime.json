@@ -1,0 +1,292 @@
+{
+  "caller_input": {
+    "data_ptr_mod_16": 0,
+    "device": "cuda:0",
+    "dtype": "torch.bfloat16",
+    "is_contiguous": true,
+    "shape": [
+      4096,
+      16384
+    ],
+    "stride": [
+      16384,
+      1
+    ]
+  },
+  "checkpoint_weight": {
+    "data_ptr_mod_16": 0,
+    "device": "cuda:0",
+    "dtype": "torch.float8_e4m3fn",
+    "is_contiguous": true,
+    "shape": [
+      6144,
+      16384
+    ],
+    "stride": [
+      16384,
+      1
+    ]
+  },
+  "checkpoint_weight_scale": {
+    "data_ptr_mod_16": 0,
+    "device": "cuda:0",
+    "dtype": "torch.int32",
+    "is_contiguous": false,
+    "shape": [
+      6144,
+      32
+    ],
+    "stride": [
+      1,
+      6144
+    ]
+  },
+  "evidence_kind": "production-shaped runtime call trace",
+  "limitation": "Exact production callables and rank-local ABI; no full model checkpoint or TP8 request is loaded by this trace.",
+  "output": {
+    "data_ptr_mod_16": 0,
+    "device": "cuda:0",
+    "dtype": "torch.bfloat16",
+    "is_contiguous": true,
+    "shape": [
+      4096,
+      6144
+    ],
+    "stride": [
+      6144,
+      1
+    ]
+  },
+  "runtime": {
+    "SGLANG_GLM52_OPT": "0",
+    "SGLANG_GLM52_OPT_PROFILE": "serving_safe",
+    "current_stream": 0,
+    "device": "cuda:0",
+    "graph_capture_active": false,
+    "rank": 0,
+    "world_size": 1
+  },
+  "schema_version": 1,
+  "selected_backend": {
+    "deepgemm_entry": {
+      "module": "torch._ops.sglang",
+      "qualname": "pybind11_detail_function_record_v1_system_libstdcpp_gxx_abi_1xxx_use_cxx11_abi_1.deep_gemm_fp8_fp8_bf16_nt",
+      "repr": "<OpOverloadPacket(op='sglang.deep_gemm_fp8_fp8_bf16_nt')>",
+      "source_file": "<native operator>"
+    },
+    "linear": {
+      "module": "sglang.srt.layers.quantization.fp8_utils",
+      "qualname": "deepgemm_w8a8_block_fp8_linear_with_fallback",
+      "repr": "<function deepgemm_w8a8_block_fp8_linear_with_fallback at 0x7756b675da80>",
+      "source_file": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/python/sglang/srt/layers/quantization/fp8_utils.py"
+    },
+    "packed_leaf": {
+      "module": "sglang.kernels.ops.quantization.fp8_kernel",
+      "qualname": "w8a8_block_fp8_matmul_deepgemm",
+      "repr": "<function w8a8_block_fp8_matmul_deepgemm at 0x7756b818eb60>",
+      "source_file": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/python/sglang/kernels/ops/quantization/fp8_kernel.py"
+    }
+  },
+  "trace": [
+    {
+      "bias": false,
+      "block_size": [
+        128,
+        128
+      ],
+      "input": {
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.bfloat16",
+        "is_contiguous": true,
+        "shape": [
+          4096,
+          16384
+        ],
+        "stride": [
+          16384,
+          1
+        ]
+      },
+      "stage": "deepgemm_w8a8_block_fp8_linear_with_fallback",
+      "weight": {
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.float8_e4m3fn",
+        "is_contiguous": true,
+        "shape": [
+          6144,
+          16384
+        ],
+        "stride": [
+          16384,
+          1
+        ]
+      },
+      "weight_scale": {
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "is_contiguous": false,
+        "shape": [
+          6144,
+          32
+        ],
+        "stride": [
+          1,
+          6144
+        ]
+      }
+    },
+    {
+      "A": {
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.float8_e4m3fn",
+        "is_contiguous": true,
+        "shape": [
+          4096,
+          16384
+        ],
+        "stride": [
+          16384,
+          1
+        ]
+      },
+      "As": {
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "is_contiguous": false,
+        "shape": [
+          4096,
+          32
+        ],
+        "stride": [
+          1,
+          4096
+        ]
+      },
+      "B": {
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.float8_e4m3fn",
+        "is_contiguous": true,
+        "shape": [
+          6144,
+          16384
+        ],
+        "stride": [
+          16384,
+          1
+        ]
+      },
+      "Bs": {
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "is_contiguous": false,
+        "shape": [
+          6144,
+          32
+        ],
+        "stride": [
+          1,
+          6144
+        ]
+      },
+      "block_size": [
+        128,
+        128
+      ],
+      "output_dtype": "torch.bfloat16",
+      "stage": "w8a8_block_fp8_matmul_deepgemm"
+    },
+    {
+      "A": {
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.float8_e4m3fn",
+        "is_contiguous": true,
+        "shape": [
+          4096,
+          16384
+        ],
+        "stride": [
+          16384,
+          1
+        ]
+      },
+      "As": {
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "is_contiguous": false,
+        "shape": [
+          4096,
+          32
+        ],
+        "stride": [
+          1,
+          4096
+        ]
+      },
+      "B": {
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.float8_e4m3fn",
+        "is_contiguous": true,
+        "shape": [
+          6144,
+          16384
+        ],
+        "stride": [
+          16384,
+          1
+        ]
+      },
+      "Bs": {
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.int32",
+        "is_contiguous": false,
+        "shape": [
+          6144,
+          32
+        ],
+        "stride": [
+          1,
+          6144
+        ]
+      },
+      "C": {
+        "data_ptr_mod_16": 0,
+        "device": "cuda:0",
+        "dtype": "torch.bfloat16",
+        "is_contiguous": true,
+        "shape": [
+          4096,
+          6144
+        ],
+        "stride": [
+          6144,
+          1
+        ]
+      },
+      "deep_gemm_module": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+      "stage": "deep_gemm.fp8_gemm_nt"
+    }
+  ],
+  "workload": {
+    "name": "linear_attn_o_prefill_m4096",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "world_size": 1
+  }
+}
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/tmp/2495190-225c26a0-4b5f630d-127250b6/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/tmp/2495190-225c26a0-4b5f630d-127250b6/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/tmp/2495190-8022ecf9-01dec86d-8d5f8c5f/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-stock-20260723b/harness/deep_gemm_lineinfo_cache/tmp/2495190-8022ecf9-01dec86d-8d5f8c5f/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda

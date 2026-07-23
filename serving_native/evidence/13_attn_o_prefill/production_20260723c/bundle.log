@@ -1,0 +1,1682 @@
+Kernel-Harness HEAD: fed655e121e5913893c4cbc1372fd176e1b81812
+Kernel-Harness status:
+ M serving_native/evidence/13_attn_o_prefill/capture_reachability.py
+?? profile/attn-o-prefill-packed-stock-20260723b/
+?? serving_native/evidence/13_attn_o_prefill/baseline_20260723b/
+?? serving_native/evidence/13_attn_o_prefill/measure_o_proj_region.py
+?? serving_native/evidence/13_attn_o_prefill/measure_packed_configs.py
+?? serving_native/evidence/13_attn_o_prefill/production_20260723c/
+?? serving_native/evidence/13_attn_o_prefill/production_reference.py
+?? serving_native/evidence/13_attn_o_prefill/run_production_sweep_profile_bundle.sh
+SGLang HEAD: f93f8867b4bc124c9809c9110ec7361ed11b6b4a
+SGLang status:
+<clean>
+selected physical GPU from wrapper: 2
+2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 00000000:07:00.0, 120 MHz, 3996 MHz, P0, 144.09 W
+	[4mGPU0	GPU1	GPU2	GPU3	CPU Affinity	NUMA Affinity	GPU NUMA ID[0m
+GPU0	 X 	NV18	NV18	NV18	0-119	0		N/A
+GPU1	NV18	 X 	NV18	NV18	0-119	0		N/A
+GPU2	NV18	NV18	 X 	NV18	0-119	0		N/A
+GPU3	NV18	NV18	NV18	 X 	0-119	0		N/A
+
+Legend:
+
+  X    = Self
+  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)
+  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node
+  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)
+  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)
+  PIX  = Connection traversing at most a single PCIe bridge
+  NV#  = Connection traversing a bonded set of # NVLinks
+NVIDIA (R) Nsight Compute Command Line Profiler
+Copyright (c) 2018-2026 NVIDIA Corporation
+Version 2026.1.1.0 (build 37634170) (public-release)
+NVIDIA Nsight Systems version 2025.6.3.541-256337736014v0
+python:      /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/bin/python
+venv:        /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv
+cuda home:   /usr/local/cuda
+sglang:      checkout /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang (f93f8867b)
+gpu:         NVIDIA B200 sm_100
+visible gpus:1  CUDA_VISIBLE_DEVICES=2
+torch/cuda:  2.11.0+cu130 / 13.0
+M3 kernels:  present in SGLANG_DIR
+
+Environment check passed.
+python /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12
+torch 2.11.0+cu130 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/__init__.py
+sglang /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/python/sglang/__init__.py
+deep_gemm /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py
+cuda 13.0
+device NVIDIA B200
+capability (10, 0)
+sms 148
+deep_gemm_num_sms 148
+deep_gemm_pdl True
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 0.29763199388980865,
+    "min_ms": 0.2948159873485565,
+    "p95_ms": 0.30982398986816406,
+    "paired_p10_speedup": 0.9745771262073998,
+    "paired_p90_speedup": 1.0367958862894815,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/production_reference.py",
+    "speedup": 1.0040715158752915
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.298895999789238,
+    "min_ms": 0.2951360046863556,
+    "p95_ms": 0.31094399094581604
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 0.29891200363636017,
+    "min_ms": 0.2953599989414215,
+    "p95_ms": 0.30265599489212036,
+    "paired_p10_speedup": 0.9879007136153297,
+    "paired_p90_speedup": 1.0239040137718747,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/production_reference.py",
+    "speedup": 0.9981138229007132
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.2988480031490326,
+    "min_ms": 0.2957119941711426,
+    "p95_ms": 0.3065919876098633
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 0.3049920052289963,
+    "min_ms": 0.29817599058151245,
+    "p95_ms": 0.3081600069999695,
+    "paired_p10_speedup": 0.9886871608550266,
+    "paired_p90_speedup": 1.0177970297321015,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/production_reference.py",
+    "speedup": 0.99789851783273
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.3046559989452362,
+    "min_ms": 0.30188798904418945,
+    "p95_ms": 0.30953601002693176
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "excluded": "The rest of the attention layer and the complete SGLang request; the full FP8 checkpoint is not present on this host.",
+  "included": [
+    "BF16 activation input",
+    "per-token-group FP8 quantization",
+    "packed int32 UE8M0 activation scales",
+    "packed DeepGEMM O projection",
+    "BF16 output allocation"
+  ],
+  "measurement": "Fp8LinearMethod.apply",
+  "output": {
+    "dtype": "torch.bfloat16",
+    "shape": [
+      4096,
+      6144
+    ]
+  },
+  "repeat": 30,
+  "runtime": {
+    "SGLANG_GLM52_OPT": "0",
+    "device": "cuda:0",
+    "graph_capture_active": false,
+    "num_sms": 148,
+    "pdl": true
+  },
+  "schema_version": 1,
+  "series": [
+    {
+      "samples_ms": [
+        0.4159039855003357,
+        0.3598720133304596,
+        0.3890239894390106,
+        0.34694400429725647,
+        0.37094399333000183,
+        0.3591359853744507,
+        0.34457600116729736,
+        0.3632960021495819,
+        0.34172800183296204,
+        0.42793598771095276,
+        0.3744640052318573,
+        0.3394559919834137,
+        0.3630400002002716,
+        0.34537601470947266,
+        0.333407998085022,
+        0.3492799997329712,
+        0.33481600880622864,
+        0.35872000455856323,
+        0.3516480028629303,
+        0.3365119993686676,
+        0.3500480055809021,
+        0.3455039858818054,
+        0.3328000009059906,
+        0.36713600158691406,
+        0.33583998680114746,
+        0.3623040020465851,
+        0.34624001383781433,
+        0.333407998085022,
+        0.34591999650001526,
+        0.34569600224494934
+      ],
+      "series": 1,
+      "summary": {
+        "max_ms": 0.42793598771095276,
+        "median_ms": 0.34811200201511383,
+        "min_ms": 0.3328000009059906,
+        "p10_ms": 0.333407998085022,
+        "p90_ms": 0.3744640052318573
+      }
+    },
+    {
+      "samples_ms": [
+        0.36006399989128113,
+        0.33961600065231323,
+        0.35225600004196167,
+        0.3333759903907776,
+        0.35523200035095215,
+        0.34832000732421875,
+        0.33212798833847046,
+        0.34489598870277405,
+        0.34112000465393066,
+        0.33055999875068665,
+        0.3635199964046478,
+        0.33532801270484924,
+        0.3492160141468048,
+        0.3487359881401062,
+        0.332832008600235,
+        0.34726399183273315,
+        0.34780800342559814,
+        0.3340800106525421,
+        0.36553600430488586,
+        0.33766400814056396,
+        0.3394559919834137,
+        0.34857600927352905,
+        0.3341119885444641,
+        0.3436160087585449,
+        0.3463680148124695,
+        0.3341439962387085,
+        0.3633280098438263,
+        0.3396480083465576,
+        0.3664320111274719,
+        0.4094400107860565
+      ],
+      "series": 2,
+      "summary": {
+        "max_ms": 0.4094400107860565,
+        "median_ms": 0.34563200175762177,
+        "min_ms": 0.33055999875068665,
+        "p10_ms": 0.332832008600235,
+        "p90_ms": 0.3635199964046478
+      }
+    },
+    {
+      "samples_ms": [
+        0.3583360016345978,
+        0.3407680094242096,
+        0.36188799142837524,
+        0.3407360017299652,
+        0.3351359963417053,
+        0.3497920036315918,
+        0.33609598875045776,
+        0.34460800886154175,
+        0.3457919955253601,
+        0.3346239924430847,
+        0.3450559973716736,
+        0.3445119857788086,
+        0.3325119912624359,
+        0.361407995223999,
+        0.33686399459838867,
+        0.3607040047645569,
+        0.3479999899864197,
+        0.33184000849723816,
+        0.3437120020389557,
+        0.3468160033226013,
+        0.33235201239585876,
+        0.35023999214172363,
+        0.33184000849723816,
+        0.3516480028629303,
+        0.34889599680900574,
+        0.3335680067539215,
+        0.34380799531936646,
+        0.342848002910614,
+        0.33296000957489014,
+        0.3599039912223816
+      ],
+      "series": 3,
+      "summary": {
+        "max_ms": 0.36188799142837524,
+        "median_ms": 0.3441599905490875,
+        "min_ms": 0.33184000849723816,
+        "p10_ms": 0.33235201239585876,
+        "p90_ms": 0.3599039912223816
+      }
+    }
+  ],
+  "warmup": 5,
+  "workload": {
+    "name": "linear_attn_o_prefill_m4096",
+    "shape": [
+      4096,
+      6144,
+      16384
+    ],
+    "world_size": 1
+  }
+}
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-ae4ebeb9-b257b254-25399925/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-ae4ebeb9-b257b254-25399925/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=mnk, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-0573dca6-01412171-bfd5a1ac/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-0573dca6-01412171-bfd5a1ac/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=146, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=146, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=134, num_cycles=0)
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-41bb508d-9b0ebed1-45899151/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-41bb508d-9b0ebed1-45899151/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=144, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=144, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=144, num_cycles=0)
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-619ea1a2-3a6aa8fb-d0710745/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-619ea1a2-3a6aa8fb-d0710745/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=140, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=208, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=104, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=227628, num_stages=7), launch_config=LaunchConfig(num_sms=140, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=7, last_wave_util=120, num_cycles=0)
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-88803147-80760f0a-8068ee37/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-88803147-80760f0a-8068ee37/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=136, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=224, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=112, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=202540, num_stages=6), launch_config=LaunchConfig(num_sms=136, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=7, last_wave_util=96, num_cycles=0)
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-bc4ee11e-756ffdfe-cd401901/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-bc4ee11e-756ffdfe-cd401901/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=132, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=224, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=112, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=202540, num_stages=6), launch_config=LaunchConfig(num_sms=132, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=7, last_wave_util=120, num_cycles=0)
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-d0e591d4-86cb56b7-889bba2f/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-d0e591d4-86cb56b7-889bba2f/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=128, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=0, block_m=128, block_n=224, block_k=128, cluster_m=2, cluster_n=1), storage_config=StorageConfig(load_block_m=128, load_block_n=112, store_block_m=128, store_block_n=224, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=64), pipeline_config=PipelineConfig(smem_size=210732, num_stages=6), launch_config=LaunchConfig(num_sms=128, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=7, last_wave_util=128, num_cycles=0)
+{
+  "measurement": "packed int32 UE8M0 DeepGEMM supported-config sweep",
+  "reference": {
+    "compiled_dims": "SGLang stock default",
+    "num_sms": 148,
+    "pdl": true,
+    "symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm"
+  },
+  "repeat": 30,
+  "rows": [
+    {
+      "candidate": {
+        "max_ms": 0.32678401470184326,
+        "median_ms": 0.2916480004787445,
+        "min_ms": 0.28537601232528687,
+        "p10_ms": 0.28857600688934326,
+        "p90_ms": 0.2964800000190735
+      },
+      "candidate_samples_ms": [
+        0.28998398780822754,
+        0.28857600688934326,
+        0.2913280129432678,
+        0.29177600145339966,
+        0.2911359965801239,
+        0.2876160144805908,
+        0.2964800000190735,
+        0.2918719947338104,
+        0.29423999786376953,
+        0.2915840148925781,
+        0.2917119860649109,
+        0.298911988735199,
+        0.2911680042743683,
+        0.29078400135040283,
+        0.32678401470184326,
+        0.2932800054550171,
+        0.29228800535202026,
+        0.2910720109939575,
+        0.2917119860649109,
+        0.29017600417137146,
+        0.29977598786354065,
+        0.2919360101222992,
+        0.2938239872455597,
+        0.29369598627090454,
+        0.29315200448036194,
+        0.2890239953994751,
+        0.28537601232528687,
+        0.2896000146865845,
+        0.2895680069923401,
+        0.28911998867988586
+      ],
+      "config": {
+        "compiled_dims": null,
+        "name": "direct_default",
+        "num_sms": 148,
+        "pdl": true
+      },
+      "correct": true,
+      "paired_ratios": [
+        1.103509180855411,
+        1.0741849326923751,
+        1.0477811220185966,
+        1.0503399358022745,
+        1.029896703857127,
+        1.0960168864897306,
+        1.062493302820666,
+        1.0675364592730414,
+        1.026536160637598,
+        1.093503064615304,
+        1.0325801498330138,
+        1.023659143701653,
+        1.0236289194948975,
+        1.0454495048319725,
+        0.9090285207949766,
+        1.0899072274695139,
+        1.0285744932632568,
+        1.0483728681253017,
+        1.0234752350527112,
+        1.0401411526770235,
+        0.9964774173652498,
+        1.0381453298048633,
+        1.0485733125457635,
+        1.0344302199070057,
+        1.0489029231694977,
+        1.1364039069353835,
+        1.0463107910393363,
+        1.0529281397712384,
+        1.0636534109212468,
+        1.0493636030877236
+      ],
+      "paired_speedup": {
+        "max_ms": 1.1364039069353835,
+        "median_ms": 1.0480769950719493,
+        "min_ms": 0.9090285207949766,
+        "p10_ms": 1.0234752350527112,
+        "p90_ms": 1.093503064615304
+      },
+      "reference": {
+        "max_ms": 0.32844799757003784,
+        "median_ms": 0.30504000186920166,
+        "min_ms": 0.2970559895038605,
+        "p10_ms": 0.2985599935054779,
+        "p90_ms": 0.31884801387786865
+      },
+      "reference_samples_ms": [
+        0.3199999928474426,
+        0.3099839985370636,
+        0.3052479922771454,
+        0.30646398663520813,
+        0.2998400032520294,
+        0.3152320086956024,
+        0.3150080144405365,
+        0.3115839958190918,
+        0.302047997713089,
+        0.31884801387786865,
+        0.3012160062789917,
+        0.3059839904308319,
+        0.2980479896068573,
+        0.30399999022483826,
+        0.2970559895038605,
+        0.31964799761772156,
+        0.3006399869918823,
+        0.3051519989967346,
+        0.2985599935054779,
+        0.30182400345802307,
+        0.29872000217437744,
+        0.3030720055103302,
+        0.3080959916114807,
+        0.3038080036640167,
+        0.30748799443244934,
+        0.32844799757003784,
+        0.2985920011997223,
+        0.3049280047416687,
+        0.30799999833106995,
+        0.3033919930458069
+      ]
+    },
+    {
+      "candidate": {
+        "max_ms": 0.31545600295066833,
+        "median_ms": 0.29286399483680725,
+        "min_ms": 0.2882559895515442,
+        "p10_ms": 0.2890239953994751,
+        "p90_ms": 0.30563199520111084
+      },
+      "candidate_samples_ms": [
+        0.29232001304626465,
+        0.2905920147895813,
+        0.29407998919487,
+        0.2898559868335724,
+        0.29078400135040283,
+        0.2890239953994751,
+        0.29203200340270996,
+        0.29260799288749695,
+        0.28963199257850647,
+        0.28835201263427734,
+        0.2894720137119293,
+        0.2882559895515442,
+        0.29177600145339966,
+        0.2905600070953369,
+        0.29420799016952515,
+        0.29311999678611755,
+        0.29260799288749695,
+        0.2898240089416504,
+        0.3147200047969818,
+        0.3076159954071045,
+        0.30537599325180054,
+        0.3055360019207001,
+        0.30563199520111084,
+        0.29951998591423035,
+        0.30188798904418945,
+        0.3038080036640167,
+        0.31545600295066833,
+        0.30432000756263733,
+        0.3011839985847473,
+        0.2993920147418976
+      ],
+      "config": {
+        "compiled_dims": "nk",
+        "name": "compiled_nk",
+        "num_sms": 148,
+        "pdl": true
+      },
+      "correct": true,
+      "paired_ratios": [
+        1.0232074156722364,
+        1.048783106767241,
+        1.0186071974111055,
+        1.0822477756164357,
+        1.0289424348976108,
+        1.0562444808412754,
+        1.049967098576095,
+        1.0463692525025985,
+        1.0256325168337255,
+        1.048052356635655,
+        1.0663276457729272,
+        1.0407416421343252,
+        1.035424474928343,
+        1.0513215138791676,
+        1.0166413390948241,
+        1.0365721025166552,
+        1.0353237502030648,
+        1.0585182542098206,
+        1.0170817909536432,
+        1.101009021612342,
+        1.0255684795853657,
+        1.0513195996093283,
+        1.0867971980948792,
+        1.081410332885151,
+        1.0533178738124007,
+        1.0617232214108057,
+        0.9958408861187495,
+        1.0523658873491437,
+        1.0707607258933207,
+        1.0862547406018896
+      ],
+      "paired_speedup": {
+        "max_ms": 1.101009021612342,
+        "median_ms": 1.049375102671668,
+        "min_ms": 0.9958408861187495,
+        "p10_ms": 1.0170817909536432,
+        "p90_ms": 1.0822477756164357
+      },
+      "reference": {
+        "max_ms": 0.3386879861354828,
+        "median_ms": 0.30670399963855743,
+        "min_ms": 0.2970559895038605,
+        "p10_ms": 0.2991040050983429,
+        "p90_ms": 0.32390400767326355
+      },
+      "reference_samples_ms": [
+        0.2991040050983429,
+        0.30476799607276917,
+        0.29955199360847473,
+        0.3136959969997406,
+        0.29919999837875366,
+        0.30527999997138977,
+        0.30662399530410767,
+        0.30617600679397583,
+        0.2970559895038605,
+        0.3022080063819885,
+        0.3086720108985901,
+        0.30000001192092896,
+        0.30211201310157776,
+        0.3054719865322113,
+        0.2991040050983429,
+        0.3038400113582611,
+        0.30294400453567505,
+        0.3067840039730072,
+        0.3200959861278534,
+        0.3386879861354828,
+        0.31318399310112,
+        0.32121598720550537,
+        0.33215999603271484,
+        0.32390400767326355,
+        0.317984014749527,
+        0.32256001234054565,
+        0.31414398550987244,
+        0.32025599479675293,
+        0.3224959969520569,
+        0.32521599531173706
+      ]
+    },
+    {
+      "candidate": {
+        "max_ms": 0.3492799997329712,
+        "median_ms": 0.323855996131897,
+        "min_ms": 0.30979201197624207,
+        "p10_ms": 0.3176000118255615,
+        "p90_ms": 0.3288320004940033
+      },
+      "candidate_samples_ms": [
+        0.30979201197624207,
+        0.3176000118255615,
+        0.3171840012073517,
+        0.3229439854621887,
+        0.32582399249076843,
+        0.3230400085449219,
+        0.3288320004940033,
+        0.320032000541687,
+        0.3261120021343231,
+        0.32419198751449585,
+        0.32396799325942993,
+        0.33001598715782166,
+        0.32153600454330444,
+        0.32627201080322266,
+        0.3240959942340851,
+        0.31830400228500366,
+        0.3213439881801605,
+        0.32604798674583435,
+        0.328031986951828,
+        0.31856000423431396,
+        0.3201279938220978,
+        0.32495999336242676,
+        0.32688000798225403,
+        0.3251520097255707,
+        0.32175999879837036,
+        0.3492799997329712,
+        0.3293440043926239,
+        0.323743999004364,
+        0.32310399413108826,
+        0.31881600618362427
+      ],
+      "config": {
+        "compiled_dims": "mnk",
+        "name": "compiled_mnk",
+        "num_sms": 148,
+        "pdl": true
+      },
+      "correct": true,
+      "paired_ratios": [
+        1.0291292023632754,
+        1.0541057577033746,
+        1.060129124228866,
+        1.0865042013797823,
+        1.0270084467538578,
+        1.0663694860538715,
+        1.136629081752739,
+        1.101089892323801,
+        1.0276714568869663,
+        1.0522160256618862,
+        1.0466218765874293,
+        1.0923107501973857,
+        1.0563296288668471,
+        1.0456061232721756,
+        1.0413704750324533,
+        1.0919875549014044,
+        1.0709022894936848,
+        1.0641869482297421,
+        1.0180470898008136,
+        1.1523857013219074,
+        1.0687725505233663,
+        1.065878944754182,
+        1.0140969321241367,
+        1.0580650873565152,
+        1.069119881176021,
+        0.9942281038084652,
+        1.0657792256974084,
+        1.0620737498487993,
+        1.107061513502056,
+        1.0866204760093068
+      ],
+      "paired_speedup": {
+        "max_ms": 1.1523857013219074,
+        "median_ms": 1.0631303490392707,
+        "min_ms": 0.9942281038084652,
+        "p10_ms": 1.0180470898008136,
+        "p90_ms": 1.101089892323801
+      },
+      "reference": {
+        "max_ms": 0.37376001477241516,
+        "median_ms": 0.3440160006284714,
+        "min_ms": 0.31881600618362427,
+        "p10_ms": 0.33395200967788696,
+        "p90_ms": 0.357695996761322
+      },
+      "reference_samples_ms": [
+        0.31881600618362427,
+        0.33478400111198425,
+        0.3362559974193573,
+        0.3508799970149994,
+        0.3346239924430847,
+        0.3444800078868866,
+        0.37376001477241516,
+        0.3523840010166168,
+        0.3351359963417053,
+        0.34112000465393066,
+        0.33907198905944824,
+        0.36048001050949097,
+        0.3396480083465576,
+        0.34115201234817505,
+        0.33750399947166443,
+        0.3475840091705322,
+        0.3441280126571655,
+        0.34697601199150085,
+        0.33395200967788696,
+        0.3671039938926697,
+        0.3421440124511719,
+        0.3463680148124695,
+        0.3314880132675171,
+        0.3440319895744324,
+        0.3440000116825104,
+        0.34726399183273315,
+        0.35100799798965454,
+        0.34384000301361084,
+        0.357695996761322,
+        0.34643200039863586
+      ]
+    },
+    {
+      "candidate": {
+        "max_ms": 0.3728640079498291,
+        "median_ms": 0.3279840052127838,
+        "min_ms": 0.3193280100822449,
+        "p10_ms": 0.3194560110569,
+        "p90_ms": 0.3404479920864105
+      },
+      "candidate_samples_ms": [
+        0.3230080008506775,
+        0.3194560110569,
+        0.32604798674583435,
+        0.32582399249076843,
+        0.32784000039100647,
+        0.3193280100822449,
+        0.3351359963417053,
+        0.32624000310897827,
+        0.3272320032119751,
+        0.31935998797416687,
+        0.3230080008506775,
+        0.34351998567581177,
+        0.32812801003456116,
+        0.32047998905181885,
+        0.32396799325942993,
+        0.3250559866428375,
+        0.32873600721359253,
+        0.32022398710250854,
+        0.3215999901294708,
+        0.33740800619125366,
+        0.34220799803733826,
+        0.3354879915714264,
+        0.3383359909057617,
+        0.33664000034332275,
+        0.3728640079498291,
+        0.3352000117301941,
+        0.3327679932117462,
+        0.3354560136795044,
+        0.3404479920864105,
+        0.3304319977760315
+      ],
+      "config": {
+        "compiled_dims": null,
+        "name": "pdl_off",
+        "num_sms": 148,
+        "pdl": false
+      },
+      "correct": true,
+      "paired_ratios": [
+        1.1302753647926114,
+        1.1275167422089314,
+        1.0223771532093795,
+        1.0564722484251345,
+        1.0444119509276182,
+        1.1267661670183586,
+        1.004392235759337,
+        1.0481608411884462,
+        1.0468413538548522,
+        1.0907815579086226,
+        1.0592431504795472,
+        0.995994488582861,
+        1.0738247956499045,
+        1.08796809306419,
+        1.0947254612962973,
+        1.082988839623184,
+        1.018300356736518,
+        1.111921673972125,
+        1.0602985514458436,
+        1.0707511013966835,
+        0.9784925794212893,
+        1.065528458505643,
+        1.0645985368026136,
+        1.0673003614452286,
+        0.9580329367832445,
+        1.154940330453687,
+        1.060967463176307,
+        1.062005132179748,
+        1.0063916269730422,
+        1.0891923108074006
+      ],
+      "paired_speedup": {
+        "max_ms": 1.154940330453687,
+        "median_ms": 1.0633018344911807,
+        "min_ms": 0.9580329367832445,
+        "p10_ms": 0.995994488582861,
+        "p90_ms": 1.1267661670183586
+      },
+      "reference": {
+        "max_ms": 0.3871360123157501,
+        "median_ms": 0.3521919995546341,
+        "min_ms": 0.3333440124988556,
+        "p10_ms": 0.33484798669815063,
+        "p90_ms": 0.3601920008659363
+      },
+      "reference_samples_ms": [
+        0.36508798599243164,
+        0.3601920008659363,
+        0.3333440124988556,
+        0.3442240059375763,
+        0.3424000144004822,
+        0.3598079979419708,
+        0.33660799264907837,
+        0.34195199608802795,
+        0.3425599932670593,
+        0.34835198521614075,
+        0.3421440124511719,
+        0.3421440124511719,
+        0.35235199332237244,
+        0.3486720025539398,
+        0.35465601086616516,
+        0.35203200578689575,
+        0.33475199341773987,
+        0.35606399178504944,
+        0.3409920036792755,
+        0.36127999424934387,
+        0.33484798669815063,
+        0.3574720025062561,
+        0.3601920008659363,
+        0.3592959940433502,
+        0.3572160005569458,
+        0.3871360123157501,
+        0.35305601358413696,
+        0.35625600814819336,
+        0.3426240086555481,
+        0.3599039912223816
+      ]
+    },
+    {
+      "candidate": {
+        "max_ms": 0.35440000891685486,
+        "median_ms": 0.32899200916290283,
+        "min_ms": 0.31910398602485657,
+        "p10_ms": 0.32044801115989685,
+        "p90_ms": 0.3405759930610657
+      },
+      "candidate_samples_ms": [
+        0.34166398644447327,
+        0.33052799105644226,
+        0.35440000891685486,
+        0.33766400814056396,
+        0.3405759930610657,
+        0.3277119994163513,
+        0.33510398864746094,
+        0.3322240114212036,
+        0.33164799213409424,
+        0.3226880133152008,
+        0.34726399183273315,
+        0.33103999495506287,
+        0.33139199018478394,
+        0.324319988489151,
+        0.3283520042896271,
+        0.3296320140361786,
+        0.3340800106525421,
+        0.3250559866428375,
+        0.32307198643684387,
+        0.3238399922847748,
+        0.3280960023403168,
+        0.32022398710250854,
+        0.31910398602485657,
+        0.32182401418685913,
+        0.3401600122451782,
+        0.3214400112628937,
+        0.3216640055179596,
+        0.3384320139884949,
+        0.32742398977279663,
+        0.32044801115989685
+      ],
+      "config": {
+        "compiled_dims": null,
+        "name": "sms_146",
+        "num_sms": 146,
+        "pdl": true
+      },
+      "correct": true,
+      "paired_ratios": [
+        1.049545804682537,
+        1.1460935800233691,
+        1.0022572904055445,
+        1.0547763643186958,
+        1.035140517441888,
+        1.1709794028659017,
+        1.0285523482990022,
+        1.0545173538885722,
+        1.046796624090379,
+        1.1641213072539627,
+        0.9759491861054084,
+        1.0494925259674255,
+        1.0478949465226937,
+        1.116033607743458,
+        1.0918039348627862,
+        1.0557226700323625,
+        1.0359195226704336,
+        1.067237678610083,
+        1.0591323442089418,
+        1.0606719860647635,
+        1.06846778680316,
+        1.0806435851537106,
+        1.0627758326450991,
+        1.0712935409721722,
+        1.2019754726615217,
+        1.1016425674017454,
+        1.0690410018184509,
+        1.012481007659987,
+        1.0703674664766643,
+        1.0820850055489675
+      ],
+      "paired_speedup": {
+        "max_ms": 1.2019754726615217,
+        "median_ms": 1.0617239093549313,
+        "min_ms": 0.9759491861054084,
+        "p10_ms": 1.012481007659987,
+        "p90_ms": 1.1460935800233691
+      },
+      "reference": {
+        "max_ms": 0.40886399149894714,
+        "median_ms": 0.3477119952440262,
+        "min_ms": 0.3389120101928711,
+        "p10_ms": 0.34217599034309387,
+        "p90_ms": 0.37564799189567566
+      },
+      "reference_samples_ms": [
+        0.3585920035839081,
+        0.37881600856781006,
+        0.35519999265670776,
+        0.3561600148677826,
+        0.35254400968551636,
+        0.3837440013885498,
+        0.34467199444770813,
+        0.3503359854221344,
+        0.3471679985523224,
+        0.37564799189567566,
+        0.3389120101928711,
+        0.3474240005016327,
+        0.34726399183273315,
+        0.361952006816864,
+        0.3584960103034973,
+        0.3479999899864197,
+        0.3460800051689148,
+        0.3469119966030121,
+        0.34217599034309387,
+        0.34348800778388977,
+        0.3505600094795227,
+        0.3460479974746704,
+        0.339136004447937,
+        0.3447679877281189,
+        0.40886399149894714,
+        0.35411199927330017,
+        0.3438720107078552,
+        0.3426559865474701,
+        0.35046398639678955,
+        0.34675198793411255
+      ]
+    },
+    {
+      "candidate": {
+        "max_ms": 0.34489598870277405,
+        "median_ms": 0.31812798976898193,
+        "min_ms": 0.3099519908428192,
+        "p10_ms": 0.31059199571609497,
+        "p90_ms": 0.3264319896697998
+      },
+      "candidate_samples_ms": [
+        0.32819199562072754,
+        0.32156801223754883,
+        0.3192319869995117,
+        0.3238399922847748,
+        0.3264319896697998,
+        0.32361599802970886,
+        0.3372800052165985,
+        0.31913599371910095,
+        0.32099199295043945,
+        0.3215999901294708,
+        0.31494399905204773,
+        0.3104639947414398,
+        0.3181439936161041,
+        0.31382399797439575,
+        0.31775999069213867,
+        0.31059199571609497,
+        0.31225600838661194,
+        0.34489598870277405,
+        0.32051199674606323,
+        0.31148800253868103,
+        0.31488001346588135,
+        0.316895991563797,
+        0.318015992641449,
+        0.31811198592185974,
+        0.31353598833084106,
+        0.3099519908428192,
+        0.32041600346565247,
+        0.3189440071582794,
+        0.3176960051059723,
+        0.3112320005893707
+      ],
+      "config": {
+        "compiled_dims": null,
+        "name": "sms_144",
+        "num_sms": 144,
+        "pdl": true
+      },
+      "correct": true,
+      "paired_ratios": [
+        1.0390015851371956,
+        1.1350382464111322,
+        1.0727747028281736,
+        1.0751976736813111,
+        1.0206842906756357,
+        1.0528033104359793,
+        1.2416508125347534,
+        1.113406198688192,
+        1.0327983203326356,
+        1.0486567408991017,
+        1.0702093450773469,
+        1.096681114549895,
+        1.023033606769222,
+        1.064953648492059,
+        1.0537764240513452,
+        1.0846899048891845,
+        1.0633326057475334,
+        1.0323807856515832,
+        1.0655950134072887,
+        1.0854735780993958,
+        1.0648373687488288,
+        1.066141584922411,
+        1.0221372326055498,
+        1.0530127832249883,
+        1.1079812389537325,
+        1.0892009173229562,
+        1.0595226081273124,
+        1.049563515553423,
+        1.0472401360999217,
+        1.0918157084414537
+      ],
+      "paired_speedup": {
+        "max_ms": 1.2416508125347534,
+        "median_ms": 1.064895508620444,
+        "min_ms": 1.0206842906756357,
+        "p10_ms": 1.023033606769222,
+        "p90_ms": 1.1079812389537325
+      },
+      "reference": {
+        "max_ms": 0.4187839925289154,
+        "median_ms": 0.33772799372673035,
+        "min_ms": 0.3250559866428375,
+        "p10_ms": 0.3315199911594391,
+        "p90_ms": 0.3553279936313629
+      },
+      "reference_samples_ms": [
+        0.3409920036792755,
+        0.3649919927120209,
+        0.34246399998664856,
+        0.3481920063495636,
+        0.33318400382995605,
+        0.3407039940357208,
+        0.4187839925289154,
+        0.3553279936313629,
+        0.3315199911594391,
+        0.3372479975223541,
+        0.3370560109615326,
+        0.3404799997806549,
+        0.32547199726104736,
+        0.33420801162719727,
+        0.33484798669815063,
+        0.33689600229263306,
+        0.3320319950580597,
+        0.35606399178504944,
+        0.3415359854698181,
+        0.3381119966506958,
+        0.33529600501060486,
+        0.3378559947013855,
+        0.3250559866428375,
+        0.3349759876728058,
+        0.3473919928073883,
+        0.3375999927520752,
+        0.3394879996776581,
+        0.33475199341773987,
+        0.33270400762557983,
+        0.33980798721313477
+      ]
+    },
+    {
+      "candidate": {
+        "max_ms": 0.32438400387763977,
+        "median_ms": 0.31881600618362427,
+        "min_ms": 0.3128319978713989,
+        "p10_ms": 0.3136639893054962,
+        "p90_ms": 0.3224639892578125
+      },
+      "candidate_samples_ms": [
+        0.3221760094165802,
+        0.3136639893054962,
+        0.3170880079269409,
+        0.3192000091075897,
+        0.31887999176979065,
+        0.3184959888458252,
+        0.315775990486145,
+        0.3128319978713989,
+        0.32182401418685913,
+        0.32047998905181885,
+        0.3235520124435425,
+        0.3144640028476715,
+        0.3150720000267029,
+        0.31884801387786865,
+        0.3224639892578125,
+        0.3136639893054962,
+        0.315744012594223,
+        0.3187839984893799,
+        0.32438400387763977,
+        0.3202880024909973,
+        0.31571200489997864,
+        0.31411200761795044,
+        0.32252800464630127,
+        0.31968000531196594,
+        0.3198719918727875,
+        0.31436800956726074,
+        0.31632000207901,
+        0.3214719891548157,
+        0.3216319978237152,
+        0.31353598833084106
+      ],
+      "config": {
+        "compiled_dims": null,
+        "name": "sms_140",
+        "num_sms": 140,
+        "pdl": true
+      },
+      "correct": true,
+      "paired_ratios": [
+        1.0321811346502032,
+        1.2058763587053343,
+        1.0651932365061147,
+        1.0587467993081603,
+        1.0238836348628488,
+        1.0490304438534017,
+        1.0689096617075406,
+        1.0903232382893997,
+        1.0167047239916351,
+        1.0443335598637247,
+        1.0313519771007582,
+        1.0825277650599274,
+        1.0623603039785428,
+        1.0459654031063774,
+        1.0517019442341362,
+        1.079983718481756,
+        1.0626329744433278,
+        1.0747842121283966,
+        1.0372891007330503,
+        1.0523529084452878,
+        1.060612144933274,
+        1.0850651574737782,
+        1.0082348910262973,
+        1.051051019415978,
+        1.0453181240911895,
+        1.0730862573043976,
+        1.0588771104560815,
+        1.0423054638025515,
+        1.0105462483526264,
+        1.121045134452454
+      ],
+      "paired_speedup": {
+        "max_ms": 1.2058763587053343,
+        "median_ms": 1.055549853876724,
+        "min_ms": 1.0082348910262973,
+        "p10_ms": 1.0167047239916351,
+        "p90_ms": 1.0850651574737782
+      },
+      "reference": {
+        "max_ms": 0.3782399892807007,
+        "median_ms": 0.3357599973678589,
+        "min_ms": 0.3250240087509155,
+        "p10_ms": 0.3264960050582886,
+        "p90_ms": 0.3410879969596863
+      },
+      "reference_samples_ms": [
+        0.3325439989566803,
+        0.3782399892807007,
+        0.33776000142097473,
+        0.33795198798179626,
+        0.3264960050582886,
+        0.3341119885444641,
+        0.3375360071659088,
+        0.3410879969596863,
+        0.3271999955177307,
+        0.3346880078315735,
+        0.33369600772857666,
+        0.3404160141944885,
+        0.3347199857234955,
+        0.33350399136543274,
+        0.339136004447937,
+        0.33875200152397156,
+        0.3355199992656708,
+        0.3426240086555481,
+        0.3364799916744232,
+        0.3370560109615326,
+        0.33484798669815063,
+        0.340831995010376,
+        0.3251839876174927,
+        0.335999995470047,
+        0.3343679904937744,
+        0.3373439908027649,
+        0.3349440097808838,
+        0.33507201075553894,
+        0.3250240087509155,
+        0.35148799419403076
+      ]
+    },
+    {
+      "candidate": {
+        "max_ms": 0.3548800051212311,
+        "median_ms": 0.34060800075531006,
+        "min_ms": 0.3338559865951538,
+        "p10_ms": 0.33500799536705017,
+        "p90_ms": 0.3516800105571747
+      },
+      "candidate_samples_ms": [
+        0.34278398752212524,
+        0.3341760039329529,
+        0.3386879861354828,
+        0.34009599685668945,
+        0.34195199608802795,
+        0.34198400378227234,
+        0.33686399459838867,
+        0.35225600004196167,
+        0.34095999598503113,
+        0.3424000144004822,
+        0.342272013425827,
+        0.33500799536705017,
+        0.3516800105571747,
+        0.342272013425827,
+        0.3404479920864105,
+        0.3338559865951538,
+        0.3368319869041443,
+        0.3548800051212311,
+        0.34198400378227234,
+        0.33500799536705017,
+        0.3392319977283478,
+        0.3493120074272156,
+        0.34489598870277405,
+        0.33721598982810974,
+        0.33606401085853577,
+        0.33801600337028503,
+        0.3535040020942688,
+        0.3407680094242096,
+        0.33657601475715637,
+        0.340256005525589
+      ],
+      "config": {
+        "compiled_dims": null,
+        "name": "sms_136",
+        "num_sms": 136,
+        "pdl": true
+      },
+      "correct": true,
+      "paired_ratios": [
+        0.9679798732768314,
+        1.0344728471715994,
+        0.9788359928031922,
+        0.9875799703603171,
+        0.947595020221797,
+        0.9647234672632755,
+        1.0272632368657593,
+        0.9553960955180947,
+        0.949131868372958,
+        0.961495296647117,
+        0.9627897637761681,
+        1.0125131182688947,
+        0.9271154940801698,
+        0.9647531512024257,
+        0.9733058205517572,
+        1.0023004105924938,
+        0.9825195187558959,
+        0.978539187391253,
+        0.9733320354482963,
+        1.00649541682357,
+        0.9814168595830687,
+        0.9566691004819909,
+        0.9362590988222459,
+        1.0084456236366106,
+        0.9855265453085935,
+        0.9882609096243278,
+        0.912102860096921,
+        0.9728612486823609,
+        0.9845027505359886,
+        0.9879620011987286
+      ],
+      "paired_speedup": {
+        "max_ms": 1.0344728471715994,
+        "median_ms": 0.9759356114197746,
+        "min_ms": 0.912102860096921,
+        "p10_ms": 0.9362590988222459,
+        "p90_ms": 1.0084456236366106
+      },
+      "reference": {
+        "max_ms": 0.34726399183273315,
+        "median_ms": 0.33166399598121643,
+        "min_ms": 0.3224320113658905,
+        "p10_ms": 0.32361599802970886,
+        "p90_ms": 0.34006398916244507
+      },
+      "reference_samples_ms": [
+        0.3318080008029938,
+        0.34569600224494934,
+        0.3315199911594391,
+        0.33587199449539185,
+        0.3240320086479187,
+        0.3299199938774109,
+        0.3460479974746704,
+        0.336544007062912,
+        0.32361599802970886,
+        0.32921600341796875,
+        0.32953599095344543,
+        0.3391999900341034,
+        0.32604798674583435,
+        0.3302080035209656,
+        0.33136001229286194,
+        0.3346239924430847,
+        0.3309440016746521,
+        0.34726399183273315,
+        0.332863986492157,
+        0.33718401193618774,
+        0.33292800188064575,
+        0.3341760039329529,
+        0.3229120075702667,
+        0.34006398916244507,
+        0.3312000036239624,
+        0.33404800295829773,
+        0.3224320113658905,
+        0.3315199911594391,
+        0.33136001229286194,
+        0.33616000413894653
+      ]
+    },
+    {
+      "candidate": {
+        "max_ms": 0.3473919928073883,
+        "median_ms": 0.3394720107316971,
+        "min_ms": 0.3336000144481659,
+        "p10_ms": 0.33452799916267395,
+        "p90_ms": 0.3426559865474701
+      },
+      "candidate_samples_ms": [
+        0.33695998787879944,
+        0.3336000144481659,
+        0.34112000465393066,
+        0.3402880132198334,
+        0.3421120047569275,
+        0.3360320031642914,
+        0.3383040130138397,
+        0.3402239978313446,
+        0.3426559865474701,
+        0.33632001280784607,
+        0.33641600608825684,
+        0.3473919928073883,
+        0.3424319922924042,
+        0.33452799916267395,
+        0.3362880051136017,
+        0.3396480083465576,
+        0.3412800133228302,
+        0.34060800075531006,
+        0.34351998567581177,
+        0.3391999900341034,
+        0.3416000008583069,
+        0.33772799372673035,
+        0.33929601311683655,
+        0.3357439935207367,
+        0.34307199716567993,
+        0.33852800726890564,
+        0.3418560028076172,
+        0.33423998951911926,
+        0.3370240032672882,
+        0.3399040102958679
+      ],
+      "config": {
+        "compiled_dims": null,
+        "name": "sms_132",
+        "num_sms": 132,
+        "pdl": true
+      },
+      "correct": true,
+      "paired_ratios": [
+        1.0185185496379472,
+        1.0004795529365962,
+        0.9489680666442544,
+        0.9711303150040405,
+        0.966607412564483,
+        1.031425595787914,
+        0.9615020756106695,
+        0.9696199806184693,
+        0.9600299261752012,
+        0.9960989016685561,
+        0.9891562446182969,
+        0.9641673288842719,
+        0.9458929509036075,
+        1.002295789440206,
+        0.9847749277225809,
+        0.9876578264437342,
+        0.9443975556996809,
+        0.9723788134439441,
+        1.0369818796805794,
+        1.0120754761408768,
+        0.9493208717283969,
+        0.9805760910588883,
+        1.0107516237537753,
+        1.0398398714540482,
+        0.9523365416372688,
+        0.979960234578134,
+        0.9663952350597832,
+        1.0060316178897042,
+        0.9599316417018514,
+        1.0147806026082993
+      ],
+      "paired_speedup": {
+        "max_ms": 1.0398398714540482,
+        "median_ms": 0.9802681628185111,
+        "min_ms": 0.9443975556996809,
+        "p10_ms": 0.9489680666442544,
+        "p90_ms": 1.0185185496379472
+      },
+      "reference": {
+        "max_ms": 0.356224000453949,
+        "median_ms": 0.3314719945192337,
+        "min_ms": 0.32230401039123535,
+        "p10_ms": 0.32371199131011963,
+        "p90_ms": 0.34492799639701843
+      },
+      "reference_samples_ms": [
+        0.3431999981403351,
+        0.33375999331474304,
+        0.32371199131011963,
+        0.3304640054702759,
+        0.3306879997253418,
+        0.3465920090675354,
+        0.32528001070022583,
+        0.3298879861831665,
+        0.32896000146865845,
+        0.33500799536705017,
+        0.3327679932117462,
+        0.3349440097808838,
+        0.32390400767326355,
+        0.33529600501060486,
+        0.331167995929718,
+        0.3354560136795044,
+        0.32230401039123535,
+        0.3312000036239624,
+        0.356224000453949,
+        0.34329599142074585,
+        0.324288010597229,
+        0.331167995929718,
+        0.3429439961910248,
+        0.34911999106407166,
+        0.3267199993133545,
+        0.331743985414505,
+        0.3303680121898651,
+        0.3362559974193573,
+        0.3235200047492981,
+        0.34492799639701843
+      ]
+    },
+    {
+      "candidate": {
+        "max_ms": 0.35180801153182983,
+        "median_ms": 0.33900798857212067,
+        "min_ms": 0.33241599798202515,
+        "p10_ms": 0.33375999331474304,
+        "p90_ms": 0.3444159924983978
+      },
+      "candidate_samples_ms": [
+        0.3380799889564514,
+        0.3438720107078552,
+        0.3437120020389557,
+        0.33449599146842957,
+        0.33801600337028503,
+        0.3415040075778961,
+        0.3444159924983978,
+        0.33375999331474304,
+        0.33980798721313477,
+        0.35180801153182983,
+        0.3436479866504669,
+        0.33529600501060486,
+        0.33721598982810974,
+        0.3384320139884949,
+        0.3466239869594574,
+        0.33484798669815063,
+        0.34252798557281494,
+        0.3394879996776581,
+        0.3500480055809021,
+        0.3376320004463196,
+        0.3369919955730438,
+        0.3405759930610657,
+        0.34147199988365173,
+        0.3389439880847931,
+        0.33686399459838867,
+        0.33241599798202515,
+        0.3407039940357208,
+        0.33907198905944824,
+        0.33878400921821594,
+        0.33324798941612244
+      ],
+      "config": {
+        "compiled_dims": null,
+        "name": "sms_128",
+        "num_sms": 128,
+        "pdl": true
+      },
+      "correct": true,
+      "paired_ratios": [
+        1.0046380130185941,
+        0.9755257864371496,
+        0.9754212693403772,
+        1.0151152597470576,
+        0.9915743653970861,
+        0.9825712129699581,
+        0.9733345632133372,
+        1.0085330758370719,
+        0.989076188311169,
+        0.9688011183325176,
+        0.9463637441371728,
+        1.0207100610123827,
+        0.9927880385584172,
+        1.0102117895781697,
+        0.9359306446666348,
+        1.0457760550049957,
+        1.0375561238464182,
+        1.0118766672223525,
+        0.928695462205536,
+        1.0263481933613146,
+        0.9904092610484565,
+        0.9845908682257722,
+        0.9490206712417346,
+        0.9730929362714897,
+        1.011589290896094,
+        1.0125144902784016,
+        0.9507842327531468,
+        0.9686674457572261,
+        0.9699631543922014,
+        1.0761475617797152
+      ],
+      "paired_speedup": {
+        "max_ms": 1.0761475617797152,
+        "median_ms": 0.9897427246798127,
+        "min_ms": 0.928695462205536,
+        "p10_ms": 0.9463637441371728,
+        "p90_ms": 1.0263481933613146
+      },
+      "reference": {
+        "max_ms": 0.35862401127815247,
+        "median_ms": 0.3355040103197098,
+        "min_ms": 0.32393598556518555,
+        "p10_ms": 0.32441601157188416,
+        "p90_ms": 0.34652799367904663
+      },
+      "reference_samples_ms": [
+        0.3396480083465576,
+        0.3354560136795044,
+        0.3352639973163605,
+        0.33955198526382446,
+        0.3351680040359497,
+        0.33555200695991516,
+        0.3352319896221161,
+        0.33660799264907837,
+        0.33609598875045776,
+        0.340831995010376,
+        0.32521599531173706,
+        0.34224000573158264,
+        0.33478400111198425,
+        0.3418880105018616,
+        0.32441601157188416,
+        0.35017600655555725,
+        0.3553920090198517,
+        0.34351998567581177,
+        0.3250879943370819,
+        0.34652799367904663,
+        0.33375999331474304,
+        0.33532801270484924,
+        0.3240639865398407,
+        0.3298240005970001,
+        0.3407680094242096,
+        0.33657601475715637,
+        0.32393598556518555,
+        0.32844799757003784,
+        0.3286080062389374,
+        0.35862401127815247
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "warmup": 5,
+  "workload": {
+    "name": "linear_attn_o_prefill_m4096",
+    "shape": [
+      4096,
+      6144,
+      16384
+    ],
+    "world_size": 1
+  }
+}
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-5097a134-2bf7d330-cd250c9e/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/harness/deep_gemm_lineinfo_cache/tmp/2585541-5097a134-2bf7d330-cd250c9e/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+WARNING: Device-side CUDA Event completion trace is currently enabled.
+         This may increase runtime overhead and the likelihood of false
+         dependencies across CUDA Streams. If you wish to avoid this, please
+         disable the feature with --cuda-event-trace=false.
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 0.3097600042819977,
+    "min_ms": 0.3086720108985901,
+    "p95_ms": 0.3097600042819977,
+    "paired_p10_speedup": 0.980371895956261,
+    "paired_p90_speedup": 1.006132507860176,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/production_reference.py",
+    "speedup": 1.006132507860176
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.3150080144405365,
+    "min_ms": 0.3036800026893616,
+    "p95_ms": 0.3150080144405365
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Collecting data...
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-ac21.qdstrm'
+[1/1] [0%                          ] production-m4096.nsys-rep[1/1] [0%                          ] production-m4096.nsys-rep[1/1] [8%                          ] production-m4096.nsys-rep[1/1] [=17%                        ] production-m4096.nsys-rep[1/1] [==18%                       ] production-m4096.nsys-rep[1/1] [==19%                       ] production-m4096.nsys-rep[1/1] [=====29%                    ] production-m4096.nsys-rep[1/1] [=======39%                  ] production-m4096.nsys-rep[1/1] [==========49%               ] production-m4096.nsys-rep[1/1] [=============59%            ] production-m4096.nsys-rep[1/1] [========================100%] production-m4096.nsys-rep[1/1] [========================100%] production-m4096.nsys-rep
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/reports/production-m4096.nsys-rep
+Processing 68832 events: 
+[1%                                                                            ][2%                                                                            ][3%                                                                            ][=4%                                                                           ][=5%                                                                           ][==6%                                                                          ][===7%                                                                         ][====8%                                                                        ][=====9%                                                                       ][====10%                                                                       ][=====11%                                                                      ][======12%                                                                     ][=======13%                                                                    ][=======14%                                                                    ][========15%                                                                   ][=========16%                                                                  ][==========17%                                                                 ][===========18%                                                                ][===========19%                                                                ][============20%                                                               ][=============21%                                                              ][==============22%                                                             ][==============23%                                                             ][===============24%                                                            ][================25%                                                           ][=================26%                                                          ][==================27%                                                         ][==================28%                                                         ][===================29%                                                        ][====================30%                                                       ][=====================31%                                                      ][=====================32%                                                      ][======================33%                                                     ][=======================34%                                                    ][========================35%                                                   ][=========================36%                                                  ][=========================37%                                                  ][==========================38%                                                 ][===========================39%                                                ][============================40%                                               ][============================41%                                               ][=============================42%                                              ][==============================43%                                             ][===============================44%                                            ][================================45%                                           ][================================46%                                           ][=================================47%                                          ][==================================48%                                         ][===================================49%                                        ][====================================50%                                       ][====================================51%                                       ][=====================================52%                                      ][======================================53%                                     ][=======================================54%                                    ][=======================================55%                                    ][========================================56%                                   ][=========================================57%                                  ][==========================================58%                                 ][===========================================59%                                ][===========================================60%                                ][============================================61%                               ][=============================================62%                              ][==============================================63%                             ][==============================================64%                             ][===============================================65%                            ][================================================66%                           ][=================================================67%                          ][==================================================68%                         ][==================================================69%                         ][===================================================70%                        ][====================================================71%                       ][=====================================================72%                      ][=====================================================73%                      ][======================================================74%                     ][=======================================================75%                    ][========================================================76%                   ][=========================================================77%                  ][=========================================================78%                  ][==========================================================79%                 ][===========================================================80%                ][============================================================81%               ][============================================================82%               ][=============================================================83%              ][==============================================================84%             ][===============================================================85%            ][================================================================86%           ][================================================================87%           ][=================================================================88%          ][==================================================================89%         ][===================================================================90%        ][===================================================================91%        ][====================================================================92%       ][=====================================================================93%      ][======================================================================94%     ][=======================================================================95%    ][=======================================================================96%    ][========================================================================97%   ][=========================================================================98%  ][==========================================================================99% ][==========================================================================100%]
+
+WARNING: Existing SQLite export found: /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/reports/production-m4096.sqlite
+         File is older than input file: /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723c/reports/production-m4096.nsys-rep
+         Use --force-export=true to update export file.
+
+usage: nsys stats [<args>] <input-file>
+Try 'nsys stats --help' for more information.

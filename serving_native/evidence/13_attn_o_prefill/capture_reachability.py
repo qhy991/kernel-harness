@@ -58,6 +58,11 @@ def main() -> int:
     runtime = Runtime(workload)
     trace: list[dict[str, Any]] = []
     try:
+        # SGLang worker startup calls update_deep_gemm_config() after assigning
+        # the device.  Its production default is SGLANG_DEEPGEMM_PDL=1.  The
+        # standalone serving-native Runtime intentionally does not construct a
+        # ServerArgs object, so reproduce that worker-side state explicitly.
+        deep_gemm.set_pdl(True)
         packed = runtime.build_inputs()
         p = workload.params
         x_bf16 = torch.randn(
@@ -155,6 +160,8 @@ def main() -> int:
                 "device": str(runtime.device),
                 "current_stream": int(torch.cuda.current_stream().cuda_stream),
                 "graph_capture_active": bool(torch.cuda.is_current_stream_capturing()),
+                "deep_gemm_pdl": bool(deep_gemm.get_pdl()),
+                "deep_gemm_num_sms": int(deep_gemm.get_num_sms()),
                 "SGLANG_GLM52_OPT": os.environ["SGLANG_GLM52_OPT"],
                 "SGLANG_GLM52_OPT_PROFILE": os.environ[
                     "SGLANG_GLM52_OPT_PROFILE"
