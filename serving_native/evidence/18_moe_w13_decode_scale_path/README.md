@@ -29,6 +29,8 @@ evidence only.
   non-deployable floors.
 - `measurement_status.md`: which required lanes are locally measurable and
   which remain external.
+- `model_inventory.md`: configured-root evidence that the exact FP8 checkpoint
+  needed for server acceptance is unavailable locally.
 - `ep8_external_acceptance_runbook.md`: exact eight-rank lower-level and server
   acceptance procedure; the lower-level phase alone cannot promote a bucket.
 - `raw/`: serialized paired component and EP4 campaign outputs.
