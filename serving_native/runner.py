@@ -1378,6 +1378,9 @@ def run_task(args: argparse.Namespace) -> int:
             "moe_grouped_masked",
             "moe_w13_handoff",
             "moe_compute_region",
+            "deepep_ll_dispatch",
+            "deepep_ll_combine",
+            "deepep_ll_moe_region",
         }:
             fresh_inputs = runtime.build_fresh_inputs()
             runtime.prepare_inputs(fresh_inputs)

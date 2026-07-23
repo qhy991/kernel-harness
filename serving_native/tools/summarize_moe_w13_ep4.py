@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import statistics
 from collections import defaultdict
@@ -21,10 +22,21 @@ EXPECTED_GROUPS = (
     }
     | {
         (arm, f"ep4_deepep_ll_moe_region_decode_m{bucket}")
-        for arm in ("identity", "direct")
+        for arm in ("identity", "direct", "registry")
         for bucket in (16, 32)
     }
 )
+ROOT = Path(__file__).resolve().parents[2]
+EXPECTED_CANDIDATES = {
+    "identity": ROOT / "serving_native/candidates/reference.py",
+    "direct": ROOT / "serving_native/candidates/moe_w13_direct_launch.py",
+    "registry": ROOT
+    / "serving_native/candidates/moe_w13_registry_integration.py",
+}
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def main() -> int:
@@ -43,6 +55,8 @@ def main() -> int:
         if workload.get("world_size") != 4:
             errors.append(f"{path.name}: not world_size=4")
         provenance = payload.get("runtime_provenance", {})
+        if provenance.get("cuda_visible_devices") != "0,1,2,3":
+            errors.append(f"{path.name}: unexpected visible GPU set")
         ranks = provenance.get("per_rank", [])
         if len(ranks) != 4:
             errors.append(f"{path.name}: expected four rank identities")
@@ -56,10 +70,6 @@ def main() -> int:
             continue
         if payload.get("initial_candidate_correctness", {}).get("passed") is not True:
             errors.append(f"{path.name}: initial correctness did not pass")
-        if len(payload["reference"].get("samples_ms", [])) != 10:
-            errors.append(f"{path.name}: expected ten reference samples")
-        if len(candidate.get("samples_ms", [])) != 10:
-            errors.append(f"{path.name}: expected ten candidate samples")
         try:
             arm, task, trial_text = path.stem.split("__", 2)
             trial = int(trial_text.removeprefix("trial"))
@@ -68,6 +78,33 @@ def main() -> int:
             continue
         if trial not in (1, 2, 3):
             errors.append(f"{path.name}: invalid trial")
+        if workload.get("name") != task:
+            errors.append(f"{path.name}: workload name does not match filename")
+        if payload.get("fresh_input_correctness", {}).get("passed") is not True:
+            errors.append(f"{path.name}: fresh-input correctness did not pass")
+        if payload.get("deep_gemm_pdl", {}).get("resolved") is not True:
+            errors.append(f"{path.name}: production PDL was not resolved true")
+        if not (
+            len(payload["reference"].get("samples_ms", []))
+            == len(candidate.get("samples_ms", []))
+            == len(candidate.get("paired_speedups", []))
+            == 10
+        ):
+            errors.append(f"{path.name}: expected ten paired raw samples")
+        expected_candidate = EXPECTED_CANDIDATES.get(arm)
+        if expected_candidate is None:
+            errors.append(f"{path.name}: unknown candidate arm")
+        else:
+            if Path(candidate.get("path", "")).resolve() != expected_candidate:
+                errors.append(f"{path.name}: candidate path does not match arm")
+            if candidate.get("sha256") != _sha256(expected_candidate):
+                errors.append(f"{path.name}: candidate hash does not match arm")
+        if workload.get("family") == "deepep_ll_moe_region":
+            abi = payload.get("input_abi", {})
+            if abi.get("weight_fp8", {}).get("shape") != [64, 4096, 6144]:
+                errors.append(f"{path.name}: unexpected EP4 W13 weight shape")
+            if abi.get("weight_scale", {}).get("dtype") != "torch.int32":
+                errors.append(f"{path.name}: W13 scale is not packed int32 UE8M0")
         groups[(arm, task)].append(payload)
 
     actual_groups = set(groups)

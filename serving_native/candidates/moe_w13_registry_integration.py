@@ -64,9 +64,11 @@ def run(inputs, runtime):
         "moe_grouped_masked",
         "moe_w13_handoff",
         "moe_compute_region",
+        "deepep_ll_moe_region",
     }:
-        raise RuntimeError("W13 registry trial supports local fused-W13 paths")
-    if tuple(inputs["weight_fp8"].shape) != (32, 4096, 6144):
+        raise RuntimeError("W13 registry trial received an unsupported family")
+    experts = int(runtime.workload.params["experts_per_rank"])
+    if tuple(inputs["weight_fp8"].shape) != (experts, 4096, 6144):
         raise RuntimeError("W13 registry trial received a non-W13 weight")
     if inputs["weight_scale"].dtype != runtime.torch.int32:
         raise RuntimeError("W13 registry requires packed int32 UE8M0 weights")

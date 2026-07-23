@@ -339,6 +339,48 @@ def _add_decode_bucket(m: int) -> None:
             name, family, "decode", 8, symbol, dict(deepep_params), notes
         )
 
+    source_expected_m = (
+        m * 8 * _COMMON["topk"] + _COMMON["experts"]
+    ) // _COMMON["experts"]
+    name = (
+        f"deepep_ll_moe_region_decode_{suffix}"
+        f"_current_source_m{source_expected_m}"
+    )
+    WORKLOADS[name] = Workload(
+        name,
+        "deepep_ll_moe_region",
+        "decode",
+        8,
+        (
+            "deep_ep.Buffer.low_latency_dispatch -> "
+            "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+            "grouped_gemm_nt_f8f8bf16_masked -> "
+            "sglang.srt.layers.moe.moe_runner.deep_gemm."
+            "_varlen_deep_gemm_silu_mul_quant -> "
+            "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+            "grouped_gemm_nt_f8f8bf16_masked -> "
+            "deep_ep.Buffer.low_latency_combine"
+        ),
+        dict(
+            **deepep_params,
+            decode_m=m,
+            experts_per_rank=_COMMON["experts"] // 8,
+            expert_slab=deepep_params["max_dispatch_tokens"] * 8,
+            expected_m=source_expected_m,
+            current_source_expected_m_headroom=True,
+            group_size=128,
+            w13_k=6144,
+            w13_n=4096,
+            w2_k=2048,
+            w2_n=6144,
+        ),
+        (
+            "External EP8 lower-level eager region check at the current source "
+            "expected_m. It does not replace server CUDA-graph/overlap/e2e "
+            "acceptance."
+        ),
+    )
+
 
 for _decode_m in _DECODE_M_BUCKETS:
     _add_decode_bucket(_decode_m)
@@ -490,6 +532,7 @@ def _add_four_gpu_lane() -> None:
             ),
             dict(
                 **deepep_decode,
+                decode_m=m,
                 experts_per_rank=_COMMON["experts"] // world_size,
                 expert_slab=deepep_decode["max_dispatch_tokens"] * world_size,
                 expected_m=expected_m,

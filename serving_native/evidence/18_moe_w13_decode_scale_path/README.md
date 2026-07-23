@@ -1,0 +1,38 @@
+# Goal 18: fused W13 decode scale path
+
+This directory is the evidence index for the GLM-5.2 B200 fused-W13 decode
+campaign. The production boundary is the complete
+`DeepEP dispatch -> W13 -> SwiGLU+quant -> W2 -> DeepEP combine` region at
+local decode M16 and M32. An isolated grouped-GEMM result is component
+evidence only.
+
+## Frozen scope
+
+- Kernel-Harness worktree:
+  `/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness`
+- SGLang worktree:
+  `/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/sglang`
+- Target: B200/SM100, exact FP8 inputs with packed `torch.int32` UE8M0 scales.
+- Production topology: one-node TP8/DP8/EP8.
+- Locally available topology: four B200s. Every local EP4 result is diagnostic
+  and is never relabeled as EP8.
+- Reference policy: `SGLANG_GLM52_OPT=0`, with production PDL enabled before
+  input setup and timing.
+
+## Evidence map
+
+- `reachability_and_contract.md`: current SGLang call chain, ABI, geometry, and
+  graph/overlap boundary.
+- `deepep_stock_build_record.md`: pinned stock DeepEP artifact and import
+  provenance used only by the EP4 diagnostic.
+- `hypotheses_and_attempts.md`: experiment ledger, including rejected
+  non-deployable floors.
+- `measurement_status.md`: which required lanes are locally measurable and
+  which remain external.
+- `ep8_external_acceptance_runbook.md`: exact eight-rank lower-level and server
+  acceptance procedure; the lower-level phase alone cannot promote a bucket.
+- `raw/`: serialized paired component and EP4 campaign outputs.
+- `profiles/`: Nsight Systems/Compute reports and derived analysis.
+
+The final disposition and exact fallback policy are recorded only after all
+locally feasible campaigns and profiles finish.

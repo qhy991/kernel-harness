@@ -16,6 +16,7 @@ OUTPUT="$(realpath -m -- "$1")"
 OVERLAY="$(realpath -m -- "${2:-/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay}")"
 IDENTITY="${ROOT}/serving_native/candidates/reference.py"
 DIRECT="${ROOT}/serving_native/candidates/moe_w13_direct_launch.py"
+REGISTRY="${ROOT}/serving_native/candidates/moe_w13_registry_integration.py"
 EXPECTED_SHA="3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0"
 
 if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
@@ -66,6 +67,7 @@ export SGLANG_OPT_FIX_MEGA_MOE_MEMORY=0
 export SGLANG_OPT_SWIGLU_CLAMP_FUSION=1
 export SGLANG_BLACKWELL_OVERLAP_SHARED_EXPERTS_OUTSIDE_SBO=0
 export SGLANG_DEEPGEMM_ON_H20=0
+export SGLANG_GLM52_OPT_HIT_FILE="${OUTPUT}/glm52_opt_hits.json"
 export SGLANG_DEEPEP_BF16_DISPATCH=0
 export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=128
 
@@ -122,8 +124,17 @@ for trial in 1 2 3; do
   for task in "${region_tasks[@]}"; do
     run_case identity "${task}" "${trial}" "${IDENTITY}"
     run_case direct "${task}" "${trial}" "${DIRECT}"
+    run_case registry "${task}" "${trial}" "${REGISTRY}"
   done
 done
+
+registry_logs="$(find "${OUTPUT}/logs" -name 'registry__*.log' -type f | wc -l)"
+registry_hits="$(rg -l 'glm52_opt HIT moe_masked:moe_gate_proj:decode:m(16|32)' \
+  "${OUTPUT}/logs"/registry__*.log | wc -l)"
+if [[ "${registry_logs}" -ne 6 || "${registry_hits}" -ne 6 ]]; then
+  echo "EP4 registry reachability mismatch: logs=${registry_logs}, hits=${registry_hits}" >&2
+  exit 2
+fi
 
 "${PY}" "${SUMMARIZER}" "${OUTPUT}" >"${OUTPUT}/summarizer.log" 2>&1
 find "${OUTPUT}" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum \

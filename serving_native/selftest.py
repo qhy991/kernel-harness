@@ -31,6 +31,7 @@ def main() -> int:
     assert "moe_w13_handoff_decode_m32" in names
     assert "moe_w13_grouped_decode_m16_current_source_m5" in names
     assert "moe_compute_region_decode_m32_current_source_m9" in names
+    assert "deepep_ll_moe_region_decode_m16_current_source_m5" in names
     assert "moe_w2_grouped_decode_m32" in names
     assert "deepep_normal_dispatch_prefill" in names
     assert "deepep_ll_combine_decode_m16" in names
@@ -79,10 +80,13 @@ def main() -> int:
             assert workload.params["valid_assignments"] == m * 8
     for workload in WORKLOADS.values():
         if workload.family == "deepep_ll_moe_region":
-            assert workload.world_size == 4
-            assert workload.params["experts_per_rank"] == 64
-            assert workload.params["expert_slab"] == 512
-            assert workload.params["expected_m"] in (3, 5)
+            assert workload.world_size in (4, 8)
+            assert workload.params["experts_per_rank"] == 256 // workload.world_size
+            assert workload.params["expert_slab"] == 128 * workload.world_size
+            expected = (
+                {3, 5} if workload.world_size == 4 else {5, 9}
+            )
+            assert workload.params["expected_m"] in expected
 
     sglang_root = Path(os.environ.get("SGLANG_ROOT", "/home/qinhaiyan/sglang"))
     source_checks = {

@@ -1,0 +1,14 @@
+# GPU lock attempts
+
+All CUDA initialization, benchmarks, profiles, and distributed runs for this
+goal are invoked through
+`/home/qinhaiyan/glm52-goal-runs/with_all_gpus_lock.sh`.
+
+| UTC | Requested work | Result |
+|---|---|---|
+| 2026-07-23 (earlier session) | Formal component campaign | Exit 75; no output directory created |
+| 2026-07-23T13:53Z | EP4 registry fresh-input smoke | Exit 75; no CUDA work launched |
+| 2026-07-23T13:57Z | EP4 registry fresh-input smoke retry | Lock acquired; M16 registry hit and initial/fresh correctness passed |
+
+An exit-75 attempt is scheduling information, not benchmark evidence. CPU-only
+work continued, and no direct/unlocked GPU command was used.
