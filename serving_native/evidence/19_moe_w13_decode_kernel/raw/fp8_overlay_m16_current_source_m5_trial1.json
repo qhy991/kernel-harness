@@ -1,0 +1,41 @@
+{
+  "candidate": {
+    "median_ms": 0.27508799731731415,
+    "min_ms": 0.25116801261901855,
+    "p95_ms": 0.3500159978866577,
+    "paired_p10_speedup": 0.9310345296517409,
+    "paired_p90_speedup": 1.2055276802287591,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/candidates/moe_w13_deepgemm_overlay.py",
+    "speedup": 1.0672197102530536
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.2927200049161911,
+    "min_ms": 0.26080000400543213,
+    "p95_ms": 0.38198399543762207
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "moe_grouped_masked",
+    "name": "moe_w13_grouped_decode_m16_current_source_m5",
+    "notes": "Packed-FP8 fused W13 with the exact expected_m produced by current SGLang DeepEP source; kept separate from the plan's fixed 4/8 lane.",
+    "params": {
+      "decode_m": 16,
+      "expected_m": 5,
+      "expert_slab": 1024,
+      "experts_per_rank": 32,
+      "group_size": 128,
+      "k": 6144,
+      "n": 4096,
+      "topk": 8,
+      "valid_assignments": 128
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.srt.layers.deep_gemm_wrapper.entrypoint.grouped_gemm_nt_f8f8bf16_masked",
+    "world_size": 1
+  }
+}

@@ -1,0 +1,35 @@
+Generated kernel code:
+// Includes' hash value: 8b9aec98a1074229f0adecaecc750e82
+
+#include <deep_gemm/impls/smxx_layout.cuh>
+
+using namespace deep_gemm;
+
+static void __instantiate_kernel() {
+    auto ptr = reinterpret_cast<void*>(&transpose_and_pack_fp32_into_ue8m0<
+        512, 48, 48, 1, false
+    >);
+};
+
+Create directory: /home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/evidence/19_moe_w13_decode_kernel/stock_jit_cache/tmp
+Create directory: /home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/evidence/19_moe_w13_decode_kernel/stock_jit_cache/tmp/4070466-59a3f2ed-5199622d-c821bc18
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/evidence/19_moe_w13_decode_kernel/stock_jit_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/evidence/19_moe_w13_decode_kernel/stock_jit_cache/tmp/4070466-59a3f2ed-5199622d-c821bc18/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/evidence/19_moe_w13_decode_kernel/stock_jit_cache/tmp/4070466-59a3f2ed-5199622d-c821bc18/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 --ptxas-options=--verbose,--warn-on-local-memory-usage -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+Running NVCC PTX command: cd /home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/evidence/19_moe_w13_decode_kernel/stock_jit_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/evidence/19_moe_w13_decode_kernel/stock_jit_cache/tmp/4070466-59a3f2ed-5199622d-c821bc18/kernel.cu -ptx -o /home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/evidence/19_moe_w13_decode_kernel/stock_jit_cache/tmp/4070466-59a3f2ed-5199622d-c821bc18/kernel.ptx -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 --ptxas-options=--verbose,--warn-on-local-memory-usage -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+Traceback (most recent call last):
+  File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/evidence/19_moe_w13_decode_kernel/capture_runtime.py", line 99, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/evidence/19_moe_w13_decode_kernel/capture_runtime.py", line 39, in main
+    inputs = runtime.build_inputs()
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 156, in build_inputs
+    return self._build_moe_grouped_masked()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 275, in _build_moe_grouped_masked
+    activation_scale = deep_gemm.transform_sf_into_required_layout(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/__init__.py", line 231, in transform_sf_into_required_layout
+    return _C.transform_sf_into_required_layout(sf, mn, k, recipe_a, recipe_b, recipe_c, num_groups, is_sfa, disable_ue8m0_cast)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python/tvm_ffi/cython/function.pxi", line 968, in tvm_ffi.core.Function.__call__
+RuntimeError: Assertion error (/deepgemm/csrc/apis/../jit_kernels/impls/../../jit/compiler.hpp:246): not std::regex_search(output, std::regex(R"(Local memory used)"))

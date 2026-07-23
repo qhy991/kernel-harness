@@ -1,0 +1,382 @@
+Generated kernel code:
+// Includes' hash value: 8b9aec98a1074229f0adecaecc750e82
+
+#include <deep_gemm/impls/smxx_layout.cuh>
+
+using namespace deep_gemm;
+
+static void __instantiate_kernel() {
+    auto ptr = reinterpret_cast<void*>(&transpose_and_pack_fp32_into_ue8m0<
+        512, 48, 48, 1, false
+    >);
+};
+
+Loading CUBIN: /home/qinhaiyan/.deep_gemm/cache/kernel.transpose_and_pack_fp32_into_ue8m0.4ea978bdbbfa0e6672d5a08ade80e468/kernel.cubin
+Load time (/home/qinhaiyan/.deep_gemm/cache/kernel.transpose_and_pack_fp32_into_ue8m0.4ea978bdbbfa0e6672d5a08ade80e468): 0.37 ms
+Launch kernel with {22, 32} x 512, shared memory: 9216 bytes, cluster: 1, pdl: 0, stream: 0
+Generated kernel code:
+// Includes' hash value: 8b9aec98a1074229f0adecaecc750e82
+
+#include <deep_gemm/impls/smxx_layout.cuh>
+
+using namespace deep_gemm;
+
+static void __instantiate_kernel() {
+    auto ptr = reinterpret_cast<void*>(&transpose_and_pack_fp32_into_ue8m0<
+        512, 48, 192, 1, false
+    >);
+};
+
+Loading CUBIN: /home/qinhaiyan/.deep_gemm/cache/kernel.transpose_and_pack_fp32_into_ue8m0.f84a89fc05f327e39187a18552ca113f/kernel.cubin
+Load time (/home/qinhaiyan/.deep_gemm/cache/kernel.transpose_and_pack_fp32_into_ue8m0.f84a89fc05f327e39187a18552ca113f): 0.29 ms
+Launch kernel with {86, 32} x 512, shared memory: 36864 bytes, cluster: 1, pdl: 0, stream: 0
+GemmDesc(gemm_type=2, kernel_type=0, m=1024, n=4096, k=6144, num_groups=32, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Char, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=8, expected_n=4096, expected_k=6144, expected_num_groups=32): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=7, last_wave_util=136, num_cycles=0)
+{
+  "cuda_visible_devices": "0",
+  "deep_gemm_runtime": {
+    "jit_cache_dir": "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/evidence/19_moe_w13_decode_kernel/nvfp4_stock_jit_cache",
+    "mk_alignment": 128,
+    "num_sms": 148,
+    "pdl": false,
+    "tc_util": 100
+  },
+  "execution_mode": "eager",
+  "expected_m": 8,
+  "gpu": {
+    "major": 10,
+    "minor": 0,
+    "multi_processor_count": 148,
+    "name": "NVIDIA B200",
+    "total_memory": 191490555904
+  },
+  "imports": {
+    "deep_gemm": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+    "deep_gemm_version": "0.1.4",
+    "sglang": "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/sglang/python/sglang/__init__.py"
+  },
+  "inputs": {
+    "activation_fp8": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        32,
+        1024,
+        6144
+      ],
+      "stride": [
+        6291456,
+        6144,
+        1
+      ]
+    },
+    "activation_scale": {
+      "contiguous": false,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        32,
+        1024,
+        12
+      ],
+      "stride": [
+        12288,
+        1,
+        1024
+      ]
+    },
+    "masked_m": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        32
+      ],
+      "stride": [
+        1
+      ]
+    },
+    "out": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        32,
+        1024,
+        4096
+      ],
+      "stride": [
+        4194304,
+        4096,
+        1
+      ]
+    },
+    "weight_fp8": {
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.int8",
+      "shape": [
+        32,
+        4096,
+        3072
+      ],
+      "stride": [
+        12582912,
+        3072,
+        1
+      ]
+    },
+    "weight_scale": {
+      "contiguous": false,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        32,
+        4096,
+        48
+      ],
+      "stride": [
+        196608,
+        1,
+        4096
+      ]
+    }
+  },
+  "masked_m": [
+    4,
+    5,
+    9,
+    7,
+    5,
+    9,
+    11,
+    9,
+    8,
+    11,
+    14,
+    6,
+    9,
+    5,
+    8,
+    5,
+    6,
+    9,
+    13,
+    7,
+    7,
+    5,
+    8,
+    14,
+    11,
+    7,
+    8,
+    7,
+    7,
+    9,
+    8,
+    5
+  ],
+  "masked_m_max": 14,
+  "masked_m_sum": 256,
+  "rank": 0,
+  "recipe_a": [
+    1,
+    128
+  ],
+  "recipe_b": [
+    1,
+    32
+  ],
+  "source_symbol": "sglang.srt.layers.deep_gemm_wrapper.entrypoint.grouped_gemm_nt_f8f8bf16_masked",
+  "stream": {
+    "after": 0,
+    "before": 0,
+    "same": true
+  },
+  "valid_output_shapes": [
+    [
+      4,
+      4096
+    ],
+    [
+      5,
+      4096
+    ],
+    [
+      9,
+      4096
+    ],
+    [
+      7,
+      4096
+    ],
+    [
+      5,
+      4096
+    ],
+    [
+      9,
+      4096
+    ],
+    [
+      11,
+      4096
+    ],
+    [
+      9,
+      4096
+    ],
+    [
+      8,
+      4096
+    ],
+    [
+      11,
+      4096
+    ],
+    [
+      14,
+      4096
+    ],
+    [
+      6,
+      4096
+    ],
+    [
+      9,
+      4096
+    ],
+    [
+      5,
+      4096
+    ],
+    [
+      8,
+      4096
+    ],
+    [
+      5,
+      4096
+    ],
+    [
+      6,
+      4096
+    ],
+    [
+      9,
+      4096
+    ],
+    [
+      13,
+      4096
+    ],
+    [
+      7,
+      4096
+    ],
+    [
+      7,
+      4096
+    ],
+    [
+      5,
+      4096
+    ],
+    [
+      8,
+      4096
+    ],
+    [
+      14,
+      4096
+    ],
+    [
+      11,
+      4096
+    ],
+    [
+      7,
+      4096
+    ],
+    [
+      8,
+      4096
+    ],
+    [
+      7,
+      4096
+    ],
+    [
+      7,
+      4096
+    ],
+    [
+      9,
+      4096
+    ],
+    [
+      8,
+      4096
+    ],
+    [
+      5,
+      4096
+    ]
+  ],
+  "workload": "moe_w13_grouped_nvfp4_decode_m32",
+  "workload_params": {
+    "activation_recipe": [
+      1,
+      128
+    ],
+    "decode_m": 32,
+    "expected_m": 8,
+    "expert_slab": 1024,
+    "experts_per_rank": 32,
+    "group_size": 128,
+    "k": 6144,
+    "n": 4096,
+    "topk": 8,
+    "valid_assignments": 256,
+    "weight_recipe": [
+      1,
+      32
+    ]
+  },
+  "world_size": 1
+}
+Making TMA desc: global memory: 6144 32768, shared memory: 128 64, outer stride: 6144, swizzle: 128 (base: 0), elem size: 1, pointer: 124304213671936
+Making TMA desc: global memory: 6144 131072, shared memory: 128 128, outer stride: 3072, swizzle: 128 (base: 0), elem size: 1, pointer: 124304414998528
+Making TMA desc: global memory: 4096 32768, shared memory: 64 16, outer stride: 4096, swizzle: 128 (base: 0), elem size: 2, pointer: 124304943480832
+Making TMA desc: global memory: 1024 384, shared memory: 128 1, outer stride: 1024, swizzle: 0 (base: 0), elem size: 4, pointer: 124303336013824
+Making TMA desc: global memory: 4096 1536, shared memory: 128 1, outer stride: 4096, swizzle: 0 (base: 0), elem size: 4, pointer: 124304918315008
+Generated kernel code:
+// Includes' hash value: 980b09c58ffef0ce0c1ce1ff668b209d
+
+#include <deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh>
+
+using namespace deep_gemm;
+
+static void __instantiate_kernel() {
+    auto ptr = reinterpret_cast<void*>(&sm100_fp8_fp4_gemm_1d1d_impl<
+        cute::UMMA::Major::K, cute::UMMA::Major::K, 128,
+        32, 128,
+        0, 4096, 6144,
+        128, 128, 128,
+        32,
+        128, 128, 128,
+        8,
+        128, 128,
+        2, true,
+        148,
+        1,
+        true,
+        GemmType::MGroupedMasked, false,
+        cutlass::float_e4m3_t, cutlass::detail::float_e2m1_unpacksmem_t, cutlass::bfloat16_t,
+        epilogue::transform::EpilogueIdentity
+    >);
+};
+
+Loading CUBIN: /home/qinhaiyan/.deep_gemm/cache/kernel.sm100_m_grouped_fp8_fp4_gemm_masked_1d1d.be663ba86fadbcaa2bd49e07687db4e4/kernel.cubin
+Load time (/home/qinhaiyan/.deep_gemm/cache/kernel.sm100_m_grouped_fp8_fp4_gemm_masked_1d1d.be663ba86fadbcaa2bd49e07687db4e4): 0.53 ms
+Launch kernel with {148, 1} x 256, shared memory: 213804 bytes, cluster: 2, pdl: 0, stream: 0
