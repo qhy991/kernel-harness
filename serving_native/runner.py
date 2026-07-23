@@ -958,6 +958,16 @@ def _compare(reference: TaskResult, candidate: TaskResult) -> None:
                 if not torch.allclose(ref_f, cand_f, rtol=2e-2, atol=2e-2, equal_nan=False):
                     diff = (ref_f - cand_f).abs().max().item()
                     raise AssertionError(f"{ref_name}: max abs diff {diff}")
+            elif ref_name.endswith(".topk_indices") and ref_value.ndim == 2:
+                # Top-k ordering is not part of the DSA contract: the selected
+                # physical token slots are consumed as an attention set. The
+                # DeepGEMM and CuTe score kernels can produce a different order
+                # for the same set without changing attention semantics.
+                if not torch.equal(
+                    torch.sort(ref_value, dim=1).values,
+                    torch.sort(cand_value, dim=1).values,
+                ):
+                    raise AssertionError(f"{ref_name}: top-k set mismatch")
             elif not torch.equal(ref_value, cand_value):
                 raise AssertionError(f"{ref_name}: integer tensor mismatch")
         elif ref_value != cand_value:
@@ -1197,7 +1207,8 @@ def run_task(args: argparse.Namespace) -> int:
             ),
             "correctness_contract": (
                 "pre- and post-timing exact dtype/shape; floating "
-                "rtol=2e-2/atol=2e-2; integer equality"
+                "rtol=2e-2/atol=2e-2; indexer top-k set equivalence; "
+                "other integer equality"
             ),
             "correctness_details": correctness_details,
             "reference_samples_ms": reference_values,
