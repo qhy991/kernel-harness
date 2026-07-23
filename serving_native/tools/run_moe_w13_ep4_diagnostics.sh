@@ -81,9 +81,23 @@ export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=128
   echo "stock_deepep_overlay=${OVERLAY}"
   echo "stock_deepep_extension=${extensions[0]}"
   echo "stock_deepep_extension_sha256=${actual_sha}"
+  for env_path in \
+    "${SGLANG_GLM52_ENV_FILE:-}" \
+    "/home/ubuntu/wwxq/cache/sglang/glm52_opt.env" \
+    "${SGLANG}/glm52_opt/runtime.env"; do
+    if [[ -z "${env_path}" ]]; then
+      continue
+    fi
+    if [[ -f "${env_path}" ]]; then
+      echo "glm52_env_source=present:${env_path}"
+      sha256sum "${env_path}"
+    else
+      echo "glm52_env_source=absent:${env_path}"
+    fi
+  done
   nvidia-smi topo -m
   nvidia-smi \
-    --query-gpu=index,uuid,name,pci.bus_id,pstate,clocks.current.sm,clocks.current.memory \
+    --query-gpu=index,uuid,name,pci.bus_id,driver_version,pstate,clocks.current.sm,clocks.current.memory \
     --format=csv
   "${PY}" "${ROOT}/testbench/bin/check_env.py"
 } >"${OUTPUT}/provenance.log" 2>&1

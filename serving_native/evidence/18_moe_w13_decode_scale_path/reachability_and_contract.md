@@ -93,3 +93,11 @@ Unsupported M, dtype, recipes, or overlap calls remain on the wrapper's stock
 path. These variables are a future acceptance configuration, not the current
 deployment policy. Stock remains active unless both an individual bucket and
 its complete EP8 server lane satisfy every gate.
+
+SGLang can reapply GLM52 settings from `$SGLANG_GLM52_ENV_FILE`, the default
+`/home/ubuntu/wwxq/cache/sglang/glm52_opt.env`, or repository
+`glm52_opt/runtime.env`. The benchmark runner first performs that worker-startup
+resolution and then re-pins its isolated reference process to OPT0. Production
+rollback must likewise keep every applicable side-channel absent or resolving
+to OPT0; exporting OPT0 alone is insufficient if a later worker file overrides
+it.

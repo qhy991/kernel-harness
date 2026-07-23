@@ -76,6 +76,20 @@ exec >"${LOG}" 2>&1
     "$(git -C "${SGLANG}" status --short --untracked-files=all)"
   printf 'profile_tag=%s\njit_cache=%s\n' "${TAG}" "${CACHE}"
   env | rg '^(CUDA_VISIBLE_DEVICES|SGLANG_|DG_JIT_)' | sort
+  for env_path in \
+    "${SGLANG_GLM52_ENV_FILE:-}" \
+    "/home/ubuntu/wwxq/cache/sglang/glm52_opt.env" \
+    "${SGLANG}/glm52_opt/runtime.env"; do
+    if [[ -z "${env_path}" ]]; then
+      continue
+    fi
+    if [[ -f "${env_path}" ]]; then
+      echo "glm52_env_source=present:${env_path}"
+      sha256sum "${env_path}"
+    else
+      echo "glm52_env_source=absent:${env_path}"
+    fi
+  done
   sha256sum \
     "${ROOT}/serving_native/runner.py" \
     "${ROOT}/serving_native/workloads.py" \
@@ -85,7 +99,7 @@ exec >"${LOG}" 2>&1
     "${ROOT}/.venv/lib/python3.12/site-packages/deep_gemm/_C.so"
   "${PY}" "${ROOT}/testbench/bin/check_env.py"
   nvidia-smi -i 0 \
-    --query-gpu=index,uuid,name,pci.bus_id,pstate,clocks.current.sm,clocks.current.memory \
+    --query-gpu=index,uuid,name,pci.bus_id,driver_version,pstate,clocks.current.sm,clocks.current.memory \
     --format=csv
   ncu --version
   nsys --version

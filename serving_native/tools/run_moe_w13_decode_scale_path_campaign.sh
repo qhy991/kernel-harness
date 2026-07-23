@@ -73,6 +73,20 @@ export SGLANG_GLM52_OPT_HIT_FILE="${OUTPUT}/glm52_opt_hits.json"
   echo "sglang_branch=${SGLANG_BRANCH}"
   printf 'sglang_pre_status:\n%s\n' "${SGLANG_STATUS:-<clean>}"
   echo "cuda_visible_devices=${CUDA_VISIBLE_DEVICES}"
+  for env_path in \
+    "${SGLANG_GLM52_ENV_FILE:-}" \
+    "/home/ubuntu/wwxq/cache/sglang/glm52_opt.env" \
+    "${SGLANG}/glm52_opt/runtime.env"; do
+    if [[ -z "${env_path}" ]]; then
+      continue
+    fi
+    if [[ -f "${env_path}" ]]; then
+      echo "glm52_env_source=present:${env_path}"
+      sha256sum "${env_path}"
+    else
+      echo "glm52_env_source=absent:${env_path}"
+    fi
+  done
   "${PY}" --version
   sha256sum \
     "${ROOT}/serving_native/runner.py" \
@@ -82,7 +96,7 @@ export SGLANG_GLM52_OPT_HIT_FILE="${OUTPUT}/glm52_opt_hits.json"
     "${SGLANG}/python/sglang/srt/layers/moe/moe_runner/deep_gemm.py" \
     "${SGLANG}/python/sglang/srt/layers/moe/token_dispatcher/deepep.py"
   nvidia-smi \
-    --query-gpu=index,uuid,name,pci.bus_id,pstate,clocks.current.sm,clocks.current.memory,power.draw,temperature.gpu \
+    --query-gpu=index,uuid,name,pci.bus_id,driver_version,pstate,clocks.current.sm,clocks.current.memory,power.draw,temperature.gpu \
     --format=csv
   nvidia-smi topo -m
   "${PY}" "${ROOT}/testbench/bin/check_env.py"

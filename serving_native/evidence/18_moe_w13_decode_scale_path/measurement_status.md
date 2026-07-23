@@ -35,5 +35,6 @@ in `ep8_external_acceptance_runbook.md`.
 | End-to-end SGLang decode | Exact FP8 TP8 server required | Required |
 
 Until every required EP8/server row passes for a bucket, the deployment policy
-is stock (`SGLANG_GLM52_OPT=0`). No locally measured result may weaken or relabel
-that gate.
+is stock (`SGLANG_GLM52_OPT=0`), with `$SGLANG_GLM52_ENV_FILE`, the default
+side-channel file, and repository `glm52_opt/runtime.env` absent or also
+resolving to OPT0. No locally measured result may weaken or relabel that gate.

@@ -78,10 +78,26 @@ export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=128
     "$(git -C "${SGLANG}" status --short --untracked-files=all)"
   echo "cuda_visible_devices=${CUDA_VISIBLE_DEVICES}"
   echo "deepep_overlay=${OVERLAY:-<environment>}"
+  for env_path in \
+    "${SGLANG_GLM52_ENV_FILE:-}" \
+    "/home/ubuntu/wwxq/cache/sglang/glm52_opt.env" \
+    "${SGLANG}/glm52_opt/runtime.env"; do
+    if [[ -z "${env_path}" ]]; then
+      continue
+    fi
+    if [[ -f "${env_path}" ]]; then
+      echo "glm52_env_source=present:${env_path}"
+      sha256sum "${env_path}"
+    else
+      echo "glm52_env_source=absent:${env_path}"
+    fi
+  done
   sha256sum "${IDENTITY}" "${REGISTRY}" \
     "${ROOT}/serving_native/runner.py" \
     "${ROOT}/serving_native/workloads.py"
-  nvidia-smi --query-gpu=index,uuid,name,pci.bus_id --format=csv
+  nvidia-smi \
+    --query-gpu=index,uuid,name,pci.bus_id,driver_version \
+    --format=csv
   nvidia-smi topo -m
   "${PY}" "${ROOT}/testbench/bin/check_env.py"
 } >"${OUTPUT}/provenance.log" 2>&1
