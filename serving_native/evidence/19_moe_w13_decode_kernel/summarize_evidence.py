@@ -407,14 +407,44 @@ def _region_graph() -> dict[str, Any]:
     }
 
 
-def _ep4_summary() -> dict[str, Any]:
-    root = RAW_DIR / "ep4"
+def _ep4_attempt(root: Path) -> dict[str, Any]:
     if not root.is_dir():
-        return {
-            "status": "not_run",
-            "scope": "EP4 diagnostic only; never EP8 acceptance",
-        }
+        return {"status": "not_run", "root": str(root)}
     results = root / "results"
+    components = []
+    for kind in ("dispatch", "combine"):
+        for suffix in ("m16", "m32"):
+            paths = sorted(
+                results.glob(
+                    f"ep4_deepep_ll_{kind}_decode_{suffix}_stock_trial*.json"
+                )
+            )
+            if len(paths) != 3:
+                return {
+                    "status": "incomplete",
+                    "root": str(root),
+                    "files": [
+                        str(path)
+                        for path in sorted(root.rglob("*"))
+                        if path.is_file()
+                    ],
+                }
+            trials = [_load(path) for path in paths]
+            medians = [
+                float(trial["reference"]["median_ms"]) for trial in trials
+            ]
+            components.append(
+                {
+                    "kind": kind,
+                    "bucket": suffix,
+                    "reference_trial_medians_ms": [
+                        _round(value) for value in medians
+                    ],
+                    "median_of_trial_medians_ms": _round(
+                        statistics.median(medians)
+                    ),
+                }
+            )
     region = []
     for suffix in ("m16", "m32"):
         paths = sorted(
@@ -425,8 +455,12 @@ def _ep4_summary() -> dict[str, Any]:
         if len(paths) != 3:
             return {
                 "status": "incomplete",
-                "scope": "EP4 diagnostic only; never EP8 acceptance",
-                "files": [str(path) for path in sorted(root.rglob("*")) if path.is_file()],
+                "root": str(root),
+                "files": [
+                    str(path)
+                    for path in sorted(root.rglob("*"))
+                    if path.is_file()
+                ],
             }
         trials = [_load(path) for path in paths]
         region.append(
@@ -448,13 +482,48 @@ def _ep4_summary() -> dict[str, Any]:
                         float(trial["candidate"]["speedup"]) for trial in trials
                     )
                 ),
+                "all_trials_pass_3pct": all(
+                    trial["candidate"]["passes_3pct_median_gate"]
+                    for trial in trials
+                ),
+                "correctness": (
+                    "runner _compare passed before every result was persisted"
+                ),
             }
         )
     return {
         "status": "complete",
-        "scope": "EP4 diagnostic only; never EP8 acceptance",
+        "root": str(root),
+        "components": components,
         "region": region,
         "sha256s": str(root / "SHA256SUMS"),
+    }
+
+
+def _ep4_summary() -> dict[str, Any]:
+    scope = "EP4 diagnostic only; never EP8 acceptance"
+    attempts = [
+        _ep4_attempt(RAW_DIR / "ep4_retry_event_sync"),
+        _ep4_attempt(RAW_DIR / "ep4"),
+    ]
+    present = [
+        attempt for attempt in attempts if attempt["status"] != "not_run"
+    ]
+    if not present:
+        return {"status": "not_run", "scope": scope}
+    complete = next(
+        (attempt for attempt in present if attempt["status"] == "complete"),
+        None,
+    )
+    if complete is None:
+        return {"status": "incomplete", "scope": scope, "attempts": present}
+    return {
+        "status": "complete",
+        "scope": scope,
+        "selected_attempt": complete,
+        "prior_attempts": [
+            attempt for attempt in present if attempt is not complete
+        ],
     }
 
 

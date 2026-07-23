@@ -1,0 +1,77 @@
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+*****************************************
+/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W723 15:32:34.707291327 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=4096, k=6144, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=4096, expected_k=6144, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=14, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=4096, k=6144, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=4096, expected_k=6144, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=14, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=4096, k=6144, num_groups=64, major_a=GemmDesc(gemm_type=2, kernel_type=0, m=512, n=4096, k=6144, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=1480, tc_util=, major_b=1000, compiled_dims=, mma_kind=nk1, ensure_zero_padding=, a_dtype=1Float8_e4m3fn, expected_m=, b_dtype=3Float8_e4m3fn, expected_n=, cd_dtype=4096BFloat16, expected_k=, with_accumulation=61440, expected_num_groups=, num_sms=64148), tc_util=: 100GemmConfig(, compiled_dims=layout=nkLayout(swap_ab=, ensure_zero_padding=11, block_m=, expected_m=1283, block_n=, expected_n=1284096, block_k=, expected_k=1286144, cluster_m=, expected_num_groups=164, cluster_n=)2: )GemmConfig(, storage_config=layout=StorageConfig(Layout(swap_ab=load_block_m=164, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=, block_m=128128), block_n=, pipeline_config=128PipelineConfig(, block_k=smem_size=128213804, cluster_m=, num_stages=18, cluster_n=)2, launch_config=)LaunchConfig(, storage_config=num_sms=StorageConfig(148load_block_m=, num_sms_per_cluster=642, load_block_n=, num_threads=128256, store_block_m=, num_tma_threads=1632, store_block_n=, num_math_threads=128128, swizzle_a_mode=, num_non_epilogue_threads=128128, swizzle_b_mode=, num_epilogue_threads=128128, swizzle_cd_mode=)128)), , pipeline_config=LayoutInfo(PipelineConfig(num_waves=smem_size=14213804, last_wave_util=, num_stages=1248, num_cycles=), launch_config=LaunchConfig(0num_sms=)148, num_sms_per_cluster=2, num_threads=256
+, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=14, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=6144, k=2048, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=6144, expected_k=2048, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=21, last_wave_util=112, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=6144, k=2048, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=6144, expected_k=2048, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=21, last_wave_util=112, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=6144, k=2048, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=6144, expected_k=2048, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=21, last_wave_util=112, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=6144, k=2048, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=6144, expected_k=2048, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=21, last_wave_util=112, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=4096, k=6144, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=4096, expected_k=6144, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=32, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=16, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=223020, num_stages=11), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=14, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=4096, k=6144, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=4096, expected_k=6144, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=32, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=16, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=223020, num_stages=11), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=14, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=4096, k=6144, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=4096, expected_k=6144, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=32, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=16, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=223020, num_stages=11), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=14, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=4096, k=6144, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=4096, expected_k=6144, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=32, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=16, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=223020, num_stages=11), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=14, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 0.5706560015678406,
+    "min_ms": 0.5156159996986389,
+    "p95_ms": 0.6282879710197449,
+    "paired_p10_speedup": 0.930004386517146,
+    "paired_p90_speedup": 1.1832102181133448,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/candidates/moe_w13_deepgemm_overlay_ep4_region.py",
+    "speedup": 1.0423831112873436
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.5922240018844604,
+    "min_ms": 0.5203840136528015,
+    "p95_ms": 0.6485440135002136
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "deepep_ll_moe_region",
+    "name": "ep4_deepep_ll_moe_region_decode_m16",
+    "notes": "Lower-level eager no-overlap EP4 diagnostic of the complete dispatch-to-combine region; never EP8, production graph, or active-overlap acceptance.",
+    "params": {
+      "decode_m": 16,
+      "expected_m": 3,
+      "expert_slab": 512,
+      "experts": 256,
+      "experts_per_rank": 64,
+      "group_size": 128,
+      "hidden": 6144,
+      "local_tokens": 16,
+      "max_dispatch_tokens": 128,
+      "topk": 8,
+      "w13_k": 6144,
+      "w13_n": 4096,
+      "w2_k": 2048,
+      "w2_n": 6144
+    },
+    "phase": "decode",
+    "source_symbol": "deep_ep.Buffer.low_latency_dispatch -> sglang.srt.layers.deep_gemm_wrapper.entrypoint.grouped_gemm_nt_f8f8bf16_masked -> sglang.srt.layers.moe.moe_runner.deep_gemm._varlen_deep_gemm_silu_mul_quant -> sglang.srt.layers.deep_gemm_wrapper.entrypoint.grouped_gemm_nt_f8f8bf16_masked -> deep_ep.Buffer.low_latency_combine",
+    "world_size": 4
+  }
+}

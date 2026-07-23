@@ -886,7 +886,14 @@ class Runtime:
             async_finish=False,
             return_recv_hook=True,
         )
-        if event is not None and hasattr(event, "current_stream_wait"):
+        # DeepEP returns an EventOverlap wrapper even for synchronous calls,
+        # but its inner event is None when async_finish=False.  Calling
+        # current_stream_wait() on that empty wrapper asserts.
+        if (
+            event is not None
+            and getattr(event, "event", event) is not None
+            and hasattr(event, "current_stream_wait")
+        ):
             event.current_stream_wait()
         if not callable(hook):
             raise RuntimeError("production low-latency combine returned no recv hook")

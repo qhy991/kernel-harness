@@ -1,0 +1,160 @@
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+*****************************************
+/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W723 15:19:54.947211838 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=4096, k=6144, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=4096, expected_k=6144, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=GemmDesc(gemm_type=2, kernel_type=0, m=512, n=4096, k=6144, num_groups=264), major_a=, storage_config=0StorageConfig(, major_b=load_block_m=064, mma_kind=, load_block_n=1128, a_dtype=, store_block_m=Float8_e4m3fnGemmDesc(gemm_type=2, kernel_type=016, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=, m=20512, num_threads=, num_sms=, n=2561484096, num_tma_threads=, tc_util=, k=321006144, num_math_threads=, compiled_dims=, num_groups=128nk64, num_non_epilogue_threads=, ensure_zero_padding=, major_a=128, num_epilogue_threads=128)), LayoutInfo(num_waves=14, last_wave_util=124, num_cycles=0)GemmDesc(gemm_type=10
+2, expected_m=, major_b=, kernel_type=300, expected_n=, mma_kind=, m=40961512, n=4096, k=6144, num_groups=64, major_a=, expected_k=, a_dtype=06144Float8_e4m3fn, major_b=, expected_num_groups=, b_dtype=0Float8_e4m3fn64): GemmConfig(, mma_kind=, cd_dtype=layout=1BFloat16Layout(swap_ab=, a_dtype=, with_accumulation=1Float8_e4m3fn0, block_m=, b_dtype=, num_sms=128Float8_e4m3fn148, block_n=, cd_dtype=, tc_util=128BFloat16100, block_k=, with_accumulation=, compiled_dims=1280nk, cluster_m=, num_sms=, ensure_zero_padding=11481, cluster_n=, tc_util=, expected_m=21003), compiled_dims=, expected_n=, storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128nk4096, swizzle_a_mode=, ensure_zero_padding=, expected_k=12816144, swizzle_b_mode=, expected_m=, expected_num_groups=641283), swizzle_cd_mode=, expected_n=: 1284096GemmConfig(, expected_k=)layout=6144, pipeline_config=Layout(swap_ab=, expected_num_groups=PipelineConfig(164smem_size=, block_m=)128213804: , block_n=, num_stages=GemmConfig(1288layout=, block_k=)Layout(swap_ab=128, launch_config=1, cluster_m=LaunchConfig(, block_m=1num_sms=128, cluster_n=2148, block_n=)128, num_sms_per_cluster=, storage_config=, block_k=2StorageConfig(128, num_threads=load_block_m=, cluster_m=25664, num_tma_threads=132, load_block_n=, cluster_n=, num_math_threads=1282128), store_block_m=, num_non_epilogue_threads=, storage_config=16128StorageConfig(, store_block_n=, num_epilogue_threads=load_block_m=12812864, swizzle_a_mode=), load_block_n=128)128, swizzle_b_mode=, , store_block_m=128LayoutInfo(16, swizzle_cd_mode=, store_block_n=num_waves=128128, swizzle_a_mode=14)128, last_wave_util=, pipeline_config=, swizzle_b_mode=124PipelineConfig(128, num_cycles=smem_size=, swizzle_cd_mode=0213804128)), num_stages=, pipeline_config=
+8PipelineConfig()smem_size=, launch_config=213804LaunchConfig(, num_stages=num_sms=8)148, launch_config=LaunchConfig(, num_sms_per_cluster=num_sms=2148, num_sms_per_cluster=, num_threads=2256, num_threads=256, num_tma_threads=, num_tma_threads=3232, num_math_threads=, num_math_threads=128128, num_non_epilogue_threads=, num_non_epilogue_threads=128128, num_epilogue_threads=, num_epilogue_threads=128128)))), LayoutInfo(, num_waves=LayoutInfo(14num_waves=, last_wave_util=14124, last_wave_util=, num_cycles=124, num_cycles=0)0)
+
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=6144, k=2048, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=6144, expected_k=2048, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=21, last_wave_util=112, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=6144, k=2048, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=6144, expected_k=2048, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=21, last_wave_util=112, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=6144, k=2048, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=6144, expected_k=2048, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=21, last_wave_util=112, num_cycles=0)
+GemmDesc(gemm_type=2, kernel_type=0, m=512, n=6144, k=2048, num_groups=64, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=nk, ensure_zero_padding=1, expected_m=3, expected_n=6144, expected_k=2048, expected_num_groups=64): GemmConfig(layout=Layout(swap_ab=1, block_m=128, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=64, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=213804, num_stages=8), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=21, last_wave_util=112, num_cycles=0)
+[rank0]: Traceback (most recent call last):
+[rank0]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 1246, in <module>
+[rank0]:     raise SystemExit(main())
+[rank0]:                      ^^^^^^
+[rank0]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 1242, in main
+[rank0]:     return run_task(args)
+[rank0]:            ^^^^^^^^^^^^^^
+[rank0]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 1131, in run_task
+[rank0]:     reference_once = runtime.reference(inputs)
+[rank0]:                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 721, in reference
+[rank0]:     return self.run_deepep_ll_moe_region(inputs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 890, in run_deepep_ll_moe_region
+[rank0]:     event.current_stream_wait()
+[rank0]:   File "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep/utils.py", line 39, in current_stream_wait
+[rank0]:     assert self.event is not None
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^
+[rank0]: AssertionError
+[rank1]: Traceback (most recent call last):
+[rank1]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 1246, in <module>
+[rank1]:     raise SystemExit(main())
+[rank1]:                      ^^^^^^
+[rank1]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 1242, in main
+[rank1]:     return run_task(args)
+[rank1]:            ^^^^^^^^^^^^^^
+[rank1]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 1131, in run_task
+[rank1]:     reference_once = runtime.reference(inputs)
+[rank1]:                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank1]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 721, in reference
+[rank1]:     return self.run_deepep_ll_moe_region(inputs)
+[rank1]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank1]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 890, in run_deepep_ll_moe_region
+[rank1]:     event.current_stream_wait()
+[rank1]:   File "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep/utils.py", line 39, in current_stream_wait
+[rank1]:     assert self.event is not None
+[rank1]:            ^^^^^^^^^^^^^^^^^^^^^^
+[rank1]: AssertionError
+[rank2]: Traceback (most recent call last):
+[rank2]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 1246, in <module>
+[rank2]:     raise SystemExit(main())
+[rank2]:                      ^^^^^^
+[rank2]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 1242, in main
+[rank2]:     return run_task(args)
+[rank2]:            ^^^^^^^^^^^^^^
+[rank2]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 1131, in run_task
+[rank2]:     reference_once = runtime.reference(inputs)
+[rank2]:                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank2]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 721, in reference
+[rank2]:     return self.run_deepep_ll_moe_region(inputs)
+[rank2]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank2]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 890, in run_deepep_ll_moe_region
+[rank2]:     event.current_stream_wait()
+[rank2]:   File "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep/utils.py", line 39, in current_stream_wait
+[rank2]:     assert self.event is not None
+[rank2]:            ^^^^^^^^^^^^^^^^^^^^^^
+[rank2]: AssertionError
+[rank3]: Traceback (most recent call last):
+[rank3]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 1246, in <module>
+[rank3]:     raise SystemExit(main())
+[rank3]:                      ^^^^^^
+[rank3]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 1242, in main
+[rank3]:     return run_task(args)
+[rank3]:            ^^^^^^^^^^^^^^
+[rank3]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 1131, in run_task
+[rank3]:     reference_once = runtime.reference(inputs)
+[rank3]:                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank3]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 721, in reference
+[rank3]:     return self.run_deepep_ll_moe_region(inputs)
+[rank3]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank3]:   File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py", line 890, in run_deepep_ll_moe_region
+[rank3]:     event.current_stream_wait()
+[rank3]:   File "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep/utils.py", line 39, in current_stream_wait
+[rank3]:     assert self.event is not None
+[rank3]:            ^^^^^^^^^^^^^^^^^^^^^^
+[rank3]: AssertionError
+W0723 15:20:07.058000 1849987 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py:1012] Sending process 1850129 closing signal SIGTERM
+W0723 15:20:07.059000 1849987 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py:1012] Sending process 1850130 closing signal SIGTERM
+W0723 15:20:07.060000 1849987 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py:1012] Sending process 1850131 closing signal SIGTERM
+E0723 15:20:07.691000 1849987 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py:986] failed (exitcode: 1) local_rank: 0 (pid: 1850128) of binary: /home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/.venv/bin/python
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/run.py", line 994, in <module>
+    main()
+  File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 362, in wrapper
+    return f(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/run.py", line 990, in main
+    run(args)
+  File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/run.py", line 981, in run
+    elastic_launch(
+  File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 170, in __call__
+    return launch_agent(self._config, self._entrypoint, list(args))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 317, in launch_agent
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError:
+============================================================
+/home/qinhaiyan/glm52-goal-runs/19-moe_w13_decode_kernel/kernel-harness/serving_native/runner.py FAILED
+------------------------------------------------------------
+Failures:
+[1]:
+  time      : 2026-07-23_15:20:07
+  host      : dry-vm-embraces-fin-03.datacrunch.io
+  rank      : 1 (local_rank: 1)
+  exitcode  : -15 (pid: 1850129)
+  error_file: <N/A>
+  traceback : Signal 15 (SIGTERM) received by PID 1850129
+[2]:
+  time      : 2026-07-23_15:20:07
+  host      : dry-vm-embraces-fin-03.datacrunch.io
+  rank      : 2 (local_rank: 2)
+  exitcode  : 1 (pid: 1850130)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[3]:
+  time      : 2026-07-23_15:20:07
+  host      : dry-vm-embraces-fin-03.datacrunch.io
+  rank      : 3 (local_rank: 3)
+  exitcode  : -15 (pid: 1850131)
+  error_file: <N/A>
+  traceback : Signal 15 (SIGTERM) received by PID 1850131
+------------------------------------------------------------
+Root Cause (first observed failure):
+[0]:
+  time      : 2026-07-23_15:20:07
+  host      : dry-vm-embraces-fin-03.datacrunch.io
+  rank      : 0 (local_rank: 0)
+  exitcode  : 1 (pid: 1850128)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+============================================================

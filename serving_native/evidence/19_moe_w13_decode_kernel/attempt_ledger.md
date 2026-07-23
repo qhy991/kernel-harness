@@ -162,8 +162,16 @@ failed or confounded experiment would erase useful evidence.
 - Delta for retry: wait only when the wrapper contains an actual event; keep
   the original partial directory and write the retry to a separately named
   directory.
-- Risk: this is a diagnostic-harness synchronization fix, not a kernel change;
-  the retry must still establish correctness and paired performance.
+- Retry result: all three persisted reference/candidate comparisons pass
+  correctness. EP4 full-region trial speedups are
+  1.036075/1.042383/1.030504 for M16 (median 1.036075) and
+  1.052279/1.046819/1.046616 for M32 (median 1.046819); every trial crosses
+  the 3% median gate.
+- Decision: successful diagnostic only. The workload is eager/no-overlap,
+  E64/slab512, and expected-M 3/5 on EP4; it cannot validate graph replay with
+  active overlap or substitute for E32/slab1024 EP8 acceptance.
+- Risk: component dispatch/combine baselines are visibly noisy, and the
+  diagnostic-harness synchronization fix is not a kernel optimization.
 
 ## Promotion boundary
 
