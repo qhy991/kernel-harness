@@ -1,0 +1,221 @@
+{
+  "candidate": {
+    "median_ms": 0.04116800054907799,
+    "min_ms": 0.03513599932193756,
+    "p95_ms": 0.054048001766204834,
+    "paired_p10_speedup": 0.7463106446717247,
+    "paired_p90_speedup": 1.1841326404014225,
+    "paired_speedups": [
+      1.1631031986620701,
+      0.9621530745003247,
+      1.1984126658225358,
+      0.9444444386491775,
+      0.7463106446717247,
+      0.9085850097416857,
+      0.5755166801188979,
+      0.8752851954059947,
+      1.0573770630852308,
+      1.1841326404014225
+    ],
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/serving_native/candidates/reference.py",
+    "samples_ms": [
+      0.05238400027155876,
+      0.038047999143600464,
+      0.036288000643253326,
+      0.035711999982595444,
+      0.04553600028157234,
+      0.04025600105524063,
+      0.06038400158286095,
+      0.042080000042915344,
+      0.03513599932193756,
+      0.054048001766204834
+    ],
+    "sha256": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf",
+    "speedup": 0.953298756574751
+  },
+  "deep_gemm_pdl": {
+    "applicable": false
+  },
+  "execution_mode": "eager_cuda_event",
+  "fresh_input_correctness": {
+    "different_input_epoch": 1,
+    "passed": true
+  },
+  "initial_candidate_correctness": {
+    "passed": true
+  },
+  "input_abi": {
+    "combine_x": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        64,
+        512,
+        6144
+      ],
+      "stride": [
+        3145728,
+        6144,
+        1
+      ]
+    },
+    "topk_idx": {
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "is_contiguous": true,
+      "shape": [
+        32,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "topk_weights": {
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "is_contiguous": true,
+      "shape": [
+        32,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "x_bf16": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        32,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    }
+  },
+  "reference": {
+    "median_ms": 0.036720000207424164,
+    "min_ms": 0.03372799977660179,
+    "p95_ms": 0.06092799827456474,
+    "samples_ms": [
+      0.06092799827456474,
+      0.036607999354600906,
+      0.043487999588251114,
+      0.03372799977660179,
+      0.033984001725912094,
+      0.03657599911093712,
+      0.034752000123262405,
+      0.03683200106024742,
+      0.037151999771595,
+      0.06400000303983688
+    ]
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "runtime_provenance": {
+    "cuda_visible_devices": "0,1,2,3",
+    "per_rank": [
+      {
+        "current_stream": 0,
+        "deep_ep": {
+          "buffer_group_size": 4,
+          "comm_stream": 106032862519616,
+          "extension": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so",
+          "extension_sha256": "3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0",
+          "python_module": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep/__init__.py"
+        },
+        "device_capability": [
+          10,
+          0
+        ],
+        "device_name": "NVIDIA B200",
+        "device_uuid": "30b619de-87f2-1862-0d07-a595da8fe417",
+        "local_rank": 0,
+        "rank": 0
+      },
+      {
+        "current_stream": 0,
+        "deep_ep": {
+          "buffer_group_size": 4,
+          "comm_stream": 105195334355456,
+          "extension": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so",
+          "extension_sha256": "3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0",
+          "python_module": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep/__init__.py"
+        },
+        "device_capability": [
+          10,
+          0
+        ],
+        "device_name": "NVIDIA B200",
+        "device_uuid": "5b9be10b-5bfc-b658-9b31-f7ae8516dc54",
+        "local_rank": 1,
+        "rank": 1
+      },
+      {
+        "current_stream": 0,
+        "deep_ep": {
+          "buffer_group_size": 4,
+          "comm_stream": 109219582367568,
+          "extension": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so",
+          "extension_sha256": "3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0",
+          "python_module": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep/__init__.py"
+        },
+        "device_capability": [
+          10,
+          0
+        ],
+        "device_name": "NVIDIA B200",
+        "device_uuid": "df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "local_rank": 2,
+        "rank": 2
+      },
+      {
+        "current_stream": 0,
+        "deep_ep": {
+          "buffer_group_size": 4,
+          "comm_stream": 95847150649376,
+          "extension": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so",
+          "extension_sha256": "3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0",
+          "python_module": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep/__init__.py"
+        },
+        "device_capability": [
+          10,
+          0
+        ],
+        "device_name": "NVIDIA B200",
+        "device_uuid": "705cc39e-af1d-c4c0-d97d-4155237646af",
+        "local_rank": 3,
+        "rank": 3
+      }
+    ],
+    "python": "3.12.13",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "world_size": 4
+  },
+  "schema_version": 2,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "deepep_ll_combine",
+    "name": "ep4_deepep_ll_combine_decode_m32",
+    "notes": "EP4 low-latency combine using the dispatch-produced handle.",
+    "params": {
+      "experts": 256,
+      "hidden": 6144,
+      "local_tokens": 32,
+      "max_dispatch_tokens": 128,
+      "topk": 8
+    },
+    "phase": "decode",
+    "source_symbol": "deep_ep.Buffer.low_latency_combine",
+    "world_size": 4
+  }
+}

@@ -1,0 +1,286 @@
+{
+  "candidate": {
+    "median_ms": 0.6186240017414093,
+    "min_ms": 0.5967360138893127,
+    "p95_ms": 0.6559680104255676,
+    "paired_p10_speedup": 0.9365135185492078,
+    "paired_p90_speedup": 1.0088495138477416,
+    "paired_speedups": [
+      0.999694584599023,
+      1.0771664261615737,
+      0.9365135185492078,
+      1.0088495138477416,
+      1.004710278121656,
+      0.9815297566461607,
+      1.0070193120970317,
+      0.9069710577169199,
+      0.9831135832043322,
+      0.9932604285773742
+    ],
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/serving_native/candidates/reference.py",
+    "samples_ms": [
+      0.628607988357544,
+      0.5967360138893127,
+      0.6366080045700073,
+      0.6038720011711121,
+      0.6114240288734436,
+      0.6635519862174988,
+      0.6200000047683716,
+      0.6559680104255676,
+      0.6139839887619019,
+      0.617247998714447
+    ],
+    "sha256": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf",
+    "speedup": 0.9964775065881986
+  },
+  "deep_gemm_pdl": {
+    "applicable": true,
+    "applied_before_input_setup_and_timing": true,
+    "module_path": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+    "policy_source": "sglang.srt.layers.deep_gemm_wrapper.entrypoint.update_deep_gemm_config",
+    "requested": true,
+    "resolved": true,
+    "setter_called": true,
+    "setter_present": true
+  },
+  "execution_mode": "eager_cuda_event",
+  "fresh_input_correctness": {
+    "different_input_epoch": 1,
+    "passed": true
+  },
+  "initial_candidate_correctness": {
+    "passed": true
+  },
+  "input_abi": {
+    "expected_m": 5,
+    "group_size": 128,
+    "topk": 8,
+    "topk_idx": {
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "is_contiguous": true,
+      "shape": [
+        32,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "topk_weights": {
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "is_contiguous": true,
+      "shape": [
+        32,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "w2_n": 6144,
+    "w2_weight_fp8": {
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "is_contiguous": true,
+      "shape": [
+        64,
+        6144,
+        2048
+      ],
+      "stride": [
+        12582912,
+        2048,
+        1
+      ]
+    },
+    "w2_weight_scale": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "is_contiguous": false,
+      "shape": [
+        64,
+        6144,
+        4
+      ],
+      "stride": [
+        24576,
+        1,
+        6144
+      ]
+    },
+    "weight_fp8": {
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "is_contiguous": true,
+      "shape": [
+        64,
+        4096,
+        6144
+      ],
+      "stride": [
+        25165824,
+        6144,
+        1
+      ]
+    },
+    "weight_scale": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "is_contiguous": false,
+      "shape": [
+        64,
+        4096,
+        12
+      ],
+      "stride": [
+        49152,
+        1,
+        4096
+      ]
+    },
+    "x_bf16": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        32,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    }
+  },
+  "reference": {
+    "median_ms": 0.6136960089206696,
+    "min_ms": 0.5949440002441406,
+    "p95_ms": 0.6427839994430542,
+    "samples_ms": [
+      0.6284160017967224,
+      0.6427839994430542,
+      0.5961920022964478,
+      0.6092159748077393,
+      0.6143040060997009,
+      0.6512960195541382,
+      0.624351978302002,
+      0.5949440002441406,
+      0.6036159992218018,
+      0.6130880117416382
+    ]
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "runtime_provenance": {
+    "cuda_visible_devices": "0,1,2,3",
+    "per_rank": [
+      {
+        "current_stream": 0,
+        "deep_ep": {
+          "buffer_group_size": 4,
+          "comm_stream": 109084043307968,
+          "extension": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so",
+          "extension_sha256": "3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0",
+          "python_module": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep/__init__.py"
+        },
+        "device_capability": [
+          10,
+          0
+        ],
+        "device_name": "NVIDIA B200",
+        "device_uuid": "30b619de-87f2-1862-0d07-a595da8fe417",
+        "local_rank": 0,
+        "rank": 0
+      },
+      {
+        "current_stream": 0,
+        "deep_ep": {
+          "buffer_group_size": 4,
+          "comm_stream": 101215199900288,
+          "extension": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so",
+          "extension_sha256": "3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0",
+          "python_module": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep/__init__.py"
+        },
+        "device_capability": [
+          10,
+          0
+        ],
+        "device_name": "NVIDIA B200",
+        "device_uuid": "5b9be10b-5bfc-b658-9b31-f7ae8516dc54",
+        "local_rank": 1,
+        "rank": 1
+      },
+      {
+        "current_stream": 0,
+        "deep_ep": {
+          "buffer_group_size": 4,
+          "comm_stream": 103520506882288,
+          "extension": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so",
+          "extension_sha256": "3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0",
+          "python_module": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep/__init__.py"
+        },
+        "device_capability": [
+          10,
+          0
+        ],
+        "device_name": "NVIDIA B200",
+        "device_uuid": "df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "local_rank": 2,
+        "rank": 2
+      },
+      {
+        "current_stream": 0,
+        "deep_ep": {
+          "buffer_group_size": 4,
+          "comm_stream": 102533264275552,
+          "extension": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so",
+          "extension_sha256": "3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0",
+          "python_module": "/home/qinhaiyan/glm52-goal-runs/06-moe_w2_decode_pack_launch/sglang/build/deepep-overlay/deep_ep/__init__.py"
+        },
+        "device_capability": [
+          10,
+          0
+        ],
+        "device_name": "NVIDIA B200",
+        "device_uuid": "705cc39e-af1d-c4c0-d97d-4155237646af",
+        "local_rank": 3,
+        "rank": 3
+      }
+    ],
+    "python": "3.12.13",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "world_size": 4
+  },
+  "schema_version": 2,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "deepep_ll_moe_region",
+    "name": "ep4_deepep_ll_moe_region_decode_m32",
+    "notes": "Lower-level eager no-overlap EP4 diagnostic of the full dispatch-to-combine region; never EP8, production graph, or active-overlap acceptance.",
+    "params": {
+      "decode_m": 32,
+      "expected_m": 5,
+      "expert_slab": 512,
+      "experts": 256,
+      "experts_per_rank": 64,
+      "group_size": 128,
+      "hidden": 6144,
+      "local_tokens": 32,
+      "max_dispatch_tokens": 128,
+      "topk": 8,
+      "w13_k": 6144,
+      "w13_n": 4096,
+      "w2_k": 2048,
+      "w2_n": 6144
+    },
+    "phase": "decode",
+    "source_symbol": "deep_ep.Buffer.low_latency_dispatch -> sglang.srt.layers.deep_gemm_wrapper.entrypoint.grouped_gemm_nt_f8f8bf16_masked -> sglang.srt.layers.moe.moe_runner.deep_gemm._varlen_deep_gemm_silu_mul_quant -> sglang.srt.layers.deep_gemm_wrapper.entrypoint.grouped_gemm_nt_f8f8bf16_masked -> deep_ep.Buffer.low_latency_combine",
+    "world_size": 4
+  }
+}
