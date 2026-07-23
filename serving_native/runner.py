@@ -8,7 +8,9 @@ all ranks, which is the value that gates the serving step.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
+import inspect
 import json
 import os
 import statistics
@@ -21,7 +23,9 @@ from typing import Any, Callable, Optional
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
-SGLANG_ROOT = Path(os.environ.get("SGLANG_ROOT", "/home/qinhaiyan/sglang")).resolve()
+SGLANG_ROOT = Path(
+    os.environ.get("SGLANG_ROOT", str(REPO_ROOT.parent / "sglang"))
+).resolve()
 SGLANG_PYTHON = SGLANG_ROOT / "python"
 if str(SGLANG_PYTHON) not in sys.path:
     sys.path.insert(0, str(SGLANG_PYTHON))
@@ -35,6 +39,18 @@ from serving_native.workloads import WORKLOADS, Workload, as_dict, get_workload
 class TaskResult:
     observed: Any
     state: Any = None
+
+
+def _finish_deepep_event(event: Any, *, async_finish: bool) -> None:
+    """Wait only when the DeepEP call requested asynchronous completion."""
+    if not async_finish:
+        return
+    if event is None or getattr(event, "event", event) is None:
+        raise RuntimeError("DeepEP async_finish=True returned no completion event")
+    wait = getattr(event, "current_stream_wait", None)
+    if not callable(wait):
+        raise TypeError("DeepEP completion event has no current_stream_wait()")
+    wait()
 
 
 def _load_candidate(path: Optional[str]) -> Optional[ModuleType]:
@@ -80,11 +96,47 @@ class Runtime:
         self._deepep_buffer_facade = None
         self._normal_dispatch_config = None
         self._normal_combine_config = None
+        self.deep_gemm_config = None
+        self.deep_gemm_import = None
 
         if not torch.cuda.is_available():
             raise RuntimeError("serving-native workloads require CUDA")
         torch.cuda.set_device(self.local_rank)
         self.device = torch.device("cuda", self.local_rank)
+
+        # ModelRunner enables PDL after selecting its device. Mirror that
+        # production default before building any standalone DeepGEMM input.
+        if workload.family in {
+            "packed_fp8_gemm",
+            "moe_grouped_masked",
+            "moe_grouped_contig",
+        }:
+            import deep_gemm
+
+            from sglang.srt.environ import envs
+
+            production_pdl = envs.SGLANG_DEEPGEMM_PDL.get()
+            if hasattr(deep_gemm, "set_pdl"):
+                deep_gemm.set_pdl(production_pdl)
+            contiguous_parameters = set(
+                inspect.signature(
+                    deep_gemm.m_grouped_fp8_gemm_nt_contiguous
+                ).parameters
+            )
+            self.deep_gemm_config = {
+                "pdl": bool(deep_gemm.get_pdl()),
+                "num_sms": int(deep_gemm.get_num_sms()),
+                "tc_util": float(deep_gemm.get_tc_util()),
+                "mk_alignment": int(
+                    deep_gemm.get_mk_alignment_for_contiguous_layout()
+                ),
+                "supports_psum_layout": {
+                    "use_psum_layout",
+                    "ensure_zero_padding",
+                    "expected_m_for_psum_layout",
+                }.issubset(contiguous_parameters),
+            }
+            self.deep_gemm_import = str(Path(deep_gemm.__file__).resolve())
 
         if workload.distributed:
             self._init_distributed()
@@ -141,6 +193,22 @@ class Runtime:
             finally:
                 self.torch.distributed.destroy_process_group()
 
+    def input_abi(self, inputs: dict[str, Any]) -> dict[str, Any]:
+        """Describe tensor metadata without device reads or synchronization."""
+        abi = {}
+        for name, value in sorted(inputs.items()):
+            if self.torch.is_tensor(value):
+                abi[name] = {
+                    "shape": list(value.shape),
+                    "stride": list(value.stride()),
+                    "dtype": str(value.dtype),
+                    "device": str(value.device),
+                    "is_contiguous": value.is_contiguous(),
+                }
+            elif value is None or isinstance(value, (bool, float, int, str)):
+                abi[name] = value
+        return abi
+
     def _generator(self, offset: int = 0):
         generator = self.torch.Generator(device=self.device)
         generator.manual_seed(20260722 + self.rank * 1009 + offset)
@@ -154,6 +222,8 @@ class Runtime:
             return self._build_bf16_linear()
         if family == "moe_grouped_masked":
             return self._build_moe_grouped_masked()
+        if family == "moe_grouped_contig":
+            return self._build_moe_grouped_contig()
         if family == "moe_swiglu_quant":
             return self._build_moe_swiglu_quant()
         if family == "dsa_trtllm":
@@ -303,6 +373,124 @@ class Runtime:
             "expected_m": p["expected_m"],
         }
 
+    def _build_moe_grouped_contig(self) -> dict[str, Any]:
+        """Build the fused-W13 ABI produced by normal DeepEP prefill scatter."""
+        import deep_gemm
+
+        from sglang.kernels.ops.quantization.fp8_kernel import (
+            sglang_per_token_group_quant_fp8,
+        )
+
+        p = self.workload.params
+        experts, all_tokens, k, n = (
+            p["experts_per_rank"],
+            p["all_tokens"],
+            p["k"],
+            p["n"],
+        )
+        aligned_m = p["aligned_m"]
+        raw_m = p["raw_m"]
+        if len(aligned_m) != experts or sum(aligned_m) != all_tokens:
+            raise RuntimeError("normal-DeepEP replay has inconsistent aligned expert rows")
+        if len(raw_m) != experts or any(
+            raw > aligned for raw, aligned in zip(raw_m, aligned_m)
+        ):
+            raise RuntimeError("normal-DeepEP replay has inconsistent unpadded expert rows")
+
+        activation_bf16 = self.torch.randn(
+            (all_tokens, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(14),
+        )
+        aligned_start = 0
+        for raw, aligned in zip(raw_m, aligned_m):
+            activation_bf16[
+                aligned_start + raw : aligned_start + aligned
+            ].zero_()
+            aligned_start += aligned
+        activation_fp8, activation_scale = sglang_per_token_group_quant_fp8(
+            activation_bf16,
+            p["group_size"],
+            column_major_scales=True,
+            scale_tma_aligned=True,
+            scale_ue8m0=True,
+        )
+        weight_bf16 = self.torch.randn(
+            (experts, n, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(15),
+        ) * (k**-0.5)
+        weight_pairs = [
+            deep_gemm.utils.math.per_block_cast_to_fp8(
+                weight_bf16[expert], use_ue8m0=True
+            )
+            for expert in range(experts)
+        ]
+        weight_fp8 = self.torch.stack([pair[0] for pair in weight_pairs])
+        weight_scale = self.torch.stack([pair[1] for pair in weight_pairs])
+        weight_scale = deep_gemm.transform_sf_into_required_layout(
+            weight_scale,
+            mn=n,
+            k=k,
+            recipe=(1, 128, 128),
+            num_groups=experts,
+            is_sfa=False,
+        )
+        m_indices = self.torch.repeat_interleave(
+            self.torch.arange(
+                experts, device=self.device, dtype=self.torch.int32
+            ),
+            self.torch.tensor(
+                aligned_m, device=self.device, dtype=self.torch.int64
+            ),
+        )
+        # Normal ep_scatter already leaves these actual per-expert endpoints
+        # in expert_start_loc after its atomic scatters.
+        psum_ends = []
+        aligned_start = 0
+        for raw, aligned in zip(raw_m, aligned_m):
+            psum_ends.append(aligned_start + raw)
+            aligned_start += aligned
+        psum_layout = self.torch.tensor(
+            psum_ends, device=self.device, dtype=self.torch.int32
+        )
+        del activation_bf16, weight_bf16, weight_pairs
+        if (
+            activation_scale.dtype != self.torch.int32
+            or weight_scale.dtype != self.torch.int32
+        ):
+            raise RuntimeError("production W13 requires packed int32 UE8M0 scales")
+        if m_indices.dtype != self.torch.int32 or m_indices.numel() != all_tokens:
+            raise RuntimeError(
+                "normal-DeepEP W13 requires one int32 expert index per row"
+            )
+        return {
+            "activation_fp8": activation_fp8,
+            "activation_scale": activation_scale,
+            "weight_fp8": weight_fp8,
+            "weight_scale": weight_scale,
+            "m_indices": m_indices,
+            "psum_layout": psum_layout,
+            "out": self.torch.empty(
+                (all_tokens, n), device=self.device, dtype=self.torch.bfloat16
+            ),
+            "recipe_a": None,
+            "recipe_b": None,
+        }
+
+    def moe_contig_observed(self, out):
+        """Return only rows consumed by the following SwiGLU stage."""
+        raw_m = self.workload.params["raw_m"]
+        aligned_m = self.workload.params["aligned_m"]
+        observed = []
+        aligned_start = 0
+        for raw, aligned in zip(raw_m, aligned_m):
+            observed.append(out[aligned_start : aligned_start + raw])
+            aligned_start += aligned
+        return observed
+
     def _build_moe_swiglu_quant(self) -> dict[str, Any]:
         p = self.workload.params
         experts, slab, gate_up = p["experts_per_rank"], p["expert_slab"], p["gate_up"]
@@ -398,6 +586,10 @@ class Runtime:
         """Restore destructive collective inputs outside the timed window."""
         if self.workload.family == "allreduce":
             inputs["local"].copy_(inputs["source"])
+        elif self.workload.family == "moe_grouped_contig":
+            # W13 writes a caller-owned output. Poison it so a no-op cannot
+            # inherit a prior reference result.
+            inputs["out"].fill_(float("nan"))
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
         if self.deep_ep_buffer is not None:
@@ -544,6 +736,20 @@ class Runtime:
                 for expert, count in enumerate(inputs["masked_m"].tolist())
             ]
             return TaskResult(valid)
+        if family == "moe_grouped_contig":
+            from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
+                grouped_gemm_nt_f8f8bf16_contig,
+            )
+
+            grouped_gemm_nt_f8f8bf16_contig(
+                (inputs["activation_fp8"], inputs["activation_scale"]),
+                (inputs["weight_fp8"], inputs["weight_scale"]),
+                inputs["out"],
+                inputs["m_indices"],
+                recipe_a=inputs["recipe_a"],
+                recipe_b=inputs["recipe_b"],
+            )
+            return TaskResult(self.moe_contig_observed(inputs["out"]))
         if family == "moe_swiglu_quant":
             from sglang.srt.layers.moe.moe_runner.deep_gemm import (
                 _varlen_deep_gemm_silu_mul_quant,
@@ -584,11 +790,14 @@ class Runtime:
             return self._run_deepep_normal_dispatch(inputs, config=config)
         if family == "deepep_normal_combine":
             cfg = self._config(config, self._normal_combine_config)
+            async_finish = False
             combined, _, event = self.deep_ep_buffer.combine(
-                inputs["combine_x"], inputs["handle"], config=cfg, async_finish=False
+                inputs["combine_x"],
+                inputs["handle"],
+                config=cfg,
+                async_finish=async_finish,
             )
-            if event is not None and hasattr(event, "current_stream_wait"):
-                event.current_stream_wait()
+            _finish_deepep_event(event, async_finish=async_finish)
             return TaskResult(combined)
         if family == "deepep_ll_dispatch":
             return self._run_deepep_ll_dispatch(inputs)
@@ -601,7 +810,7 @@ class Runtime:
                 async_finish=True,
                 return_recv_hook=False,
             )
-            event.current_stream_wait()
+            _finish_deepep_event(event, async_finish=True)
             return TaskResult(combined)
         raise NotImplementedError(family)
 
@@ -615,6 +824,7 @@ class Runtime:
             is_token_in_rank,
             previous_event,
         ) = buffer.get_dispatch_layout(inputs["topk_idx"], self.workload.params["experts"])
+        async_finish = False
         recv_x, recv_ids, recv_weights, recv_counts, handle, event = buffer.dispatch(
             inputs["x_comm"],
             topk_idx=inputs["topk_idx"],
@@ -624,12 +834,11 @@ class Runtime:
             is_token_in_rank=is_token_in_rank,
             num_tokens_per_expert=num_tokens_per_expert,
             previous_event=previous_event,
-            async_finish=False,
+            async_finish=async_finish,
             expert_alignment=128,
             config=self._config(config, self._normal_dispatch_config),
         )
-        if event is not None and hasattr(event, "current_stream_wait"):
-            event.current_stream_wait()
+        _finish_deepep_event(event, async_finish=async_finish)
         valid = recv_ids.ne(-1).any(dim=-1) if recv_ids is not None else None
         observed_x = recv_x
         if valid is not None:
@@ -654,7 +863,7 @@ class Runtime:
             round_scale=True,
             use_ue8m0=True,
         )
-        event.current_stream_wait()
+        _finish_deepep_event(event, async_finish=True)
         values = recv_x[0] if isinstance(recv_x, tuple) else recv_x
         scales = recv_x[1] if isinstance(recv_x, tuple) else None
         valid_values = []
@@ -822,10 +1031,17 @@ def _summary(values: list[float]) -> dict[str, float]:
 
 def run_task(args: argparse.Namespace) -> int:
     workload = get_workload(args.task)
-    candidate_module = _load_candidate(args.candidate)
     runtime = Runtime(workload)
     try:
+        # Candidate imports may transitively load CUDA extensions. Select the
+        # rank-local device before import-time setup.
+        candidate_module = _load_candidate(args.candidate)
         inputs = runtime.build_inputs()
+        candidate_preflight = None
+        if candidate_module is not None:
+            prepare = getattr(candidate_module, "prepare", None)
+            if callable(prepare):
+                candidate_preflight = prepare(inputs, runtime)
         runtime.prepare_inputs(inputs)
         runtime.barrier()
         reference_once = runtime.reference(inputs)
@@ -862,8 +1078,45 @@ def run_task(args: argparse.Namespace) -> int:
         result: dict[str, Any] = {
             "schema_version": 1,
             "workload": as_dict(workload),
-            "reference": _summary(reference_values),
+            "reference": {
+                **_summary(reference_values),
+                "samples_ms": reference_values,
+            },
             "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+            "correctness": {
+                "status": (
+                    "passed" if candidate_module is not None else "reference_only"
+                ),
+                "comparison_scope": (
+                    "valid per-expert rows consumed by the following SwiGLU stage"
+                    if workload.family == "moe_grouped_contig"
+                    else "complete observed result"
+                ),
+                "checked_before_timing": candidate_module is not None,
+            },
+            "runtime_config": {
+                "deep_gemm": runtime.deep_gemm_config,
+                "current_stream": int(
+                    runtime.torch.cuda.current_stream().cuda_stream
+                ),
+            },
+            "input_abi": runtime.input_abi(inputs),
+            "environment": {
+                "torch": runtime.torch.__version__,
+                "torch_cuda": runtime.torch.version.cuda,
+                "gpu_name": runtime.torch.cuda.get_device_name(runtime.device),
+                "compute_capability": list(
+                    runtime.torch.cuda.get_device_capability(runtime.device)
+                ),
+                "multiprocessor_count": runtime.torch.cuda.get_device_properties(
+                    runtime.device
+                ).multi_processor_count,
+                "total_memory_bytes": runtime.torch.cuda.get_device_properties(
+                    runtime.device
+                ).total_memory,
+                "sglang_root": str(SGLANG_ROOT),
+                "deep_gemm_import": runtime.deep_gemm_import,
+            },
             "execution_mode": "eager_cuda_event",
             "timing_contract": (
                 "interleaved paired A/B; maximum CUDA-event latency across ranks"
@@ -875,7 +1128,26 @@ def run_task(args: argparse.Namespace) -> int:
         if candidate_module is not None:
             assert candidate_values is not None
             candidate_summary = _summary(candidate_values)
-            candidate_summary["path"] = str(Path(args.candidate).expanduser().resolve())
+            candidate_path = Path(candidate_module.__file__).resolve()
+            candidate_summary["path"] = str(candidate_path)
+            candidate_summary["sha256"] = hashlib.sha256(
+                candidate_path.read_bytes()
+            ).hexdigest()
+            candidate_source_paths = {candidate_path}
+            for value in vars(candidate_module).values():
+                if inspect.isfunction(value):
+                    source_path = inspect.getsourcefile(value)
+                    if source_path is not None and Path(source_path).is_file():
+                        candidate_source_paths.add(Path(source_path).resolve())
+            candidate_summary["source_sha256"] = {
+                str(path): hashlib.sha256(path.read_bytes()).hexdigest()
+                for path in sorted(candidate_source_paths, key=str)
+            }
+            candidate_summary["metadata"] = getattr(
+                candidate_module, "METADATA", None
+            )
+            candidate_summary["preflight"] = candidate_preflight
+            candidate_summary["samples_ms"] = candidate_values
             paired_ratios = [
                 ref_ms / cand_ms
                 for ref_ms, cand_ms in zip(reference_values, candidate_values)
@@ -891,6 +1163,7 @@ def run_task(args: argparse.Namespace) -> int:
             candidate_summary["paired_p90_speedup"] = ordered_ratios[
                 min(len(ordered_ratios) - 1, max(0, int(0.9 * len(ordered_ratios)) - 1))
             ]
+            candidate_summary["paired_speedups"] = paired_ratios
             result["candidate"] = candidate_summary
 
         if runtime.rank == 0:

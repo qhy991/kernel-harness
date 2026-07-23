@@ -17,6 +17,7 @@ and W2 stages; and communication includes both DP AllGather and both DeepEP mode
 |---|---:|---|
 | decode | `M=16` and `M=32` on every DP rank | observed production CUDA-graph buckets; DP8 does not divide M |
 | prefill | `M=4096` per DP rank | 32768-token balanced chunk split across DP8 |
+| normal-DeepEP W13 | E=32, K=6144, N=4096, 128-row expert alignment | fused gate+up contiguous grouped GEMM after `ep_scatter` |
 | DeepEP buffer | max dispatch 128 per rank | current SGLang production default |
 | DeepEP-LL MoE | E=32, slab=1024, expected M=4/8 | EP8 packed receive layout at decode M=16/32 |
 | topology | 8 ranks | official single-node B200 TP8/DP8/EP8 lane |
@@ -37,6 +38,10 @@ serving_native/run.sh --describe dp_allgather_decode_m16
 # One-GPU production ABI
 serving_native/run.sh linear_indexer_wq_b_decode_m16 \
   --candidate serving_native/candidates/reference.py
+
+# One-GPU normal-DeepEP fused-W13 component replay
+serving_native/run.sh moe_w13_grouped_prefill_m4096 \
+  --candidate serving_native/candidates/moe_w13_contig_psum.py
 
 # Eight-GPU SGLang GroupCoordinator AllGather
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
@@ -85,9 +90,16 @@ silently replace the baseline.
 A candidate exports:
 
 ```python
+def prepare(inputs, runtime):
+    return {"active": True}
+
 def run(inputs, runtime):
     return runtime.reference(inputs)
 ```
+
+`prepare` is optional and runs once before correctness and timing, which lets a
+candidate fail closed on a complete ABI check without adding dispatch overhead
+to the measured call.
 
 `runtime.reference(inputs, config=...)` keeps the exact production call while
 allowing a DeepEP `Config` dictionary to be tuned. A replacement collective or
@@ -110,7 +122,8 @@ buckets do not need to win. Configure that policy in SGLang with, for example,
 - `index_k` + `index_weights` are replaced by `indexer_wk_weights_decode_m16/m32`.
 - indexer Q is `linear_indexer_wq_b_decode_m16/m32`, separate from attention Q-B.
 - separate `moe_gate`/`moe_up` assumptions are replaced by
-  M16/M32 variants of fused W13, SwiGLU+quant, and W2.
+  M16/M32 decode variants plus the normal-DeepEP
+  `moe_w13_grouped_prefill_m4096` fused W13 workload.
 - `flash_mla_sparse_fwd` is replaced by `dsa_trtllm_decode_m16/m32`.
 - communication is represented explicitly by M16/M32 AllGather and DeepEP tasks.
 - the four-GPU diagnostic lane adds M16/M32 AllReduce, AllGather, and DeepEP

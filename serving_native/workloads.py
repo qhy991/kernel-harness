@@ -8,7 +8,10 @@ callable that the reference invokes.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 
@@ -29,6 +32,38 @@ class Workload:
 
 _COMMON = dict(hidden=6144, experts=256, topk=8)
 _DECODE_M_BUCKETS = (16, 32)
+_FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+
+def _moe_w13_prefill_params() -> dict[str, Any]:
+    fixture_path = _FIXTURES / "moe_w13_grouped_prefill_m4096_ep8_contract.json"
+    fixture = json.loads(fixture_path.read_text())
+    selected_rank = fixture["selected_rank"]
+    return dict(
+        local_prefill_tokens=fixture["topology"]["local_prefill_tokens"],
+        production_world_size=fixture["topology"]["production_world_size"],
+        total_experts=fixture["topology"]["total_experts"],
+        experts_per_rank=fixture["topology"]["experts_per_rank"],
+        topk=fixture["topology"]["topk"],
+        expert_alignment=fixture["topology"]["expert_alignment"],
+        source_ep_rank=selected_rank,
+        raw_m=fixture["rank_raw_m"][selected_rank],
+        aligned_m=fixture["rank_aligned_m"][selected_rank],
+        valid_tokens=fixture["selected_raw_all_tokens"],
+        all_tokens=fixture["selected_aligned_all_tokens"],
+        expected_m_per_expert=(
+            fixture["topology"]["local_prefill_tokens"]
+            * fixture["topology"]["production_world_size"]
+            * fixture["topology"]["topk"]
+            // fixture["topology"]["total_experts"]
+        ),
+        k=6144,
+        n=4096,
+        group_size=128,
+        fixture=str(fixture_path.relative_to(Path(__file__).resolve().parent.parent)),
+        fixture_sha256=hashlib.sha256(fixture_path.read_bytes()).hexdigest(),
+        capture_status=fixture["capture_status"],
+    )
 
 
 WORKLOADS: dict[str, Workload] = {
@@ -71,6 +106,22 @@ WORKLOADS: dict[str, Workload] = {
             topk=_COMMON["topk"],
         ),
         "Normal DeepEP combine with a handle produced by the exact dispatch path.",
+    ),
+    "moe_w13_grouped_prefill_m4096": Workload(
+        "moe_w13_grouped_prefill_m4096",
+        "moe_grouped_contig",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+            "grouped_gemm_nt_f8f8bf16_contig"
+        ),
+        _moe_w13_prefill_params(),
+        (
+            "Single-GPU fused W13 component reached by normal DeepEP prefill. "
+            "Uses the worst aligned rank from a provisional EP8 router-contract "
+            "replay; live checkpoint-derived EP8 capture remains required."
+        ),
     ),
 }
 
