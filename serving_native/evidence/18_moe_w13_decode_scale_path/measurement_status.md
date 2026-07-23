@@ -37,9 +37,7 @@ samples in the plan-named M4/M8 workloads:
 The direct compute-region arm is the strongest possible local source ceiling
 for deleting wrapper overhead and still cannot clear the 3% gate. Registry
 isolated W13 neutrality plus region regression shows the reached safe path adds
-host work without changing the GEMM. Nsight collection is still required to
-bind that diagnosis to kernel names, launch gaps, allocation APIs, and the
-absence of scale-pack kernels.
+host work without changing the GEMM.
 
 Artifact hashes:
 
@@ -51,6 +49,34 @@ Artifact hashes:
   `df9185b536f4cab8bf315a2f814c986c2c631c8fdf9409953c36630a76ff70e3`
 - `SHA256SUMS`:
   `4f020786dc92d6389cd916df8e9159b6c532478af106a5396f86ba19fd7f7c96`
+
+## Completed profiler campaign
+
+The locked `20260723a` campaign collected 10 paired Nsys reports and exact
+M16/M32 NCU smoke/full/source reports from Kernel-Harness
+`0e004df6297ce101209804bc5ca3d727ba6cb857` and the same clean SGLang commit.
+The strict Nsys reducer passed all ten reports:
+
+- every timed handoff has exactly one K6144/N4096 W13 kernel;
+- every compute window has exactly W13, fused SwiGLU+quant, and W2;
+- reference and every candidate use the same W13 device symbol;
+- there is no timed scale-pack/layout-conversion kernel, CUDA allocation/free,
+  or SM-reconfiguration API;
+- every W13 performs five tensor-map descriptor encodes in both stock and
+  direct paths.
+
+NCU measures M16/M32 at `136.32/137.12 us` under boost-clock profiling,
+`83.54%/83.08%` memory throughput, `37.18%/37.36%` SM throughput, one
+148-block wave, and zero local/shared spills. Shared memory limits the kernel
+to one block per SM; long-scoreboard and barrier sampling maps to the TMA/TMEM
+producer/consumer waits. This confirms that scale-path work is absent and the
+reached device kernel is memory/data-arrival bound.
+
+Profiler artifacts and the six-dimension analysis are under
+`profile/moe-w13-decode-{paired-nsys,stock-ncu,profile-summary}-20260723a`.
+The raw 144-file SHA manifest hashes to
+`61bd68a6f1c87088918225d581afe3ae2f23a506704ae37d96cad2df0f6b3745`;
+its `sha256sum -c` validation passed.
 
 ## Available on this host
 
@@ -80,7 +106,7 @@ in `ep8_external_acceptance_runbook.md`.
 | Exact packed FP8 W13 component M16/M32 | Passed 90-result paired campaign | Necessary only |
 | Fresh-input correctness | Passed all candidate records | Necessary only |
 | CUDA graph liveness | Passed 20/20 local component checks | Necessary only |
-| Nsight launch/scale-path decomposition | Measurable locally | Diagnostic |
+| Nsight launch/scale-path decomposition | Passed 10 Nsys + 6 NCU reports | Diagnostic |
 | Full region EP4 | Measurable locally | Diagnostic only |
 | Full region EP8 | External eight-B200 host required | Required |
 | Production overlap/graph replay | Exact FP8 TP8 server required | Required |

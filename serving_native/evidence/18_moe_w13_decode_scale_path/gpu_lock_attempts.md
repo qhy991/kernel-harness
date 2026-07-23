@@ -12,6 +12,8 @@ goal are invoked through
 | 2026-07-23T14:02Z | Formal component campaign | Lock acquired; 110/110 rows and strict reducer passed |
 | 2026-07-23T14:12Z--14:23Z | Nsight collection retries | Exit 75 on three attempts; no profile directory created |
 | 2026-07-23T14:27Z | Nsight collection retry | Exit 75; no profile directory created |
+| 2026-07-23T14:33Z | Nsight collection retry | Exit 75; no profile directory created |
+| 2026-07-23T14:34Z | Serialized Nsys + NCU campaign | Lock acquired; 10 Nsys reports and 6 NCU reports completed |
 
 An exit-75 attempt is scheduling information, not benchmark evidence. CPU-only
 work continued, and no direct/unlocked GPU command was used.

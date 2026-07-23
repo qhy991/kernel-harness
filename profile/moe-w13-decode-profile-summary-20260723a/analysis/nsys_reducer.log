@@ -1,0 +1,1750 @@
+{
+  "errors": [],
+  "expected_report_count": 10,
+  "paired_profile_dir": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a",
+  "passed": true,
+  "reports": [
+    {
+      "arm": "direct",
+      "bucket": "m16",
+      "comparison": {
+        "no_pre_w13_scale_path_kernel": true,
+        "no_timed_cuda_allocation_api": true,
+        "no_timed_sm_reconfiguration_api": true,
+        "same_exact_w13_symbol": true,
+        "single_profile_host_range_speedup": 1.517849660605045,
+        "single_profile_w13_duration_ratio": 0.9959607831468698
+      },
+      "trace_files": {
+        "api": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/direct_m16_cuda_api_trace.csv",
+          "sha256": "29e24a96be709a63e6241d4117364428ce7cf47372c98867d66222a9fdcc8058"
+        },
+        "kernel": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/direct_m16_cuda_kern_exec_trace.csv",
+          "sha256": "14a3b8b37cc319e0db6876be3faddd461a5045a188e376e615aa9e5c550f13d2"
+        },
+        "nvtx": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/direct_m16_nvtx_pushpop_trace.csv",
+          "sha256": "b1f76cce4862af630ed0de7e202c4557f416217fa02db7a9335fcbf481f3c50c"
+        }
+      },
+      "windows": {
+        "candidate": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 6682.0,
+            "cuTensorMapEncodeTiled": 971.0,
+            "cudaEventCreateWithFlags": 1521.0,
+            "cudaEventQuery": 4500.0,
+            "cudaEventRecordWithFlags_v11010": 9386.0,
+            "cudaEventSynchronize": 122522.0,
+            "cudaStreamIsCapturing_v10000": 511.0
+          },
+          "cuda_api_duration_sum_ns": 146093.0,
+          "first_kernel_delay_from_range_ns": 61460.0,
+          "host_range_duration_ns": 214794.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 134432.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 6682.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9608004256.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 134432.0,
+              "kernel_end_ns": 9608146990.0,
+              "kernel_start_ns": 9608012558.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1620.0,
+              "queue_start_ns": 9608010938.0
+            }
+          ],
+          "label": "candidate",
+          "last_kernel_tail_to_range_end_ns": 18902.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1181273",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9608165892.0,
+          "range_start_ns": 9607951098.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 6682.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9608004256.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 134432.0,
+            "kernel_end_ns": 9608146990.0,
+            "kernel_start_ns": 9608012558.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1620.0,
+            "queue_start_ns": 9608010938.0
+          }
+        },
+        "reference": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 7277.0,
+            "cuTensorMapEncodeTiled": 932.0,
+            "cudaEventCreateWithFlags": 7919.0,
+            "cudaEventQuery": 5997.0,
+            "cudaEventRecordWithFlags_v11010": 25013.0,
+            "cudaEventSynchronize": 108775.0,
+            "cudaStreamIsCapturing_v10000": 3894.0
+          },
+          "cuda_api_duration_sum_ns": 159807.0,
+          "first_kernel_delay_from_range_ns": 165358.0,
+          "host_range_duration_ns": 326025.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 133889.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 7277.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9607773566.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 133889.0,
+              "kernel_end_ns": 9607916462.0,
+              "kernel_start_ns": 9607782573.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1730.0,
+              "queue_start_ns": 9607780843.0
+            }
+          ],
+          "label": "reference",
+          "last_kernel_tail_to_range_end_ns": 26778.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1181273",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9607943240.0,
+          "range_start_ns": 9607617215.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 7277.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9607773566.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 133889.0,
+            "kernel_end_ns": 9607916462.0,
+            "kernel_start_ns": 9607782573.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1730.0,
+            "queue_start_ns": 9607780843.0
+          }
+        }
+      }
+    },
+    {
+      "arm": "direct_default",
+      "bucket": "m16",
+      "comparison": {
+        "no_pre_w13_scale_path_kernel": true,
+        "no_timed_cuda_allocation_api": true,
+        "no_timed_sm_reconfiguration_api": true,
+        "same_exact_w13_symbol": true,
+        "single_profile_host_range_speedup": 1.4931880616473436,
+        "single_profile_w13_duration_ratio": 1.0047824007651842
+      },
+      "trace_files": {
+        "api": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/direct_default_m16_cuda_api_trace.csv",
+          "sha256": "bde4b6d687562fa9814001186e82cd6821cddea6a32df725708b6552c58b46eb"
+        },
+        "kernel": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/direct_default_m16_cuda_kern_exec_trace.csv",
+          "sha256": "18aa5c4a6e4dd422ca123c699d3e6caf284a9f66e7781bcf770ce4cd7d650213"
+        },
+        "nvtx": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/direct_default_m16_nvtx_pushpop_trace.csv",
+          "sha256": "6a928792a44534341c7023a81d3b76709bd1096e3f2906be2fcbef38fc477ecc"
+        }
+      },
+      "windows": {
+        "candidate": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 6299.0,
+            "cuTensorMapEncodeTiled": 878.0,
+            "cudaEventCreateWithFlags": 1911.0,
+            "cudaEventQuery": 5433.0,
+            "cudaEventRecordWithFlags_v11010": 7520.0,
+            "cudaEventSynchronize": 122661.0,
+            "cudaStreamIsCapturing_v10000": 583.0
+          },
+          "cuda_api_duration_sum_ns": 145285.0,
+          "first_kernel_delay_from_range_ns": 61505.0,
+          "host_range_duration_ns": 214770.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 133824.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 6299.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9205653599.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 133824.0,
+              "kernel_end_ns": 9205795190.0,
+              "kernel_start_ns": 9205661366.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1468.0,
+              "queue_start_ns": 9205659898.0
+            }
+          ],
+          "label": "candidate",
+          "last_kernel_tail_to_range_end_ns": 19441.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1201485",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9205814631.0,
+          "range_start_ns": 9205599861.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 6299.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9205653599.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 133824.0,
+            "kernel_end_ns": 9205795190.0,
+            "kernel_start_ns": 9205661366.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1468.0,
+            "queue_start_ns": 9205659898.0
+          }
+        },
+        "reference": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 8415.0,
+            "cuTensorMapEncodeTiled": 1059.0,
+            "cudaEventCreateWithFlags": 6866.0,
+            "cudaEventQuery": 5671.0,
+            "cudaEventRecordWithFlags_v11010": 20282.0,
+            "cudaEventSynchronize": 106460.0,
+            "cudaStreamIsCapturing_v10000": 2570.0
+          },
+          "cuda_api_duration_sum_ns": 151323.0,
+          "first_kernel_delay_from_range_ns": 161469.0,
+          "host_range_duration_ns": 320692.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 134464.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 8415.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9205422039.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 134464.0,
+              "kernel_end_ns": 9205566230.0,
+              "kernel_start_ns": 9205431766.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1312.0,
+              "queue_start_ns": 9205430454.0
+            }
+          ],
+          "label": "reference",
+          "last_kernel_tail_to_range_end_ns": 24759.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1201485",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9205590989.0,
+          "range_start_ns": 9205270297.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 8415.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9205422039.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 134464.0,
+            "kernel_end_ns": 9205566230.0,
+            "kernel_start_ns": 9205431766.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1312.0,
+            "queue_start_ns": 9205430454.0
+          }
+        }
+      }
+    },
+    {
+      "arm": "reuse",
+      "bucket": "m16",
+      "comparison": {
+        "no_pre_w13_scale_path_kernel": true,
+        "no_timed_cuda_allocation_api": true,
+        "no_timed_sm_reconfiguration_api": true,
+        "same_exact_w13_symbol": true,
+        "single_profile_host_range_speedup": 1.4077077864854548,
+        "single_profile_w13_duration_ratio": 1.0014487749219314
+      },
+      "trace_files": {
+        "api": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/reuse_m16_cuda_api_trace.csv",
+          "sha256": "df948945b950e8eaaebeace88d331db520cc55db987ce272b53b0a482ae716a1"
+        },
+        "kernel": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/reuse_m16_cuda_kern_exec_trace.csv",
+          "sha256": "4bbba06e28a61b84c3b5e0338219bd95f841bb85d141790294ee5c65c83c1fb5"
+        },
+        "nvtx": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/reuse_m16_nvtx_pushpop_trace.csv",
+          "sha256": "709682677bcf39582a2fbff2b9ba99f26456c4d09b8a5e704e269514b154b18a"
+        }
+      },
+      "windows": {
+        "candidate": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 6572.0,
+            "cuTensorMapEncodeTiled": 868.0,
+            "cudaEventCreateWithFlags": 1622.0,
+            "cudaEventQuery": 4922.0,
+            "cudaEventRecordWithFlags_v11010": 7766.0,
+            "cudaEventSynchronize": 121597.0,
+            "cudaStreamIsCapturing_v10000": 578.0
+          },
+          "cuda_api_duration_sum_ns": 143925.0,
+          "first_kernel_delay_from_range_ns": 59089.0,
+          "host_range_duration_ns": 212201.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 133216.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 6572.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 8934624954.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 133216.0,
+              "kernel_end_ns": 8934767007.0,
+              "kernel_start_ns": 8934633791.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 2265.0,
+              "queue_start_ns": 8934631526.0
+            }
+          ],
+          "label": "candidate",
+          "last_kernel_tail_to_range_end_ns": 19896.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1215199",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 8934786903.0,
+          "range_start_ns": 8934574702.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 6572.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 8934624954.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 133216.0,
+            "kernel_end_ns": 8934767007.0,
+            "kernel_start_ns": 8934633791.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 2265.0,
+            "queue_start_ns": 8934631526.0
+          }
+        },
+        "reference": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 8443.0,
+            "cuTensorMapEncodeTiled": 981.0,
+            "cudaEventCreateWithFlags": 5586.0,
+            "cudaEventQuery": 5731.0,
+            "cudaEventRecordWithFlags_v11010": 21355.0,
+            "cudaEventSynchronize": 110976.0,
+            "cudaStreamIsCapturing_v10000": 2323.0
+          },
+          "cuda_api_duration_sum_ns": 155395.0,
+          "first_kernel_delay_from_range_ns": 140016.0,
+          "host_range_duration_ns": 298717.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 133409.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 8443.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 8934398319.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 133409.0,
+              "kernel_end_ns": 8934541919.0,
+              "kernel_start_ns": 8934408510.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1748.0,
+              "queue_start_ns": 8934406762.0
+            }
+          ],
+          "label": "reference",
+          "last_kernel_tail_to_range_end_ns": 25292.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1215199",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 8934567211.0,
+          "range_start_ns": 8934268494.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 8443.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 8934398319.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 133409.0,
+            "kernel_end_ns": 8934541919.0,
+            "kernel_start_ns": 8934408510.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1748.0,
+            "queue_start_ns": 8934406762.0
+          }
+        }
+      }
+    },
+    {
+      "arm": "registry",
+      "bucket": "m16",
+      "comparison": {
+        "no_pre_w13_scale_path_kernel": true,
+        "no_timed_cuda_allocation_api": true,
+        "no_timed_sm_reconfiguration_api": true,
+        "same_exact_w13_symbol": true,
+        "single_profile_host_range_speedup": 1.2756960245228164,
+        "single_profile_w13_duration_ratio": 1.0023877745940784
+      },
+      "trace_files": {
+        "api": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/registry_m16_cuda_api_trace.csv",
+          "sha256": "d59298945cacef179b98c43df904c58a87333fd5dd1e19e0120692d99480b2ab"
+        },
+        "kernel": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/registry_m16_cuda_kern_exec_trace.csv",
+          "sha256": "e7aa9a300ecd77ed18f86ce3bfed626762399b66304072c7c16bfc0721563f82"
+        },
+        "nvtx": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/registry_m16_nvtx_pushpop_trace.csv",
+          "sha256": "81dfbd1406993a88fd305a3a9b844268214695838974dc00a7f17e5ea784ca9d"
+        }
+      },
+      "windows": {
+        "candidate": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 7565.0,
+            "cuTensorMapEncodeTiled": 1047.0,
+            "cudaEventCreateWithFlags": 2216.0,
+            "cudaEventQuery": 4784.0,
+            "cudaEventRecordWithFlags_v11010": 8524.0,
+            "cudaEventSynchronize": 109598.0,
+            "cudaStreamIsCapturing_v10000": 634.0
+          },
+          "cuda_api_duration_sum_ns": 134368.0,
+          "first_kernel_delay_from_range_ns": 99712.0,
+          "host_range_duration_ns": 253152.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 134016.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 7565.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9533791586.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 134016.0,
+              "kernel_end_ns": 9533934227.0,
+              "kernel_start_ns": 9533800211.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1060.0,
+              "queue_start_ns": 9533799151.0
+            }
+          ],
+          "label": "candidate",
+          "last_kernel_tail_to_range_end_ns": 19424.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1231144",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9533953651.0,
+          "range_start_ns": 9533700499.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 7565.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9533791586.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 134016.0,
+            "kernel_end_ns": 9533934227.0,
+            "kernel_start_ns": 9533800211.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1060.0,
+            "queue_start_ns": 9533799151.0
+          }
+        },
+        "reference": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 7745.0,
+            "cuTensorMapEncodeTiled": 1010.0,
+            "cudaEventCreateWithFlags": 6721.0,
+            "cudaEventQuery": 5807.0,
+            "cudaEventRecordWithFlags_v11010": 20872.0,
+            "cudaEventSynchronize": 108245.0,
+            "cudaStreamIsCapturing_v10000": 2613.0
+          },
+          "cuda_api_duration_sum_ns": 153013.0,
+          "first_kernel_delay_from_range_ns": 161039.0,
+          "host_range_duration_ns": 322945.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 134336.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 7745.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9533521820.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 134336.0,
+              "kernel_end_ns": 9533664691.0,
+              "kernel_start_ns": 9533530355.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 790.0,
+              "queue_start_ns": 9533529565.0
+            }
+          ],
+          "label": "reference",
+          "last_kernel_tail_to_range_end_ns": 27570.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1231144",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9533692261.0,
+          "range_start_ns": 9533369316.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 7745.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9533521820.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 134336.0,
+            "kernel_end_ns": 9533664691.0,
+            "kernel_start_ns": 9533530355.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 790.0,
+            "queue_start_ns": 9533529565.0
+          }
+        }
+      }
+    },
+    {
+      "arm": "compute_direct",
+      "bucket": "m16",
+      "comparison": {
+        "no_pre_w13_scale_path_kernel": true,
+        "no_timed_cuda_allocation_api": true,
+        "no_timed_sm_reconfiguration_api": true,
+        "same_exact_w13_symbol": true,
+        "single_profile_host_range_speedup": 1.2445379357964943,
+        "single_profile_w13_duration_ratio": 1.006904761904762
+      },
+      "trace_files": {
+        "api": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/compute_direct_m16_cuda_api_trace.csv",
+          "sha256": "f8d401492ebac96b624b65712a5d451676cd73c628d98c7e8d4c5b66f517c73a"
+        },
+        "kernel": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/compute_direct_m16_cuda_kern_exec_trace.csv",
+          "sha256": "11976593800ffc6f8ea7d2ad1f8305b9987cf74d107783f5b3e389f9b406474c"
+        },
+        "nvtx": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/compute_direct_m16_nvtx_pushpop_trace.csv",
+          "sha256": "64dc78937b435c1ce0e51d1fdf1591ca5c8220b24f4ada085d7f0281553f9845"
+        }
+      },
+      "windows": {
+        "candidate": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 22,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 2,
+            "cuTensorMapEncodeTiled": 10,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaLaunchKernelExC_v11060": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 14578.0,
+            "cuTensorMapEncodeTiled": 1596.0,
+            "cudaEventCreateWithFlags": 2520.0,
+            "cudaEventQuery": 5037.0,
+            "cudaEventRecordWithFlags_v11010": 10083.0,
+            "cudaEventSynchronize": 120488.0,
+            "cudaLaunchKernelExC_v11060": 5728.0,
+            "cudaStreamIsCapturing_v10000": 570.0
+          },
+          "cuda_api_duration_sum_ns": 160600.0,
+          "first_kernel_delay_from_range_ns": 92513.0,
+          "host_range_duration_ns": 327303.0,
+          "kernel_count": 3,
+          "kernel_execution_duration_sum_ns": 215456.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 8510.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 19553982758.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 134400.0,
+              "kernel_end_ns": 19554127173.0,
+              "kernel_start_ns": 19553992773.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1505.0,
+              "queue_start_ns": 19553991268.0
+            },
+            {
+              "api_duration_ns": 5728.0,
+              "api_function": "cudaLaunchKernelExC_v11060",
+              "api_start_ns": 19554013237.0,
+              "is_scale_path": false,
+              "is_w13": false,
+              "kernel_duration_ns": 7104.0,
+              "kernel_end_ns": 19554133733.0,
+              "kernel_start_ns": 19554126629.0,
+              "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE",
+              "queue_duration_ns": 107664.0,
+              "queue_start_ns": 19554018965.0
+            },
+            {
+              "api_duration_ns": 6068.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 19554057986.0,
+              "is_scale_path": false,
+              "is_w13": false,
+              "kernel_duration_ns": 73952.0,
+              "kernel_end_ns": 19554207301.0,
+              "kernel_start_ns": 19554133349.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 69295.0,
+              "queue_start_ns": 19554064054.0
+            }
+          ],
+          "label": "candidate",
+          "last_kernel_tail_to_range_end_ns": 20262.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE",
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1245436",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 19554227563.0,
+          "range_start_ns": 19553900260.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 10,
+          "w13_kernel": {
+            "api_duration_ns": 8510.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 19553982758.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 134400.0,
+            "kernel_end_ns": 19554127173.0,
+            "kernel_start_ns": 19553992773.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1505.0,
+            "queue_start_ns": 19553991268.0
+          }
+        },
+        "reference": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 22,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 2,
+            "cuTensorMapEncodeTiled": 10,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaLaunchKernelExC_v11060": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 18366.0,
+            "cuTensorMapEncodeTiled": 1554.0,
+            "cudaEventCreateWithFlags": 7857.0,
+            "cudaEventQuery": 6129.0,
+            "cudaEventRecordWithFlags_v11010": 24857.0,
+            "cudaEventSynchronize": 112784.0,
+            "cudaLaunchKernelExC_v11060": 5963.0,
+            "cudaStreamIsCapturing_v10000": 3359.0
+          },
+          "cuda_api_duration_sum_ns": 180869.0,
+          "first_kernel_delay_from_range_ns": 163475.0,
+          "host_range_duration_ns": 407341.0,
+          "kernel_count": 3,
+          "kernel_execution_duration_sum_ns": 215616.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 11364.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 19553635580.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 135328.0,
+              "kernel_end_ns": 19553783333.0,
+              "kernel_start_ns": 19553648005.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1061.0,
+              "queue_start_ns": 19553646944.0
+            },
+            {
+              "api_duration_ns": 5963.0,
+              "api_function": "cudaLaunchKernelExC_v11060",
+              "api_start_ns": 19553672657.0,
+              "is_scale_path": false,
+              "is_w13": false,
+              "kernel_duration_ns": 7104.0,
+              "kernel_end_ns": 19553789893.0,
+              "kernel_start_ns": 19553782789.0,
+              "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE",
+              "queue_duration_ns": 104169.0,
+              "queue_start_ns": 19553678620.0
+            },
+            {
+              "api_duration_ns": 7002.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 19553715240.0,
+              "is_scale_path": false,
+              "is_w13": false,
+              "kernel_duration_ns": 73184.0,
+              "kernel_end_ns": 19553862693.0,
+              "kernel_start_ns": 19553789509.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 67267.0,
+              "queue_start_ns": 19553722242.0
+            }
+          ],
+          "label": "reference",
+          "last_kernel_tail_to_range_end_ns": 29178.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE",
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1245436",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 19553891871.0,
+          "range_start_ns": 19553484530.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 10,
+          "w13_kernel": {
+            "api_duration_ns": 11364.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 19553635580.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 135328.0,
+            "kernel_end_ns": 19553783333.0,
+            "kernel_start_ns": 19553648005.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1061.0,
+            "queue_start_ns": 19553646944.0
+          }
+        }
+      }
+    },
+    {
+      "arm": "direct",
+      "bucket": "m32",
+      "comparison": {
+        "no_pre_w13_scale_path_kernel": true,
+        "no_timed_cuda_allocation_api": true,
+        "no_timed_sm_reconfiguration_api": true,
+        "same_exact_w13_symbol": true,
+        "single_profile_host_range_speedup": 1.5029987122094806,
+        "single_profile_w13_duration_ratio": 1.0023934897079942
+      },
+      "trace_files": {
+        "api": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/direct_m32_cuda_api_trace.csv",
+          "sha256": "2356625b5bd71bf7e6027b63cc979e1e2a6b925f02e1f94c4b14a14d3742e3d0"
+        },
+        "kernel": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/direct_m32_cuda_kern_exec_trace.csv",
+          "sha256": "7063b80dc432f2d910e9be8feec89bc20ed3070e3912f81536ef8fd440273e70"
+        },
+        "nvtx": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/direct_m32_nvtx_pushpop_trace.csv",
+          "sha256": "5114b6e1f7d3ca0faf7d486598d75a7cf572e42a261ceabae2b7d4a70be234ef"
+        }
+      },
+      "windows": {
+        "candidate": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 8077.0,
+            "cuTensorMapEncodeTiled": 1189.0,
+            "cudaEventCreateWithFlags": 2172.0,
+            "cudaEventQuery": 7057.0,
+            "cudaEventRecordWithFlags_v11010": 9839.0,
+            "cudaEventSynchronize": 113754.0,
+            "cudaStreamIsCapturing_v10000": 1023.0
+          },
+          "cuda_api_duration_sum_ns": 143111.0,
+          "first_kernel_delay_from_range_ns": 89536.0,
+          "host_range_duration_ns": 244605.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 133696.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 8077.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9695842757.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 133696.0,
+              "kernel_end_ns": 9695985531.0,
+              "kernel_start_ns": 9695851835.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1001.0,
+              "queue_start_ns": 9695850834.0
+            }
+          ],
+          "label": "candidate",
+          "last_kernel_tail_to_range_end_ns": 21373.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1268501",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9696006904.0,
+          "range_start_ns": 9695762299.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 8077.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9695842757.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 133696.0,
+            "kernel_end_ns": 9695985531.0,
+            "kernel_start_ns": 9695851835.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1001.0,
+            "queue_start_ns": 9695850834.0
+          }
+        },
+        "reference": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 10175.0,
+            "cuTensorMapEncodeTiled": 1583.0,
+            "cudaEventCreateWithFlags": 8616.0,
+            "cudaEventQuery": 6998.0,
+            "cudaEventRecordWithFlags_v11010": 36066.0,
+            "cudaEventSynchronize": 93987.0,
+            "cudaStreamIsCapturing_v10000": 3540.0
+          },
+          "cuda_api_duration_sum_ns": 160965.0,
+          "first_kernel_delay_from_range_ns": 202487.0,
+          "host_range_duration_ns": 367641.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 134016.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 10175.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9695574361.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 134016.0,
+              "kernel_end_ns": 9695719259.0,
+              "kernel_start_ns": 9695585243.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 707.0,
+              "queue_start_ns": 9695584536.0
+            }
+          ],
+          "label": "reference",
+          "last_kernel_tail_to_range_end_ns": 31138.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1268501",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9695750397.0,
+          "range_start_ns": 9695382756.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 10175.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9695574361.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 134016.0,
+            "kernel_end_ns": 9695719259.0,
+            "kernel_start_ns": 9695585243.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 707.0,
+            "queue_start_ns": 9695584536.0
+          }
+        }
+      }
+    },
+    {
+      "arm": "direct_default",
+      "bucket": "m32",
+      "comparison": {
+        "no_pre_w13_scale_path_kernel": true,
+        "no_timed_cuda_allocation_api": true,
+        "no_timed_sm_reconfiguration_api": true,
+        "same_exact_w13_symbol": true,
+        "single_profile_host_range_speedup": 1.4097933215480127,
+        "single_profile_w13_duration_ratio": 1.0016786570743406
+      },
+      "trace_files": {
+        "api": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/direct_default_m32_cuda_api_trace.csv",
+          "sha256": "ce99be92af6dc73cc78fbdbb89b215692e3aa2d713a7def010ed3361bc7e1d2a"
+        },
+        "kernel": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/direct_default_m32_cuda_kern_exec_trace.csv",
+          "sha256": "bc0f0c4bed39c836abf4cdbc82dafa4a429f2abd9c0b6b49fb1c78b6dda14c24"
+        },
+        "nvtx": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/direct_default_m32_nvtx_pushpop_trace.csv",
+          "sha256": "45533ee658379d09842322375c43628ae750bd3c179c8b8ef5c785471be7c1d2"
+        }
+      },
+      "windows": {
+        "candidate": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 7170.0,
+            "cuTensorMapEncodeTiled": 1143.0,
+            "cudaEventCreateWithFlags": 1537.0,
+            "cudaEventQuery": 4473.0,
+            "cudaEventRecordWithFlags_v11010": 8451.0,
+            "cudaEventSynchronize": 121991.0,
+            "cudaStreamIsCapturing_v10000": 578.0
+          },
+          "cuda_api_duration_sum_ns": 145343.0,
+          "first_kernel_delay_from_range_ns": 63563.0,
+          "host_range_duration_ns": 214391.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 133440.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 7170.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9084989352.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 133440.0,
+              "kernel_end_ns": 9085131759.0,
+              "kernel_start_ns": 9084998319.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1797.0,
+              "queue_start_ns": 9084996522.0
+            }
+          ],
+          "label": "candidate",
+          "last_kernel_tail_to_range_end_ns": 17388.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1284481",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9085149147.0,
+          "range_start_ns": 9084934756.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 7170.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9084989352.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 133440.0,
+            "kernel_end_ns": 9085131759.0,
+            "kernel_start_ns": 9084998319.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1797.0,
+            "queue_start_ns": 9084996522.0
+          }
+        },
+        "reference": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 6415.0,
+            "cuTensorMapEncodeTiled": 942.0,
+            "cudaEventCreateWithFlags": 7509.0,
+            "cudaEventQuery": 5616.0,
+            "cudaEventRecordWithFlags_v11010": 20898.0,
+            "cudaEventSynchronize": 114168.0,
+            "cudaStreamIsCapturing_v10000": 2602.0
+          },
+          "cuda_api_duration_sum_ns": 158150.0,
+          "first_kernel_delay_from_range_ns": 139203.0,
+          "host_range_duration_ns": 302247.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 133664.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 6415.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9084755038.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 133664.0,
+              "kernel_end_ns": 9084897039.0,
+              "kernel_start_ns": 9084763375.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1922.0,
+              "queue_start_ns": 9084761453.0
+            }
+          ],
+          "label": "reference",
+          "last_kernel_tail_to_range_end_ns": 29380.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1284481",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9084926419.0,
+          "range_start_ns": 9084624172.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 6415.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9084755038.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 133664.0,
+            "kernel_end_ns": 9084897039.0,
+            "kernel_start_ns": 9084763375.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1922.0,
+            "queue_start_ns": 9084761453.0
+          }
+        }
+      }
+    },
+    {
+      "arm": "reuse",
+      "bucket": "m32",
+      "comparison": {
+        "no_pre_w13_scale_path_kernel": true,
+        "no_timed_cuda_allocation_api": true,
+        "no_timed_sm_reconfiguration_api": true,
+        "same_exact_w13_symbol": true,
+        "single_profile_host_range_speedup": 1.5499965625501295,
+        "single_profile_w13_duration_ratio": 0.9907319391634981
+      },
+      "trace_files": {
+        "api": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/reuse_m32_cuda_api_trace.csv",
+          "sha256": "8b53a4f61c1386aa4cc13c7dc902abfeedc679b09b1bda108ea3cc4655ea1162"
+        },
+        "kernel": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/reuse_m32_cuda_kern_exec_trace.csv",
+          "sha256": "3bc158f796f63f1525368bfef5b41d3cc49aa4757022aeac8be80ce652065047"
+        },
+        "nvtx": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/reuse_m32_nvtx_pushpop_trace.csv",
+          "sha256": "31e7d1c66fcb7720382bab4e8dff356e14e43f54387c1e527c77c03d89af2685"
+        }
+      },
+      "windows": {
+        "candidate": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 7152.0,
+            "cuTensorMapEncodeTiled": 886.0,
+            "cudaEventCreateWithFlags": 1398.0,
+            "cudaEventQuery": 4762.0,
+            "cudaEventRecordWithFlags_v11010": 8357.0,
+            "cudaEventSynchronize": 122925.0,
+            "cudaStreamIsCapturing_v10000": 576.0
+          },
+          "cuda_api_duration_sum_ns": 146056.0,
+          "first_kernel_delay_from_range_ns": 63686.0,
+          "host_range_duration_ns": 218185.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 134656.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 7152.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9082406754.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 134656.0,
+              "kernel_end_ns": 9082549819.0,
+              "kernel_start_ns": 9082415163.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1257.0,
+              "queue_start_ns": 9082413906.0
+            }
+          ],
+          "label": "candidate",
+          "last_kernel_tail_to_range_end_ns": 19843.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1296469",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9082569662.0,
+          "range_start_ns": 9082351477.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 7152.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9082406754.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 134656.0,
+            "kernel_end_ns": 9082549819.0,
+            "kernel_start_ns": 9082415163.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1257.0,
+            "queue_start_ns": 9082413906.0
+          }
+        },
+        "reference": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 8605.0,
+            "cuTensorMapEncodeTiled": 14504.0,
+            "cudaEventCreateWithFlags": 7175.0,
+            "cudaEventQuery": 6592.0,
+            "cudaEventRecordWithFlags_v11010": 23978.0,
+            "cudaEventSynchronize": 104151.0,
+            "cudaStreamIsCapturing_v10000": 2897.0
+          },
+          "cuda_api_duration_sum_ns": 167902.0,
+          "first_kernel_delay_from_range_ns": 174913.0,
+          "host_range_duration_ns": 338186.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 133408.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 8605.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9082168916.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 133408.0,
+              "kernel_end_ns": 9082312379.0,
+              "kernel_start_ns": 9082178971.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1450.0,
+              "queue_start_ns": 9082177521.0
+            }
+          ],
+          "label": "reference",
+          "last_kernel_tail_to_range_end_ns": 29865.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1296469",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9082342244.0,
+          "range_start_ns": 9082004058.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 8605.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9082168916.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 133408.0,
+            "kernel_end_ns": 9082312379.0,
+            "kernel_start_ns": 9082178971.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1450.0,
+            "queue_start_ns": 9082177521.0
+          }
+        }
+      }
+    },
+    {
+      "arm": "registry",
+      "bucket": "m32",
+      "comparison": {
+        "no_pre_w13_scale_path_kernel": true,
+        "no_timed_cuda_allocation_api": true,
+        "no_timed_sm_reconfiguration_api": true,
+        "same_exact_w13_symbol": true,
+        "single_profile_host_range_speedup": 1.4658533950825647,
+        "single_profile_w13_duration_ratio": 1.0047904191616766
+      },
+      "trace_files": {
+        "api": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/registry_m32_cuda_api_trace.csv",
+          "sha256": "fda813ae4dd7214bf129a920dbab49541d0e68eb62e33470047bea43a3c4660f"
+        },
+        "kernel": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/registry_m32_cuda_kern_exec_trace.csv",
+          "sha256": "cc18a147c07a837eff9c1bd2d484878addd0903580cabb9e43673bf4d7e26e17"
+        },
+        "nvtx": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/registry_m32_nvtx_pushpop_trace.csv",
+          "sha256": "7006b091b8cf21ff3766701c2659e1d2b9ffd2aee8439ef4c2476a9d44a6702a"
+        }
+      },
+      "windows": {
+        "candidate": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 11068.0,
+            "cuTensorMapEncodeTiled": 1438.0,
+            "cudaEventCreateWithFlags": 4055.0,
+            "cudaEventQuery": 5377.0,
+            "cudaEventRecordWithFlags_v11010": 11011.0,
+            "cudaEventSynchronize": 104232.0,
+            "cudaStreamIsCapturing_v10000": 639.0
+          },
+          "cuda_api_duration_sum_ns": 137820.0,
+          "first_kernel_delay_from_range_ns": 143645.0,
+          "host_range_duration_ns": 296252.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 133600.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 11068.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9367116644.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 133600.0,
+              "kernel_end_ns": 9367262054.0,
+              "kernel_start_ns": 9367128454.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 742.0,
+              "queue_start_ns": 9367127712.0
+            }
+          ],
+          "label": "candidate",
+          "last_kernel_tail_to_range_end_ns": 19007.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1312054",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9367281061.0,
+          "range_start_ns": 9366984809.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 11068.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9367116644.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 133600.0,
+            "kernel_end_ns": 9367262054.0,
+            "kernel_start_ns": 9367128454.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 742.0,
+            "queue_start_ns": 9367127712.0
+          }
+        },
+        "reference": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 15,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 1,
+            "cuTensorMapEncodeTiled": 5,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 19414.0,
+            "cuTensorMapEncodeTiled": 1551.0,
+            "cudaEventCreateWithFlags": 33317.0,
+            "cudaEventQuery": 8827.0,
+            "cudaEventRecordWithFlags_v11010": 32667.0,
+            "cudaEventSynchronize": 85193.0,
+            "cudaStreamIsCapturing_v10000": 4792.0
+          },
+          "cuda_api_duration_sum_ns": 185761.0,
+          "first_kernel_delay_from_range_ns": 261807.0,
+          "host_range_duration_ns": 434262.0,
+          "kernel_count": 1,
+          "kernel_execution_duration_sum_ns": 134240.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 19414.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9366779688.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 134240.0,
+              "kernel_end_ns": 9366932998.0,
+              "kernel_start_ns": 9366798758.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": null,
+              "queue_start_ns": null
+            }
+          ],
+          "label": "reference",
+          "last_kernel_tail_to_range_end_ns": 38215.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1312054",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9366971213.0,
+          "range_start_ns": 9366536951.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 5,
+          "w13_kernel": {
+            "api_duration_ns": 19414.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9366779688.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 134240.0,
+            "kernel_end_ns": 9366932998.0,
+            "kernel_start_ns": 9366798758.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": null,
+            "queue_start_ns": null
+          }
+        }
+      }
+    },
+    {
+      "arm": "compute_direct",
+      "bucket": "m32",
+      "comparison": {
+        "no_pre_w13_scale_path_kernel": true,
+        "no_timed_cuda_allocation_api": true,
+        "no_timed_sm_reconfiguration_api": true,
+        "same_exact_w13_symbol": true,
+        "single_profile_host_range_speedup": 1.2901098386848773,
+        "single_profile_w13_duration_ratio": 1.0030842230130486
+      },
+      "trace_files": {
+        "api": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/compute_direct_m32_cuda_api_trace.csv",
+          "sha256": "2da5cfa12572d0050d023405895de8e03c810be3bbd34283c97e5eb13d348e15"
+        },
+        "kernel": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/compute_direct_m32_cuda_kern_exec_trace.csv",
+          "sha256": "27bbbb3430aec836302e74526f85e8ddd53550728f250bc896e7b3b8b60bcdef"
+        },
+        "nvtx": {
+          "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/profile/moe-w13-decode-paired-nsys-20260723a/analysis/compute_direct_m32_nvtx_pushpop_trace.csv",
+          "sha256": "88724f5eb4a914341ce6b71d57d697e192fa29a48a3d14f7f9e713acebbca89b"
+        }
+      },
+      "windows": {
+        "candidate": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 22,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 2,
+            "cuTensorMapEncodeTiled": 10,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaLaunchKernelExC_v11060": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 15058.0,
+            "cuTensorMapEncodeTiled": 1658.0,
+            "cudaEventCreateWithFlags": 2768.0,
+            "cudaEventQuery": 5610.0,
+            "cudaEventRecordWithFlags_v11010": 10853.0,
+            "cudaEventSynchronize": 71983.0,
+            "cudaLaunchKernelExC_v11060": 7600.0,
+            "cudaStreamIsCapturing_v10000": 635.0
+          },
+          "cuda_api_duration_sum_ns": 116165.0,
+          "first_kernel_delay_from_range_ns": 60878.0,
+          "host_range_duration_ns": 299166.0,
+          "kernel_count": 3,
+          "kernel_execution_duration_sum_ns": 215680.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 7430.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9931503071.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 134880.0,
+              "kernel_end_ns": 9931647005.0,
+              "kernel_start_ns": 9931512125.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1624.0,
+              "queue_start_ns": 9931510501.0
+            },
+            {
+              "api_duration_ns": 7600.0,
+              "api_function": "cudaLaunchKernelExC_v11060",
+              "api_start_ns": 9931556941.0,
+              "is_scale_path": false,
+              "is_w13": false,
+              "kernel_duration_ns": 7360.0,
+              "kernel_end_ns": 9931653821.0,
+              "kernel_start_ns": 9931646461.0,
+              "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE",
+              "queue_duration_ns": 81920.0,
+              "queue_start_ns": 9931564541.0
+            },
+            {
+              "api_duration_ns": 7628.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9931604942.0,
+              "is_scale_path": false,
+              "is_w13": false,
+              "kernel_duration_ns": 73440.0,
+              "kernel_end_ns": 9931726845.0,
+              "kernel_start_ns": 9931653405.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 40835.0,
+              "queue_start_ns": 9931612570.0
+            }
+          ],
+          "label": "candidate",
+          "last_kernel_tail_to_range_end_ns": 23568.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE",
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1325171",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9931750413.0,
+          "range_start_ns": 9931451247.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 10,
+          "w13_kernel": {
+            "api_duration_ns": 7430.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9931503071.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 134880.0,
+            "kernel_end_ns": 9931647005.0,
+            "kernel_start_ns": 9931512125.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1624.0,
+            "queue_start_ns": 9931510501.0
+          }
+        },
+        "reference": {
+          "allocation_api_counts": {},
+          "cuda_api_call_count": 22,
+          "cuda_api_counts": {
+            "cuLaunchKernelEx": 2,
+            "cuTensorMapEncodeTiled": 10,
+            "cudaEventCreateWithFlags": 2,
+            "cudaEventQuery": 2,
+            "cudaEventRecordWithFlags_v11010": 2,
+            "cudaEventSynchronize": 1,
+            "cudaLaunchKernelExC_v11060": 1,
+            "cudaStreamIsCapturing_v10000": 2
+          },
+          "cuda_api_duration_by_name_ns": {
+            "cuLaunchKernelEx": 15540.0,
+            "cuTensorMapEncodeTiled": 1622.0,
+            "cudaEventCreateWithFlags": 8150.0,
+            "cudaEventQuery": 5926.0,
+            "cudaEventRecordWithFlags_v11010": 26943.0,
+            "cudaEventSynchronize": 117511.0,
+            "cudaLaunchKernelExC_v11060": 6610.0,
+            "cudaStreamIsCapturing_v10000": 3630.0
+          },
+          "cuda_api_duration_sum_ns": 185932.0,
+          "first_kernel_delay_from_range_ns": 143271.0,
+          "host_range_duration_ns": 385957.0,
+          "kernel_count": 3,
+          "kernel_execution_duration_sum_ns": 215680.0,
+          "kernel_launches": [
+            {
+              "api_duration_ns": 8497.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9931189752.0,
+              "is_scale_path": false,
+              "is_w13": true,
+              "kernel_duration_ns": 135296.0,
+              "kernel_end_ns": 9931335485.0,
+              "kernel_start_ns": 9931200189.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 1940.0,
+              "queue_start_ns": 9931198249.0
+            },
+            {
+              "api_duration_ns": 6610.0,
+              "api_function": "cudaLaunchKernelExC_v11060",
+              "api_start_ns": 9931221374.0,
+              "is_scale_path": false,
+              "is_w13": false,
+              "kernel_duration_ns": 7296.0,
+              "kernel_end_ns": 9931342205.0,
+              "kernel_start_ns": 9931334909.0,
+              "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE",
+              "queue_duration_ns": 106925.0,
+              "queue_start_ns": 9931227984.0
+            },
+            {
+              "api_duration_ns": 7043.0,
+              "api_function": "cuLaunchKernelEx",
+              "api_start_ns": 9931263214.0,
+              "is_scale_path": false,
+              "is_w13": false,
+              "kernel_duration_ns": 73088.0,
+              "kernel_end_ns": 9931414877.0,
+              "kernel_start_ns": 9931341789.0,
+              "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "queue_duration_ns": 71532.0,
+              "queue_start_ns": 9931270257.0
+            }
+          ],
+          "label": "reference",
+          "last_kernel_tail_to_range_end_ns": 27998.0,
+          "ordered_kernel_names": [
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE",
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+          ],
+          "pid": "1325171",
+          "pre_w13_kernel_names": [],
+          "pre_w13_scale_path_names": [],
+          "range_end_ns": 9931442875.0,
+          "range_start_ns": 9931056918.0,
+          "sm_reconfiguration_api_counts": {},
+          "tensor_map_encode_count": 10,
+          "w13_kernel": {
+            "api_duration_ns": 8497.0,
+            "api_function": "cuLaunchKernelEx",
+            "api_start_ns": 9931189752.0,
+            "is_scale_path": false,
+            "is_w13": true,
+            "kernel_duration_ns": 135296.0,
+            "kernel_end_ns": 9931335485.0,
+            "kernel_start_ns": 9931200189.0,
+            "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+            "queue_duration_ns": 1940.0,
+            "queue_start_ns": 9931198249.0
+          }
+        }
+      }
+    }
+  ],
+  "schema_version": 1,
+  "scope": "single_gpu_nsys_diagnostic_not_latency_authority"
+}

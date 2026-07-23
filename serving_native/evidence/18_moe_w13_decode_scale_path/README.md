@@ -32,7 +32,8 @@ evidence only.
 - `ep8_external_acceptance_runbook.md`: exact eight-rank lower-level and server
   acceptance procedure; the lower-level phase alone cannot promote a bucket.
 - `raw/`: serialized paired component and EP4 campaign outputs.
-- `profiles/`: Nsight Systems/Compute reports and derived analysis.
+- `../../../profile/moe-w13-decode-*20260723a/`: Nsight Systems/Compute
+  reports and strict derived analysis.
 
 ## Current progress
 
@@ -43,6 +44,14 @@ isolated W13 kernel but regresses both the W13 handoff and full local compute
 region. The non-promotable direct-call ceiling improves the handoff by about 5%
 but the containing local compute region by only about 2%, below the 3% gate.
 
-Nsight collection and the four-rank full-region diagnostic remain in progress.
-The final disposition and exact fallback policy are recorded only after those
-locally feasible lanes finish.
+The locked profiler campaign completed 10/10 Nsys reports and six exact-symbol
+NCU captures. It proves that stock/direct/default/reuse/registry all launch the
+same W13 kernel, with no timed pack, layout-conversion, allocation/free, or SM
+reconfiguration. NCU identifies a one-wave DeepGEMM kernel at about 83% memory
+throughput, limited by TMA/data-arrival and barrier waits rather than scale
+work. See
+`../../../profile/moe-w13-decode-profile-summary-20260723a/REPORT.md`.
+
+The four-rank full-region diagnostic remains in progress. The final disposition
+and exact fallback policy are recorded only after that locally feasible lane
+finishes.

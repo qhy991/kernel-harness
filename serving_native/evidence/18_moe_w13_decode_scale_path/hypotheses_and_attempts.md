@@ -33,7 +33,12 @@ promotion evidence.
 - Decision: useful upper bound, rejected for deployment. Even removing every
   omitted wrapper cost cannot clear the 3% local compute-region gate, and this
   arm does not preserve the required wrapper contracts.
-- Profiler status: pending.
+- Profiler result: Nsys proves the stock and direct arms launch the same exact
+  W13 device symbol. The single profiled M16 sample measures
+  `133.889 us`/`134.432 us` stock/direct and M32 measures
+  `134.016 us`/`133.696 us`; those single samples are structural diagnostics,
+  not latency claims. Both arms perform five tensor-map encodes and launch no
+  scale-conversion kernel.
 
 ## H2: passing DeepGEMM's default arguments changes launch behavior
 
@@ -47,7 +52,9 @@ promotion evidence.
   handoff speedup is `1.050820x`/`1.049857x`. This matches the explicit
   packed-flag direct floor.
 - Decision: the flag is not the source of a device-kernel gain; the delta is
-  outside the W13 kernel.
+  outside the W13 kernel. Nsys independently confirms the same symbol, one
+  kernel, five tensor-map encodes, and no scale-path kernel for both explicit
+  and default argument arms.
 
 ## H3: output allocation/reuse is the binding handoff overhead
 
@@ -62,6 +69,9 @@ promotion evidence.
 - Decision: reject. M16 is below threshold, M32 is only barely above it with a
   losing lower tail, and the process-global lifetime is invalid for serving
   concurrency/streams/graph instances.
+- Profiler result: after warmup, neither stock allocation nor reuse issues a
+  timed CUDA malloc/free. The remaining difference is host allocator/wrapper
+  bookkeeping, not a removable device allocation.
 
 ## H4: the existing SGLang registry can retain policy while removing avoidable
 dispatch overhead
@@ -84,6 +94,9 @@ dispatch overhead
   below one.
 - Decision: reject locally. The only contract-preserving configuration attempt
   adds host dispatch/telemetry work without changing device GEMM work.
+- Profiler result: the candidate reaches the same exact W13 symbol with the
+  same one-kernel sequence, five tensor-map encodes, and no pack/allocation/SM
+  reconfiguration. Its formal regression is host policy overhead.
 - Remaining scope: EP4 diagnostic and external EP8/server acceptance.
 
 ## H5: a component gain survives dispatch-to-combine
@@ -102,7 +115,12 @@ dispatch overhead
 No source patch will replace the stock W13 path merely because H1/H3 wins.
 The direct compute-region result is a measured ceiling on removing the whole
 wrapper path and is already below 3%. The reached configuration attempt is
-strictly slower. Source work is therefore justified only if profiling reveals
-additional removable work not represented by that ceiling while preserving
-hooks, recipes, overlap, streams, graph capture, and current-input liveness.
-If it does not, the correct disposition is no replacement.
+strictly slower. Profiling found no extra scale/layout/allocation kernel or SM
+reconfiguration beyond that ceiling. The remaining five tensor-map encodes are
+also present in the direct DeepGEMM call and total about one microsecond of
+CUDA API time in the profiled samples; removing them cannot bridge the local
+compute-region gate, and production graph replay does not rerun Python launch
+preparation. A new FP8-by-FP8 GEMM would target a one-wave kernel already at
+about 83% memory throughput and would be a different device-kernel project,
+not a scale-path fix. Subject to the EP4 diagnostic, the justified disposition
+is no replacement.

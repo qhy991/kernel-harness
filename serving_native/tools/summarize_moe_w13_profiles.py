@@ -28,6 +28,12 @@ SCALE_PATH_MARKERS = (
     "scale_pack",
     "pack_scale",
 )
+SM_RECONFIGURATION_API_PREFIXES = (
+    "cuFuncSet",
+    "cudaFuncSet",
+    "cuCtxSetLimit",
+    "cudaDeviceSetLimit",
+)
 
 
 def _sha256(path: Path) -> str:
@@ -59,7 +65,18 @@ def _number(value: Any) -> float | None:
 
 def _read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
     with path.open(newline="", errors="replace") as source:
-        reader = csv.DictReader(source)
+        lines = source.readlines()
+        header = next(
+            (
+                index
+                for index, line in enumerate(lines)
+                if "," in line and ("Start" in line or "Time" in line)
+            ),
+            None,
+        )
+        if header is None:
+            raise RuntimeError(f"{path}: CSV header not found")
+        reader = csv.DictReader(lines[header:])
         return list(reader.fieldnames or []), list(reader)
 
 
@@ -154,12 +171,24 @@ def _reduce_window(
     )
 
     allocations: dict[str, int] = {}
+    api_counts: dict[str, int] = {}
+    api_duration_by_name: dict[str, float] = {}
+    sm_reconfiguration_counts: dict[str, int] = {}
     api_duration_sum = 0.0
     for row in selected_apis:
         function = str(row.get(api_columns["name"], ""))
-        api_duration_sum += _number(row.get(api_columns["duration"])) or 0.0
+        duration = _number(row.get(api_columns["duration"])) or 0.0
+        api_duration_sum += duration
+        api_counts[function] = api_counts.get(function, 0) + 1
+        api_duration_by_name[function] = (
+            api_duration_by_name.get(function, 0.0) + duration
+        )
         if function.startswith(("cudaMalloc", "cudaFree")):
             allocations[function] = allocations.get(function, 0) + 1
+        if function.startswith(SM_RECONFIGURATION_API_PREFIXES):
+            sm_reconfiguration_counts[function] = (
+                sm_reconfiguration_counts.get(function, 0) + 1
+            )
 
     launches = []
     for row in selected_kernels:
@@ -201,7 +230,13 @@ def _reduce_window(
         "host_range_duration_ns": end - start,
         "cuda_api_call_count": len(selected_apis),
         "cuda_api_duration_sum_ns": api_duration_sum,
+        "cuda_api_counts": dict(sorted(api_counts.items())),
+        "cuda_api_duration_by_name_ns": dict(sorted(api_duration_by_name.items())),
+        "tensor_map_encode_count": api_counts.get("cuTensorMapEncodeTiled", 0),
         "allocation_api_counts": dict(sorted(allocations.items())),
+        "sm_reconfiguration_api_counts": dict(
+            sorted(sm_reconfiguration_counts.items())
+        ),
         "kernel_count": len(launches),
         "kernel_execution_duration_sum_ns": sum(
             launch["kernel_duration_ns"] for launch in launches
@@ -311,6 +346,10 @@ def _reduce_report(analysis: Path, arm: str, bucket: str) -> dict[str, Any]:
                 reference["allocation_api_counts"]
                 or candidate["allocation_api_counts"]
             ),
+            "no_timed_sm_reconfiguration_api": not (
+                reference["sm_reconfiguration_api_counts"]
+                or candidate["sm_reconfiguration_api_counts"]
+            ),
             "no_pre_w13_scale_path_kernel": not (
                 reference["pre_w13_scale_path_names"]
                 or candidate["pre_w13_scale_path_names"]
@@ -331,15 +370,15 @@ def _write_markdown(summary: dict[str, Any], path: Path) -> None:
         "Runner paired campaigns remain the timing authority.",
         "",
         "| Arm | Bucket | Window | Host range us | W13 us | Host-to-first-kernel us | "
-        "Last-kernel-to-host-end us | Kernels | Timed alloc APIs |",
-        "|---|---|---|---:|---:|---:|---:|---:|---:|",
+        "Last-kernel-to-host-end us | Kernels | Tensor-map encodes | Timed alloc APIs |",
+        "|---|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for report in summary["reports"]:
         for label in ("reference", "candidate"):
             window = report["windows"][label]
             lines.append(
                 "| {arm} | {bucket} | {label} | {host} | {w13} | {first} | "
-                "{tail} | {kernels} | {allocs} |".format(
+                "{tail} | {kernels} | {tensor_maps} | {allocs} |".format(
                     arm=report["arm"],
                     bucket=report["bucket"],
                     label=label,
@@ -348,6 +387,7 @@ def _write_markdown(summary: dict[str, Any], path: Path) -> None:
                     first=_microseconds(window["first_kernel_delay_from_range_ns"]),
                     tail=_microseconds(window["last_kernel_tail_to_range_end_ns"]),
                     kernels=window["kernel_count"],
+                    tensor_maps=window["tensor_map_encode_count"],
                     allocs=sum(window["allocation_api_counts"].values()),
                 )
             )
@@ -358,7 +398,8 @@ def _write_markdown(summary: dict[str, Any], path: Path) -> None:
             "",
             "The reducer requires one exact K6144/N4096 fused-W13 launch in each "
             "timed window, identical reference/candidate W13 symbols, no timed "
-            "CUDA malloc/free API, and no scale-path kernel before W13.",
+            "CUDA malloc/free or SM-reconfiguration API, and no scale-path kernel "
+            "before W13.",
         ]
     )
     if summary["errors"]:
@@ -385,6 +426,10 @@ def main() -> int:
                     errors.append(f"{arm}/{bucket}: W13 symbol changed")
                 if checks["no_timed_cuda_allocation_api"] is not True:
                     errors.append(f"{arm}/{bucket}: timed CUDA allocation API observed")
+                if checks["no_timed_sm_reconfiguration_api"] is not True:
+                    errors.append(
+                        f"{arm}/{bucket}: timed SM reconfiguration API observed"
+                    )
                 if checks["no_pre_w13_scale_path_kernel"] is not True:
                     errors.append(f"{arm}/{bucket}: scale-path kernel precedes W13")
                 reports.append(report)
