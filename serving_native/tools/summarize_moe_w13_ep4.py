@@ -88,8 +88,16 @@ def main() -> int:
             errors.append(f"{path.name}: workload name does not match filename")
         if payload.get("fresh_input_correctness", {}).get("passed") is not True:
             errors.append(f"{path.name}: fresh-input correctness did not pass")
-        if payload.get("deep_gemm_pdl", {}).get("resolved") is not True:
-            errors.append(f"{path.name}: production PDL was not resolved true")
+        pdl = payload.get("deep_gemm_pdl", {})
+        if workload.get("family") == "deepep_ll_moe_region":
+            if pdl.get("applicable") is not True or pdl.get("resolved") is not True:
+                errors.append(
+                    f"{path.name}: production PDL was not applicable and resolved true"
+                )
+        elif pdl.get("applicable") is not False:
+            errors.append(
+                f"{path.name}: DeepGEMM PDL must be inapplicable outside the MoE region"
+            )
         if not (
             len(payload["reference"].get("samples_ms", []))
             == len(candidate.get("samples_ms", []))
