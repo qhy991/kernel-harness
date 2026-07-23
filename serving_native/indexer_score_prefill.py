@@ -479,7 +479,11 @@ def describe(inputs: dict[str, Any]) -> dict[str, Any]:
                 short_forward_batch
             )
         ),
-        "graph_split_region_may_skip_logits": False,
+        "graph_split_short_extend_skips_inside_split": (
+            fixture.indexer._should_skip_logits_computation(
+                short_forward_batch
+            )
+        ),
         "clean_logits": False,
         "mqa_backend": "deep_gemm.fp8_mqa_logits",
         "topk_backend": "sgl-kernel",

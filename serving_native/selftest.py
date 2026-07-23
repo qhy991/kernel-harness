@@ -179,6 +179,8 @@ def main() -> int:
             "def _get_topk_ragged(",
             "deep_gemm.fp8_mqa_logits(",
             "clean_logits=False",
+            "k_only = not return_indices or (",
+            "indexer._should_skip_logits_computation(forward_batch)",
         ),
         "python/sglang/srt/layers/attention/dsa_backend.py": (
             "trtllm_batch_decode_with_kv_cache_mla",

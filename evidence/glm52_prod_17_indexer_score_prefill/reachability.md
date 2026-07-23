@@ -59,7 +59,7 @@ acceptance before promotion.
 | Branch | Condition | Reached action | Evidence |
 |---|---|---|---|
 | short eager extend | `ForwardMode.EXTEND`, max sequence length `<=2048`, no PCG/BCG split | skip score/top-k logits work; keep K-cache preparation | actual `_should_skip_logits_computation` result emitted in runtime metadata |
-| graph split short extend | PCG/BCG split surface | no CPU-side skip decision; run eager split region | `Indexer.forward_cuda` source branch |
+| graph split short extend | PCG/BCG split surface | outer graph dispatches the eager split; the split op re-evaluates the condition and takes its K-only path | `Indexer.forward_cuda` plus `pcg_dsa_indexer_prefill_split` source branches |
 | main c64 | 8 local requests × extend 512, sequence 8192 | `M=4096`, `K=65536`, 1 GiB logits; full unchunked MQA | workload metadata plus Nsys |
 | max-concurrency c256 | 32 local requests × extend 128, sequence 8192 | `M=4096`, `K=262144`, 4 GiB logits; memory-budget chunking | workload metadata plus Nsys |
 | mixed contexts | 16 requests, extend sum 4096, contexts 2K–32K | `K=241664`; nonuniform `ks/ke`; memory-budget chunking | workload metadata plus Nsys |
