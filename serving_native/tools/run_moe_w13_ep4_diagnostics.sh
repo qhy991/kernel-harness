@@ -23,6 +23,10 @@ if [[ "${CUDA_VISIBLE_DEVICES:-}" != "0,1,2,3" ]]; then
   echo "EP4 diagnostic requires wrapper-provided CUDA_VISIBLE_DEVICES=0,1,2,3" >&2
   exit 64
 fi
+if ! command -v nsys >/dev/null 2>&1; then
+  echo "EP4 diagnostic requires Nsight Systems" >&2
+  exit 64
+fi
 if [[ -e "${OUTPUT}" ]]; then
   echo "refusing to reuse EP4 directory: ${OUTPUT}" >&2
   exit 64
@@ -48,7 +52,9 @@ KH_HEAD="$(git -C "${ROOT}" rev-parse HEAD)"
 KH_STATUS="$(git -C "${ROOT}" status --short --untracked-files=all)"
 SGLANG_HEAD="$(git -C "${SGLANG}" rev-parse HEAD)"
 SGLANG_STATUS="$(git -C "${SGLANG}" status --short --untracked-files=all)"
-mkdir -p "${OUTPUT}/results" "${OUTPUT}/logs" "${OUTPUT}/commands"
+mkdir -p \
+  "${OUTPUT}/results" "${OUTPUT}/logs" "${OUTPUT}/commands" \
+  "${OUTPUT}/profiles"/{analysis,harness,logs,reports}
 MANIFEST="${OUTPUT}/manifest.tsv"
 printf 'label\tstatus\tresult\tlog\tcommand\n' >"${MANIFEST}"
 
@@ -100,6 +106,7 @@ export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=128
     --query-gpu=index,uuid,name,pci.bus_id,driver_version,pstate,clocks.current.sm,clocks.current.memory \
     --format=csv
   "${PY}" "${ROOT}/testbench/bin/check_env.py"
+  nsys --version
 } >"${OUTPUT}/provenance.log" 2>&1
 
 run_case() {
@@ -151,6 +158,55 @@ if [[ "${registry_logs}" -ne 6 || "${registry_hits}" -ne 6 ]]; then
 fi
 
 "${PY}" "${SUMMARIZER}" "${OUTPUT}" >"${OUTPUT}/summarizer.log" 2>&1
+
+# Preserve one eager dispatch-to-combine timeline per bucket. Each report
+# contains interleaved stock/direct windows and all four ranks. These profiles
+# are structural diagnostics only; the 30-pair JSON campaign above remains the
+# latency authority, and neither profile reproduces production overlap/graph
+# replay or EP8.
+profile_temp="$(mktemp -d)"
+trap 'rm -rf -- "${profile_temp}"' EXIT
+for bucket in m16 m32; do
+  task="ep4_deepep_ll_moe_region_decode_${bucket}"
+  base="direct_${bucket}"
+  report="${OUTPUT}/profiles/reports/${base}"
+  nsys profile \
+    --trace=cuda,nvtx,osrt,nccl \
+    --sample=none \
+    --cpuctxsw=none \
+    --cuda-event-trace=true \
+    --stats=false \
+    --force-overwrite=false \
+    --output="${report}" \
+    "${RUNNER}" "${task}" --candidate "${DIRECT}" \
+    --warmup 1 --repeat 1 \
+    --output "${OUTPUT}/profiles/harness/${base}.json" \
+    >"${OUTPUT}/profiles/logs/${base}.log" 2>&1
+  test -s "${report}.nsys-rep"
+  sqlite="${profile_temp}/${base}.sqlite"
+  nsys stats --sqlite="${sqlite}" --force-export=true \
+    --report=cuda_gpu_kern_sum:mangled --format=csv \
+    "${report}.nsys-rep" \
+    >"${OUTPUT}/profiles/analysis/${base}_cuda_gpu_kern_sum.csv"
+  nsys stats --sqlite="${sqlite}" \
+    --report=cuda_api_sum --format=csv \
+    "${report}.nsys-rep" \
+    >"${OUTPUT}/profiles/analysis/${base}_cuda_api_sum.csv"
+  nsys stats --sqlite="${sqlite}" \
+    --report=nvtx_gpu_proj_trace --format=csv \
+    "${report}.nsys-rep" \
+    >"${OUTPUT}/profiles/analysis/${base}_nvtx_gpu_proj_trace.csv"
+  nsys stats --sqlite="${sqlite}" \
+    --report=nvtx_kern_sum:mangled --format=csv \
+    "${report}.nsys-rep" \
+    >"${OUTPUT}/profiles/analysis/${base}_nvtx_kern_sum.csv"
+  nsys stats --sqlite="${sqlite}" \
+    --report=nvtx_pushpop_trace --format=csv \
+    "${report}.nsys-rep" \
+    >"${OUTPUT}/profiles/analysis/${base}_nvtx_pushpop_trace.csv"
+done
+test "$(find "${OUTPUT}/profiles/reports" -name '*.nsys-rep' -type f | wc -l)" -eq 2
+
 find "${OUTPUT}" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum \
   >"${OUTPUT}/SHA256SUMS"
 echo "EP4 diagnostic complete: ${OUTPUT}"

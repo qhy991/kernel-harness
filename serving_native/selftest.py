@@ -145,6 +145,19 @@ def main() -> int:
     assert "ELj4096ELj6144E" in profile_reducer
     assert 'f"serving_native/timed/{label}"' in profile_reducer
     assert 'for label in ("reference", "candidate")' in profile_reducer
+    ep4_campaign = (
+        HERE / "tools/run_moe_w13_ep4_diagnostics.sh"
+    ).read_text()
+    assert "diagnostic_ep4_not_production" in ep4_campaign
+    assert "ep4_deepep_ll_moe_region_decode_${bucket}" in ep4_campaign
+    for required_report in (
+        "cuda_gpu_kern_sum:mangled",
+        "cuda_api_sum",
+        "nvtx_gpu_proj_trace",
+        "nvtx_kern_sum:mangled",
+        "nvtx_pushpop_trace",
+    ):
+        assert required_report in ep4_campaign
     print(f"serving_native selftest OK: {len(WORKLOADS)} fixed workloads")
     return 0
 
