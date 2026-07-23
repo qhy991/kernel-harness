@@ -1030,6 +1030,23 @@ def _capture_cuda_graph(
     return replay, captured_result
 
 
+def _round_robin_callables(
+    callables: list[Callable[[], TaskResult]],
+) -> Callable[[], TaskResult]:
+    """Cycle through graph replicas while keeping A/B replica counts aligned."""
+    if not callables:
+        raise ValueError("at least one callable is required")
+    invocation = 0
+
+    def call() -> TaskResult:
+        nonlocal invocation
+        fn = callables[invocation % len(callables)]
+        invocation += 1
+        return fn()
+
+    return call
+
+
 def _measure(
     runtime: Runtime,
     inputs: dict[str, Any],
@@ -1142,21 +1159,57 @@ def run_task(args: argparse.Namespace) -> int:
         reference_fn = eager_reference_fn
         candidate_fn = eager_candidate_fn
         if args.execution_mode == "cuda_graph":
-            reference_fn, _ = _capture_cuda_graph(runtime, eager_reference_fn)
-            graph_reference_snapshot = _correctness_snapshot(
-                runtime, inputs, reference_fn
-            )
-            _compare(reference_snapshot, graph_reference_snapshot)
-            reference_snapshot = graph_reference_snapshot
-            correctness_details["reference_graph_replay"] = "pass"
-            if candidate_module is not None:
-                assert eager_candidate_fn is not None
-                candidate_fn, _ = _capture_cuda_graph(runtime, eager_candidate_fn)
-                graph_candidate_snapshot = _correctness_snapshot(
-                    runtime, inputs, candidate_fn
+            if candidate_module is None:
+                reference_fn, _ = _capture_cuda_graph(
+                    runtime, eager_reference_fn
                 )
-                _compare(reference_snapshot, graph_candidate_snapshot)
-                correctness_details["candidate_graph_replay"] = "pass"
+                graph_reference_snapshot = _correctness_snapshot(
+                    runtime, inputs, reference_fn
+                )
+                _compare(reference_snapshot, graph_reference_snapshot)
+                reference_snapshot = graph_reference_snapshot
+                correctness_details["reference_graph_replay"] = "pass"
+            else:
+                assert eager_candidate_fn is not None
+                # CUDA graph replicas can exhibit a persistent capture-order /
+                # allocator-address bias even for stock-vs-stock controls. Make
+                # that nuisance symmetric: capture one R->C pair and one C->R
+                # pair, then round-robin the matching replicas during every
+                # interleaved A/B series.
+                reference_first, _ = _capture_cuda_graph(
+                    runtime, eager_reference_fn
+                )
+                candidate_after_reference, _ = _capture_cuda_graph(
+                    runtime, eager_candidate_fn
+                )
+                candidate_first, _ = _capture_cuda_graph(
+                    runtime, eager_candidate_fn
+                )
+                reference_after_candidate, _ = _capture_cuda_graph(
+                    runtime, eager_reference_fn
+                )
+                for graph_fn in (reference_first, reference_after_candidate):
+                    graph_reference_snapshot = _correctness_snapshot(
+                        runtime, inputs, graph_fn
+                    )
+                    _compare(reference_snapshot, graph_reference_snapshot)
+                for graph_fn in (candidate_after_reference, candidate_first):
+                    graph_candidate_snapshot = _correctness_snapshot(
+                        runtime, inputs, graph_fn
+                    )
+                    _compare(reference_snapshot, graph_candidate_snapshot)
+                reference_fn = _round_robin_callables(
+                    [reference_first, reference_after_candidate]
+                )
+                candidate_fn = _round_robin_callables(
+                    [candidate_after_reference, candidate_first]
+                )
+                correctness_details["bidirectional_reference_graph_replays"] = (
+                    "pass"
+                )
+                correctness_details["bidirectional_candidate_graph_replays"] = (
+                    "pass"
+                )
 
         if candidate_module is None:
             reference_values = _measure(
@@ -1199,6 +1252,12 @@ def run_task(args: argparse.Namespace) -> int:
                 "cuda_graph_replay_cuda_event"
                 if args.execution_mode == "cuda_graph"
                 else "eager_cuda_event"
+            ),
+            "graph_capture_policy": (
+                "bidirectional_R-C_then_C-R_round_robin"
+                if args.execution_mode == "cuda_graph"
+                and candidate_module is not None
+                else "single_graph_or_not_applicable"
             ),
             "timing_contract": (
                 "interleaved paired A/B; maximum CUDA-event latency across ranks"

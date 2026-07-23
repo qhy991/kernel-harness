@@ -103,8 +103,7 @@ for backend in deepgemm cutedsl; do
       --trace=cuda,nvtx,osrt \
       --sample=none \
       --cpuctxsw=none \
-      --capture-range=nvtx \
-      --nvtx-capture="$range_name" \
+      --capture-range=cudaProfilerApi \
       --capture-range-end=stop \
       --force-overwrite=true \
       --output="$RUN_DIR/nsys/$tag" \
@@ -129,7 +128,7 @@ for backend in deepgemm cutedsl; do
       --nvtx-include "$range_name/" \
       --launch-count 1 \
       --force-overwrite \
-      --output "$PROFILE_RUN/reports/full_$tag" \
+      -o "$PROFILE_RUN/reports/full_$tag" \
       "$TASK_PY" "$PROFILE_RUN/harness/profile_driver.py" \
       --batch "$batch" \
       --backend "$backend"
@@ -142,7 +141,7 @@ for backend in deepgemm cutedsl; do
       --nvtx-include "$range_name/" \
       --launch-count 1 \
       --force-overwrite \
-      --output "$PROFILE_RUN/reports/source_$tag" \
+      -o "$PROFILE_RUN/reports/source_$tag" \
       "$TASK_PY" "$PROFILE_RUN/harness/profile_driver.py" \
       --batch "$batch" \
       --backend "$backend"
@@ -162,7 +161,7 @@ for batch in 16 32; do
     --kernel-name 'regex:topk_(small_batch|main|persistent_cluster)_kernel' \
     --launch-count 1 \
     --force-overwrite \
-    --output "$PROFILE_RUN/reports/full_$tag" \
+    -o "$PROFILE_RUN/reports/full_$tag" \
     "$TASK_PY" "$PROFILE_RUN/harness/profile_driver.py" \
     --batch "$batch" \
     --backend deepgemm
@@ -176,7 +175,7 @@ for batch in 16 32; do
     --kernel-name 'regex:topk_(small_batch|main|persistent_cluster)_kernel' \
     --launch-count 1 \
     --force-overwrite \
-    --output "$PROFILE_RUN/reports/source_$tag" \
+    -o "$PROFILE_RUN/reports/source_$tag" \
     "$TASK_PY" "$PROFILE_RUN/harness/profile_driver.py" \
     --batch "$batch" \
     --backend deepgemm

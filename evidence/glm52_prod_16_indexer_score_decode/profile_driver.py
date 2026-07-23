@@ -38,9 +38,11 @@ def main() -> int:
         runtime.torch.cuda.synchronize(runtime.device)
 
         range_name = f"indexer_score_topk_{args.backend}_m{args.batch}"
+        runtime.torch.cuda.cudart().cudaProfilerStart()
         runtime.torch.cuda.nvtx.range_push(range_name)
         result = runtime.run_indexer_score_topk(inputs, backend=args.backend)
         runtime.torch.cuda.nvtx.range_pop()
+        runtime.torch.cuda.cudart().cudaProfilerStop()
         runtime.torch.cuda.synchronize(runtime.device)
 
         if args.contract_output:
