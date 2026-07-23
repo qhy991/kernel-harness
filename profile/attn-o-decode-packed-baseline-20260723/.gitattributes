@@ -1,0 +1,10 @@
+# Preserve benchmark/profiler logs byte-for-byte. Some contain carriage-return
+# progress streams, so treating them as line-oriented diffs creates false
+# whitespace errors and unusable reviews.
+*.log -text -diff
+*.csv -text -diff
+*.txt -text -diff
+analysis/sass/* -text -diff
+*.cubin binary
+*.ncu-rep binary
+*.nsys-rep binary

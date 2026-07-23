@@ -1,0 +1,35 @@
+2026-07-23T10:51:46Z
+CUDA_VISIBLE_DEVICES=1
+bcd005409e65786af82c86f621507ebef12b2766
+ M testbench/knowledge/distilled.json
+ M testbench/knowledge/distilled.md
+ M testbench/knowledge/queries/by-bottleneck.md
+ M testbench/knowledge/queries/by-op.md
+ M testbench/knowledge/queries/by-technique.md
+?? profile/
+?? testbench/knowledge/entries/glm52--o_proj_decode--b200--20260723a.json
+python:      /home/qinhaiyan/glm52-goal-runs/10-attn_o_decode_baseline/kernel-harness/.venv/bin/python
+venv:        /home/qinhaiyan/glm52-goal-runs/10-attn_o_decode_baseline/kernel-harness/.venv
+cuda home:   /usr/local/cuda
+sglang:      checkout /home/qinhaiyan/glm52-goal-runs/10-attn_o_decode_baseline/sglang (f93f8867b)
+gpu:         NVIDIA B200 sm_100
+visible gpus:1  CUDA_VISIBLE_DEVICES=1
+torch/cuda:  2.11.0+cu130 / 13.0
+M3 kernels:  present in SGLANG_DIR
+
+Environment check passed.
+$ /home/qinhaiyan/miniconda3/bin/python3 -m py_compile testbench/bin/check_env.py testbench/bin/audit_result.py testbench/bin/selftest.py testbench/bin/brief.py testbench/bin/bw_ceiling.py testbench/bin/knowledge.py testbench/bin/kwiki_bridge.py testbench/bin/sync_glm52_tasks.py testbench/bin/verify_harness.py testbench/harness/evaluate_task.py testbench/harness/glm52_ops.py testbench/harness/gpu_lease.py testbench/harness/result_store.py
+$ /home/qinhaiyan/miniconda3/bin/python3 testbench/bin/selftest.py
+selftest: 24 tasks, 0 problems
+$ /home/qinhaiyan/miniconda3/bin/python3 testbench/bin/knowledge.py lint
+knowledge lint: 13 entries, 0 problems
+$ /home/qinhaiyan/miniconda3/bin/python3 testbench/bin/knowledge.py index --check
+index --check: 0 stale
+$ /home/qinhaiyan/miniconda3/bin/python3 testbench/bin/knowledge.py distill --check
+distill --check: up to date
+$ /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python testbench/bin/sync_glm52_tasks.py --check
+24 task dirs are in sync with glm52_ops
+$ git diff --check -- AGENTS.md testbench/README.md testbench/VERIFY.md testbench/setup_env.sh testbench/bin testbench/harness testbench/knowledge testbench/tasks/glm52 :(exclude)testbench/tasks/glm52/*/candidate.py
+audit sweep: audited=2 invalid=0 official=0 provisional=2
+pointer audit: index_rows=2 latest_files=1 stale_index=0 stale_latest=0 malformed=0 mismatched=0
+2026-07-23T10:51:58Z

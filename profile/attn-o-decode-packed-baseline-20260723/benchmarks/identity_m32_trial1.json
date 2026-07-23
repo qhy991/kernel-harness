@@ -1,0 +1,35 @@
+{
+  "candidate": {
+    "median_ms": 0.07585600018501282,
+    "min_ms": 0.07097599655389786,
+    "p95_ms": 0.08604799956083298,
+    "paired_p10_speedup": 0.8983997073976457,
+    "paired_p90_speedup": 1.1367453217191708,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/10-attn_o_decode_baseline/kernel-harness/serving_native/candidates/reference.py",
+    "speedup": 1.0013410919954762
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.07558400183916092,
+    "min_ms": 0.07065600156784058,
+    "p95_ms": 0.08665599673986435
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_decode_m32",
+    "notes": "DP-attention O projection with production packed-scale ABI.",
+    "params": {
+      "k": 16384,
+      "m": 32,
+      "n": 6144
+    },
+    "phase": "decode",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}

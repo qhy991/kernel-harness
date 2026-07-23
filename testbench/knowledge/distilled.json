@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -233,6 +233,25 @@
       "recurring": false
     },
     {
+      "class": "memory-bandwidth::production-abi-integration-audit",
+      "bottleneck": "memory-bandwidth",
+      "technique": "production-abi-integration-audit",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "o_proj"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The frozen-task win did not establish a deployable server win; execution-mode-sensitive integration overhead and unavailable end-to-end gates required stock fallback."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "memory-bandwidth::packed-deepgemm-lower-op",
       "bottleneck": "memory-bandwidth",
       "technique": "packed-deepgemm-lower-op",
@@ -246,6 +265,25 @@
       ],
       "whys": [
         "The harness times device-kernel spans with CUPTI, so removing Python wrapper work does not help the measured kernel and repeat-3 evaluation regressed at M=16."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "memory-bandwidth::identity-control",
+      "bottleneck": "memory-bandwidth",
+      "technique": "identity-control",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "o_proj"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The current repeat-10 result was correct but neutral on both shapes, with no frozen-task win."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,
@@ -399,6 +437,16 @@
         "Sparse MLA Decode"
       ],
       "median_geomean": 1.0611
+    },
+    {
+      "class": "memory-bandwidth::packed-ue8m0-deepgemm-nk-specialization",
+      "bottleneck": "memory-bandwidth",
+      "technique": "packed-ue8m0-deepgemm-nk-specialization",
+      "count": 1,
+      "ops": [
+        "o_proj"
+      ],
+      "median_geomean": 1.5865
     },
     {
       "class": "launch-overhead::harness-integrate-active-rows-fix",

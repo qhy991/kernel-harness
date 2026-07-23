@@ -1,0 +1,348 @@
+{
+  "components": [
+    {
+      "compiled_nk_total_us": 40.78400135040283,
+      "direct_default_total_us": 50.31999945640564,
+      "gemm_preallocated_default_us": 46.719999983906746,
+      "gemm_preallocated_nk_us": 36.720000207424164,
+      "glm52_dispatch_total_us": 61.85600161552429,
+      "layer_candidate_quant_plus_gemm_us": 114.95999991893768,
+      "layer_stock_quant_plus_gemm_us": 116.89599975943565,
+      "low_level_allclose": true,
+      "low_level_max_abs": 0.0,
+      "m": 16,
+      "output_allocation_us": 9.088000282645226,
+      "output_conversion_noop_us": 8.576000109314919,
+      "scale_layout_passthrough_us": 6.160000106319785,
+      "stock_total_us": 63.45599889755249
+    },
+    {
+      "compiled_nk_total_us": 47.919999808073044,
+      "direct_default_total_us": 50.87999999523163,
+      "gemm_preallocated_default_us": 46.06400057673454,
+      "gemm_preallocated_nk_us": 43.248001486063,
+      "glm52_dispatch_total_us": 70.70400193333626,
+      "layer_candidate_quant_plus_gemm_us": 120.2239990234375,
+      "layer_stock_quant_plus_gemm_us": 118.73599886894226,
+      "low_level_allclose": true,
+      "low_level_max_abs": 0.0,
+      "m": 32,
+      "output_allocation_us": 8.54399986565113,
+      "output_conversion_noop_us": 8.224000222980976,
+      "scale_layout_passthrough_us": 6.032000062987208,
+      "stock_total_us": 64.38399851322174
+    }
+  ],
+  "graph_nodes": [
+    {
+      "gemm_median_ns": 28351.5,
+      "kernel_sum_median_ns": 30223.5,
+      "m": 16,
+      "quant_median_ns": 1872.0,
+      "replays": 10,
+      "streams": "141",
+      "variant": "stock"
+    },
+    {
+      "gemm_median_ns": 28480.0,
+      "kernel_sum_median_ns": 30544.0,
+      "m": 32,
+      "quant_median_ns": 2064.0,
+      "replays": 10,
+      "streams": "141",
+      "variant": "stock"
+    },
+    {
+      "gemm_median_ns": 19280.0,
+      "kernel_sum_median_ns": 21264.0,
+      "m": 16,
+      "quant_median_ns": 1984.0,
+      "replays": 10,
+      "streams": "141",
+      "variant": "candidate"
+    },
+    {
+      "gemm_median_ns": 22896.0,
+      "kernel_sum_median_ns": 24944.0,
+      "m": 32,
+      "quant_median_ns": 2048.0,
+      "replays": 10,
+      "streams": "141",
+      "variant": "candidate"
+    }
+  ],
+  "graphs": [
+    {
+      "allclose": true,
+      "candidate_median_us": 26.064000092446804,
+      "m": 16,
+      "max_abs": 0.0,
+      "source": "graph",
+      "speedup": 1.3744628878281921,
+      "stock_median_us": 35.8240008354187
+    },
+    {
+      "allclose": true,
+      "candidate_median_us": 33.93600136041641,
+      "m": 32,
+      "max_abs": 0.0,
+      "source": "graph",
+      "speedup": 1.0839226550025216,
+      "stock_median_us": 36.78400069475174
+    },
+    {
+      "allclose": true,
+      "candidate_median_us": 27.535999193787575,
+      "m": 16,
+      "max_abs": 0.0,
+      "source": "graph_followup",
+      "speedup": 1.3457292317528786,
+      "stock_median_us": 37.05599904060364
+    },
+    {
+      "allclose": true,
+      "candidate_median_us": 31.120000407099724,
+      "m": 32,
+      "max_abs": 0.0,
+      "source": "graph_followup",
+      "speedup": 1.173264721914325,
+      "stock_median_us": 36.51199862360954
+    }
+  ],
+  "ncu": [
+    {
+      "achieved_occupancy_pct": 12.342862928775347,
+      "active_cycles_per_smsp": 19059.74662162162,
+      "barrier_per_issue": 5.667013365768704,
+      "block_size": 256,
+      "dram_read_bytes": 101756928.0,
+      "dram_read_bytes_per_s": 3189472417251.7554,
+      "duration_ns": 31904.0,
+      "dynamic_shared_bytes": 231212,
+      "eligible_warps_per_cycle": 0.07791209541121137,
+      "grid_size": 148,
+      "instructions_per_sm": 1439.991554054054,
+      "long_scoreboard_per_issue": 13.523807055614684,
+      "m": 16,
+      "memory_throughput_pct": 43.09378602116735,
+      "registers_per_thread": 37,
+      "sm_throughput_pct": 13.777730001555222,
+      "variant": "stock"
+    },
+    {
+      "achieved_occupancy_pct": 12.444116924828487,
+      "active_cycles_per_smsp": 34380.94256756757,
+      "barrier_per_issue": 5.498162243182445,
+      "block_size": 256,
+      "dram_read_bytes": 102018560.0,
+      "dram_read_bytes_per_s": 3159643211100.099,
+      "duration_ns": 32288.0,
+      "dynamic_shared_bytes": 231212,
+      "eligible_warps_per_cycle": 0.07885098782431617,
+      "grid_size": 148,
+      "instructions_per_sm": 2633.4662162162163,
+      "long_scoreboard_per_issue": 14.562080720466062,
+      "m": 32,
+      "memory_throughput_pct": 42.843849625305346,
+      "registers_per_thread": 37,
+      "sm_throughput_pct": 27.45735345656743,
+      "variant": "stock"
+    },
+    {
+      "achieved_occupancy_pct": 12.390563930642626,
+      "active_cycles_per_smsp": 15268.418918918918,
+      "barrier_per_issue": 5.273868118658432,
+      "block_size": 256,
+      "dram_read_bytes": 101736448.0,
+      "dram_read_bytes_per_s": 3780337693222.354,
+      "duration_ns": 26912.0,
+      "dynamic_shared_bytes": 231212,
+      "eligible_warps_per_cycle": 0.0819854929314439,
+      "grid_size": 148,
+      "instructions_per_sm": 1221.087837837838,
+      "long_scoreboard_per_issue": 12.993142104520954,
+      "m": 16,
+      "memory_throughput_pct": 51.27156081701536,
+      "registers_per_thread": 36,
+      "sm_throughput_pct": 14.253764413587025,
+      "variant": "compiled_nk"
+    },
+    {
+      "achieved_occupancy_pct": 12.38926231774349,
+      "active_cycles_per_smsp": 29411.967905405407,
+      "barrier_per_issue": 5.385054681284302,
+      "block_size": 256,
+      "dram_read_bytes": 102018304.0,
+      "dram_read_bytes_per_s": 3622809090909.0913,
+      "duration_ns": 28160.0,
+      "dynamic_shared_bytes": 231212,
+      "eligible_warps_per_cycle": 0.07731822258187439,
+      "grid_size": 148,
+      "instructions_per_sm": 2219.4662162162163,
+      "long_scoreboard_per_issue": 15.46880567205014,
+      "m": 32,
+      "memory_throughput_pct": 48.79401335373157,
+      "registers_per_thread": 36,
+      "sm_throughput_pct": 27.142770373894688,
+      "variant": "compiled_nk"
+    }
+  ],
+  "nsys": [
+    {
+      "instances": "10",
+      "kernel_max_ns": "28832",
+      "kernel_median_ns": "28208.0",
+      "kernel_min_ns": "28064",
+      "kernel_name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, (unsigned int)128, (unsigned int)128, (unsigned int)128, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)16, (unsigned int)128, (unsigned int)128, (unsigned int)1, (unsigned int)128, (unsigned int)128, (unsigned int)128, (unsigned int)12, (unsigned int)128, (unsigned int)128, (unsigned int)2, (bool)1, (unsigned int)148, (bool)1, (bool)1, (deep_gemm::GemmType)0, (bool)0, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+      "m": 16,
+      "variant": "stock"
+    },
+    {
+      "instances": "10",
+      "kernel_max_ns": "29408",
+      "kernel_median_ns": "28448.0",
+      "kernel_min_ns": "28288",
+      "kernel_name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, (unsigned int)128, (unsigned int)128, (unsigned int)128, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)16, (unsigned int)128, (unsigned int)128, (unsigned int)1, (unsigned int)128, (unsigned int)128, (unsigned int)128, (unsigned int)12, (unsigned int)128, (unsigned int)128, (unsigned int)2, (bool)1, (unsigned int)148, (bool)1, (bool)1, (deep_gemm::GemmType)0, (bool)0, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+      "m": 32,
+      "variant": "stock"
+    },
+    {
+      "instances": "10",
+      "kernel_max_ns": "22336",
+      "kernel_median_ns": "19104.0",
+      "kernel_min_ns": "18815",
+      "kernel_name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, (unsigned int)128, (unsigned int)128, (unsigned int)128, (unsigned int)0, (unsigned int)6144, (unsigned int)16384, (unsigned int)16, (unsigned int)128, (unsigned int)128, (unsigned int)1, (unsigned int)128, (unsigned int)128, (unsigned int)128, (unsigned int)12, (unsigned int)128, (unsigned int)128, (unsigned int)2, (bool)1, (unsigned int)148, (bool)1, (bool)1, (deep_gemm::GemmType)0, (bool)0, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+      "m": 16,
+      "variant": "compiled_nk"
+    },
+    {
+      "instances": "10",
+      "kernel_max_ns": "25952",
+      "kernel_median_ns": "25760.0",
+      "kernel_min_ns": "25312",
+      "kernel_name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, (unsigned int)128, (unsigned int)128, (unsigned int)128, (unsigned int)0, (unsigned int)6144, (unsigned int)16384, (unsigned int)16, (unsigned int)128, (unsigned int)128, (unsigned int)1, (unsigned int)128, (unsigned int)128, (unsigned int)128, (unsigned int)12, (unsigned int)128, (unsigned int)128, (unsigned int)2, (bool)1, (unsigned int)148, (bool)1, (bool)1, (deep_gemm::GemmType)0, (bool)0, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+      "m": 32,
+      "variant": "compiled_nk"
+    }
+  ],
+  "paired": [
+    {
+      "all_trials_pass_3pct": false,
+      "candidate_median_us": 66.6080005466938,
+      "m": 16,
+      "paired_speedup_max": 0.9987452760791184,
+      "paired_speedup_median": 0.9889531008805761,
+      "paired_speedup_min": 0.9800619570242015,
+      "reference_median_us": 66.0640001296997,
+      "series": "identity",
+      "trials": 3,
+      "worst_trial_p10_speedup": 0.7798057803664727
+    },
+    {
+      "all_trials_pass_3pct": false,
+      "candidate_median_us": 75.26399940252304,
+      "m": 32,
+      "paired_speedup_max": 1.0087025224626616,
+      "paired_speedup_median": 1.0013410919954762,
+      "paired_speedup_min": 0.9987596591525238,
+      "reference_median_us": 75.58400183916092,
+      "series": "identity",
+      "trials": 3,
+      "worst_trial_p10_speedup": 0.8863981966594464
+    },
+    {
+      "all_trials_pass_3pct": true,
+      "candidate_median_us": 46.62399925291538,
+      "m": 16,
+      "paired_speedup_max": 1.5241753667803444,
+      "paired_speedup_median": 1.4281628880561223,
+      "paired_speedup_min": 1.4251354703264107,
+      "reference_median_us": 67.53600016236305,
+      "series": "compiled_nk",
+      "trials": 3,
+      "worst_trial_p10_speedup": 1.1404867628440933
+    },
+    {
+      "all_trials_pass_3pct": true,
+      "candidate_median_us": 53.05599980056286,
+      "m": 32,
+      "paired_speedup_max": 1.3072751866398857,
+      "paired_speedup_median": 1.3046538566037507,
+      "paired_speedup_min": 1.2615849854675902,
+      "reference_median_us": 67.83999875187874,
+      "series": "compiled_nk",
+      "trials": 3,
+      "worst_trial_p10_speedup": 1.1222587431319588
+    },
+    {
+      "all_trials_pass_3pct": false,
+      "candidate_median_us": 72.65599817037582,
+      "m": 16,
+      "paired_speedup_max": 1.0115868613337908,
+      "paired_speedup_median": 0.9873160286343832,
+      "paired_speedup_min": 0.8864690242675268,
+      "reference_median_us": 71.71200215816498,
+      "series": "integrated",
+      "trials": 3,
+      "worst_trial_p10_speedup": 0.6237320506464606
+    },
+    {
+      "all_trials_pass_3pct": false,
+      "candidate_median_us": 75.50400123000145,
+      "m": 32,
+      "paired_speedup_max": 0.9760051248941115,
+      "paired_speedup_median": 0.956631983792259,
+      "paired_speedup_min": 0.9153466088038553,
+      "reference_median_us": 73.19999858736992,
+      "series": "integrated",
+      "trials": 3,
+      "worst_trial_p10_speedup": 0.7417069733642484
+    }
+  ],
+  "synthetic": [
+    {
+      "audit": "PROVISIONAL",
+      "calc_diff": 0.0,
+      "candidate": "identity",
+      "candidate_us": 52.688,
+      "conservative_speedup": 0.9858,
+      "m": 16,
+      "reference_us": 52.672,
+      "speedup": 0.9997,
+      "verdict": "neutral"
+    },
+    {
+      "audit": "PROVISIONAL",
+      "calc_diff": 0.0,
+      "candidate": "identity",
+      "candidate_us": 53.848,
+      "conservative_speedup": 0.9906,
+      "m": 32,
+      "reference_us": 53.952,
+      "speedup": 1.0019,
+      "verdict": "neutral"
+    },
+    {
+      "audit": "PROVISIONAL",
+      "calc_diff": 0.0,
+      "candidate": "packed_archive",
+      "candidate_us": 33.16,
+      "conservative_speedup": 1.5765,
+      "m": 16,
+      "reference_us": 52.729,
+      "speedup": 1.5901,
+      "verdict": "win"
+    },
+    {
+      "audit": "PROVISIONAL",
+      "calc_diff": 0.0,
+      "candidate": "packed_archive",
+      "candidate_us": 34.128,
+      "conservative_speedup": 1.5697,
+      "m": 32,
+      "reference_us": 54.017,
+      "speedup": 1.5828,
+      "verdict": "win"
+    }
+  ]
+}

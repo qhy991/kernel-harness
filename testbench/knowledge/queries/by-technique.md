@@ -72,6 +72,10 @@
 
 - `glm52--routed_swiglu_prefill--b200--20260715a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — Contiguous SwiGLU+FP8 GLM prefill wins that write quantized payloads into provided out buffers ARE real sglang drop-ins at the dsv4/sgl_kernel launch site. If integrate fails on Float8, fix the harness compare path before abandoning the solution.
 
+## identity-control
+
+- `glm52--o_proj_decode--b200--20260723a` [win] o_proj/decode — A frozen f32-scale FP8 task can reward switching to production packed UE8M0 without proving a new production win. Always repeat the candidate against the exact packed ABI and through eager plus CUDA-graph integration; keep stock fallback when those modes disagree or end-to-end validation is unavailable.
+
 ## integration-empty-expert-diagnosis
 
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
@@ -81,9 +85,17 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## packed-ue8m0-deepgemm-nk-specialization
+
+- `glm52--o_proj_decode--b200--20260723a` [win] o_proj/decode — A frozen f32-scale FP8 task can reward switching to production packed UE8M0 without proving a new production win. Always repeat the candidate against the exact packed ABI and through eager plus CUDA-graph integration; keep stock fallback when those modes disagree or end-to-end validation is unavailable.
+
 ## preserve-device-tensor-scales
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
+
+## production-abi-integration-audit
+
+- `glm52--o_proj_decode--b200--20260723a` [win] o_proj/decode — A frozen f32-scale FP8 task can reward switching to production packed UE8M0 without proving a new production win. Always repeat the candidate against the exact packed ABI and through eager plus CUDA-graph integration; keep stock fallback when those modes disagree or end-to-end validation is unavailable.
 
 ## raw-deepgemm-fp8-gemm-nt
 

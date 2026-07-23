@@ -1,0 +1,516 @@
+TASK o_proj/decode  run=20260723T101714Z-d25e18  candidate=archive/0720-Best-GLM-52/best/o_proj_decode_hbm35/candidate/candidate.py sha=054cf91a7cf5
+     timing=cupti-cold-l2-device-kernel-median iters=30 warmup=3 repeat=10  S=65536 seed=0  device=cuda:0
+
+     roofline: fp8 peak 4.50 PFLOP/s, HBM 8.0 TB/s, ridge 562.5 FLOP/byte -> reward = utilisation of whichever resource binds
+
+  shape    ok  calc_diff   cand_us    ref_us  speedup  sp_cons  verdict      AI   bound   TFLOP/s     MFU      GB/s      BW   reward
+   M=16  PASS   0.00e+00     33.16     52.73   1.590x   1.577x      WIN    31.8  memory      97.1   2.16%    3050.5  38.13%   0.3813
+        └ ref   baseline                                                                     61.1   1.36%    1918.4  23.98%   0.2398
+   M=32  PASS   0.00e+00     34.13     54.02   1.583x   1.570x      WIN    63.4  memory     188.8   4.19%    2977.6  37.22%   0.3722
+        └ ref   baseline                                                                    119.3   2.65%    1881.3  23.52%   0.2352
+
+VERDICT: CORRECT
+2/2 shapes WIN, 0 regressed, 0 neutral   geomean_speedup=1.5865x  best_reward=0.3813
+performance_gate: >=1 win AND 0 regressions -> MET
+result=runs/glm52/o_proj_decode/20260723T101714Z-d25e18/result.json
+
+RESULT_JSON_BEGIN
+{
+  "schema_version": "1.3",
+  "task": {
+    "name": "o_proj_decode",
+    "model": "glm52",
+    "operator": "o_proj",
+    "phase": "decode",
+    "S": 65536,
+    "seed": 0,
+    "family": "gemm",
+    "output_kind": "dense",
+    "backend": "deep_gemm.fp8_gemm_nt",
+    "diff_tol": 5e-06,
+    "rel_tol": 0.015703125,
+    "abs_tol_factor": 0.0001,
+    "performance_gate": {
+      "min_speedup": 1.0,
+      "basis": "conservative (q=0.9)"
+    }
+  },
+  "run": {
+    "run_id": "20260723T101714Z-d25e18",
+    "started_utc": "2026-07-23T10:17:14Z",
+    "finished_utc": "2026-07-23T10:17:22Z",
+    "repeat": 10,
+    "repeat_scope": "in-process",
+    "iterations": 30,
+    "warmup": 3,
+    "timing_protocol": "cupti-cold-l2-device-kernel-median",
+    "device": "cuda:0",
+    "auto_gpu": false,
+    "gpu_lock_enabled": true,
+    "gpu_lock_held": true,
+    "gpu_physical_index": 0,
+    "gpu_lock_path": "/tmp/kernel-harness-locks/gpu0.lock",
+    "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
+    "reward_standard": "rewardbench bound-aware roofline (PR2)",
+    "result_dir": "runs/glm52/o_proj_decode/20260723T101714Z-d25e18"
+  },
+  "candidate": {
+    "path": "archive/0720-Best-GLM-52/best/o_proj_decode_hbm35/candidate/candidate.py",
+    "sha256": "054cf91a7cf5beaa886f5c6c34ed60a36afd7a0f6db30048aa3d64196c258551",
+    "is_reference_fallback": false,
+    "external": true,
+    "git": {
+      "in_repo": true,
+      "path": "archive/0720-Best-GLM-52/best/o_proj_decode_hbm35/candidate/candidate.py",
+      "dirty": false,
+      "status": []
+    }
+  },
+  "environment": {
+    "hostname": "dry-vm-embraces-fin-03",
+    "python": "3.12.13",
+    "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+    "git_sha": "bcd005409e65786af82c86f621507ebef12b2766",
+    "git_branch": "goal/glm52-prod-10-attn_o_decode_baseline",
+    "git_dirty": true,
+    "git_status": [
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/compiled_nk_m16_trial1.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/compiled_nk_m16_trial1.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/compiled_nk_m16_trial2.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/compiled_nk_m16_trial2.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/compiled_nk_m16_trial3.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/compiled_nk_m16_trial3.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/compiled_nk_m32_trial1.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/compiled_nk_m32_trial1.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/compiled_nk_m32_trial2.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/compiled_nk_m32_trial2.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/compiled_nk_m32_trial3.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/compiled_nk_m32_trial3.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/environment.txt"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/identity_m16_trial1.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/identity_m16_trial1.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/identity_m16_trial2.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/identity_m16_trial2.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/identity_m16_trial3.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/identity_m16_trial3.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/identity_m32_trial1.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/identity_m32_trial1.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/identity_m32_trial2.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/identity_m32_trial2.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/identity_m32_trial3.json"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/identity_m32_trial3.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/synthetic_identity.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/benchmarks/synthetic_packed_candidate.log"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/bundle.started"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/compiled_nk_candidate.py"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.0bcc53c4e489b81c108511f6b8f6056f/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.0bcc53c4e489b81c108511f6b8f6056f/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.1b34d011076ce6f9a8cdf5007e47982f/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.1b34d011076ce6f9a8cdf5007e47982f/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.21f1a6d2c07e1f02026b3806780522b6/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.21f1a6d2c07e1f02026b3806780522b6/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.48f794af82da2badbb8cbb7a62a5c198/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.48f794af82da2badbb8cbb7a62a5c198/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.51d772682e465796a198e803e9dd1c16/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.51d772682e465796a198e803e9dd1c16/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.5555bbc002eeba36abda9214e8606d6c/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.5555bbc002eeba36abda9214e8606d6c/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.860a55e997764d7e5ce5f21e395d58eb/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.860a55e997764d7e5ce5f21e395d58eb/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.8c1342beb09bf926551b455a7b287b71/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.8c1342beb09bf926551b455a7b287b71/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.a50c65355a3e651b265b8fc8c8912810/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.a50c65355a3e651b265b8fc8c8912810/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.b0c9a2d6b47f1725411468b2e25f3466/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.b0c9a2d6b47f1725411468b2e25f3466/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.bbea4ae19590f661cf95a2c82a2fa0b7/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.bbea4ae19590f661cf95a2c82a2fa0b7/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.bc8a7d2abd17149d27db18a1176f69e0/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.bc8a7d2abd17149d27db18a1176f69e0/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.c437400927ebcd46d526c9e9f2baefd5/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.c437400927ebcd46d526c9e9f2baefd5/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.c7ec055b16cab8705130b74314604a68/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.c7ec055b16cab8705130b74314604a68/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.d191316ee05f058eb4228e18279f0bcc/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.d191316ee05f058eb4228e18279f0bcc/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.dc819fb1671e7f7efdcd110f2ea8fbdf/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.dc819fb1671e7f7efdcd110f2ea8fbdf/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.e7dba64ee74db3766364996775ac4e0e/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.e7dba64ee74db3766364996775ac4e0e/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.f4eb924e2d53e97c002558185c7ff22b/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.f4eb924e2d53e97c002558185c7ff22b/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.fe399b34be3dbb72fd3a757f1548738d/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.sm100_fp8_fp4_gemm_1d1d.fe399b34be3dbb72fd3a757f1548738d/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.transpose_and_pack_fp32_into_ue8m0.002acd70eb60f69ade56d5e34610d467/kernel.cu"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/dg_cache/paired/cache/kernel.transpose_and_pack_fp32_into_ue8m0.002acd70eb60f69ade56d5e34610d467/kernel.cubin"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/empty_glm52.env"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/profile_driver.py"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/run_gpu_bundle.sh"
+      },
+      {
+        "status": "??",
+        "path": "profile/attn-o-decode-packed-baseline-20260723/harness/synthetic_reference.py"
+      }
+    ],
+    "cuda_visible_devices": "0",
+    "torch": "2.11.0+cu130",
+    "deep_gemm": "0.1.4",
+    "sgl_kernel": "0.4.4",
+    "cuda": "13.0",
+    "gpu": "NVIDIA B200",
+    "gpu_capability": "10.0",
+    "gpu_memory_gb": 191.5,
+    "gpu_count": 1,
+    "driver": "610.43.02\n610.43.02\n610.43.02\n610.43.02"
+  },
+  "cost_model": {
+    "gpu": "NVIDIA B200",
+    "hbm_bytes_per_s": 8000000000000.0,
+    "peak_flops_fp8": 4500000000000000.0,
+    "peak_flops_bf16": 2250000000000000.0,
+    "source": "rewardbench (PR2) + testbench/harness/profile.py; opbench/mfu.py's 7.7e12 not used"
+  },
+  "per_shape": [
+    {
+      "uuid": "glm52-o_proj_decode-M16",
+      "axes": {
+        "M": 16,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.056400000000000006,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 98304,
+      "cosine": 0.9999999999999999,
+      "best_fit_scale": 0.9999999999999999,
+      "timing_spread": 1.069,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 3221225472.0,
+      "bytes_hbm": 101154816.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 33.16,
+      "candidate_us_lo": 33.039,
+      "candidate_us_hi": 33.44,
+      "reference_us": 52.729,
+      "reference_us_lo": 52.608,
+      "reference_us_hi": 56.257,
+      "samples": 10,
+      "candidate_us_p90": 33.397,
+      "reference_us_p10": 52.652,
+      "conservative_quantile": 0.9,
+      "speedup": 1.5901,
+      "speedup_conservative": 1.5765,
+      "speedup_optimistic": 1.6154,
+      "shape_verdict": "win",
+      "bound": "memory",
+      "arithmetic_intensity": 31.844509232264333,
+      "ridge": 562.5,
+      "reward": 0.38131338962605554,
+      "reference_reward": 0.23979768344893965,
+      "achieved_tflops": 97.14190205066345,
+      "achieved_gbps": 3050.507117008444,
+      "compute_util": 0.02158708934459188,
+      "bw_util": 0.3813133896260555
+    },
+    {
+      "uuid": "glm52-o_proj_decode-M32",
+      "axes": {
+        "M": 32,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.056400000000000006,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 196608,
+      "cosine": 1.0,
+      "best_fit_scale": 1.0,
+      "timing_spread": 1.122,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 6442450944.0,
+      "bytes_hbm": 101621760.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 34.128,
+      "candidate_us_lo": 34.048,
+      "candidate_us_hi": 34.304,
+      "reference_us": 54.017,
+      "reference_us_lo": 53.471,
+      "reference_us_hi": 59.999,
+      "samples": 10,
+      "candidate_us_p90": 34.276,
+      "reference_us_p10": 53.803,
+      "conservative_quantile": 0.9,
+      "speedup": 1.5828,
+      "speedup_conservative": 1.5697,
+      "speedup_optimistic": 1.7336,
+      "shape_verdict": "win",
+      "bound": "memory",
+      "arithmetic_intensity": 63.39637243047159,
+      "ridge": 562.5,
+      "reward": 0.3722054309845949,
+      "reference_reward": 0.2351615232241702,
+      "achieved_tflops": 188.77179298674852,
+      "achieved_gbps": 2977.6434478767587,
+      "compute_util": 0.041949287330388565,
+      "bw_util": 0.37220543098459485
+    }
+  ],
+  "aggregate": {
+    "min_speedup": 1.5828,
+    "geomean_speedup": 1.5865,
+    "min_speedup_conservative": 1.5697,
+    "best_reward": 0.3813,
+    "worst_reward": 0.3722,
+    "worst_calc_diff": 0.0,
+    "shapes_evaluated": 2,
+    "complete_sweep": true,
+    "timing_unstable_shapes": [],
+    "shapes_won": 2,
+    "shapes_regressed": 0,
+    "shapes_neutral": 0,
+    "regressed_shapes": []
+  },
+  "verdict": {
+    "correct": true,
+    "performance_ok": true,
+    "status": "CORRECT",
+    "exit_code": 0,
+    "terminal_state": "COMPLETE_WIN",
+    "terminal_reason": "correct on every shape, at least one shape won, and no shape regressed"
+  }
+}
+RESULT_JSON_END

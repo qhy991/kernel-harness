@@ -1,0 +1,86 @@
+--- /dev/null	2026-07-14 04:38:51.608000000 +0000
++++ profile/attn-o-decode-packed-baseline-20260723/harness/compiled_nk_candidate.py	2026-07-23 10:11:03.588488246 +0000
+@@ -0,0 +1,50 @@
++"""Production-ABI O-projection experiment using DeepGEMM ``compiled_dims='nk'``.
++
++The serving-native inputs already contain the packed int32 UE8M0 scales used by
++stock SGLang on Blackwell.  This candidate does not repack, copy, or otherwise
++adapt them.  It changes only DeepGEMM's compile-specialization policy and keeps
++the stock callable as a fail-closed fallback for every unsupported bucket.
++"""
++
++from __future__ import annotations
++
++import deep_gemm
++
++
++_SUPPORTED_M = frozenset({16, 32})
++_N = 6144
++_K = 16384
++
++
++def _is_supported(inputs, torch) -> bool:
++    x = inputs["x_fp8"]
++    weight = inputs["weight_fp8"]
++    return (
++        x.ndim == 2
++        and weight.ndim == 2
++        and tuple(weight.shape) == (_N, _K)
++        and int(x.shape[0]) in _SUPPORTED_M
++        and int(x.shape[1]) == _K
++        and x.is_contiguous()
++        and weight.is_contiguous()
++        and inputs["x_scale"].dtype == torch.int32
++        and inputs["weight_scale"].dtype == torch.int32
++        and list(inputs["block_size"]) == [128, 128]
++    )
++
++
++def run(inputs, runtime):
++    torch = runtime.torch
++    if not _is_supported(inputs, torch):
++        return runtime.reference(inputs)
++
++    x = inputs["x_fp8"]
++    weight = inputs["weight_fp8"]
++    out = x.new_empty((x.shape[0], weight.shape[0]), dtype=torch.bfloat16)
++    deep_gemm.fp8_gemm_nt(
++        (x, inputs["x_scale"]),
++        (weight, inputs["weight_scale"]),
++        out,
++        compiled_dims="nk",
++    )
++    return out
+--- /dev/null	2026-07-14 04:38:51.608000000 +0000
++++ profile/attn-o-decode-packed-baseline-20260723/harness/integrated_o_proj_candidate.py	2026-07-23 10:31:48.262122352 +0000
+@@ -0,0 +1,30 @@
++"""Exercise SGLang's existing o_proj GLM-5.2 dispatch on the production ABI."""
++
++from __future__ import annotations
++
++import os
++
++
++def run(inputs, runtime):
++    from sglang.srt.layers.glm52_opt.context import op_context, set_forward_mode
++    from sglang.srt.layers.glm52_opt.dispatch import try_dispatch_fp8_gemm
++    from sglang.srt.model_executor.forward_batch_info import ForwardMode
++
++    m = int(inputs["x_fp8"].shape[0])
++    os.environ["SGLANG_GLM52_OPT"] = "1"
++    os.environ["SGLANG_GLM52_OPT_PROFILE"] = "serving_safe"
++    os.environ["SGLANG_GLM52_OPT_OPS"] = "o_proj"
++    os.environ["SGLANG_GLM52_OPT_M_BUCKETS"] = f"o_proj:{m}"
++    set_forward_mode(ForwardMode.DECODE, m)
++    with op_context("o_proj"):
++        out = try_dispatch_fp8_gemm(
++            inputs["x_fp8"],
++            inputs["weight_fp8"],
++            inputs["x_scale"],
++            inputs["weight_scale"],
++            inputs["block_size"],
++            runtime.torch.bfloat16,
++        )
++    if out is None:
++        raise RuntimeError("SGLang o_proj dispatch unexpectedly selected stock fallback")
++    return out

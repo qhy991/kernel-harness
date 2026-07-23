@@ -1,0 +1,110 @@
+# 10 result(s)
+
+## [Bug] DeepGemm: Fix TypeError: per_block_cast_to_fp8() missing 1 required positional argument: 'use_ue8m0' for SM100
+- **id**: `pr-vllm-21187`
+- **type**: `source-pr`
+- **path**: `sources/prs/vllm/PR-21187.md`
+- **architectures**: ['sm100']
+- **tags**: ['fp8', 'gemm']
+- **hardware_features**: ['fp8']
+- **kernel_types**: ['gemm']
+- **languages**: ['python']
+
+## Fused MoE — FP8 Block-Scale Routing + Dual GEMM
+- **id**: `kernel-fused-moe`
+- **type**: `wiki-kernel`
+- **path**: `wiki/kernels/fused-moe.md`
+- **architectures**: ['sm100', 'sm100a', 'sm90']
+- **confidence**: source-reported
+- **reproducibility**: snippet
+- **tags**: ['moe', 'fused-kernel', 'fp8', 'block-scale', 'kernel-fusion', 'warp-specialization', 'grouped-gemm', 'gated-dual-gemm']
+- **kernel_types**: ['moe', 'fused-kernel', 'grouped-gemm', 'gated-dual-gemm']
+- **languages**: ['cuda-cpp', 'cute-dsl', 'triton']
+- **perf**: 1262 TFLOPS on B200 (fp8, topk=8, experts=32, hidden=7168, intermediate=2048, batch=4096)
+- **sources**: ['contest-flashinfer-track-a', 'blog-deepgemm', 'pr-vllm-23696']
+
+## feat: enable deepgemm jit for fp8 block-scale on SM90
+- **id**: `pr-flashinfer-1969`
+- **type**: `source-pr`
+- **path**: `sources/prs/flashinfer/PR-1969.md`
+- **architectures**: ['sm100', 'sm90']
+- **tags**: ['block-scale', 'fp8', 'gemm']
+- **hardware_features**: ['block-scale', 'fp8']
+- **kernel_types**: ['gemm']
+- **languages**: ['cuda-cpp']
+
+## DeepGEMM — FP8 GEMM with Fine-Grained Scaling
+- **id**: `kernel-deepgemm`
+- **type**: `wiki-kernel`
+- **path**: `wiki/kernels/deepgemm.md`
+- **architectures**: ['sm100', 'sm90']
+- **confidence**: source-reported
+- **reproducibility**: snippet
+- **tags**: ['gemm', 'fp8', 'fine-grained-quantization', 'block-scale']
+- **kernel_types**: ['gemm', 'grouped-gemm']
+- **languages**: ['cuda-cpp', 'ptx']
+- **perf**: 1550 TFLOPS on H800 (fp8, M=4096, N=4096, K=4096)
+- **sources**: ['blog-deepgemm', 'pr-deepgemm-304', 'pr-cutlass-2139', 'pr-vllm-23696']
+
+## FP8 Block-Scale GEMM
+- **id**: `kernel-fp8-block-scale-gemm`
+- **type**: `wiki-kernel`
+- **path**: `wiki/kernels/fp8-block-scale-gemm.md`
+- **architectures**: ['sm100', 'sm90']
+- **confidence**: source-reported
+- **reproducibility**: snippet
+- **tags**: ['gemm', 'fp8', 'block-scale', 'fine-grained-quantization', 'tcgen05', 'wgmma']
+- **kernel_types**: ['gemm']
+- **languages**: ['cuda-cpp', 'cute-dsl']
+- **perf**: 1550 TFLOPS on H800 (fp8, M=4096, N=4096, K=4096)
+- **sources**: ['blog-deepgemm', 'doc-cutlass-blackwell', 'doc-cutlass-changelog-sm100']
+
+## DeepGEMM — FP8 GEMM Library
+- **id**: `blog-deepgemm`
+- **type**: `source-blog`
+- **path**: `sources/blogs/deepgemm.md`
+- **architectures**: ['sm100', 'sm90']
+- **tags**: ['gemm', 'fp8', 'fine-grained-quantization', 'block-scale', 'jit-compilation', 'tcgen05', 'wgmma']
+
+##  [Feature] Integrate SM100 DeepGEMM support
+- **id**: `pr-vllm-20087`
+- **type**: `source-pr`
+- **path**: `sources/prs/vllm/PR-20087.md`
+- **architectures**: ['sm100', 'sm90']
+- **tags**: ['fp8', 'gemm', 'kernel-fusion', 'moe', 'quantization']
+- **techniques**: ['kernel-fusion']
+- **hardware_features**: ['fp8']
+- **kernel_types**: ['gemm', 'moe', 'quantization']
+- **languages**: ['triton']
+
+## tests: skip non SM100/103 for grouped deepgemm
+- **id**: `pr-flashinfer-1767`
+- **type**: `source-pr`
+- **path**: `sources/prs/flashinfer/PR-1767.md`
+- **architectures**: ['sm100']
+- **tags**: ['fp8', 'gemm']
+- **hardware_features**: ['fp8']
+- **kernel_types**: ['gemm']
+- **languages**: ['python']
+
+## [Performance][B200] Fix deepgemm prologue
+- **id**: `pr-vllm-27897`
+- **type**: `source-pr`
+- **path**: `sources/prs/vllm/PR-27897.md`
+- **architectures**: ['sm100', 'sm90']
+- **tags**: ['fp8', 'gemm', 'kernel-fusion', 'moe', 'quantization']
+- **techniques**: ['kernel-fusion']
+- **hardware_features**: ['fp8']
+- **kernel_types**: ['gemm', 'moe', 'quantization']
+- **languages**: ['python']
+
+## [Bugfix] Fix DeepGemm E8M0 accuracy degradation for Qwen3.5 FP8 on Blackwell
+- **id**: `pr-vllm-38083`
+- **type**: `source-pr`
+- **path**: `sources/prs/vllm/PR-38083.md`
+- **architectures**: ['sm100']
+- **tags**: ['fp4', 'fp8', 'gemm', 'nvfp4', 'quantization']
+- **hardware_features**: ['fp4', 'fp8', 'nvfp4']
+- **kernel_types**: ['gemm', 'quantization']
+- **languages**: ['python']
+
