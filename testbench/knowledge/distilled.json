@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -195,6 +195,25 @@
       "recurring": false
     },
     {
+      "class": "memory-bandwidth::serving-safe-registry-bucket",
+      "bottleneck": "memory-bandwidth",
+      "technique": "serving-safe-registry-bucket",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_gate"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The contract-preserving path added host policy and telemetry work without changing the device kernel, and the containing local compute region regressed."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "memory-bandwidth::restore-production-wrapper",
       "bottleneck": "memory-bandwidth",
       "technique": "restore-production-wrapper",
@@ -233,6 +252,44 @@
       "recurring": false
     },
     {
+      "class": "memory-bandwidth::process-global-output-reuse",
+      "bottleneck": "memory-bandwidth",
+      "technique": "process-global-output-reuse",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_gate"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "A process-global tensor aliases concurrent requests, streams, and graph instances, while the warmed stock path already issues no timed CUDA allocation API."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "memory-bandwidth::packed-ue8m0-wrapper-bypass",
+      "bottleneck": "memory-bandwidth",
+      "technique": "packed-ue8m0-wrapper-bypass",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_gate"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The direct floor removed required hooks, recipes, policy, and overlap contracts while its containing local compute region remained below the production promotion threshold."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "memory-bandwidth::packed-deepgemm-lower-op",
       "bottleneck": "memory-bandwidth",
       "technique": "packed-deepgemm-lower-op",
@@ -265,6 +322,25 @@
       ],
       "whys": [
         "The quick no-baseline sweep showed no credible dual-shape direction: lower SM counts hurt M=16 or only tied M=32 within noise, so no setting justified a final merge."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "memory-bandwidth::deepgemm-default-packed-arguments",
+      "bottleneck": "memory-bandwidth",
+      "technique": "deepgemm-default-packed-arguments",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_gate"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Both forms launched the same exact W13 symbol with no scale-path kernel, so argument spelling exposed no device work to remove."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

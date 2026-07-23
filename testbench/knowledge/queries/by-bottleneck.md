@@ -17,6 +17,7 @@
 
 ## memory-bandwidth
 
+- `glm52--moe_gate_proj_decode--b200--20260723a` [no-win] moe_gate/decode — When DeepEP already supplies packed integer UE8M0 scales, first prove the timed kernel sequence before adding an adapter. For small-M fused MoE decode, a wrapper-only gain must survive SwiGLU, W2, communication, graph, and end-to-end gates; otherwise retain the library kernel and stock fallback.
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
 ## other

@@ -25,6 +25,10 @@
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 
+## deepgemm-default-packed-arguments
+
+- `glm52--moe_gate_proj_decode--b200--20260723a` [no-win] moe_gate/decode — When DeepEP already supplies packed integer UE8M0 scales, first prove the timed kernel sequence before adding an adapter. For small-M fused MoE decode, a wrapper-only gain must survive SwiGLU, W2, communication, graph, and end-to-end gates; otherwise retain the library kernel and stock fallback.
+
 ## deepgemm-num-sms-sweep
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
@@ -81,9 +85,17 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## packed-ue8m0-wrapper-bypass
+
+- `glm52--moe_gate_proj_decode--b200--20260723a` [no-win] moe_gate/decode — When DeepEP already supplies packed integer UE8M0 scales, first prove the timed kernel sequence before adding an adapter. For small-M fused MoE decode, a wrapper-only gain must survive SwiGLU, W2, communication, graph, and end-to-end gates; otherwise retain the library kernel and stock fallback.
+
 ## preserve-device-tensor-scales
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
+
+## process-global-output-reuse
+
+- `glm52--moe_gate_proj_decode--b200--20260723a` [no-win] moe_gate/decode — When DeepEP already supplies packed integer UE8M0 scales, first prove the timed kernel sequence before adding an adapter. For small-M fused MoE decode, a wrapper-only gain must survive SwiGLU, W2, communication, graph, and end-to-end gates; otherwise retain the library kernel and stock fallback.
 
 ## raw-deepgemm-fp8-gemm-nt
 
@@ -105,6 +117,10 @@
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714b` [no-win] Routed Expert Gate+Up NVFP4/decode — For GLM-5.2 NVFP4 MoE decode on sm_100, enabling FlashInfer PDL may shift median latency by about 1-2%, but it is not stable enough to satisfy the conservative gate on the M=16/32 sweep. The main remaining headroom is likely reducing fixed TRT-LLM runner overhead or exposing a gate-up-only primitive instead of timing the fused MoE path.
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714a` [no-win] Routed Expert Gate+Up NVFP4/decode — For a new SGLang NVFP4 MoE task, first validate the exact FlashInfer TRT-LLM packed tensor and scale contract separately from FP8 DeepGEMM. A pass-through baseline is useful for contract validation but provides no speedup; future work must reduce TRTLLM runner overhead or expose a gate-up-only primitive for the M=16/32 decode regime.
+
+## serving-safe-registry-bucket
+
+- `glm52--moe_gate_proj_decode--b200--20260723a` [no-win] moe_gate/decode — When DeepEP already supplies packed integer UE8M0 scales, first prove the timed kernel sequence before adding an adapter. For small-M fused MoE decode, a wrapper-only gain must survive SwiGLU, W2, communication, graph, and end-to-end gates; otherwise retain the library kernel and stock fallback.
 
 ## sgl-kernel-fused-swiglu-quant
 
