@@ -79,11 +79,13 @@ def main() -> int:
             writer.writeheader()
             writer.writerows(rows)
 
+    pair_counts = sorted({row["pairs"] for row in rows})
+    pair_description = "/".join(str(value) for value in pair_counts)
     lines = [
         "# Complete indexer and selected-DSA paired summary",
         "",
-        "Every series uses 60 same-process, alternating A/B pairs under "
-        "bidirectional CUDA-graph capture.",
+        f"Every series uses {pair_description} same-process, alternating A/B "
+        "pairs under bidirectional CUDA-graph capture.",
         "",
         "| Workload | Candidate | Series speedups | Median | Min | 3% in every series | Correct |",
         "|---|---|---|---:|---:|---|---|",
