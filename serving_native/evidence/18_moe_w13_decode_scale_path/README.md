@@ -34,5 +34,15 @@ evidence only.
 - `raw/`: serialized paired component and EP4 campaign outputs.
 - `profiles/`: Nsight Systems/Compute reports and derived analysis.
 
-The final disposition and exact fallback policy are recorded only after all
-locally feasible campaigns and profiles finish.
+## Current progress
+
+The clean locked component campaign at `raw/component_20260723a` completed
+110/110 manifest rows: 90 paired timing records and 20 graph checks. Its strict
+reducer passed with zero errors. The safe registry arm is neutral at the
+isolated W13 kernel but regresses both the W13 handoff and full local compute
+region. The non-promotable direct-call ceiling improves the handoff by about 5%
+but the containing local compute region by only about 2%, below the 3% gate.
+
+Nsight collection and the four-rank full-region diagnostic remain in progress.
+The final disposition and exact fallback policy are recorded only after those
+locally feasible lanes finish.

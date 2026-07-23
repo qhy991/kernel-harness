@@ -9,6 +9,8 @@ goal are invoked through
 | 2026-07-23 (earlier session) | Formal component campaign | Exit 75; no output directory created |
 | 2026-07-23T13:53Z | EP4 registry fresh-input smoke | Exit 75; no CUDA work launched |
 | 2026-07-23T13:57Z | EP4 registry fresh-input smoke retry | Lock acquired; M16 registry hit and initial/fresh correctness passed |
+| 2026-07-23T14:02Z | Formal component campaign | Lock acquired; 110/110 rows and strict reducer passed |
+| 2026-07-23T14:12Z--14:23Z | Nsight collection retries | Exit 75 on three attempts; no profile directory created |
 
 An exit-75 attempt is scheduling information, not benchmark evidence. CPU-only
 work continued, and no direct/unlocked GPU command was used.

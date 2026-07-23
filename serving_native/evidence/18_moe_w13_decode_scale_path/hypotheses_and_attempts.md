@@ -25,7 +25,15 @@ promotion evidence.
 - Risk: this floor drops the compilation hook, registry policy, recipes, and
   future overlap return semantics. It is non-promotable even if faster.
 - Rollback: use the unchanged production wrapper.
-- Status: formal paired component and profiler campaigns pending.
+- Result: the grouped W13 kernel is neutral (M16 `0.999789x`, M32
+  `1.001264x`), the allocation-plus-launch handoff improves by
+  `1.051645x`/`1.049509x`, and the W13->SwiGLU+quant->W2 region improves by
+  only `1.020243x`/`1.020617x`. All are paired pooled p50 values over 30
+  samples, and all three direct trial medians are above one for the handoff.
+- Decision: useful upper bound, rejected for deployment. Even removing every
+  omitted wrapper cost cannot clear the 3% local compute-region gate, and this
+  arm does not preserve the required wrapper contracts.
+- Profiler status: pending.
 
 ## H2: passing DeepGEMM's default arguments changes launch behavior
 
@@ -35,7 +43,11 @@ promotion evidence.
 - Purpose: decompose whether the stock wrapper's call shape or explicit packed
   flag accounts for the gap.
 - Risk: diagnostic only; it bypasses SGLang contracts.
-- Status: formal paired component campaign pending.
+- Result: isolated W13 remains neutral (`1.000845x`/`1.000531x`) while
+  handoff speedup is `1.050820x`/`1.049857x`. This matches the explicit
+  packed-flag direct floor.
+- Decision: the flag is not the source of a device-kernel gain; the delta is
+  outside the W13 kernel.
 
 ## H3: output allocation/reuse is the binding handoff overhead
 
@@ -45,7 +57,11 @@ promotion evidence.
 - Expected effect: expose the allocation floor around W13-to-SwiGLU handoff.
 - Risk: a shared serving buffer can race across batches, streams, graphs, or
   overlap. This is explicitly unsafe and cannot be promoted.
-- Status: formal paired handoff and graph-liveness campaign pending.
+- Result: paired p50 is `1.028593x` at M16 and `1.030376x` at M32, with
+  p10 only `0.987557x`/`0.991520x`. Both five-replay graph checks pass.
+- Decision: reject. M16 is below threshold, M32 is only barely above it with a
+  losing lower tail, and the process-global lifetime is invalid for serving
+  concurrency/streams/graph instances.
 
 ## H4: the existing SGLang registry can retain policy while removing avoidable
 dispatch overhead
@@ -60,8 +76,15 @@ dispatch overhead
 - Required evidence: registry hit record, fresh-input correctness, graph
   liveness, component paired distribution, complete region, and server
   end-to-end.
-- Status: development smoke reached the intended hit path; formal component,
-  EP4 diagnostic, and external EP8 server acceptance remain.
+- Result: all 18 formal command logs contain the expected M16/M32 W13 hit, all
+  paired/fresh correctness checks pass, and all six registry graph checks pass.
+  The isolated W13 is neutral (`1.000106x`/`1.000000x`), but handoff regresses
+  to `0.942145x`/`0.939075x` and the local compute region regresses to
+  `0.936690x`/`0.936990x`. Every handoff and compute-region trial median is
+  below one.
+- Decision: reject locally. The only contract-preserving configuration attempt
+  adds host dispatch/telemetry work without changing device GEMM work.
+- Remaining scope: EP4 diagnostic and external EP8/server acceptance.
 
 ## H5: a component gain survives dispatch-to-combine
 
@@ -77,7 +100,9 @@ dispatch overhead
 ## Source optimization decision boundary
 
 No source patch will replace the stock W13 path merely because H1/H3 wins.
-Source work is justified only by profiler evidence identifying a removable
-production cost while preserving hooks, recipes, overlap, streams, graph
-capture, and current-input liveness. If the only measurable gain requires
-dropping one of those contracts, the correct disposition is no replacement.
+The direct compute-region result is a measured ceiling on removing the whole
+wrapper path and is already below 3%. The reached configuration attempt is
+strictly slower. Source work is therefore justified only if profiling reveals
+additional removable work not represented by that ceiling while preserving
+hooks, recipes, overlap, streams, graph capture, and current-input liveness.
+If it does not, the correct disposition is no replacement.
