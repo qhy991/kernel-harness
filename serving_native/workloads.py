@@ -390,6 +390,49 @@ def _add_four_gpu_lane() -> None:
 
     for m in _DECODE_M_BUCKETS:
         suffix = f"m{m}"
+        name = f"tp4_indexer_dsa_decode_{suffix}"
+        WORKLOADS[name] = Workload(
+            name,
+            "indexer_dsa_containing_region",
+            "decode",
+            world_size,
+            (
+                "Indexer._fused_q_prepare_and_store -> "
+                "Indexer._get_topk_paged -> "
+                "flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla"
+            ),
+            dict(
+                batch=m,
+                hidden=6144,
+                q_lora_rank=2048,
+                wq_output=4096,
+                wk_weights_output=160,
+                index_heads=32,
+                index_head_dim=128,
+                rope_head_dim=64,
+                context=8192,
+                index_topk=2048,
+                page_size=64,
+                max_position_embeddings=1048576,
+                rope_theta=8000000.0,
+                rope_scaling=None,
+                is_neox_style=False,
+                layer_norm_eps=1e-6,
+                fp8_block_size=[128, 128],
+                dsa_heads=64,
+                dsa_head_dim=576,
+                graph_mode="cuda_graph_decode",
+                production_topology=(
+                    "TP4/DP4 diagnostic only; not TP8/DP8 acceptance"
+                ),
+                include_dsa=True,
+            ),
+            (
+                "Four-rank diagnostic of the rank-local indexer plus TRT-LLM "
+                "DSA region; latency is the maximum across ranks."
+            ),
+        )
+
         for collective, family, symbol in (
             (
                 "allgather",

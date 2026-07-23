@@ -70,6 +70,12 @@ CUDA_VISIBLE_DEVICES=0,1,2,3 \
   serving_native/run.sh tp4_allreduce_decode_m32 \
   --candidate serving_native/candidates/allreduce_torch.py
 
+# Four-rank diagnostic only: maximum rank-local indexer + DSA latency
+CUDA_VISIBLE_DEVICES=0,1,2,3 \
+  serving_native/run.sh tp4_indexer_dsa_decode_m16 \
+  --execution-mode cuda_graph \
+  --candidate serving_native/candidates/indexer_region_cutedsl.py
+
 # Four-GPU DeepEP low-latency dispatch/combine
 CUDA_VISIBLE_DEVICES=0,1,2,3 \
   serving_native/run.sh ep4_deepep_ll_dispatch_decode_m16

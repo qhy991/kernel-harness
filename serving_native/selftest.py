@@ -40,6 +40,8 @@ def main() -> int:
     assert "deepep_ll_combine_decode_m32" in names
     assert "tp4_allreduce_decode_m16" in names
     assert "tp4_allreduce_decode_m32" in names
+    assert "tp4_indexer_dsa_decode_m16" in names
+    assert "tp4_indexer_dsa_decode_m32" in names
     assert "tp4_allgather_decode_m16" in names
     assert "ep4_deepep_ll_dispatch_decode_m16" in names
     assert "ep4_deepep_ll_combine_decode_m32" in names
@@ -82,7 +84,11 @@ def main() -> int:
             assert workload.params["page_size"] == 64
             assert workload.params["index_heads"] == 32
             assert workload.params["index_head_dim"] == 128
-            assert workload.params["production_topology"] == "TP8/DP8/EP8"
+            if workload.world_size == 1:
+                assert workload.params["production_topology"] == "TP8/DP8/EP8"
+            else:
+                assert workload.world_size == 4
+                assert "diagnostic only" in workload.params["production_topology"]
             assert workload.params["include_dsa"] == (
                 workload.family == "indexer_dsa_containing_region"
             )

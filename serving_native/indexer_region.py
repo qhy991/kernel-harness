@@ -384,7 +384,7 @@ class IndexerContainingRegion:
             "score_mode": "split",
             "topk_transform": "topk_transform_512_v2",
             "graph_mode": "cuda_graph_decode",
-            "production_topology": "TP8/DP8/EP8; rank-local M is not divided",
+            "production_topology": self.params["production_topology"],
             "batch": self.params["batch"],
             "context": self.params["context"],
             "num_sms": self.inputs["num_sms"],
