@@ -1,0 +1,87 @@
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-8396.qdstrm'
+[1/1] [0%                          ] nsys_mixed_score_balanced.nsys-repProcessing events...
+[1/1] [0%                          ] nsys_mixed_score_balanced.nsys-rep[1/1] [==========48%               ] nsys_mixed_score_balanced.nsys-rep[1/1] [=======================96%  ] nsys_mixed_score_balanced.nsys-rep[1/1] [========================98% ] nsys_mixed_score_balanced.nsys-rep[1/1] [========================100%] nsys_mixed_score_balanced.nsys-rep[1/1] [========================100%] nsys_mixed_score_balanced.nsys-rep
+{
+  "correctness": "PASS",
+  "output_dtype": "torch.int32",
+  "output_shape": [
+    4096,
+    2048
+  ],
+  "runtime_metadata": {
+    "balanced_candidate_max_rows": 2048,
+    "batch_size_local": 16,
+    "chunked": true,
+    "clean_logits": false,
+    "current_forward_skips_logits": false,
+    "expanded_seq_len_max": 32768,
+    "expanded_seq_len_min": 1985,
+    "extend_lens": [
+      64,
+      64,
+      128,
+      128,
+      192,
+      192,
+      256,
+      256,
+      256,
+      256,
+      384,
+      384,
+      384,
+      384,
+      384,
+      384
+    ],
+    "free_memory_bytes_at_build": 190320672768,
+    "graph_split_short_extend_skips_inside_split": true,
+    "k_count": 241664,
+    "k_range": [
+      0,
+      241664
+    ],
+    "logits_budget_contract": "min(free_cuda_bytes * 0.2, total_cuda_bytes * (1 - mem_fraction_static) * 0.2, total_cuda_bytes * 0.3)",
+    "logits_bytes": 3959422976,
+    "mqa_backend": "deep_gemm.fp8_mqa_logits",
+    "pipeline_parallel_size": 1,
+    "pipeline_recv_reserved_sms": 0,
+    "production_logits_budget_bytes": 3063848894,
+    "production_symbol_invoked": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._get_topk_ragged",
+    "q_count": 4096,
+    "seq_lens": [
+      2048,
+      2048,
+      4096,
+      4096,
+      8192,
+      8192,
+      8192,
+      8192,
+      16384,
+      16384,
+      16384,
+      16384,
+      32768,
+      32768,
+      32768,
+      32768
+    ],
+    "short_extend_without_speculative_skips_logits": true,
+    "sm_count": 148,
+    "stock_chunk_rows": [
+      3169,
+      927
+    ],
+    "topk": 2048,
+    "topk_backend": "sgl-kernel",
+    "topk_transform": "paged",
+    "total_memory_bytes": 191490555904
+  },
+  "task": "indexer_score_prefill_m4096_mixed",
+  "variant": "balanced"
+}
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/profile/indexer-score-prefill-20260723T142005Z-mixed-confirmation/reports/nsys_mixed_score_balanced.nsys-rep
