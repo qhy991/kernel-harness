@@ -152,8 +152,10 @@ class Runtime:
             return self._build_packed_fp8_gemm()
         if family == "bf16_linear":
             return self._build_bf16_linear()
-        if family == "moe_grouped_masked":
+        if family in ("moe_grouped_masked", "moe_grouped_masked_nvfp4"):
             return self._build_moe_grouped_masked()
+        if family == "moe_compute_region":
+            return self._build_moe_compute_region()
         if family == "moe_swiglu_quant":
             return self._build_moe_swiglu_quant()
         if family == "dsa_trtllm":
@@ -163,7 +165,10 @@ class Runtime:
         if family == "allreduce":
             return self._build_allreduce()
         if family.startswith("deepep_"):
-            return self._build_deepep()
+            inputs = self._build_deepep()
+            if family == "deepep_ll_moe_region":
+                return self._add_deepep_region_weights(inputs)
+            return inputs
         raise NotImplementedError(f"unsupported family: {family}")
 
     def _build_packed_fp8_gemm(self) -> dict[str, Any]:
@@ -262,31 +267,44 @@ class Runtime:
             )
             for expert in range(experts)
         ]
-        weight_pairs = [
-            deep_gemm.utils.math.per_block_cast_to_fp8(
-                weights_bf16[expert], use_ue8m0=True
-            )
-            for expert in range(experts)
-        ]
+        is_nvfp4 = self.workload.family == "moe_grouped_masked_nvfp4"
+        if is_nvfp4:
+            weight_pairs = [
+                deep_gemm.utils.per_token_cast_to_fp4(
+                    weights_bf16[expert],
+                    use_ue8m0=True,
+                    gran_k=p["weight_recipe"][1],
+                )
+                for expert in range(experts)
+            ]
+        else:
+            weight_pairs = [
+                deep_gemm.utils.math.per_block_cast_to_fp8(
+                    weights_bf16[expert], use_ue8m0=True
+                )
+                for expert in range(experts)
+            ]
         activation_fp8 = self.torch.stack([pair[0] for pair in activation_pairs])
         activation_scale = self.torch.stack([pair[1] for pair in activation_pairs])
         weight_fp8 = self.torch.stack([pair[0] for pair in weight_pairs])
         weight_scale = self.torch.stack([pair[1] for pair in weight_pairs])
+        activation_recipe = p.get("activation_recipe", (1, 128, 128))
+        weight_recipe = p.get("weight_recipe", (1, 128, 128))
         activation_scale = deep_gemm.transform_sf_into_required_layout(
             activation_scale,
             mn=slab,
             k=k,
-            recipe=(1, 128, 128),
+            recipe=activation_recipe,
             num_groups=experts,
-            is_sfa=True,
+            **({"is_sfa": True} if len(activation_recipe) == 3 else {}),
         )
         weight_scale = deep_gemm.transform_sf_into_required_layout(
             weight_scale,
             mn=n,
             k=k,
-            recipe=(1, 128, 128),
+            recipe=weight_recipe,
             num_groups=experts,
-            is_sfa=False,
+            **({"is_sfa": False} if len(weight_recipe) == 3 else {}),
         )
         del activations_bf16, weights_bf16, activation_pairs, weight_pairs
         if activation_scale.dtype != self.torch.int32 or weight_scale.dtype != self.torch.int32:
@@ -301,7 +319,91 @@ class Runtime:
             ),
             "masked_m": masked_m,
             "expected_m": p["expected_m"],
+            "recipe_a": p.get("activation_recipe"),
+            "recipe_b": p.get("weight_recipe"),
         }
+
+    def _build_grouped_fp8_weight(
+        self, *, experts: int, n: int, k: int, generator_offset: int
+    ):
+        import deep_gemm
+
+        weights_bf16 = self.torch.randn(
+            (experts, n, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(generator_offset),
+        ) * (k**-0.5)
+        pairs = [
+            deep_gemm.utils.math.per_block_cast_to_fp8(
+                weights_bf16[expert], use_ue8m0=True
+            )
+            for expert in range(experts)
+        ]
+        weight_fp8 = self.torch.stack([pair[0] for pair in pairs])
+        weight_scale = self.torch.stack([pair[1] for pair in pairs])
+        weight_scale = deep_gemm.transform_sf_into_required_layout(
+            weight_scale,
+            mn=n,
+            k=k,
+            recipe=(1, 128, 128),
+            num_groups=experts,
+            is_sfa=False,
+        )
+        del weights_bf16, pairs
+        if weight_scale.dtype != self.torch.int32:
+            raise RuntimeError("production MoE weights require packed int32 UE8M0")
+        return weight_fp8, weight_scale
+
+    def _build_moe_compute_region(self) -> dict[str, Any]:
+        inputs = self._build_moe_grouped_masked()
+        p = self.workload.params
+        w2_weight_fp8, w2_weight_scale = self._build_grouped_fp8_weight(
+            experts=p["experts_per_rank"],
+            n=p["w2_n"],
+            k=p["w2_k"],
+            generator_offset=7,
+        )
+        inputs.update(
+            {
+                "w2_weight_fp8": w2_weight_fp8,
+                "w2_weight_scale": w2_weight_scale,
+                "group_size": p["group_size"],
+                "topk": p["topk"],
+                "w2_n": p["w2_n"],
+            }
+        )
+        return inputs
+
+    def _add_deepep_region_weights(
+        self, inputs: dict[str, Any]
+    ) -> dict[str, Any]:
+        p = self.workload.params
+        w13_fp8, w13_scale = self._build_grouped_fp8_weight(
+            experts=p["experts_per_rank"],
+            n=p["w13_n"],
+            k=p["w13_k"],
+            generator_offset=16,
+        )
+        w2_fp8, w2_scale = self._build_grouped_fp8_weight(
+            experts=p["experts_per_rank"],
+            n=p["w2_n"],
+            k=p["w2_k"],
+            generator_offset=17,
+        )
+        inputs.update(
+            {
+                "weight_fp8": w13_fp8,
+                "weight_scale": w13_scale,
+                "w2_weight_fp8": w2_fp8,
+                "w2_weight_scale": w2_scale,
+                "group_size": p["group_size"],
+                "topk": p["topk"],
+                "w2_n": p["w2_n"],
+                "expected_m": p["expected_m"],
+            }
+        )
+        return inputs
 
     def _build_moe_swiglu_quant(self) -> dict[str, Any]:
         p = self.workload.params
@@ -527,7 +629,7 @@ class Runtime:
             return TaskResult(out)
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
-        if family == "moe_grouped_masked":
+        if family in ("moe_grouped_masked", "moe_grouped_masked_nvfp4"):
             from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
                 grouped_gemm_nt_f8f8bf16_masked,
             )
@@ -538,12 +640,16 @@ class Runtime:
                 inputs["out"],
                 inputs["masked_m"],
                 inputs["expected_m"],
+                recipe_a=inputs["recipe_a"],
+                recipe_b=inputs["recipe_b"],
             )
             valid = [
                 inputs["out"][expert, : int(count)]
                 for expert, count in enumerate(inputs["masked_m"].tolist())
             ]
             return TaskResult(valid)
+        if family == "moe_compute_region":
+            return self.run_moe_compute_region(inputs)
         if family == "moe_swiglu_quant":
             from sglang.srt.layers.moe.moe_runner.deep_gemm import (
                 _varlen_deep_gemm_silu_mul_quant,
@@ -603,7 +709,187 @@ class Runtime:
             )
             event.current_stream_wait()
             return TaskResult(combined)
+        if family == "deepep_ll_moe_region":
+            return self.run_deepep_ll_moe_region(inputs)
         raise NotImplementedError(family)
+
+    def run_moe_compute_region(
+        self,
+        inputs: dict[str, Any],
+        *,
+        w13_launcher: Optional[Callable[[dict[str, Any]], Any]] = None,
+    ) -> TaskResult:
+        """Run packed W13 -> SwiGLU/quant -> stock W2 without DeepEP."""
+
+        from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
+            grouped_gemm_nt_f8f8bf16_masked,
+        )
+        from sglang.srt.layers.glm52_opt.context import op_context
+        from sglang.srt.layers.moe.moe_runner.deep_gemm import (
+            _varlen_deep_gemm_silu_mul_quant,
+        )
+
+        if w13_launcher is None:
+            with op_context("moe_gate_proj"):
+                grouped_gemm_nt_f8f8bf16_masked(
+                    (inputs["activation_fp8"], inputs["activation_scale"]),
+                    (inputs["weight_fp8"], inputs["weight_scale"]),
+                    inputs["out"],
+                    inputs["masked_m"],
+                    inputs["expected_m"],
+                    overlap_args=None,
+                    max_block_n=256,
+                    recipe_a=inputs["recipe_a"],
+                    recipe_b=inputs["recipe_b"],
+                )
+        else:
+            w13_launcher(inputs)
+
+        down_input, down_scale = _varlen_deep_gemm_silu_mul_quant(
+            inputs["out"],
+            inputs["masked_m"],
+            group_size=inputs["group_size"],
+            topk=inputs["topk"],
+        )
+        if down_scale.dtype != self.torch.int32:
+            raise RuntimeError("W13-to-W2 handoff did not retain packed UE8M0")
+        down_output = self.torch.empty(
+            (down_input.shape[0], down_input.shape[1], inputs["w2_n"]),
+            device=down_input.device,
+            dtype=self.torch.bfloat16,
+        )
+        with op_context("moe_down_proj"):
+            grouped_gemm_nt_f8f8bf16_masked(
+                (down_input, down_scale),
+                (inputs["w2_weight_fp8"], inputs["w2_weight_scale"]),
+                down_output,
+                inputs["masked_m"],
+                inputs["expected_m"],
+                overlap_args=None,
+                max_block_n=256,
+                recipe_a=None,
+                recipe_b=None,
+            )
+        valid = [
+            down_output[expert, : int(count)]
+            for expert, count in enumerate(inputs["masked_m"].tolist())
+        ]
+        return TaskResult(valid)
+
+    def run_deepep_ll_moe_region(
+        self,
+        inputs: dict[str, Any],
+        *,
+        w13_launcher: Optional[
+            Callable[
+                [
+                    tuple[Any, Any],
+                    tuple[Any, Any],
+                    Any,
+                    Any,
+                    int,
+                ],
+                Any,
+            ]
+        ] = None,
+    ) -> TaskResult:
+        """Run the eager EP4 dispatch-to-combine diagnostic without overlap."""
+
+        from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
+            grouped_gemm_nt_f8f8bf16_masked,
+        )
+        from sglang.srt.layers.glm52_opt.context import op_context
+        from sglang.srt.layers.moe.moe_runner.deep_gemm import (
+            _varlen_deep_gemm_silu_mul_quant,
+        )
+
+        recv_x, masked_m, handle = self._run_deepep_ll_dispatch_raw(inputs)
+        if not isinstance(recv_x, tuple) or len(recv_x) != 2:
+            raise RuntimeError("EP4 W13 requires FP8 values plus packed scales")
+        hidden_states, hidden_scale = recv_x
+        if hidden_scale.dtype != self.torch.int32:
+            raise RuntimeError("EP4 W13 dispatch did not return packed UE8M0")
+
+        gateup = self.torch.empty(
+            (
+                hidden_states.shape[0],
+                hidden_states.shape[1],
+                inputs["weight_fp8"].shape[1],
+            ),
+            device=hidden_states.device,
+            dtype=self.torch.bfloat16,
+        )
+        lhs = (hidden_states, hidden_scale)
+        rhs = (inputs["weight_fp8"], inputs["weight_scale"])
+        if w13_launcher is None:
+            with op_context("moe_gate_proj"):
+                grouped_gemm_nt_f8f8bf16_masked(
+                    lhs,
+                    rhs,
+                    gateup,
+                    masked_m,
+                    inputs["expected_m"],
+                    overlap_args=None,
+                    max_block_n=256,
+                    recipe_a=None,
+                    recipe_b=None,
+                )
+        else:
+            w13_launcher(
+                lhs,
+                rhs,
+                gateup,
+                masked_m,
+                inputs["expected_m"],
+            )
+
+        down_input, down_scale = _varlen_deep_gemm_silu_mul_quant(
+            gateup,
+            masked_m,
+            group_size=inputs["group_size"],
+            topk=inputs["topk"],
+        )
+        if down_scale.dtype != self.torch.int32:
+            raise RuntimeError("EP4 W13-to-W2 handoff did not retain packed UE8M0")
+        down_output = self.torch.empty(
+            (down_input.shape[0], down_input.shape[1], inputs["w2_n"]),
+            device=down_input.device,
+            dtype=self.torch.bfloat16,
+        )
+        with op_context("moe_down_proj"):
+            grouped_gemm_nt_f8f8bf16_masked(
+                (down_input, down_scale),
+                (inputs["w2_weight_fp8"], inputs["w2_weight_scale"]),
+                down_output,
+                masked_m,
+                inputs["expected_m"],
+                overlap_args=None,
+                max_block_n=256,
+                recipe_a=None,
+                recipe_b=None,
+            )
+
+        self._deepep_buffer_facade.set_dispatch_mode_as_low_latency()
+        combined, event, hook = self.deep_ep_buffer.low_latency_combine(
+            x=down_output,
+            topk_idx=inputs["topk_idx"],
+            topk_weights=inputs["topk_weights"],
+            handle=handle,
+            async_finish=False,
+            return_recv_hook=True,
+        )
+        if event is not None and hasattr(event, "current_stream_wait"):
+            event.current_stream_wait()
+        if not callable(hook):
+            raise RuntimeError("production low-latency combine returned no recv hook")
+        hook()
+        return TaskResult(
+            combined,
+            {
+                "diagnostic_scope": "ep4_lower_level_eager_no_overlap",
+                "packed_w13_scale_dtype": str(hidden_scale.dtype),
+            },
+        )
 
     def _run_deepep_normal_dispatch(self, inputs: dict[str, Any], config: Any) -> TaskResult:
         self._deepep_buffer_facade.set_dispatch_mode_as_normal()
@@ -640,7 +926,9 @@ class Runtime:
         observed = (observed_x, recv_ids[valid], recv_weights[valid], tuple(recv_counts))
         return TaskResult(observed, {"handle": handle, "recv_x": recv_x})
 
-    def _run_deepep_ll_dispatch(self, inputs: dict[str, Any]) -> TaskResult:
+    def _run_deepep_ll_dispatch_raw(
+        self, inputs: dict[str, Any]
+    ) -> tuple[Any, Any, Any]:
         self._deepep_buffer_facade.set_dispatch_mode_as_low_latency()
         p = self.workload.params
         recv_x, recv_count, handle, event, hook = self.deep_ep_buffer.low_latency_dispatch(
@@ -655,6 +943,10 @@ class Runtime:
             use_ue8m0=True,
         )
         event.current_stream_wait()
+        return recv_x, recv_count, handle
+
+    def _run_deepep_ll_dispatch(self, inputs: dict[str, Any]) -> TaskResult:
+        recv_x, recv_count, handle = self._run_deepep_ll_dispatch_raw(inputs)
         values = recv_x[0] if isinstance(recv_x, tuple) else recv_x
         scales = recv_x[1] if isinstance(recv_x, tuple) else None
         valid_values = []

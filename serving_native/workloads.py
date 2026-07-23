@@ -131,8 +131,9 @@ def _add_decode_bucket(m: int) -> None:
     )
 
     # DeepEP-LL allocates 128 tokens/rank * EP8 = 1024 rows per local expert.
-    # With M tokens on every rank, this EP rank receives M*topk assignments in
-    # expectation and SGLang selects expected_m=ceil(M*EP*topk/experts).
+    # Keep the plan's fixed expected_m=4/8 lanes intact.  Current SGLang source
+    # uses ``(M * EP * topk + experts) // experts`` (rather than mathematical
+    # ceil), so separately named 5/9 lanes below cover the reachable call ABI.
     moe = dict(
         decode_m=m,
         experts_per_rank=32,
@@ -153,7 +154,23 @@ def _add_decode_bucket(m: int) -> None:
             "moe_grouped_masked",
             dict(**moe, k=6144, n=4096),
             grouped_symbol,
-            "Real fused W13 grouped GEMM after DeepEP low-latency dispatch.",
+            "Plan-named packed-FP8 fused W13 after DeepEP low-latency dispatch.",
+        ),
+        (
+            "moe_w13_grouped_nvfp4_decode",
+            "moe_grouped_masked_nvfp4",
+            dict(
+                **moe,
+                k=6144,
+                n=4096,
+                activation_recipe=(1, 128),
+                weight_recipe=(1, 32),
+            ),
+            grouped_symbol,
+            (
+                "Production ModelOpt NVFP4 fused W13: DeepEP-LL FP8 activation "
+                "with packed FP4 expert weights."
+            ),
         ),
         (
             "moe_swiglu_quant_decode",
@@ -174,6 +191,71 @@ def _add_decode_bucket(m: int) -> None:
         WORKLOADS[name] = Workload(
             name, family, "decode", 1, symbol, params, notes
         )
+
+    compute_symbol = (
+        "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+        "grouped_gemm_nt_f8f8bf16_masked -> "
+        "sglang.srt.layers.moe.moe_runner.deep_gemm."
+        "_varlen_deep_gemm_silu_mul_quant -> "
+        "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+        "grouped_gemm_nt_f8f8bf16_masked"
+    )
+    name = f"moe_compute_region_decode_{suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "moe_compute_region",
+        "decode",
+        1,
+        compute_symbol,
+        dict(
+            **moe,
+            k=6144,
+            n=4096,
+            w2_k=2048,
+            w2_n=6144,
+        ),
+        (
+            "Packed-FP8 W13 -> fused SwiGLU/quant -> packed-FP8 W2 local "
+            "compute region; excludes DeepEP communication and EP8 acceptance."
+        ),
+    )
+
+    current_expected_m = (
+        m * 8 * _COMMON["topk"] + _COMMON["experts"]
+    ) // _COMMON["experts"]
+    current_moe = dict(moe, expected_m=current_expected_m)
+    name = f"moe_w13_grouped_decode_{suffix}_current_source_m{current_expected_m}"
+    WORKLOADS[name] = Workload(
+        name,
+        "moe_grouped_masked",
+        "decode",
+        1,
+        grouped_symbol,
+        dict(**current_moe, k=6144, n=4096),
+        (
+            "Packed-FP8 fused W13 with the exact expected_m produced by current "
+            "SGLang DeepEP source; kept separate from the plan's fixed 4/8 lane."
+        ),
+    )
+    name = f"moe_compute_region_decode_{suffix}_current_source_m{current_expected_m}"
+    WORKLOADS[name] = Workload(
+        name,
+        "moe_compute_region",
+        "decode",
+        1,
+        compute_symbol,
+        dict(
+            **current_moe,
+            k=6144,
+            n=4096,
+            w2_k=2048,
+            w2_n=6144,
+        ),
+        (
+            "Packed-FP8 W13 -> fused SwiGLU/quant -> packed-FP8 W2 using "
+            "current SGLang's reachable expected_m; local compute only."
+        ),
+    )
 
     name = f"dsa_trtllm_decode_{suffix}"
     WORKLOADS[name] = Workload(
@@ -359,6 +441,44 @@ def _add_four_gpu_lane() -> None:
                 dict(deepep_decode),
                 notes,
             )
+
+        expected_m = (
+            m * world_size * _COMMON["topk"] + _COMMON["experts"]
+        ) // _COMMON["experts"]
+        name = f"ep4_deepep_ll_moe_region_decode_{suffix}"
+        WORKLOADS[name] = Workload(
+            name,
+            "deepep_ll_moe_region",
+            "decode",
+            world_size,
+            (
+                "deep_ep.Buffer.low_latency_dispatch -> "
+                "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+                "grouped_gemm_nt_f8f8bf16_masked -> "
+                "sglang.srt.layers.moe.moe_runner.deep_gemm."
+                "_varlen_deep_gemm_silu_mul_quant -> "
+                "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+                "grouped_gemm_nt_f8f8bf16_masked -> "
+                "deep_ep.Buffer.low_latency_combine"
+            ),
+            dict(
+                **deepep_decode,
+                decode_m=m,
+                experts_per_rank=_COMMON["experts"] // world_size,
+                expert_slab=deepep_decode["max_dispatch_tokens"] * world_size,
+                expected_m=expected_m,
+                group_size=128,
+                w13_k=6144,
+                w13_n=4096,
+                w2_k=2048,
+                w2_n=6144,
+            ),
+            (
+                "Lower-level eager no-overlap EP4 diagnostic of the complete "
+                "dispatch-to-combine region; never EP8, production graph, or "
+                "active-overlap acceptance."
+            ),
+        )
 
 
 _add_four_gpu_lane()
