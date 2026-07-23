@@ -108,5 +108,5 @@ def run(inputs, runtime):
     launch(inputs, runtime)
     return [
         inputs["out"][expert, : int(count)]
-        for expert, count in enumerate(inputs["masked_m"].tolist())
+        for expert, count in enumerate(inputs["masked_m_host"])
     ]

@@ -226,7 +226,7 @@ class Runtime:
             ),
         }
 
-    def _fixed_decode_masked_m(self, params: dict[str, Any]):
+    def _fixed_decode_counts(self, params: dict[str, Any]):
         experts = params["experts_per_rank"]
         assignments = params["valid_assignments"]
         generator = self.torch.Generator(device="cpu")
@@ -234,7 +234,10 @@ class Runtime:
         expert_ids = self.torch.randint(
             experts, (assignments,), dtype=self.torch.int64, generator=generator
         )
-        return self.torch.bincount(expert_ids, minlength=experts).to(
+        return self.torch.bincount(expert_ids, minlength=experts)
+
+    def _fixed_decode_masked_m(self, params: dict[str, Any]):
+        return self._fixed_decode_counts(params).to(
             device=self.device, dtype=self.torch.int32
         )
 
@@ -248,7 +251,8 @@ class Runtime:
             p["k"],
             p["n"],
         )
-        masked_m = self._fixed_decode_masked_m(p)
+        masked_m_host = self._fixed_decode_counts(p)
+        masked_m = masked_m_host.to(device=self.device, dtype=self.torch.int32)
         activations_bf16 = self.torch.randn(
             (experts, slab, k),
             device=self.device,
@@ -318,6 +322,10 @@ class Runtime:
                 (experts, slab, n), device=self.device, dtype=self.torch.bfloat16
             ),
             "masked_m": masked_m,
+            # Output slicing is benchmark bookkeeping, not production device
+            # work. Keep the deterministic counts on the host so timed calls
+            # and CUDA graph capture never synchronize on masked_m.tolist().
+            "masked_m_host": tuple(int(value) for value in masked_m_host.tolist()),
             "expected_m": p["expected_m"],
             "recipe_a": p.get("activation_recipe"),
             "recipe_b": p.get("weight_recipe"),
@@ -645,7 +653,7 @@ class Runtime:
             )
             valid = [
                 inputs["out"][expert, : int(count)]
-                for expert, count in enumerate(inputs["masked_m"].tolist())
+                for expert, count in enumerate(inputs["masked_m_host"])
             ]
             return TaskResult(valid)
         if family == "moe_compute_region":
@@ -772,7 +780,7 @@ class Runtime:
             )
         valid = [
             down_output[expert, : int(count)]
-            for expert, count in enumerate(inputs["masked_m"].tolist())
+            for expert, count in enumerate(inputs["masked_m_host"])
         ]
         return TaskResult(valid)
 
