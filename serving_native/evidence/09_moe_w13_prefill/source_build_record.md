@@ -17,6 +17,29 @@ No installed package was modified in place. The DeepGEMM source implementation
 is unchanged; SGLang only exposes opt-in upstream call arguments. The benchmark
 imports the isolated SGLang worktree through `SGLANG_ROOT`.
 
+For the independent EP4 communication diagnostic, the harness venv has no
+`deep_ep` installation. The stock SGLang-pinned wheel was therefore unpacked
+with `pip install --no-deps --target` into this goal's ignored, isolated
+SGLang build path:
+
+```text
+sglang/build/deepep-overlay-goal09
+```
+
+- Upstream source commit: `9af0e0d0e74f3577af1979c9b9e1ac2cad0104ee`.
+- Source/build worktree:
+  `/home/qinhaiyan/glm52-goal-runs/25-deepep_dispatch_combine/sglang/build/DeepEP`.
+- Wheel:
+  `deep_ep-1.2.1+9af0e0d-cp312-cp312-linux_x86_64.whl`.
+- Wheel SHA-256:
+  `f5bec528e02fddf5b3cc92eca8c672e9575cc88699b5372bc2dcf88090e25088`.
+- Goal-local extension SHA-256:
+  `3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0`.
+
+This overlay is activated only by the explicit EP4 campaign `PYTHONPATH`. It
+is not installed into the venv, is not a candidate, and cannot satisfy the
+EP8 production requirement.
+
 ## Source delta
 
 SGLang's `grouped_gemm_nt_f8f8bf16_contig` wrapper accepts four keyword-only
@@ -47,6 +70,13 @@ PYTHONNOUSERSITE=1
 Each result embeds candidate and transitive helper SHA-256 values. The campaign
 log records both repository heads and pre-run status, the runner/workload/
 fixture/wrapper hashes, environment check, and physical GPU identity/clocks.
+
+Profiling uses the original production-ABI runner rather than a copied
+standalone kernel because the exact DeepGEMM JIT dispatcher, packed layouts,
+and launch context are in scope. A fresh run-local JIT cache plus
+`DG_JIT_WITH_LINEINFO=1` provides source/SASS attribution. Stock and PSUM get
+separate full+PM and SourceCounters NCU reports; paired Nsight Systems proves
+the selected `GemmType=1` and `GemmType=5` launches.
 
 ## CPU validation before measurement
 
