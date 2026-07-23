@@ -31,6 +31,8 @@ evidence only.
   which remain external.
 - `model_inventory.md`: configured-root evidence that the exact FP8 checkpoint
   needed for server acceptance is unavailable locally.
+- `knowledge_entry.json`: validated draft for the append-only session record;
+  it intentionally contains no frozen-task result numbers.
 - `ep8_external_acceptance_runbook.md`: exact eight-rank lower-level and server
   acceptance procedure; the lower-level phase alone cannot promote a bucket.
 - `raw/`: serialized paired component and EP4 campaign outputs.
