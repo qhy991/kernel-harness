@@ -44,7 +44,7 @@ for mode in stock overlay; do
       --output "${EVIDENCE_DIR}/raw/${stem}_launch.json" \
       > "${EVIDENCE_DIR}/raw/${stem}.log" 2>&1
     nsys stats \
-      --report cuda_gpu_kern_sum,cuda_api_sum \
+      --report cuda_gpu_kern_sum,cuda_api_sum,nvtx_kern_sum,nvtx_gpu_proj_sum \
       --format csv \
       "${EVIDENCE_DIR}/raw/${stem}.nsys-rep" \
       > "${EVIDENCE_DIR}/raw/${stem}_stats.csv"

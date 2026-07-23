@@ -103,7 +103,19 @@ failed or confounded experiment would erase useful evidence.
 - PTXAS/SASS result: stock and overlay both use 36 registers and 9 barriers.
   Static SASS falls from 1,416 to 1,152 instructions; `UTMASTG.2D` falls
   16→4, `LDTM.16` 32→8, and `STSM.16.MT88.4` 16→4. NCU dynamic counters are
-  still required before the profiler claim is complete.
+  consistent with a smaller output/data footprint rather than fewer tensor
+  instructions. For M16/M32, NCU kernel duration changes
+  136.096→126.976 us (1.071825x) and 136.608→129.696 us (1.053294x).
+  TMA-store instructions and bytes fall 16,384→4,096 and
+  33.554432→8.388608 MB in both buckets; global TMA-load volume falls
+  1,220.542→913.833984 MB. Dynamic UTCMMA and TMA-load instruction counts
+  remain unchanged. Registers remain 36/thread, spills remain zero, and
+  dynamic shared memory rises 213.804→223.020 KB/block.
+- Nsys result: each named `glm52_w13_profile` range projects to exactly one
+  W13 kernel. The single-trace projected GPU time changes
+  133.983→126.303 us (1.060806x) for M16 and 133.983→126.655 us
+  (1.057858x) for M32. These traces corroborate attribution; the alternating
+  median-of-three tables above remain the performance gate.
 - Decision: retain as an opt-in diagnostic implementation only. The clean
   kernel and graph-region results justify external EP8 acceptance, but cannot
   replace that gate.
@@ -136,6 +148,22 @@ failed or confounded experiment would erase useful evidence.
   reports were generated,” so the stats input did not exist.
 - Decision: rerun whole-process tracing (two calls: one warmup plus one target)
   and distinguish stock/overlay by their block-M-specialized kernel names.
+
+## 8. First EP4 full-region attempt
+
+- Hypothesis: run the lower-level EP4 dispatch → W13 → SwiGLU/quant → W2 →
+  combine diagnostic before requesting external EP8 acceptance.
+- Baseline evidence: the first EP4 dispatch and combine component baselines
+  completed and were persisted under `raw/ep4`.
+- Outcome: error during the first full-region reference call.
+- Why: DeepEP returned an `EventOverlap` wrapper whose inner event was `None`
+  for the synchronous `async_finish=False` combine. The diagnostic runner
+  tested only the wrapper and called `current_stream_wait()`, which asserted.
+- Delta for retry: wait only when the wrapper contains an actual event; keep
+  the original partial directory and write the retry to a separately named
+  directory.
+- Risk: this is a diagnostic-harness synchronization fix, not a kernel change;
+  the retry must still establish correctness and paired performance.
 
 ## Promotion boundary
 

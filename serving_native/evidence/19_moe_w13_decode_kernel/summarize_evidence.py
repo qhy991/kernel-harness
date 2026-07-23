@@ -60,6 +60,18 @@ NCU_METRICS = {
         "smsp__average_warps_issue_stalled_wait_per_issue_active.ratio"
     ),
 }
+NCU_BYTE_METRICS = {
+    "dram_read_mbyte",
+    "dram_write_mbyte",
+    "tma_global_load_mbyte",
+    "tma_global_store_mbyte",
+}
+NCU_BYTE_FACTORS = {
+    "byte": 1.0,
+    "Kbyte": 1_000.0,
+    "Mbyte": 1_000_000.0,
+    "Gbyte": 1_000_000_000.0,
+}
 
 
 def _load(path: Path) -> dict[str, Any]:
@@ -221,6 +233,64 @@ def _ncu_summary() -> list[dict[str, Any]]:
     return records
 
 
+def _ncu_comparisons(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    indexed = {
+        (record["mode"], record["bucket"]): record for record in records
+    }
+    comparisons = []
+    for bucket in ("m16", "m32"):
+        stock = indexed[("stock", bucket)]
+        overlay = indexed[("overlay", bucket)]
+        metrics = {}
+        for short_name in NCU_METRICS:
+            stock_metric = stock["metrics"][short_name]
+            overlay_metric = overlay["metrics"][short_name]
+            stock_value = float(stock_metric["value"])
+            overlay_value = float(overlay_metric["value"])
+            stock_unit = stock_metric["unit"]
+            overlay_unit = overlay_metric["unit"]
+            output_unit = stock_unit
+            if short_name in NCU_BYTE_METRICS:
+                try:
+                    stock_value *= NCU_BYTE_FACTORS[stock_unit] / 1_000_000.0
+                    overlay_value *= NCU_BYTE_FACTORS[overlay_unit] / 1_000_000.0
+                except KeyError as error:
+                    raise RuntimeError(
+                        f"unsupported NCU byte unit for {short_name}: {error}"
+                    ) from error
+                output_unit = "Mbyte"
+            elif stock_unit != overlay_unit:
+                raise RuntimeError(
+                    f"NCU unit mismatch for {short_name}: "
+                    f"{stock_unit!r} != {overlay_unit!r}"
+                )
+            ratio = overlay_value / stock_value if stock_value else None
+            metrics[short_name] = {
+                "stock": _round(stock_value),
+                "overlay": _round(overlay_value),
+                "unit": output_unit,
+                "overlay_to_stock_ratio": (
+                    _round(ratio) if ratio is not None else None
+                ),
+                "reduction_pct": (
+                    _round((1.0 - ratio) * 100.0)
+                    if ratio is not None
+                    else None
+                ),
+            }
+        comparisons.append(
+            {
+                "bucket": bucket,
+                "kernel_duration_speedup": _round(
+                    metrics["duration_us"]["stock"]
+                    / metrics["duration_us"]["overlay"]
+                ),
+                "metrics": metrics,
+            }
+        )
+    return comparisons
+
+
 def _nsys_summary() -> list[dict[str, Any]]:
     records = []
     for mode in ("stock", "overlay"):
@@ -229,16 +299,78 @@ def _nsys_summary() -> list[dict[str, Any]]:
             if not path.is_file():
                 raise FileNotFoundError(path)
             text = path.read_text(errors="replace")
+            target = None
+            rows = list(csv.reader(text.splitlines()))
+            for index, row in enumerate(rows):
+                if (
+                    row[:2] == ["Range", "Style"]
+                    and "Total Proj Time (ns)" in row
+                ):
+                    indexes = {name: column for column, name in enumerate(row)}
+                    for values in rows[index + 1 :]:
+                        if not values or values[0].startswith("Processing ["):
+                            break
+                        if values[0] == ":glm52_w13_profile":
+                            target = {
+                                "projected_gpu_time_us": _round(
+                                    float(
+                                        values[
+                                            indexes["Total Proj Time (ns)"]
+                                        ]
+                                    )
+                                    / 1_000.0
+                                ),
+                                "range_time_us": _round(
+                                    float(
+                                        values[
+                                            indexes["Total Range Time (ns)"]
+                                        ]
+                                    )
+                                    / 1_000.0
+                                ),
+                                "gpu_ops": int(
+                                    values[indexes["Total GPU Ops"]]
+                                ),
+                            }
+                            break
+                    break
             records.append(
                 {
                     "mode": mode,
                     "bucket": bucket,
                     "source": str(path),
                     "contains_w13_kernel": "sm100_fp8_fp4_gemm_1d1d_impl" in text,
+                    "contains_target_nvtx": "glm52_w13_profile" in text,
+                    "target_nvtx_projection": target,
                     "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                 }
             )
     return records
+
+
+def _nsys_comparisons(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    indexed = {
+        (record["mode"], record["bucket"]): record for record in records
+    }
+    comparisons = []
+    for bucket in ("m16", "m32"):
+        stock = indexed[("stock", bucket)]["target_nvtx_projection"]
+        overlay = indexed[("overlay", bucket)]["target_nvtx_projection"]
+        if stock is None or overlay is None:
+            raise RuntimeError(f"missing target NVTX projection for {bucket}")
+        stock_time = float(stock["projected_gpu_time_us"])
+        overlay_time = float(overlay["projected_gpu_time_us"])
+        comparisons.append(
+            {
+                "bucket": bucket,
+                "stock_projected_gpu_time_us": _round(stock_time),
+                "overlay_projected_gpu_time_us": _round(overlay_time),
+                "single_trace_kernel_speedup": _round(stock_time / overlay_time),
+                "stock_gpu_ops": stock["gpu_ops"],
+                "overlay_gpu_ops": overlay["gpu_ops"],
+            }
+        )
+    return comparisons
 
 
 def _region_graph() -> dict[str, Any]:
@@ -341,6 +473,8 @@ def main() -> int:
         RAW_DIR / "fp8_clean_overlay_semantics.json"
     )
     jit = _load(RAW_DIR / "jit_artifacts.json")
+    ncu = _ncu_summary()
+    nsys = _nsys_summary()
     payload = {
         "schema_version": 1,
         "attribution": {
@@ -364,8 +498,10 @@ def main() -> int:
             "cuda_graph": _region_graph(),
         },
         "profiling": {
-            "ncu": _ncu_summary(),
-            "nsys": _nsys_summary(),
+            "ncu": ncu,
+            "ncu_comparison": _ncu_comparisons(ncu),
+            "nsys": nsys,
+            "nsys_comparison": _nsys_comparisons(nsys),
             "jit": jit,
         },
         "ep4": _ep4_summary(),
