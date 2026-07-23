@@ -64,6 +64,10 @@
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714c` [win] Routed Expert Gate+Up NVFP4/decode — For fixed-shape GLM-5.2 NVFP4 MoE decode harness tasks, do not pass small CUDA scalar tensors through .item() in solution.py. If values are fixed by task.json/definition axes, use Python constants or shape-derived Python ints so the timed call contains the real FlashInfer work instead of device-host synchronization. Validate each FlashInfer routing knob with repeat-3 because several correct API choices differ mostly by noise.
 
+## frozen-separate-projection
+
+- `glm52--moe_gate_proj_decode--b200--20260723a` [no-win] moe_gate/decode — Trace the current serving fusion and tensor ABI before optimizing a similarly named frozen operator. Keep an isolated kernel improvement opt-in until the complete distributed region and server gate are available at the production rank count.
+
 ## harness-integrate-active-rows-fix
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
@@ -77,9 +81,17 @@
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 
+## masked-grouped-gemm-tile-alignment
+
+- `glm52--moe_gate_proj_decode--b200--20260723a` [no-win] moe_gate/decode — Trace the current serving fusion and tensor ABI before optimizing a similarly named frozen operator. Keep an isolated kernel improvement opt-in until the complete distributed region and server gate are available at the production rank count.
+
 ## packed-deepgemm-lower-op
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## persistent-clc-scheduler-rewrite
+
+- `glm52--moe_gate_proj_decode--b200--20260723a` [no-win] moe_gate/decode — Trace the current serving fusion and tensor ABI before optimizing a similarly named frozen operator. Keep an isolated kernel improvement opt-in until the complete distributed region and server gate are available at the production rank count.
 
 ## preserve-device-tensor-scales
 

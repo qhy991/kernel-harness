@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -94,6 +94,63 @@
       ],
       "whys": [
         "Although it avoided the production prefix-scan mapping, Triton generated a heavier per-row vector program and measured about 52.5 us on both shapes in correctness-only evaluation, slower than the ~42 us baseline."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "other::persistent-clc-scheduler-rewrite",
+      "bottleneck": "other",
+      "technique": "persistent-clc-scheduler-rewrite",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_gate"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The observed waste was repeated padded work inside expert tiles rather than material last-wave underfill, so a scheduler rewrite did not target the measured loss."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "other::masked-grouped-gemm-tile-alignment",
+      "bottleneck": "other",
+      "technique": "masked-grouped-gemm-tile-alignment",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_gate"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The source variant remains diagnostic-only because the required full production-rank MoE region and server acceptance cannot run on this host."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "other::frozen-separate-projection",
+      "bottleneck": "other",
+      "technique": "frozen-separate-projection",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_gate"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "It omits the fused up-projection half and does not preserve the production packed-scale ABI, so its result cannot establish a serving replacement."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,
