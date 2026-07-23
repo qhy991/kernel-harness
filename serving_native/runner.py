@@ -350,7 +350,10 @@ class Runtime:
         self, inputs: dict[str, Any], *, backend: str = "deepgemm"
     ) -> TaskResult:
         """Run one reached score backend followed by production top-k-v2."""
-        from sglang.jit_kernel.dsa import (
+        # Import from the defining module. Importing the package attribute is
+        # unstable after Python loads the same-named CuTe submodule: package
+        # attribute installation can replace the re-exported function.
+        from sglang.jit_kernel.dsa.paged_mqa_logits import (
             cutedsl_paged_mqa_logits,
             deepgemm_paged_mqa_logits_split,
         )
