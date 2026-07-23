@@ -29,6 +29,10 @@ evidence only.
   non-deployable floors.
 - `measurement_status.md`: which required lanes are locally measurable and
   which remain external.
+- `ep4_diagnostic.md`: formal four-rank paired timing and full-region Nsys
+  sequence/gap analysis, explicitly separated from EP8.
+- `final_report.md`: no-replacement disposition, gate matrix, provenance, and
+  exact stock-fallback policy.
 - `model_inventory.md`: configured-root evidence that the exact FP8 checkpoint
   needed for server acceptance is unavailable locally.
 - `knowledge_entry.json`: validated draft for the append-only session record;
@@ -56,6 +60,15 @@ throughput, limited by TMA/data-arrival and barrier waits rather than scale
 work. See
 `../../../profile/moe-w13-decode-profile-summary-20260723a/REPORT.md`.
 
-The four-rank full-region diagnostic remains in progress. The final disposition
-and exact fallback policy are recorded only after that locally feasible lane
-finishes.
+The locked EP4 diagnostic completed 30/30 paired timing rows and two
+full-region Nsys reports. Its strict timing and profile reducers both pass
+with zero errors. The contract-dropping direct floor reaches `1.035463x` p50
+at M16 but has a `0.947457x` p10; M32 reaches only `1.024553x`. The
+serving-safe registry regresses to `0.908235x/0.925301x`. Every profiled rank
+contains the unchanged seven-kernel dispatch/W13/SwiGLU/W2/combine sequence
+with no scale-path work or material overlap.
+
+The final disposition is **no replacement**. No bucket is enabled, SGLang
+remains unmodified, and stock `SGLANG_GLM52_OPT=0` remains active. The exact
+EP8 graph/overlap and FP8 server acceptance gates remain external and
+unchanged.

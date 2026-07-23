@@ -97,7 +97,7 @@ dispatch overhead
 - Profiler result: the candidate reaches the same exact W13 symbol with the
   same one-kernel sequence, five tensor-map encodes, and no pack/allocation/SM
   reconfiguration. Its formal regression is host policy overhead.
-- Remaining scope: EP4 diagnostic and external EP8/server acceptance.
+- Remaining scope: external EP8/server acceptance.
 
 ## H5: a component gain survives dispatch-to-combine
 
@@ -108,7 +108,18 @@ dispatch overhead
 - Limitation: EP4 uses 64 local experts and expected M3/M5, and the harness does
   not reproduce the production graph/overlap scheduler. It cannot promote any
   bucket.
-- Status: formal diagnostic pending the shared four-GPU lock.
+- Result: the direct floor reaches paired p50 `1.035463x/1.024553x` at
+  M16/M32, but p10 is `0.947457x/0.964487x`; M32 is below threshold and the
+  M16 tail loses. The serving-safe registry regresses to
+  `0.908235x/0.925301x`, or `0.925484x/0.932457x` after removing the periodic
+  statistics-flush samples.
+- Timeline: all 16 profiled rank-windows have the exact serial eager sequence
+  `DeepEP dispatch x2 -> W13 -> SwiGLU+quant -> W2 -> DeepEP combine x2`.
+  Stock/direct W13 and W2 symbols are identical, with no timed scale path,
+  allocation/free, SM reconfiguration, or material adjacent-kernel overlap.
+- Decision: rejected. The only locally favorable pooled median belongs to a
+  contract-dropping EP4 floor with a losing tail; the serving-safe path loses
+  both buckets, and EP4 has no production promotion authority.
 
 ## Source optimization decision boundary
 
@@ -122,5 +133,5 @@ CUDA API time in the profiled samples; removing them cannot bridge the local
 compute-region gate, and production graph replay does not rerun Python launch
 preparation. A new FP8-by-FP8 GEMM would target a one-wave kernel already at
 about 83% memory throughput and would be a different device-kernel project,
-not a scale-path fix. Subject to the EP4 diagnostic, the justified disposition
-is no replacement.
+not a scale-path fix. EP4 confirms that the safe arm loses after
+dispatch-to-combine. The final disposition is no replacement.

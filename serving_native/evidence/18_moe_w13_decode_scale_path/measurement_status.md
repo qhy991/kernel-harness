@@ -78,6 +78,36 @@ The raw 144-file SHA manifest hashes to
 `61bd68a6f1c87088918225d581afe3ae2f23a506704ae37d96cad2df0f6b3745`;
 its `sha256sum -c` validation passed.
 
+## Completed four-rank diagnostic
+
+`raw/ep4_20260723a` contains 30/30 PASS timing records: three ten-pair
+alternating trials for four communication identity groups and six full-region
+identity/direct/registry groups. Its strict reducer reports ten expected
+groups, zero errors, four exact rank identities, initial and fresh-input
+correctness for every record, packed integer scales, PDL true for all 18 MoE
+region records, and six expected registry hits.
+
+| Arm | M16 region p50 / p10 | M32 region p50 / p10 | Result |
+|---|---:|---:|---|
+| Identity | 0.992547x / 0.912148x | 1.008019x / 0.906971x | Noise control |
+| Direct wrapper bypass | 1.035463x / 0.947457x | 1.024553x / 0.964487x | Non-promotable; one bucket below threshold, both tails lose |
+| Serving-safe registry | 0.908235x / 0.102873x | 0.925301x / 0.068731x | Reject |
+
+Two full-region Nsys reports reduce to 16/16 rank-windows with the exact
+`DeepEP dispatch x2 -> W13 -> SwiGLU+quant -> W2 -> DeepEP combine x2`
+sequence. They contain no scale-path kernel, timed allocation/free, SM
+reconfiguration, or material adjacent-kernel overlap. W13 and W2 symbols are
+identical between stock and direct.
+
+The extreme registry p10 includes the current synchronous tenth-hit statistics
+write. Excluding those three ratios still leaves only
+`0.925484x/0.932457x`; it does not change the rejection. This entire lane is
+EP4, eager, expected M3/M5, and diagnostic only.
+
+The full 123-file SHA manifest hashes to
+`4428c93f46b72d67069917bb7ea57b017c1a12e546c37f99e8dfddd51d27f3c6`;
+`sha256sum -c` passed. See `ep4_diagnostic.md`.
+
 ## Available on this host
 
 - Four physical B200 GPUs (SM100).
@@ -107,7 +137,7 @@ in `ep8_external_acceptance_runbook.md`.
 | Fresh-input correctness | Passed all candidate records | Necessary only |
 | CUDA graph liveness | Passed 20/20 local component checks | Necessary only |
 | Nsight launch/scale-path decomposition | Passed 10 Nsys + 6 NCU reports | Diagnostic |
-| Full region EP4 | Measurable locally | Diagnostic only |
+| Full region EP4 | Completed; serving-safe arm loses | Diagnostic only |
 | Full region EP8 | External eight-B200 host required | Required |
 | Production overlap/graph replay | Exact FP8 TP8 server required | Required |
 | End-to-end SGLang decode | Exact FP8 TP8 server required | Required |

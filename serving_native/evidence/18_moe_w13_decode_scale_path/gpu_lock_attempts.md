@@ -14,6 +14,10 @@ goal are invoked through
 | 2026-07-23T14:27Z | Nsight collection retry | Exit 75; no profile directory created |
 | 2026-07-23T14:33Z | Nsight collection retry | Exit 75; no profile directory created |
 | 2026-07-23T14:34Z | Serialized Nsys + NCU campaign | Lock acquired; 10 Nsys reports and 6 NCU reports completed |
+| 2026-07-23T14:49Z--15:04Z | Formal EP4 diagnostic retries | Exit 75 while another CUDA process or four-rank request owned the lane; CPU work continued |
+| 2026-07-23T15:04Z | Formal EP4 diagnostic | Lock acquired; all 30 paired timing records completed before a CPU reducer-scope error stopped the script |
+| 2026-07-23T15:15Z--15:22Z | EP4 profile-only recovery retries | Exit 75 on three attempts; the committed timing evidence was preserved |
+| 2026-07-23T15:24Z | EP4 full-region profile-only recovery | Lock acquired; two four-rank Nsys reports and a 16-window strict reduction completed |
 
 An exit-75 attempt is scheduling information, not benchmark evidence. CPU-only
 work continued, and no direct/unlocked GPU command was used.
