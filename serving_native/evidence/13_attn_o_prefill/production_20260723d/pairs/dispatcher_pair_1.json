@@ -1,0 +1,35 @@
+{
+  "candidate": {
+    "median_ms": 0.31414400041103363,
+    "min_ms": 0.30851200222969055,
+    "p95_ms": 0.34137600660324097,
+    "paired_p10_speedup": 0.962129708054648,
+    "paired_p90_speedup": 1.034696381536809,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/optimized_dispatch_candidate.py",
+    "speedup": 1.0012741445267723
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.31644798815250397,
+    "min_ms": 0.3070720136165619,
+    "p95_ms": 0.32844799757003784
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
