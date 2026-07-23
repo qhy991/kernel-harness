@@ -1,0 +1,142 @@
+{
+  "candidate": {
+    "median_ms": 2.194543957710266,
+    "metadata": null,
+    "min_ms": 2.128607988357544,
+    "p95_ms": 2.2899200916290283,
+    "paired_p10_speedup": 0.9678730685989587,
+    "paired_p90_speedup": 1.0661898598609398,
+    "paired_speedups": [
+      0.9970117963182159,
+      1.0255816870576007,
+      0.949640571748135,
+      1.0735585621277182,
+      0.9678730685989587,
+      0.9976397926126808,
+      0.9805557825767153,
+      1.0021173008267024,
+      0.9718786630633396,
+      1.0661898598609398
+    ],
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "preflight": null,
+    "samples_ms": [
+      2.1953279972076416,
+      2.1440320014953613,
+      2.234816074371338,
+      2.133375883102417,
+      2.2899200916290283,
+      2.128607988357544,
+      2.1937599182128906,
+      2.221695899963379,
+      2.321376085281372,
+      2.1567039489746094
+    ],
+    "sha256": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf",
+    "source_sha256": {
+      "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf"
+    },
+    "speedup": 0.9973257944654483
+  },
+  "correctness": {
+    "checked_before_timing": true,
+    "comparison_scope": "complete observed result",
+    "status": "passed"
+  },
+  "environment": {
+    "compute_capability": [
+      10,
+      0
+    ],
+    "deep_gemm_import": null,
+    "gpu_name": "NVIDIA B200",
+    "multiprocessor_count": 148,
+    "sglang_root": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/sglang",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "total_memory_bytes": 191490555904
+  },
+  "execution_mode": "eager_cuda_event",
+  "input_abi": {
+    "topk_idx": {
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "topk_weights": {
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "x_bf16": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    }
+  },
+  "reference": {
+    "median_ms": 2.2076159715652466,
+    "min_ms": 2.12227201461792,
+    "p95_ms": 2.290303945541382,
+    "samples_ms": [
+      2.188767910003662,
+      2.1988799571990967,
+      2.12227201461792,
+      2.290303945541382,
+      2.2163519859313965,
+      2.123584032058716,
+      2.151103973388672,
+      2.2263998985290527,
+      2.2560958862304688,
+      2.2994558811187744
+    ]
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "runtime_config": {
+    "current_stream": 0,
+    "deep_gemm": null
+  },
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "deepep_normal_dispatch",
+    "name": "ep4_deepep_normal_dispatch_prefill",
+    "notes": "EP4 normal dispatch; 64 local experts per rank.",
+    "params": {
+      "experts": 256,
+      "hidden": 6144,
+      "local_tokens": 8192,
+      "max_dispatch_tokens": 128,
+      "topk": 8
+    },
+    "phase": "prefill",
+    "source_symbol": "deep_ep.Buffer.get_dispatch_layout + deep_ep.Buffer.dispatch",
+    "world_size": 4
+  }
+}

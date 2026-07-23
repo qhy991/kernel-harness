@@ -54,7 +54,14 @@ lengths. Every timed call receives a NaN-poisoned output buffer.
 
 ## Runtime-proof status
 
-Static reachability is proven. A CUDA smoke, kernel-name trace, and live
-checkpoint-derived TP8/EP8 routing capture remain runtime gates. The only local
-checkpoint discovered is `GLM-5.2-NVFP4`; it is not a valid substitute for the
-target FP8 packed-scale ABI. The four-GPU lane is diagnostic only.
+Static reachability, the single-B200 production-ABI CUDA smoke, and the
+stock-E1/PSUM-E5 kernel-name trace are proven. The trace contains exactly five
+matching launches of each specialization and resolves line-info source/SASS.
+Three EP4 stock identity controls each for normal dispatch and combine also
+pass complete-result correctness.
+
+A live checkpoint-derived TP8/EP8 routing capture, production CUDA Graph and
+overlap behavior, and the full eight-rank containing region remain runtime
+gates. The only local checkpoint discovered is `GLM-5.2-NVFP4`; it is not a
+valid substitute for the target FP8 packed-scale ABI. The four-GPU lane is
+diagnostic only.

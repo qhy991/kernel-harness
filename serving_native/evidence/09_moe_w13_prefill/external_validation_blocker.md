@@ -6,14 +6,15 @@ The production acceptance contract is one node with TP8/DP8/EP8. This host
 exposes four NVIDIA B200 GPUs. No local command can instantiate eight ranks,
 and the goal explicitly forbids weakening or relabeling that gate.
 
-The available EP4 lane is a separately named diagnostic:
+The completed EP4 lane is a separately named diagnostic:
 
 - four physical B200s;
 - 8,192 local prefill tokens, preserving 32,768 global tokens;
 - 64 local experts per EP4 rank, not the production 32;
 - eager execution, not proof of the production graph/overlap path.
 
-Its results may diagnose normal DeepEP dispatch/combine behavior only. They
+Its six validated identity-control results diagnose normal DeepEP
+dispatch/combine behavior only. They
 cannot be entered in a TP8/DP8/EP8 acceptance row.
 
 ## Checkpoint and quantization ABI
@@ -47,6 +48,6 @@ The blocker does not prevent:
 - separately labeled EP4 normal-DeepEP communication diagnostics;
 - CPU tests, source review, build/import provenance, and fail-closed policy.
 
-These artifacts are preserved by this goal. Even if the component passes its
-3% gate, the missing TP8 region and end-to-end gates keep stock production
-dispatch active.
+These artifacts are preserved by this goal. The component passed its 3% gate,
+but the missing TP8 region and end-to-end gates keep stock production dispatch
+active.

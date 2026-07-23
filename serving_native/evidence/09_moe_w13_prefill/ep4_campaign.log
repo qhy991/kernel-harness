@@ -1,0 +1,1023 @@
+Kernel-Harness HEAD: 67837b358b34f6a805fc4ee454a8c7feff992880
+Kernel-Harness pre-run status:
+<clean>
+SGLang HEAD: 7f0365a457379b8f6d435f55fcd6d16b817f733a
+SGLang pre-run status:
+<clean>
+3e857a1c88023e3a459d4848d20008f93a7766e86934b349420b836070abedb0  /home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/sglang/build/deepep-overlay-goal09/deep_ep_cpp.cpython-312-x86_64-linux-gnu.so
+/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/sglang/build/deepep-overlay-goal09/deep_ep/__init__.py
+0, GPU-30b619de-87f2-1862-0d07-a595da8fe417, NVIDIA B200, 1965 MHz, 3996 MHz, P0
+1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 120 MHz, 3996 MHz, P0
+2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 120 MHz, 3996 MHz, P0
+3, GPU-705cc39e-af1d-c4c0-d97d-4155237646af, NVIDIA B200, 120 MHz, 3996 MHz, P0
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W723 11:01:03.881975406 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+{
+  "candidate": {
+    "median_ms": 2.113408088684082,
+    "metadata": null,
+    "min_ms": 2.046463966369629,
+    "p95_ms": 2.1812479496002197,
+    "paired_p10_speedup": 0.9456357558673428,
+    "paired_p90_speedup": 1.0154334622785226,
+    "paired_speedups": [
+      0.9448242324663396,
+      0.9934583050575923,
+      0.9876783315739576,
+      1.026222943013647,
+      0.9456357558673428,
+      0.9860149253561007,
+      0.9793328007777977,
+      0.9725988305924853,
+      1.0154334622785226,
+      1.0146381487558371
+    ],
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "preflight": null,
+    "samples_ms": [
+      2.1812479496002197,
+      2.113248109817505,
+      2.1191999912261963,
+      2.113568067550659,
+      2.2055680751800537,
+      2.089087963104248,
+      2.1103999614715576,
+      2.1196160316467285,
+      2.046463966369629,
+      2.076767921447754
+    ],
+    "sha256": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf",
+    "source_sha256": {
+      "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf"
+    },
+    "speedup": 0.9868466284650291
+  },
+  "correctness": {
+    "checked_before_timing": true,
+    "comparison_scope": "complete observed result",
+    "status": "passed"
+  },
+  "environment": {
+    "compute_capability": [
+      10,
+      0
+    ],
+    "deep_gemm_import": null,
+    "gpu_name": "NVIDIA B200",
+    "multiprocessor_count": 148,
+    "sglang_root": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/sglang",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "total_memory_bytes": 191490555904
+  },
+  "execution_mode": "eager_cuda_event",
+  "input_abi": {
+    "topk_idx": {
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "topk_weights": {
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "x_bf16": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    }
+  },
+  "reference": {
+    "median_ms": 2.0818560123443604,
+    "min_ms": 2.0598719120025635,
+    "p95_ms": 2.107167959213257,
+    "samples_ms": [
+      2.0608959197998047,
+      2.099423885345459,
+      2.093087911605835,
+      2.168992042541504,
+      2.0856640338897705,
+      2.0598719120025635,
+      2.066783905029297,
+      2.0615360736846924,
+      2.07804799079895,
+      2.107167959213257
+    ]
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "runtime_config": {
+    "current_stream": 0,
+    "deep_gemm": null
+  },
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "deepep_normal_dispatch",
+    "name": "ep4_deepep_normal_dispatch_prefill",
+    "notes": "EP4 normal dispatch; 64 local experts per rank.",
+    "params": {
+      "experts": 256,
+      "hidden": 6144,
+      "local_tokens": 8192,
+      "max_dispatch_tokens": 128,
+      "topk": 8
+    },
+    "phase": "prefill",
+    "source_symbol": "deep_ep.Buffer.get_dispatch_layout + deep_ep.Buffer.dispatch",
+    "world_size": 4
+  }
+}
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W723 11:01:24.120138613 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+{
+  "candidate": {
+    "median_ms": 2.194543957710266,
+    "metadata": null,
+    "min_ms": 2.128607988357544,
+    "p95_ms": 2.2899200916290283,
+    "paired_p10_speedup": 0.9678730685989587,
+    "paired_p90_speedup": 1.0661898598609398,
+    "paired_speedups": [
+      0.9970117963182159,
+      1.0255816870576007,
+      0.949640571748135,
+      1.0735585621277182,
+      0.9678730685989587,
+      0.9976397926126808,
+      0.9805557825767153,
+      1.0021173008267024,
+      0.9718786630633396,
+      1.0661898598609398
+    ],
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "preflight": null,
+    "samples_ms": [
+      2.1953279972076416,
+      2.1440320014953613,
+      2.234816074371338,
+      2.133375883102417,
+      2.2899200916290283,
+      2.128607988357544,
+      2.1937599182128906,
+      2.221695899963379,
+      2.321376085281372,
+      2.1567039489746094
+    ],
+    "sha256": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf",
+    "source_sha256": {
+      "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf"
+    },
+    "speedup": 0.9973257944654483
+  },
+  "correctness": {
+    "checked_before_timing": true,
+    "comparison_scope": "complete observed result",
+    "status": "passed"
+  },
+  "environment": {
+    "compute_capability": [
+      10,
+      0
+    ],
+    "deep_gemm_import": null,
+    "gpu_name": "NVIDIA B200",
+    "multiprocessor_count": 148,
+    "sglang_root": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/sglang",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "total_memory_bytes": 191490555904
+  },
+  "execution_mode": "eager_cuda_event",
+  "input_abi": {
+    "topk_idx": {
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "topk_weights": {
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "x_bf16": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    }
+  },
+  "reference": {
+    "median_ms": 2.2076159715652466,
+    "min_ms": 2.12227201461792,
+    "p95_ms": 2.290303945541382,
+    "samples_ms": [
+      2.188767910003662,
+      2.1988799571990967,
+      2.12227201461792,
+      2.290303945541382,
+      2.2163519859313965,
+      2.123584032058716,
+      2.151103973388672,
+      2.2263998985290527,
+      2.2560958862304688,
+      2.2994558811187744
+    ]
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "runtime_config": {
+    "current_stream": 0,
+    "deep_gemm": null
+  },
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "deepep_normal_dispatch",
+    "name": "ep4_deepep_normal_dispatch_prefill",
+    "notes": "EP4 normal dispatch; 64 local experts per rank.",
+    "params": {
+      "experts": 256,
+      "hidden": 6144,
+      "local_tokens": 8192,
+      "max_dispatch_tokens": 128,
+      "topk": 8
+    },
+    "phase": "prefill",
+    "source_symbol": "deep_ep.Buffer.get_dispatch_layout + deep_ep.Buffer.dispatch",
+    "world_size": 4
+  }
+}
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W723 11:01:45.830076191 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+DEEPEP_CONFIG is not initialized, using default config
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: /dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: /dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDAinit failed for transport: IBGDAinit failed for transport: IBGDA
+
+
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+{
+  "candidate": {
+    "median_ms": 2.115007996559143,
+    "metadata": null,
+    "min_ms": 2.0663681030273438,
+    "p95_ms": 2.224544048309326,
+    "paired_p10_speedup": 0.9873124600901954,
+    "paired_p90_speedup": 1.0424645389765383,
+    "paired_speedups": [
+      0.9931455212554411,
+      0.9873124600901954,
+      1.0357836252295953,
+      1.0424645389765383,
+      1.0176825773909215,
+      1.0253612702745116,
+      1.1879238534278496,
+      0.9994322517802153,
+      0.9741117923927348,
+      0.9930467097174378
+    ],
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "preflight": null,
+    "samples_ms": [
+      2.236191987991333,
+      2.224544048309326,
+      2.157855987548828,
+      2.0753281116485596,
+      2.14630389213562,
+      2.076864004135132,
+      2.066879987716675,
+      2.0854079723358154,
+      2.1446080207824707,
+      2.0663681030273438
+    ],
+    "sha256": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf",
+    "source_sha256": {
+      "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf"
+    },
+    "speedup": 1.0085574145855685
+  },
+  "correctness": {
+    "checked_before_timing": true,
+    "comparison_scope": "complete observed result",
+    "status": "passed"
+  },
+  "environment": {
+    "compute_capability": [
+      10,
+      0
+    ],
+    "deep_gemm_import": null,
+    "gpu_name": "NVIDIA B200",
+    "multiprocessor_count": 148,
+    "sglang_root": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/sglang",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "total_memory_bytes": 191490555904
+  },
+  "execution_mode": "eager_cuda_event",
+  "input_abi": {
+    "topk_idx": {
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "topk_weights": {
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "x_bf16": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    }
+  },
+  "reference": {
+    "median_ms": 2.173856019973755,
+    "min_ms": 2.052000045776367,
+    "p95_ms": 2.235071897506714,
+    "samples_ms": [
+      2.2208640575408936,
+      2.196320056915283,
+      2.235071897506714,
+      2.1634559631347656,
+      2.184256076812744,
+      2.1295359134674072,
+      2.455296039581299,
+      2.084223985671997,
+      2.089087963104248,
+      2.052000045776367
+    ]
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "runtime_config": {
+    "current_stream": 0,
+    "deep_gemm": null
+  },
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "deepep_normal_dispatch",
+    "name": "ep4_deepep_normal_dispatch_prefill",
+    "notes": "EP4 normal dispatch; 64 local experts per rank.",
+    "params": {
+      "experts": 256,
+      "hidden": 6144,
+      "local_tokens": 8192,
+      "max_dispatch_tokens": 128,
+      "topk": 8
+    },
+    "phase": "prefill",
+    "source_symbol": "deep_ep.Buffer.get_dispatch_layout + deep_ep.Buffer.dispatch",
+    "world_size": 4
+  }
+}
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W723 11:02:05.907184795 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+{
+  "candidate": {
+    "median_ms": 1.736016035079956,
+    "metadata": null,
+    "min_ms": 1.7288639545440674,
+    "p95_ms": 1.748128056526184,
+    "paired_p10_speedup": 0.9884309994823505,
+    "paired_p90_speedup": 1.0423492435440918,
+    "paired_speedups": [
+      0.985054406344163,
+      0.9990052534366655,
+      1.0423492435440918,
+      1.034911491635947,
+      1.0271416451709534,
+      1.0440107319783445,
+      1.0254033765300385,
+      0.9884309994823505,
+      1.007039245119871,
+      1.0119370779302044
+    ],
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "preflight": null,
+    "samples_ms": [
+      1.7492799758911133,
+      1.7371840476989746,
+      1.7288639545440674,
+      1.7397119998931885,
+      1.7354880571365356,
+      1.7297600507736206,
+      1.7333120107650757,
+      1.748128056526184,
+      1.7365440130233765,
+      1.7317440509796143
+    ],
+    "sha256": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf",
+    "source_sha256": {
+      "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf"
+    },
+    "speedup": 1.0186702272301216
+  },
+  "correctness": {
+    "checked_before_timing": true,
+    "comparison_scope": "complete observed result",
+    "status": "passed"
+  },
+  "environment": {
+    "compute_capability": [
+      10,
+      0
+    ],
+    "deep_gemm_import": null,
+    "gpu_name": "NVIDIA B200",
+    "multiprocessor_count": 148,
+    "sglang_root": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/sglang",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "total_memory_bytes": 191490555904
+  },
+  "execution_mode": "eager_cuda_event",
+  "input_abi": {
+    "combine_x": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        29631,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    },
+    "topk_idx": {
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "topk_weights": {
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "x_bf16": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    }
+  },
+  "reference": {
+    "median_ms": 1.7648800015449524,
+    "min_ms": 1.7231359481811523,
+    "p95_ms": 1.8020800352096558,
+    "samples_ms": [
+      1.7231359481811523,
+      1.7354559898376465,
+      1.8020800352096558,
+      1.800447940826416,
+      1.7825920581817627,
+      1.805888056755066,
+      1.777343988418579,
+      1.727903962135315,
+      1.7487679719924927,
+      1.7524160146713257
+    ]
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "runtime_config": {
+    "current_stream": 0,
+    "deep_gemm": null
+  },
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "deepep_normal_combine",
+    "name": "ep4_deepep_normal_combine_prefill",
+    "notes": "EP4 normal combine using the exact dispatch-produced handle.",
+    "params": {
+      "experts": 256,
+      "hidden": 6144,
+      "local_tokens": 8192,
+      "max_dispatch_tokens": 128,
+      "topk": 8
+    },
+    "phase": "prefill",
+    "source_symbol": "deep_ep.Buffer.combine",
+    "world_size": 4
+  }
+}
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W723 11:02:25.664276273 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: /dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: /dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDAinit failed for transport: IBGDAinit failed for transport: IBGDA
+
+
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+{
+  "candidate": {
+    "median_ms": 1.7655360102653503,
+    "metadata": null,
+    "min_ms": 1.715391993522644,
+    "p95_ms": 1.8312000036239624,
+    "paired_p10_speedup": 0.9604543753982024,
+    "paired_p90_speedup": 1.0283376477592525,
+    "paired_speedups": [
+      0.9746655849346534,
+      1.0506472975105685,
+      1.0283376477592525,
+      1.0001443692010668,
+      1.0133405194591545,
+      0.9772334510733508,
+      0.930808495846097,
+      0.9604543753982024,
+      0.9982284934963371,
+      1.0192498680155428
+    ],
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "preflight": null,
+    "samples_ms": [
+      1.758239984512329,
+      1.715391993522644,
+      1.818079948425293,
+      1.7728320360183716,
+      1.7318719625473022,
+      1.778048038482666,
+      1.8360639810562134,
+      1.8312000036239624,
+      1.716096043586731,
+      1.7404799461364746
+    ],
+    "sha256": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf",
+    "source_sha256": {
+      "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf"
+    },
+    "speedup": 0.999186431348702
+  },
+  "correctness": {
+    "checked_before_timing": true,
+    "comparison_scope": "complete observed result",
+    "status": "passed"
+  },
+  "environment": {
+    "compute_capability": [
+      10,
+      0
+    ],
+    "deep_gemm_import": null,
+    "gpu_name": "NVIDIA B200",
+    "multiprocessor_count": 148,
+    "sglang_root": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/sglang",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "total_memory_bytes": 191490555904
+  },
+  "execution_mode": "eager_cuda_event",
+  "input_abi": {
+    "combine_x": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        29631,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    },
+    "topk_idx": {
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "topk_weights": {
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "x_bf16": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    }
+  },
+  "reference": {
+    "median_ms": 1.7568800449371338,
+    "min_ms": 1.7090239524841309,
+    "p95_ms": 1.8022719621658325,
+    "samples_ms": [
+      1.713696002960205,
+      1.8022719621658325,
+      1.8696000576019287,
+      1.773087978363037,
+      1.7549760341644287,
+      1.7375680208206177,
+      1.7090239524841309,
+      1.7587840557098389,
+      1.713055968284607,
+      1.7739839553833008
+    ]
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "runtime_config": {
+    "current_stream": 0,
+    "deep_gemm": null
+  },
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "deepep_normal_combine",
+    "name": "ep4_deepep_normal_combine_prefill",
+    "notes": "EP4 normal combine using the exact dispatch-produced handle.",
+    "params": {
+      "experts": 256,
+      "hidden": 6144,
+      "local_tokens": 8192,
+      "max_dispatch_tokens": 128,
+      "topk": 8
+    },
+    "phase": "prefill",
+    "source_symbol": "deep_ep.Buffer.combine",
+    "world_size": 4
+  }
+}
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W723 11:02:44.947468729 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+DEEPEP_CONFIG is not initialized, using default config
+DEEPEP_CONFIG is not initialized, using default config
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+Only use 20 SMs for DeepEP communication. This may result in highly suboptimal performance. Consider using --deepep-config to change the behavior.
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+/dvs/p4/build/sw/rel/gpgpu/toolkit/r13.0/main_nvshmem/src/host/transport/transport.cpp:nvshmemi_transport_init:282: init failed for transport: IBGDA
+{
+  "candidate": {
+    "median_ms": 1.7202720046043396,
+    "metadata": null,
+    "min_ms": 1.7055679559707642,
+    "p95_ms": 1.756767988204956,
+    "paired_p10_speedup": 0.9848187320526997,
+    "paired_p90_speedup": 1.0383124416151985,
+    "paired_speedups": [
+      0.991330884419734,
+      1.0141278522682866,
+      0.9796353193269818,
+      1.0061425803942794,
+      1.008722407647791,
+      1.0060825746761,
+      0.9953715187193815,
+      1.3057520852644868,
+      1.0383124416151985,
+      0.9848187320526997
+    ],
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py",
+    "preflight": null,
+    "samples_ms": [
+      1.7311999797821045,
+      1.7055679559707642,
+      1.756767988204956,
+      1.7139519453048706,
+      1.7169599533081055,
+      1.7097920179367065,
+      1.7215039730072021,
+      1.719040036201477,
+      1.7665280103683472,
+      1.7431999444961548
+    ],
+    "sha256": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf",
+    "source_sha256": {
+      "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/kernel-harness/serving_native/candidates/reference.py": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf"
+    },
+    "speedup": 1.0061125775351898
+  },
+  "correctness": {
+    "checked_before_timing": true,
+    "comparison_scope": "complete observed result",
+    "status": "passed"
+  },
+  "environment": {
+    "compute_capability": [
+      10,
+      0
+    ],
+    "deep_gemm_import": null,
+    "gpu_name": "NVIDIA B200",
+    "multiprocessor_count": 148,
+    "sglang_root": "/home/qinhaiyan/glm52-goal-runs/09-moe_w13_prefill/sglang",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "total_memory_bytes": 191490555904
+  },
+  "execution_mode": "eager_cuda_event",
+  "input_abi": {
+    "combine_x": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        29631,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    },
+    "topk_idx": {
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "topk_weights": {
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        8
+      ],
+      "stride": [
+        8,
+        1
+      ]
+    },
+    "x_bf16": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "is_contiguous": true,
+      "shape": [
+        8192,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    }
+  },
+  "reference": {
+    "median_ms": 1.7227360010147095,
+    "min_ms": 1.713536024093628,
+    "p95_ms": 1.8342080116271973,
+    "samples_ms": [
+      1.7161920070648193,
+      1.7296639680862427,
+      1.7209919691085815,
+      1.7244800329208374,
+      1.731935977935791,
+      1.7201919555664062,
+      1.713536024093628,
+      2.2446401119232178,
+      1.8342080116271973,
+      1.7167359590530396
+    ]
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "runtime_config": {
+    "current_stream": 0,
+    "deep_gemm": null
+  },
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "deepep_normal_combine",
+    "name": "ep4_deepep_normal_combine_prefill",
+    "notes": "EP4 normal combine using the exact dispatch-produced handle.",
+    "params": {
+      "experts": 256,
+      "hidden": 6144,
+      "local_tokens": 8192,
+      "max_dispatch_tokens": 128,
+      "topk": 8
+    },
+    "phase": "prefill",
+    "source_symbol": "deep_ep.Buffer.combine",
+    "world_size": 4
+  }
+}
+| ep4_deepep_normal_dispatch_prefill | EP4 diagnostic | 1 | 2.081856 ms | 2.113408 ms | 0.986847x | [ep4_deepep_normal_dispatch_prefill_identity_pair_1.json](ep4/ep4_deepep_normal_dispatch_prefill_identity_pair_1.json) |
+| ep4_deepep_normal_dispatch_prefill | EP4 diagnostic | 2 | 2.207616 ms | 2.194544 ms | 0.997326x | [ep4_deepep_normal_dispatch_prefill_identity_pair_2.json](ep4/ep4_deepep_normal_dispatch_prefill_identity_pair_2.json) |
+| ep4_deepep_normal_dispatch_prefill | EP4 diagnostic | 3 | 2.173856 ms | 2.115008 ms | 1.008557x | [ep4_deepep_normal_dispatch_prefill_identity_pair_3.json](ep4/ep4_deepep_normal_dispatch_prefill_identity_pair_3.json) |
+| ep4_deepep_normal_combine_prefill | EP4 diagnostic | 1 | 1.764880 ms | 1.736016 ms | 1.018670x | [ep4_deepep_normal_combine_prefill_identity_pair_1.json](ep4/ep4_deepep_normal_combine_prefill_identity_pair_1.json) |
+| ep4_deepep_normal_combine_prefill | EP4 diagnostic | 2 | 1.756880 ms | 1.765536 ms | 0.999186x | [ep4_deepep_normal_combine_prefill_identity_pair_2.json](ep4/ep4_deepep_normal_combine_prefill_identity_pair_2.json) |
+| ep4_deepep_normal_combine_prefill | EP4 diagnostic | 3 | 1.722736 ms | 1.720272 ms | 1.006113x | [ep4_deepep_normal_combine_prefill_identity_pair_3.json](ep4/ep4_deepep_normal_combine_prefill_identity_pair_3.json) |

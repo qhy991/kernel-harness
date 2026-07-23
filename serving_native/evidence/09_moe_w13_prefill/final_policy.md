@@ -14,6 +14,11 @@ There is no registry entry, environment-controlled promotion, or automatic
 shape branch for the PSUM experiment. Existing SGLang callers invoke the
 wrapper with no new keyword arguments.
 
+The selected external candidate passed its isolated component gate at
+1.052746x paired median, and its NCU kernel ratio was 1.050884x. Those results
+do not alter this policy because the live endpoint adapter, graph/overlap,
+TP8 containing region, and end-to-end gates are absent.
+
 The serving-native candidates are external experiments only. They fail closed
 unless every frozen property matches:
 

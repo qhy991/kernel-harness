@@ -76,7 +76,10 @@ standalone kernel because the exact DeepGEMM JIT dispatcher, packed layouts,
 and launch context are in scope. A fresh run-local JIT cache plus
 `DG_JIT_WITH_LINEINFO=1` provides source/SASS attribution. Stock and PSUM get
 separate full+PM and SourceCounters NCU reports; paired Nsight Systems proves
-the selected `GemmType=1` and `GemmType=5` launches.
+the selected `GemmType=1` and `GemmType=5` launches. The successful profile
+collection is rooted at Kernel-Harness commit
+`b7808f3b80aa3c8ccef8eb8ae92f904103a72252`; the EP4 campaign is rooted at
+`67837b358b34f6a805fc4ee454a8c7feff992880`.
 
 ## CPU validation before measurement
 
