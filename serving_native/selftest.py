@@ -130,6 +130,21 @@ def main() -> int:
         ast.parse(path.read_text(), filename=str(path))
     for path in (HERE / "candidates").glob("*.py"):
         ast.parse(path.read_text(), filename=str(path))
+    profile_campaign = (HERE / "tools/run_moe_w13_decode_profiles.sh").read_text()
+    for required_report in (
+        "cuda_api_trace",
+        "cuda_kern_exec_trace:mangled",
+        "nvtx_gpu_proj_trace",
+        "nvtx_pushpop_trace",
+    ):
+        assert required_report in profile_campaign
+    profile_reducer = (
+        HERE / "tools/summarize_moe_w13_profiles.py"
+    ).read_text()
+    ast.parse(profile_reducer, filename="summarize_moe_w13_profiles.py")
+    assert "ELj4096ELj6144E" in profile_reducer
+    assert 'f"serving_native/timed/{label}"' in profile_reducer
+    assert 'for label in ("reference", "candidate")' in profile_reducer
     print(f"serving_native selftest OK: {len(WORKLOADS)} fixed workloads")
     return 0
 

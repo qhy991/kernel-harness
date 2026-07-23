@@ -162,8 +162,12 @@ profile_pair() {
     "${out}.sqlite" >"${PAIR}/analysis/${arm}_${bucket}_cuda_gpu_kern_gb_sum.csv"
   nsys stats --report=cuda_api_sum --format=csv \
     "${out}.sqlite" >"${PAIR}/analysis/${arm}_${bucket}_cuda_api_sum.csv"
+  nsys stats --report=cuda_api_trace --format=csv \
+    "${out}.sqlite" >"${PAIR}/analysis/${arm}_${bucket}_cuda_api_trace.csv"
   nsys stats --report=nvtx_gpu_proj_trace --format=csv \
     "${out}.sqlite" >"${PAIR}/analysis/${arm}_${bucket}_nvtx_gpu_proj_trace.csv"
+  nsys stats --report=nvtx_pushpop_trace --format=csv \
+    "${out}.sqlite" >"${PAIR}/analysis/${arm}_${bucket}_nvtx_pushpop_trace.csv"
   nsys stats --report=nvtx_kern_sum:mangled --format=csv \
     "${out}.sqlite" >"${PAIR}/analysis/${arm}_${bucket}_nvtx_kern_sum.csv"
 }
