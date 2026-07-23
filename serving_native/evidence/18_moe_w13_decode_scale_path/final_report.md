@@ -241,4 +241,6 @@ The old frozen `moe_gate_proj_decode` task is explicitly not the replacement
 boundary and was not run. Therefore there is no frozen `result.json` to pass
 to `audit_result.py`, and no frozen-task result is cited. The append-only
 knowledge entry keeps its numeric result fields null and points future work to
-this production evidence instead.
+this production evidence instead. `validation.md` records the successful final
+CPU/checksum suite and locked harness verifier, plus its advisory missing
+run-pointer caveat.

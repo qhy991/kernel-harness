@@ -33,6 +33,8 @@ evidence only.
   sequence/gap analysis, explicitly separated from EP8.
 - `final_report.md`: no-replacement disposition, gate matrix, provenance, and
   exact stock-fallback policy.
+- `validation.md`: final CPU, checksum, policy, clean-tree, and locked verifier
+  results, including the advisory missing run-pointer caveat.
 - `model_inventory.md`: configured-root evidence that the exact FP8 checkpoint
   needed for server acceptance is unavailable locally.
 - `knowledge_entry.json`: validated draft for the append-only session record;

@@ -18,6 +18,7 @@ goal are invoked through
 | 2026-07-23T15:04Z | Formal EP4 diagnostic | Lock acquired; all 30 paired timing records completed before a CPU reducer-scope error stopped the script |
 | 2026-07-23T15:15Z--15:22Z | EP4 profile-only recovery retries | Exit 75 on three attempts; the committed timing evidence was preserved |
 | 2026-07-23T15:24Z | EP4 full-region profile-only recovery | Lock acquired; two four-rank Nsys reports and a 16-window strict reduction completed |
+| 2026-07-23T15:36Z--15:37Z | Final `verify_harness.py` | First request exited 75; retry acquired the lock and passed at exit 0 |
 
 An exit-75 attempt is scheduling information, not benchmark evidence. CPU-only
 work continued, and no direct/unlocked GPU command was used.
