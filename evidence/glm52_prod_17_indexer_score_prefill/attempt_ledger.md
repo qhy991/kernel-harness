@@ -23,10 +23,11 @@
 - Expected runtime effect: same kernel code, same number of score and top-k
   launches, no chunk above the stock byte budget, less launch-duration
   imbalance, no new tensor adapter/copy/synchronization.
-- Correctness: PASS for all nine exact score/complete/graph/DSA workloads.
-  SGL-Kernel top-k is intentionally unordered, so the gate checks row-wise
-  selected-page-set equality; the DSA lanes additionally compare the floating
-  attention output.
+- Single-rank correctness: PASS for all nine exact
+  score/complete/graph/DSA workloads. SGL-Kernel top-k is intentionally
+  unordered, so the gate checks row-wise selected-page-set equality; the DSA
+  lanes additionally compare the floating attention output. A5 records the
+  later rank-specific TP4 correctness failure.
 - Paired result: the main and c256 score/region workloads all missed the 3%
   gate. The pooled c256 score result was 0.96917x and the complete, graph,
   and DSA results were 0.99571x, 0.99887x, and 1.00693x. The mixed score-only
@@ -109,3 +110,25 @@ declined rather than introducing a speculative fork.
   bucket. The unavailable unchanged eight-rank server gate is an additional
   external blocker, not a waived requirement.
 - Rollback: none required; the experiment never changed the SGLang runtime.
+
+## A5 — four-rank diagnostic and collective failure hardening
+
+- Hypothesis: although the broad c256 schedule lost locally, a replicated
+  TP4/DP4 diagnostic should preserve its row-wise selected-page sets across
+  independent rank seeds and provide a maximum-rank latency sanity check.
+- First attempt: run `20260723T144048Z` exposed a runner weakness. One rank
+  failed candidate correctness and entered cleanup while its peers advanced
+  to the next timing barrier, masking the original exception behind a
+  600-second NCCL timeout. The raw series-1 timeout and interrupted series-2
+  logs are preserved.
+- Runner delta: untimed reference/candidate correctness failures now
+  participate in a device-side MIN handshake before any rank can enter the
+  timing loop, and NCCL barriers receive the logical local device explicitly.
+  This changes neither a candidate call nor the CUDA-event timing interval.
+- Fresh diagnostic: all three `20260723T145846Z` series reached reference and
+  candidate correctness without a collective timeout, then exited 1 before
+  timing. Rank 1 had a row-wise top-k set mismatch in every series; rank 3
+  also mismatched in series 2 and series 3.
+- Decision: the broad schedule is incorrect across representative rank seeds.
+  No four-rank latency is reported. This strengthens the no-replacement
+  decision and is not relabeled as the unchanged eight-rank acceptance gate.

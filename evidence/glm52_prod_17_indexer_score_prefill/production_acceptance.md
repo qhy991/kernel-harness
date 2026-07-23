@@ -31,11 +31,16 @@ not eight. Therefore a real eight-rank SGLang model-server launch cannot be
 performed in this environment. Downloading hundreds of gigabytes of model
 weights or weakening the rank count is outside this goal's authority.
 
-The independent four-GPU diagnostic was requested three times through the
-global lock. The scheduler returned exit 75 twice for active CUDA processes
-and once for another pending/running four-GPU request. No direct invocation,
-rank-count substitution, or unpaired result was used. This is recorded as an
-external diagnostic blocker, not as an acceptance result.
+The independent four-GPU diagnostic was delayed by scheduler exit 75 responses
+until the global lock became available; no wrapper was bypassed. Its first
+locked attempt exposed a rank-divergent correctness exception that the old
+runner masked as an NCCL timeout. After hardening untimed distributed failure
+handling, the fresh locked attempt completed three series: every series
+rejected the broad candidate before timing for row-wise top-k set mismatches
+on rank 1, with rank 3 also failing twice.
+
+No four-rank latency result exists because the candidate was incorrect, and
+the diagnostic is not relabeled as the official gate.
 
 Stock SGLang remains the fallback unless and until the unchanged official
 gate is run on an eight-B200 host with the complete model artifact.

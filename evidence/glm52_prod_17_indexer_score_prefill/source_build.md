@@ -29,6 +29,12 @@ The gather launch experiments call the existing production Triton kernel and
 also require no build. NCU showed that gather is too small a fraction of the
 containing region to justify promotion or a library fork.
 
+The only post-campaign runner change is diagnostic hardening: untimed
+distributed correctness failures are reduced across ranks before timing, and
+barriers name each logical local device. It neither changes the production
+callable nor enters the CUDA-event interval. The fresh TP4 diagnostic proved
+that it surfaces rank-local top-k mismatches promptly instead of timing out.
+
 ## Integration state
 
 There is deliberately no SGLang runtime patch: a candidate is not integrated

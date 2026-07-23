@@ -5,8 +5,8 @@
 - `python3 testbench/bin/selftest.py`: PASS, 24 tasks and zero problems.
 - `SGLANG_ROOT=<isolated-sglang> .venv/bin/python serving_native/selftest.py`:
   PASS, 52 fixed workloads after adding the mixed containing-region scopes.
-- `python3 -m py_compile` for the new workload, candidate, and evidence
-  drivers: PASS.
+- `python3 -m py_compile` for the new workload, candidate, runner, and
+  evidence drivers: PASS.
 - `bash -n` for the single-GPU, mixed-confirmation, and four-GPU scripts:
   PASS.
 - `git diff --check`: PASS.
@@ -55,11 +55,23 @@ All correctness checks passed. Only the score-only mixed bucket met the
 pooled 3% threshold; the complete indexer, exact graph split, and selected
 TRT-LLM DSA regions did not.
 
-Three four-GPU lock requests returned exit 75: the first two observed active
-external or scheduled CUDA processes, and the third observed another
-four-GPU request already pending or running. No wrapper was bypassed;
-CPU-only work continued and no four-rank measurement is claimed.
+Four-GPU requests initially returned exit 75 for active or queued CUDA work.
+No wrapper was bypassed. The first acquired run (`20260723T144048Z`) recorded
+one failed series whose local correctness exception was masked by a
+600-second NCCL timeout; series 2 was manually interrupted once the repeated
+divergence was established, and its four exact worker PIDs were terminated.
+No artifact was deleted, and that superseded directory has a verified
+checksum manifest.
 
-A subsequent CUDA-dependent repository-verifier retry was also correctly
-denied by the flexible wrapper while that four-GPU request held priority.
-The CPU-only verifier result above remains the recorded result.
+The distributed runner was then hardened only outside the timed interval:
+each barrier names the logical local device and untimed correctness errors are
+reduced across ranks before measurement. The fresh all-four-GPU run
+(`20260723T145846Z`) completed three series without timeout. Each exited 1
+before timing because the broad candidate changed the row-wise top-k set on
+rank 1; ranks 1 and 3 failed in the last two series. Reference correctness
+completed on every rank. The directory status, logs, source snapshot, and
+checksum manifest verify; no four-rank latency is claimed.
+
+CUDA-dependent repository-verifier retries were correctly denied by the
+flexible wrapper while other four-GPU requests held priority. The CPU-only
+verifier result above remains the recorded result.

@@ -43,8 +43,9 @@ under one flexible-GPU lease:
 | exact graph split | 1.00638x | 0.99887x | — |
 | indexer + selected DSA | 1.00054x | 1.00693x | — |
 
-All correctness gates passed, but only the mixed score-only distribution met
-the threshold without a series regression. The broad policy was rejected.
+All single-rank correctness gates passed, but only the mixed score-only
+distribution met the threshold without a series regression. The broad policy
+was rejected; the later TP4 diagnostic found rank-specific mismatches.
 
 Campaign `20260723T142005Z-mixed-confirmation` then tested a fail-closed
 host-metadata predicate under a second single wrapper lease:
@@ -107,11 +108,17 @@ schedulable B200s, so that unchanged eight-rank model-server gate cannot run
 here. It is recorded as an external validation blocker and is not weakened or
 relabeled.
 
-The independent TP4/DP4 diagnostic is also non-promotional. Three global-lock
-requests returned scheduler exit 75: two found active CUDA work and the last
-found another four-GPU request already pending or running. No direct CUDA
-invocation or unpaired comparison was substituted, and no four-rank result is
-claimed.
+The independent TP4/DP4 diagnostic is also non-promotional. After scheduler
+retries, the global lock became available. A first run exposed and preserved
+a rank-divergent correctness failure that the old runner masked as a
+600-second NCCL timeout. Untimed distributed error handling was then made
+collective, without changing the timing interval.
+
+The fresh three-series diagnostic rejected the broad candidate before timing
+in every series. Rank 1 changed the row-wise top-k set three times, and rank 3
+did so in the last two series. Reference correctness completed on all ranks.
+Consequently there is no four-rank latency to report, and no direct CUDA
+invocation, unpaired comparison, or rank-count substitution is claimed.
 
 ## Validation and artifacts
 
@@ -120,6 +127,8 @@ claimed.
 - knowledge lint: 13 entries, zero problems; indices/distillation current;
 - both campaign status logs: every recorded command exit 0;
 - both campaign and profiler checksum manifests: PASS;
+- superseded and fresh TP4 diagnostic checksum manifests: PASS;
+- fresh TP4 status: three correctness failures, no timing result;
 - source compilation, shell syntax, and scoped whitespace checks: PASS.
 
 `verify_harness.py` passes its independent compilation, structural,
@@ -130,6 +139,8 @@ task/oracle/timing/pointer file.
 Raw paired JSON, logs, source/status snapshots, and hashes are under
 `campaigns/20260723T134307Z/` and
 `campaigns/20260723T142005Z-mixed-confirmation/`. Nsys/NCU reports are under
-the matching `profile/indexer-score-prefill-*` directories. The detailed
-causal record is split across `attempt_ledger.md`, `profiler_summary.md`,
-`source_build.md`, `production_acceptance.md`, and `validation.md`.
+the matching `profile/indexer-score-prefill-*` directories. The four-rank
+failure evidence is under `four_gpu/20260723T144048Z/` and
+`four_gpu/20260723T145846Z/`. The detailed causal record is split across
+`attempt_ledger.md`, `profiler_summary.md`, `source_build.md`,
+`production_acceptance.md`, and `validation.md`.

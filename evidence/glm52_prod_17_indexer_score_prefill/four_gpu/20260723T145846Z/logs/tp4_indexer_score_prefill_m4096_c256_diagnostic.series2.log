@@ -1,0 +1,111 @@
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+[rank3] candidate correctness failed: AssertionError: output.topk_indices: row-wise top-k set mismatch
+[rank1] candidate correctness failed: AssertionError: output.topk_indices: row-wise top-k set mismatch
+[rank3]: Traceback (most recent call last):
+[rank3]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 1088, in <module>
+[rank3]:     raise SystemExit(main())
+[rank3]:                      ^^^^^^
+[rank3]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 1084, in main
+[rank3]:     return run_task(args)
+[rank3]:            ^^^^^^^^^^^^^^
+[rank3]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 976, in run_task
+[rank3]:     runtime.synchronize_stage_error("candidate correctness", candidate_error)
+[rank3]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 779, in synchronize_stage_error
+[rank3]:     raise AssertionError(
+[rank3]: AssertionError: candidate correctness failed on at least one distributed rank; see rank-local stderr above
+[rank0]: Traceback (most recent call last):
+[rank0]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 1088, in <module>
+[rank0]:     raise SystemExit(main())
+[rank0]:                      ^^^^^^
+[rank0]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 1084, in main
+[rank0]:     return run_task(args)
+[rank0]:            ^^^^^^^^^^^^^^
+[rank0]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 976, in run_task
+[rank0]:     runtime.synchronize_stage_error("candidate correctness", candidate_error)
+[rank0]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 779, in synchronize_stage_error
+[rank0]:     raise AssertionError(
+[rank0]: AssertionError: candidate correctness failed on at least one distributed rank; see rank-local stderr above
+[rank2]: Traceback (most recent call last):
+[rank2]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 1088, in <module>
+[rank2]:     raise SystemExit(main())
+[rank2]:                      ^^^^^^
+[rank2]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 1084, in main
+[rank2]:     return run_task(args)
+[rank2]:            ^^^^^^^^^^^^^^
+[rank2]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 976, in run_task
+[rank2]:     runtime.synchronize_stage_error("candidate correctness", candidate_error)
+[rank2]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 779, in synchronize_stage_error
+[rank2]:     raise AssertionError(
+[rank2]: AssertionError: candidate correctness failed on at least one distributed rank; see rank-local stderr above
+[rank1]: Traceback (most recent call last):
+[rank1]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 1088, in <module>
+[rank1]:     raise SystemExit(main())
+[rank1]:                      ^^^^^^
+[rank1]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 1084, in main
+[rank1]:     return run_task(args)
+[rank1]:            ^^^^^^^^^^^^^^
+[rank1]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 976, in run_task
+[rank1]:     runtime.synchronize_stage_error("candidate correctness", candidate_error)
+[rank1]:   File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py", line 779, in synchronize_stage_error
+[rank1]:     raise AssertionError(
+[rank1]: AssertionError: candidate correctness failed on at least one distributed rank; see rank-local stderr above
+W0723 14:59:20.941000 1621195 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py:1012] Sending process 1621357 closing signal SIGTERM
+W0723 14:59:20.942000 1621195 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py:1012] Sending process 1621358 closing signal SIGTERM
+W0723 14:59:20.942000 1621195 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py:1012] Sending process 1621359 closing signal SIGTERM
+E0723 14:59:21.258000 1621195 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py:986] failed (exitcode: 1) local_rank: 0 (pid: 1621356) of binary: /home/qinhaiyan/miniconda3/envs/sglang/bin/python
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/run.py", line 994, in <module>
+    main()
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 362, in wrapper
+    return f(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/run.py", line 990, in main
+    run(args)
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/run.py", line 981, in run
+    elastic_launch(
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 170, in __call__
+    return launch_agent(self._config, self._entrypoint, list(args))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 317, in launch_agent
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+============================================================
+/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py FAILED
+------------------------------------------------------------
+Failures:
+[1]:
+  time      : 2026-07-23_14:59:21
+  host      : dry-vm-embraces-fin-03.datacrunch.io
+  rank      : 1 (local_rank: 1)
+  exitcode  : 1 (pid: 1621357)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[2]:
+  time      : 2026-07-23_14:59:21
+  host      : dry-vm-embraces-fin-03.datacrunch.io
+  rank      : 2 (local_rank: 2)
+  exitcode  : 1 (pid: 1621358)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[3]:
+  time      : 2026-07-23_14:59:21
+  host      : dry-vm-embraces-fin-03.datacrunch.io
+  rank      : 3 (local_rank: 3)
+  exitcode  : 1 (pid: 1621359)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+------------------------------------------------------------
+Root Cause (first observed failure):
+[0]:
+  time      : 2026-07-23_14:59:20
+  host      : dry-vm-embraces-fin-03.datacrunch.io
+  rank      : 0 (local_rank: 0)
+  exitcode  : 1 (pid: 1621356)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+============================================================

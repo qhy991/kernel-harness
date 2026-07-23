@@ -122,7 +122,7 @@ def main() -> int:
 
     import torch
 
-    from serving_native.runner import TaskResult, _compare
+    from serving_native.runner import Runtime, TaskResult, _compare
 
     reference_topk = TaskResult(
         {"topk_indices": torch.tensor([[3, 1, -1]], dtype=torch.int32)}
@@ -144,6 +144,44 @@ def main() -> int:
         pass
     else:
         raise AssertionError("indexer top-k set mismatch was not rejected")
+
+    class _FakeCollectiveValue:
+        def __init__(self, value):
+            self.value = value
+
+        def item(self):
+            return self.value
+
+    class _FakeDistributed:
+        class ReduceOp:
+            MIN = "min"
+
+        def all_reduce(self, value, op, group):
+            assert op == self.ReduceOp.MIN
+            assert group == "device-group"
+            value.value = 0
+
+    fake_runtime = SimpleNamespace(
+        rank=0,
+        workload=SimpleNamespace(distributed=True),
+        torch=SimpleNamespace(
+            int32="int32",
+            tensor=lambda values, device, dtype: _FakeCollectiveValue(values[0]),
+            distributed=_FakeDistributed(),
+        ),
+        device="cuda:0",
+        device_group="device-group",
+    )
+    try:
+        Runtime.synchronize_stage_error(
+            fake_runtime,
+            "candidate correctness",
+            None,
+        )
+    except AssertionError as exc:
+        assert "at least one distributed rank" in str(exc)
+    else:
+        raise AssertionError("a remote distributed correctness error was not propagated")
 
     decode_ms = {16, 32}
     assert {

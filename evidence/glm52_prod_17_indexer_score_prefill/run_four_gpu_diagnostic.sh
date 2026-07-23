@@ -29,7 +29,14 @@ export SGLANG_GLM52_OPT=0
   echo "sglang_head=$(git -C "${SGLANG_ROOT}" rev-parse HEAD)"
   echo "topology=TP4/DP4/EP4 diagnostic only"
   echo "official_tp8_acceptance=NOT_SATISFIED"
+  sha256sum "${ROOT}/serving_native/runner.py" "${CANDIDATE}"
 } >"${OUT}/environment.txt"
+git -C "${ROOT}" status --short --untracked-files=all \
+  >"${OUT}/kernel_harness_status.txt"
+git -C "${ROOT}" diff --binary >"${OUT}/kernel_harness_source.diff"
+git -C "${SGLANG_ROOT}" status --short --untracked-files=all \
+  >"${OUT}/sglang_status.txt"
+git -C "${SGLANG_ROOT}" diff --binary >"${OUT}/sglang_source.diff"
 nvidia-smi \
   --query-gpu=index,name,uuid,pci.bus_id,pstate,clocks.current.sm,clocks.current.memory,power.draw,temperature.gpu,memory.total,memory.free \
   --format=csv >"${OUT}/gpu_identity.csv"

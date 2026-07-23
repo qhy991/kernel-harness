@@ -1,0 +1,220 @@
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W723 14:41:01.823041105 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank2]:[E723 14:51:03.524589359 ProcessGroupNCCL.cpp:689] [Rank 2] Watchdog caught collective operation timeout: WorkNCCL(SeqNum=4, OpType=ALLREDUCE, NumelIn=1, NumelOut=1, Timeout(ms)=600000) ran for 600025 milliseconds before timing out.
+[rank2]:[E723 14:51:03.524789657 ProcessGroupNCCL.cpp:2303] [PG ID 2 PG GUID 3 Rank 2]  failure detected by watchdog at work sequence id: 4 PG status: last enqueued work: 4, last completed work: 3
+[rank2]:[E723 14:51:03.525267281 ProcessGroupNCCL.cpp:733] Stack trace of the failed collective: 
+#0 barrier from /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py:5030
+#1 wrapper from /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83
+#2 barrier from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:734
+#3 _measure_paired from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:871
+#4 run_task from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:928
+#5 main from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:1024
+#6 <module> from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:1028
+
+[rank2]:[E723 14:51:03.525361390 ProcessGroupNCCL.cpp:2636] [PG ID 2 PG GUID 3 Rank 2] First PG on this rank to signal dumping.
+[rank0]:[E723 14:51:03.548402791 ProcessGroupNCCL.cpp:689] [Rank 0] Watchdog caught collective operation timeout: WorkNCCL(SeqNum=4, OpType=ALLREDUCE, NumelIn=1, NumelOut=1, Timeout(ms)=600000) ran for 600050 milliseconds before timing out.
+[rank2]:[E723 14:51:03.548606646 ProcessGroupNCCL.cpp:1914] [PG ID 0 PG GUID 0 Rank 2] Received a dump signal due to a collective timeout from this local rank and we will try our best to dump the debug info. Last enqueued NCCL work: -1, last completed NCCL work: -1.This is most likely caused by incorrect usages of collectives, e.g., wrong sizes used across ranks, the order of collectives is not same for all ranks or the scheduled collective, for some reason, didn't run. Additionally, this can be caused by GIL deadlock or other reasons such as network errors or bugs in the communications library (e.g. NCCL), etc. 
+[rank0]:[E723 14:51:03.548625304 ProcessGroupNCCL.cpp:2303] [PG ID 2 PG GUID 3 Rank 0]  failure detected by watchdog at work sequence id: 4 PG status: last enqueued work: 4, last completed work: 3
+[rank2]:[E723 14:51:03.548849739 ProcessGroupNCCL.cpp:1628] [PG ID 0 PG GUID 0 Rank 2] ProcessGroupNCCL preparing to dump debug info. Include stack trace: 1, only active collectives: 0
+[rank0]:[E723 14:51:03.549419396 ProcessGroupNCCL.cpp:733] Stack trace of the failed collective: 
+#0 barrier from /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py:5030
+#1 wrapper from /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83
+#2 barrier from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:734
+#3 _measure_paired from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:871
+#4 run_task from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:928
+#5 main from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:1024
+#6 <module> from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:1028
+
+[rank0]:[E723 14:51:03.549615067 ProcessGroupNCCL.cpp:2636] [PG ID 2 PG GUID 3 Rank 0] First PG on this rank to signal dumping.
+[rank3]:[E723 14:51:03.597207158 ProcessGroupNCCL.cpp:689] [Rank 3] Watchdog caught collective operation timeout: WorkNCCL(SeqNum=4, OpType=ALLREDUCE, NumelIn=1, NumelOut=1, Timeout(ms)=600000) ran for 600098 milliseconds before timing out.
+[rank3]:[E723 14:51:03.597467374 ProcessGroupNCCL.cpp:2303] [PG ID 2 PG GUID 3 Rank 3]  failure detected by watchdog at work sequence id: 4 PG status: last enqueued work: 4, last completed work: 3
+[rank3]:[E723 14:51:03.598112360 ProcessGroupNCCL.cpp:733] Stack trace of the failed collective: 
+#0 barrier from /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py:5030
+#1 wrapper from /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83
+#2 barrier from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:734
+#3 _measure_paired from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:871
+#4 run_task from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:928
+#5 main from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:1024
+#6 <module> from /home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py:1028
+
+[rank3]:[E723 14:51:03.598272567 ProcessGroupNCCL.cpp:2636] [PG ID 2 PG GUID 3 Rank 3] First PG on this rank to signal dumping.
+[rank3]:[E723 14:51:04.045134185 ProcessGroupNCCL.cpp:1914] [PG ID 0 PG GUID 0 Rank 3] Received a dump signal due to a collective timeout from this local rank and we will try our best to dump the debug info. Last enqueued NCCL work: -1, last completed NCCL work: -1.This is most likely caused by incorrect usages of collectives, e.g., wrong sizes used across ranks, the order of collectives is not same for all ranks or the scheduled collective, for some reason, didn't run. Additionally, this can be caused by GIL deadlock or other reasons such as network errors or bugs in the communications library (e.g. NCCL), etc. 
+[rank3]:[E723 14:51:04.045316473 ProcessGroupNCCL.cpp:1628] [PG ID 0 PG GUID 0 Rank 3] ProcessGroupNCCL preparing to dump debug info. Include stack trace: 1, only active collectives: 0
+[rank1]:[E723 14:51:04.045368419 ProcessGroupNCCL.cpp:1849] [PG ID 0 PG GUID 0 Rank 1] Observed flight recorder dump signal from another rank via TCPStore.
+[rank1]:[E723 14:51:04.045466609 ProcessGroupNCCL.cpp:1914] [PG ID 0 PG GUID 0 Rank 1] Received a dump signal due to a collective timeout from  rank 3 and we will try our best to dump the debug info. Last enqueued NCCL work: -1, last completed NCCL work: -1.This is most likely caused by incorrect usages of collectives, e.g., wrong sizes used across ranks, the order of collectives is not same for all ranks or the scheduled collective, for some reason, didn't run. Additionally, this can be caused by GIL deadlock or other reasons such as network errors or bugs in the communications library (e.g. NCCL), etc. 
+[rank1]:[E723 14:51:04.045665777 ProcessGroupNCCL.cpp:1628] [PG ID 0 PG GUID 0 Rank 1] ProcessGroupNCCL preparing to dump debug info. Include stack trace: 1, only active collectives: 0
+[rank0]:[E723 14:51:04.357059281 ProcessGroupNCCL.cpp:1914] [PG ID 0 PG GUID 0 Rank 0] Received a dump signal due to a collective timeout from this local rank and we will try our best to dump the debug info. Last enqueued NCCL work: -1, last completed NCCL work: -1.This is most likely caused by incorrect usages of collectives, e.g., wrong sizes used across ranks, the order of collectives is not same for all ranks or the scheduled collective, for some reason, didn't run. Additionally, this can be caused by GIL deadlock or other reasons such as network errors or bugs in the communications library (e.g. NCCL), etc. 
+[rank0]:[E723 14:51:04.357397598 ProcessGroupNCCL.cpp:1628] [PG ID 0 PG GUID 0 Rank 0] ProcessGroupNCCL preparing to dump debug info. Include stack trace: 1, only active collectives: 0
+[rank2]:[E723 14:52:03.782739357 ProcessGroupNCCL.cpp:750] [Rank 2] Some NCCL operations have failed or timed out. Due to the asynchronous nature of CUDA kernels, subsequent GPU operations might run on corrupted/incomplete data.
+[rank2]:[E723 14:52:03.782769460 ProcessGroupNCCL.cpp:764] [Rank 2] To avoid data inconsistency, we are taking the entire process down.
+[rank2]:[E723 14:52:03.783921977 ProcessGroupNCCL.cpp:2119] [PG ID 2 PG GUID 3 Rank 2] Process group watchdog thread terminated with exception: [Rank 2] Watchdog caught collective operation timeout: WorkNCCL(SeqNum=4, OpType=ALLREDUCE, NumelIn=1, NumelOut=1, Timeout(ms)=600000) ran for 600025 milliseconds before timing out.
+Exception raised from checkTimeout at /pytorch/torch/csrc/distributed/c10d/ProcessGroupNCCL.cpp:692 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x716e2bd7305d in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #1: c10d::ProcessGroupNCCL::WorkNCCL::checkTimeout(std::optional<std::chrono::duration<long, std::ratio<1l, 1000l> > >) + 0x2a7 (0x716d76902ba7 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #2: c10d::ProcessGroupNCCL::Watchdog::runLoop() + 0x17b1 (0x716d76907fc1 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #3: c10d::ProcessGroupNCCL::Watchdog::run() + 0x157 (0x716d769093b7 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #4: <unknown function> + 0xecdb4 (0x716dfb4ecdb4 in /lib/x86_64-linux-gnu/libstdc++.so.6)
+frame #5: <unknown function> + 0x9caa4 (0x716e2d09caa4 in /lib/x86_64-linux-gnu/libc.so.6)
+frame #6: <unknown function> + 0x129c6c (0x716e2d129c6c in /lib/x86_64-linux-gnu/libc.so.6)
+
+terminate called after throwing an instance of 'c10::DistBackendError'
+  what():  [PG ID 2 PG GUID 3 Rank 2] Process group watchdog thread terminated with exception: [Rank 2] Watchdog caught collective operation timeout: WorkNCCL(SeqNum=4, OpType=ALLREDUCE, NumelIn=1, NumelOut=1, Timeout(ms)=600000) ran for 600025 milliseconds before timing out.
+Exception raised from checkTimeout at /pytorch/torch/csrc/distributed/c10d/ProcessGroupNCCL.cpp:692 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x716e2bd7305d in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #1: c10d::ProcessGroupNCCL::WorkNCCL::checkTimeout(std::optional<std::chrono::duration<long, std::ratio<1l, 1000l> > >) + 0x2a7 (0x716d76902ba7 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #2: c10d::ProcessGroupNCCL::Watchdog::runLoop() + 0x17b1 (0x716d76907fc1 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #3: c10d::ProcessGroupNCCL::Watchdog::run() + 0x157 (0x716d769093b7 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #4: <unknown function> + 0xecdb4 (0x716dfb4ecdb4 in /lib/x86_64-linux-gnu/libstdc++.so.6)
+frame #5: <unknown function> + 0x9caa4 (0x716e2d09caa4 in /lib/x86_64-linux-gnu/libc.so.6)
+frame #6: <unknown function> + 0x129c6c (0x716e2d129c6c in /lib/x86_64-linux-gnu/libc.so.6)
+
+Exception raised from run at /pytorch/torch/csrc/distributed/c10d/ProcessGroupNCCL.cpp:2125 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x716e2bd7305d in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #1: <unknown function> + 0x68ef03 (0x716d7608ef03 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #2: <unknown function> + 0xecdb4 (0x716dfb4ecdb4 in /lib/x86_64-linux-gnu/libstdc++.so.6)
+frame #3: <unknown function> + 0x9caa4 (0x716e2d09caa4 in /lib/x86_64-linux-gnu/libc.so.6)
+frame #4: <unknown function> + 0x129c6c (0x716e2d129c6c in /lib/x86_64-linux-gnu/libc.so.6)
+
+[rank0]:[E723 14:52:03.828703460 ProcessGroupNCCL.cpp:750] [Rank 0] Some NCCL operations have failed or timed out. Due to the asynchronous nature of CUDA kernels, subsequent GPU operations might run on corrupted/incomplete data.
+[rank0]:[E723 14:52:03.828732444 ProcessGroupNCCL.cpp:764] [Rank 0] To avoid data inconsistency, we are taking the entire process down.
+[rank0]:[E723 14:52:03.829520596 ProcessGroupNCCL.cpp:2119] [PG ID 2 PG GUID 3 Rank 0] Process group watchdog thread terminated with exception: [Rank 0] Watchdog caught collective operation timeout: WorkNCCL(SeqNum=4, OpType=ALLREDUCE, NumelIn=1, NumelOut=1, Timeout(ms)=600000) ran for 600050 milliseconds before timing out.
+Exception raised from checkTimeout at /pytorch/torch/csrc/distributed/c10d/ProcessGroupNCCL.cpp:692 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x7d851cf7305d in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #1: c10d::ProcessGroupNCCL::WorkNCCL::checkTimeout(std::optional<std::chrono::duration<long, std::ratio<1l, 1000l> > >) + 0x2a7 (0x7d8467b02ba7 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #2: c10d::ProcessGroupNCCL::Watchdog::runLoop() + 0x17b1 (0x7d8467b07fc1 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #3: c10d::ProcessGroupNCCL::Watchdog::run() + 0x157 (0x7d8467b093b7 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #4: <unknown function> + 0xecdb4 (0x7d84ec6ecdb4 in /lib/x86_64-linux-gnu/libstdc++.so.6)
+frame #5: <unknown function> + 0x9caa4 (0x7d851e49caa4 in /lib/x86_64-linux-gnu/libc.so.6)
+frame #6: <unknown function> + 0x129c6c (0x7d851e529c6c in /lib/x86_64-linux-gnu/libc.so.6)
+
+terminate called after throwing an instance of 'c10::DistBackendError'
+  what():  [PG ID 2 PG GUID 3 Rank 0] Process group watchdog thread terminated with exception: [Rank 0] Watchdog caught collective operation timeout: WorkNCCL(SeqNum=4, OpType=ALLREDUCE, NumelIn=1, NumelOut=1, Timeout(ms)=600000) ran for 600050 milliseconds before timing out.
+Exception raised from checkTimeout at /pytorch/torch/csrc/distributed/c10d/ProcessGroupNCCL.cpp:692 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x7d851cf7305d in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #1: c10d::ProcessGroupNCCL::WorkNCCL::checkTimeout(std::optional<std::chrono::duration<long, std::ratio<1l, 1000l> > >) + 0x2a7 (0x7d8467b02ba7 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #2: c10d::ProcessGroupNCCL::Watchdog::runLoop() + 0x17b1 (0x7d8467b07fc1 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #3: c10d::ProcessGroupNCCL::Watchdog::run() + 0x157 (0x7d8467b093b7 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #4: <unknown function> + 0xecdb4 (0x7d84ec6ecdb4 in /lib/x86_64-linux-gnu/libstdc++.so.6)
+frame #5: <unknown function> + 0x9caa4 (0x7d851e49caa4 in /lib/x86_64-linux-gnu/libc.so.6)
+frame #6: <unknown function> + 0x129c6c (0x7d851e529c6c in /lib/x86_64-linux-gnu/libc.so.6)
+
+Exception raised from run at /pytorch/torch/csrc/distributed/c10d/ProcessGroupNCCL.cpp:2125 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x7d851cf7305d in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #1: <unknown function> + 0x68ef03 (0x7d846728ef03 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #2: <unknown function> + 0xecdb4 (0x7d84ec6ecdb4 in /lib/x86_64-linux-gnu/libstdc++.so.6)
+frame #3: <unknown function> + 0x9caa4 (0x7d851e49caa4 in /lib/x86_64-linux-gnu/libc.so.6)
+frame #4: <unknown function> + 0x129c6c (0x7d851e529c6c in /lib/x86_64-linux-gnu/libc.so.6)
+
+[rank3]:[E723 14:52:04.127582964 ProcessGroupNCCL.cpp:750] [Rank 3] Some NCCL operations have failed or timed out. Due to the asynchronous nature of CUDA kernels, subsequent GPU operations might run on corrupted/incomplete data.
+[rank3]:[E723 14:52:04.127612042 ProcessGroupNCCL.cpp:764] [Rank 3] To avoid data inconsistency, we are taking the entire process down.
+[rank3]:[E723 14:52:04.128371532 ProcessGroupNCCL.cpp:2119] [PG ID 2 PG GUID 3 Rank 3] Process group watchdog thread terminated with exception: [Rank 3] Watchdog caught collective operation timeout: WorkNCCL(SeqNum=4, OpType=ALLREDUCE, NumelIn=1, NumelOut=1, Timeout(ms)=600000) ran for 600098 milliseconds before timing out.
+Exception raised from checkTimeout at /pytorch/torch/csrc/distributed/c10d/ProcessGroupNCCL.cpp:692 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x7961fb97305d in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #1: c10d::ProcessGroupNCCL::WorkNCCL::checkTimeout(std::optional<std::chrono::duration<long, std::ratio<1l, 1000l> > >) + 0x2a7 (0x796146102ba7 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #2: c10d::ProcessGroupNCCL::Watchdog::runLoop() + 0x17b1 (0x796146107fc1 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #3: c10d::ProcessGroupNCCL::Watchdog::run() + 0x157 (0x7961461093b7 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #4: <unknown function> + 0xecdb4 (0x7961cacecdb4 in /lib/x86_64-linux-gnu/libstdc++.so.6)
+frame #5: <unknown function> + 0x9caa4 (0x7961fca9caa4 in /lib/x86_64-linux-gnu/libc.so.6)
+frame #6: <unknown function> + 0x129c6c (0x7961fcb29c6c in /lib/x86_64-linux-gnu/libc.so.6)
+
+terminate called after throwing an instance of 'c10::DistBackendError'
+  what():  [PG ID 2 PG GUID 3 Rank 3] Process group watchdog thread terminated with exception: [Rank 3] Watchdog caught collective operation timeout: WorkNCCL(SeqNum=4, OpType=ALLREDUCE, NumelIn=1, NumelOut=1, Timeout(ms)=600000) ran for 600098 milliseconds before timing out.
+Exception raised from checkTimeout at /pytorch/torch/csrc/distributed/c10d/ProcessGroupNCCL.cpp:692 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x7961fb97305d in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #1: c10d::ProcessGroupNCCL::WorkNCCL::checkTimeout(std::optional<std::chrono::duration<long, std::ratio<1l, 1000l> > >) + 0x2a7 (0x796146102ba7 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #2: c10d::ProcessGroupNCCL::Watchdog::runLoop() + 0x17b1 (0x796146107fc1 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #3: c10d::ProcessGroupNCCL::Watchdog::run() + 0x157 (0x7961461093b7 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #4: <unknown function> + 0xecdb4 (0x7961cacecdb4 in /lib/x86_64-linux-gnu/libstdc++.so.6)
+frame #5: <unknown function> + 0x9caa4 (0x7961fca9caa4 in /lib/x86_64-linux-gnu/libc.so.6)
+frame #6: <unknown function> + 0x129c6c (0x7961fcb29c6c in /lib/x86_64-linux-gnu/libc.so.6)
+
+Exception raised from run at /pytorch/torch/csrc/distributed/c10d/ProcessGroupNCCL.cpp:2125 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x7961fb97305d in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #1: <unknown function> + 0x68ef03 (0x79614588ef03 in /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #2: <unknown function> + 0xecdb4 (0x7961cacecdb4 in /lib/x86_64-linux-gnu/libstdc++.so.6)
+frame #3: <unknown function> + 0x9caa4 (0x7961fca9caa4 in /lib/x86_64-linux-gnu/libc.so.6)
+frame #4: <unknown function> + 0x129c6c (0x7961fcb29c6c in /lib/x86_64-linux-gnu/libc.so.6)
+
+Exception ignored in: <function CustomAllReduceV2.__del__ at 0x730b401063e0>
+Traceback (most recent call last):
+  File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/sglang/python/sglang/srt/distributed/device_communicators/custom_all_reduce_v2.py", line 191, in __del__
+    self.close()
+  File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/sglang/python/sglang/srt/distributed/device_communicators/custom_all_reduce_v2.py", line 157, in close
+    self.obj.free(self.group)
+  File "/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/sglang/python/sglang/jit_kernel/all_reduce.py", line 218, in free
+    torch.distributed.barrier(group=tp_cpu_group)
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py", line 85, in wrapper
+    msg_dict = _get_msg_dict(func.__name__, *args, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/c10d_logger.py", line 59, in _get_msg_dict
+    "backend": f"{dist.get_backend(group)}",
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py", line 1429, in get_backend
+    raise ValueError(
+ValueError: Process group <torch.distributed.distributed_c10d.ProcessGroup object at 0x730b40110a70> is not initialized in the world group map. Please initialize the group first.
+W0723 14:52:05.316000 1362161 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py:1012] Sending process 1362633 closing signal SIGTERM
+W0723 14:52:05.317000 1362161 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py:1012] Sending process 1362634 closing signal SIGTERM
+W0723 14:52:05.317000 1362161 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py:1012] Sending process 1362636 closing signal SIGTERM
+/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 1 leaked shared_memory objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
+E0723 14:52:07.301000 1362161 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py:986] failed (exitcode: -6) local_rank: 2 (pid: 1362635) of binary: /home/qinhaiyan/miniconda3/envs/sglang/bin/python
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/run.py", line 994, in <module>
+    main()
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 362, in wrapper
+    return f(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/run.py", line 990, in main
+    run(args)
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/run.py", line 981, in run
+    elastic_launch(
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 170, in __call__
+    return launch_agent(self._config, self._entrypoint, list(args))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 317, in launch_agent
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+============================================================
+/home/qinhaiyan/glm52-goal-runs/17-indexer_score_prefill/kernel-harness/serving_native/runner.py FAILED
+------------------------------------------------------------
+Failures:
+[1]:
+  time      : 2026-07-23_14:52:07
+  host      : dry-vm-embraces-fin-03.datacrunch.io
+  rank      : 0 (local_rank: 0)
+  exitcode  : -6 (pid: 1362633)
+  error_file: <N/A>
+  traceback : Signal 6 (SIGABRT) received by PID 1362633
+[2]:
+  time      : 2026-07-23_14:52:07
+  host      : dry-vm-embraces-fin-03.datacrunch.io
+  rank      : 1 (local_rank: 1)
+  exitcode  : -15 (pid: 1362634)
+  error_file: <N/A>
+  traceback : Signal 15 (SIGTERM) received by PID 1362634
+[3]:
+  time      : 2026-07-23_14:52:07
+  host      : dry-vm-embraces-fin-03.datacrunch.io
+  rank      : 3 (local_rank: 3)
+  exitcode  : -6 (pid: 1362636)
+  error_file: <N/A>
+  traceback : Signal 6 (SIGABRT) received by PID 1362636
+------------------------------------------------------------
+Root Cause (first observed failure):
+[0]:
+  time      : 2026-07-23_14:52:05
+  host      : dry-vm-embraces-fin-03.datacrunch.io
+  rank      : 2 (local_rank: 2)
+  exitcode  : -6 (pid: 1362635)
+  error_file: <N/A>
+  traceback : Signal 6 (SIGABRT) received by PID 1362635
+============================================================

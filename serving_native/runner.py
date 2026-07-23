@@ -129,11 +129,17 @@ class Runtime:
             else self.tp_group
         )
         self.device_group = coordinator.device_group
-        self.torch.distributed.barrier(group=self.device_group)
+        self.torch.distributed.barrier(
+            group=self.device_group,
+            device_ids=[self.local_rank],
+        )
 
     def close(self) -> None:
         if self.workload.distributed and self.torch.distributed.is_initialized():
-            self.torch.distributed.barrier(group=self.device_group)
+            self.torch.distributed.barrier(
+                group=self.device_group,
+                device_ids=[self.local_rank],
+            )
             try:
                 from sglang.srt.distributed.parallel_state import destroy_model_parallel
 
@@ -731,7 +737,49 @@ class Runtime:
 
     def barrier(self) -> None:
         if self.workload.distributed:
-            self.torch.distributed.barrier(group=self.device_group)
+            self.torch.distributed.barrier(
+                group=self.device_group,
+                device_ids=[self.local_rank],
+            )
+
+    def synchronize_stage_error(
+        self,
+        stage: str,
+        error: Optional[Exception],
+    ) -> None:
+        """Make untimed setup/correctness failures collective across ranks.
+
+        Without this handshake, one rank can enter cleanup after a local
+        correctness exception while peers advance to the next timing barrier.
+        The resulting NCCL timeout hides the actionable rank-local error.
+        """
+        if error is not None:
+            print(
+                f"[rank{self.rank}] {stage} failed: "
+                f"{type(error).__name__}: {error}",
+                file=sys.stderr,
+                flush=True,
+            )
+        if not self.workload.distributed:
+            if error is not None:
+                raise error
+            return
+
+        succeeded = self.torch.tensor(
+            [0 if error is not None else 1],
+            device=self.device,
+            dtype=self.torch.int32,
+        )
+        self.torch.distributed.all_reduce(
+            succeeded,
+            op=self.torch.distributed.ReduceOp.MIN,
+            group=self.device_group,
+        )
+        if int(succeeded.item()) == 0:
+            raise AssertionError(
+                f"{stage} failed on at least one distributed rank; "
+                "see rank-local stderr above"
+            )
 
     def rank_max(self, latency_ms: float) -> float:
         if not self.workload.distributed:
@@ -900,20 +948,32 @@ def run_task(args: argparse.Namespace) -> int:
     runtime = Runtime(workload)
     try:
         inputs = runtime.build_inputs()
-        runtime.prepare_inputs(inputs)
-        runtime.barrier()
-        reference_once = runtime.reference(inputs)
-        runtime.torch.cuda.synchronize(runtime.device)
+        reference_once = None
+        reference_error = None
+        try:
+            runtime.prepare_inputs(inputs)
+            runtime.barrier()
+            reference_once = runtime.reference(inputs)
+            runtime.torch.cuda.synchronize(runtime.device)
+        except Exception as exc:
+            reference_error = exc
+        runtime.synchronize_stage_error("reference correctness", reference_error)
+        assert reference_once is not None
         reference_snapshot = TaskResult(_clone_observed(reference_once.observed))
 
         candidate_once = None
         if candidate_module is not None:
-            runtime.prepare_inputs(inputs)
-            candidate_once = candidate_module.run(inputs, runtime)
-            if not isinstance(candidate_once, TaskResult):
-                candidate_once = TaskResult(candidate_once)
-            runtime.torch.cuda.synchronize(runtime.device)
-            _compare(reference_snapshot, candidate_once)
+            candidate_error = None
+            try:
+                runtime.prepare_inputs(inputs)
+                candidate_once = candidate_module.run(inputs, runtime)
+                if not isinstance(candidate_once, TaskResult):
+                    candidate_once = TaskResult(candidate_once)
+                runtime.torch.cuda.synchronize(runtime.device)
+                _compare(reference_snapshot, candidate_once)
+            except Exception as exc:
+                candidate_error = exc
+            runtime.synchronize_stage_error("candidate correctness", candidate_error)
 
         if candidate_module is None:
             reference_values = _measure(
