@@ -19,6 +19,10 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## occupancy
+
+- `glm52-production--indexer-score-decode--b200--20260723a` [no-win] indexer paged MQA score/top-k/decode — For small-M paged score kernels, lower register/shared-memory use does not help when the grid already supplies only one CTA per SM and the score-to-top-k path is launch-underfilled. Gate the complete fill/score/top-k and downstream attention region; isolated score savings can disappear behind top-k, projections, and DSA.
+
 ## other
 
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.

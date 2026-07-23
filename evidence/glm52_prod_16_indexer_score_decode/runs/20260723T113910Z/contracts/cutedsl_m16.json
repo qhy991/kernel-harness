@@ -1,0 +1,125 @@
+{
+  "range": "indexer_score_topk_cutedsl_m16",
+  "backend": "cutedsl",
+  "batch": 16,
+  "runtime_contract": {
+    "resolved_score_backend": "deepgemm",
+    "score_mode": "split",
+    "metadata_builder": "deep_gemm.get_paged_mqa_logits_metadata",
+    "clean_logits": false,
+    "masking": {
+      "index_init_tokens": 0,
+      "index_local_tokens": 0
+    },
+    "topk_transform": "sglang.jit_kernel.dsv4.topk_transform_512_v2",
+    "graph_mode": "cuda_graph_decode",
+    "pp_reserved_sms": 0,
+    "num_sms": 148,
+    "sequence_lengths": {
+      "count": 16,
+      "min": 8192,
+      "max": 8192,
+      "uniform": true
+    },
+    "q_fp8": {
+      "shape": [
+        16,
+        32,
+        128
+      ],
+      "dtype": "torch.float8_e4m3fn",
+      "stride": [
+        4096,
+        128,
+        1
+      ],
+      "device": "cuda:0"
+    },
+    "kv_fused": {
+      "shape": [
+        2048,
+        64,
+        1,
+        132
+      ],
+      "dtype": "torch.uint8",
+      "stride": [
+        8448,
+        132,
+        132,
+        1
+      ],
+      "device": "cuda:0"
+    },
+    "head_weights": {
+      "shape": [
+        16,
+        32
+      ],
+      "dtype": "torch.float32",
+      "stride": [
+        32,
+        1
+      ],
+      "device": "cuda:0"
+    },
+    "block_table": {
+      "shape": [
+        16,
+        128
+      ],
+      "dtype": "torch.int32",
+      "stride": [
+        128,
+        1
+      ],
+      "device": "cuda:0"
+    },
+    "schedule_metadata": {
+      "shape": [
+        149,
+        2
+      ],
+      "dtype": "torch.int32",
+      "stride": [
+        2,
+        1
+      ],
+      "device": "cuda:0"
+    },
+    "topk_plan": {
+      "shape": [
+        17,
+        2
+      ],
+      "dtype": "torch.int32",
+      "stride": [
+        2,
+        1
+      ],
+      "device": "cuda:0"
+    }
+  },
+  "logits": {
+    "shape": [
+      16,
+      8192
+    ],
+    "dtype": "torch.float32",
+    "stride": [
+      8192,
+      1
+    ]
+  },
+  "topk_indices": {
+    "shape": [
+      16,
+      2048
+    ],
+    "dtype": "torch.int32",
+    "stride": [
+      2048,
+      1
+    ]
+  }
+}

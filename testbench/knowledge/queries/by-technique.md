@@ -11,6 +11,10 @@
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714b` [no-win] Routed Expert Gate+Up NVFP4/decode — For GLM-5.2 NVFP4 MoE decode on sm_100, enabling FlashInfer PDL may shift median latency by about 1-2%, but it is not stable enough to satisfy the conservative gate on the M=16/32 sweep. The main remaining headroom is likely reducing fixed TRT-LLM runner overhead or exposing a gate-up-only primitive instead of timing the fused MoE path.
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714a` [no-win] Routed Expert Gate+Up NVFP4/decode — For a new SGLang NVFP4 MoE task, first validate the exact FlashInfer TRT-LLM packed tensor and scale contract separately from FP8 DeepGEMM. A pass-through baseline is useful for contract validation but provides no speedup; future work must reduce TRTLLM runner overhead or expose a gate-up-only primitive for the M=16/32 decode regime.
 
+## complete-indexer-propagation
+
+- `glm52-production--indexer-score-decode--b200--20260723a` [no-win] indexer paged MQA score/top-k/decode — For small-M paged score kernels, lower register/shared-memory use does not help when the grid already supplies only one CTA per SM and the score-to-top-k path is launch-underfilled. Gate the complete fill/score/top-k and downstream attention region; isolated score savings can disappear behind top-k, projections, and DSA.
+
 ## cuda-direct-expert-token-kernel
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
@@ -64,6 +68,10 @@
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714c` [win] Routed Expert Gate+Up NVFP4/decode — For fixed-shape GLM-5.2 NVFP4 MoE decode harness tasks, do not pass small CUDA scalar tensors through .item() in solution.py. If values are fixed by task.json/definition axes, use Python constants or shape-derived Python ints so the timed call contains the real FlashInfer work instead of device-host synchronization. Validate each FlashInfer routing knob with repeat-3 because several correct API choices differ mostly by noise.
 
+## four-rank-rank-max-diagnostic
+
+- `glm52-production--indexer-score-decode--b200--20260723a` [no-win] indexer paged MQA score/top-k/decode — For small-M paged score kernels, lower register/shared-memory use does not help when the grid already supplies only one CTA per SM and the score-to-top-k path is launch-underfilled. Gate the complete fill/score/top-k and downstream attention region; isolated score savings can disappear behind top-k, projections, and DSA.
+
 ## harness-integrate-active-rows-fix
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
@@ -101,6 +109,10 @@
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714c` [win] Routed Expert Gate+Up NVFP4/decode — For fixed-shape GLM-5.2 NVFP4 MoE decode harness tasks, do not pass small CUDA scalar tensors through .item() in solution.py. If values are fixed by task.json/definition axes, use Python constants or shape-derived Python ints so the timed call contains the real FlashInfer work instead of device-host synchronization. Validate each FlashInfer routing knob with repeat-3 because several correct API choices differ mostly by noise.
 
+## selected-trtllm-dsa-propagation
+
+- `glm52-production--indexer-score-decode--b200--20260723a` [no-win] indexer paged MQA score/top-k/decode — For small-M paged score kernels, lower register/shared-memory use does not help when the grid already supplies only one CTA per SM and the score-to-top-k path is launch-underfilled. Gate the complete fill/score/top-k and downstream attention region; isolated score savings can disappear behind top-k, projections, and DSA.
+
 ## separate-nvfp4-task-contract
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714b` [no-win] Routed Expert Gate+Up NVFP4/decode — For GLM-5.2 NVFP4 MoE decode on sm_100, enabling FlashInfer PDL may shift median latency by about 1-2%, but it is not stable enough to satisfy the conservative gate on the M=16/32 sweep. The main remaining headroom is likely reducing fixed TRT-LLM runner overhead or exposing a gate-up-only primitive instead of timing the fused MoE path.
@@ -113,6 +125,10 @@
 ## sglang-triton-w8a8-block-fp8
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## shipped-cutedsl-paged-mqa-backend
+
+- `glm52-production--indexer-score-decode--b200--20260723a` [no-win] indexer paged MQA score/top-k/decode — For small-M paged score kernels, lower register/shared-memory use does not help when the grid already supplies only one CTA per SM and the score-to-top-k path is launch-underfilled. Gate the complete fill/score/top-k and downstream attention region; isolated score savings can disappear behind top-k, projections, and DSA.
 
 ## triton-direct-active-row-kernel
 

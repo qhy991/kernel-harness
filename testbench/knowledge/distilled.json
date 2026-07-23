@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -170,6 +170,82 @@
       ],
       "whys": [
         "The direct grid removed prefix-scan work but scalar conversion and store code measured 47.2 us on M=16, still slower than SGLang's vectorized production kernel."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "occupancy::shipped-cutedsl-paged-mqa-backend",
+      "bottleneck": "occupancy",
+      "technique": "shipped-cutedsl-paged-mqa-backend",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer paged MQA score/top-k"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "CUDA-graph M16 series were 1.019197x, 1.003703x, and 1.011231x; M32 was 0.977756x, 1.040790x, and 1.040749x, so neither bucket cleared 1.03x in every repetition and eager execution regressed."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "occupancy::selected-trtllm-dsa-propagation",
+      "bottleneck": "occupancy",
+      "technique": "selected-trtllm-dsa-propagation",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer paged MQA score/top-k"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The selected-DSA median-of-series speedups were only 1.011807x at M16 and 1.020334x at M32, with every series below 1.03x."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "occupancy::four-rank-rank-max-diagnostic",
+      "bottleneck": "occupancy",
+      "technique": "four-rank-rank-max-diagnostic",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer paged MQA score/top-k"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Diagnostic medians were 1.004793x at M16 and 1.023810x at M32; neither cleared the gate, and TP4 cannot substitute for TP8 acceptance."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "occupancy::complete-indexer-propagation",
+      "bottleneck": "occupancy",
+      "technique": "complete-indexer-propagation",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer paged MQA score/top-k"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "M16 series were 1.014806x, 1.031918x, and 1.056648x; M32 was 1.028806x, 1.032633x, and 1.015328x, so the complete indexer failed the repeated 3% gate."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

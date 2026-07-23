@@ -1,0 +1,331 @@
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/home/qinhaiyan/glm52-goal-runs/16-indexer_score_decode/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W723 12:17:05.917553592 ProcessGroupNCCL.cpp:5188] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+/home/qinhaiyan/glm52-goal-runs/16-indexer_score_decode/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+current device is not 0, but 3, which may cause useless memory allocation for torch CUDA context.
+current device is not 0, but 1, which may cause useless memory allocation for torch CUDA context.
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+current device is not 0, but 2, which may cause useless memory allocation for torch CUDA context.
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1213/16384 [00:00<00:01, 12128.80it/s]DeepGEMM warmup:  16%|█▌        | 2583/16384 [00:00<00:01, 13051.50it/s]DeepGEMM warmup:  24%|██▍       | 3982/16384 [00:00<00:00, 13475.90it/s]DeepGEMM warmup:  33%|███▎      | 5330/16384 [00:00<00:00, 13453.21it/s]DeepGEMM warmup:  41%|████      | 6732/16384 [00:00<00:00, 13655.07it/s]DeepGEMM warmup:  49%|████▉     | 8105/16384 [00:00<00:00, 13678.72it/s]DeepGEMM warmup:  58%|█████▊    | 9541/16384 [00:00<00:00, 13899.66it/s]DeepGEMM warmup:  67%|██████▋   | 10967/16384 [00:00<00:00, 14006.22it/s]DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:  75%|███████▌  | 12368/16384 [00:00<00:00, 13748.60it/s]DeepGEMM warmup:   7%|▋         | 1212/16384 [00:00<00:01, 12116.17it/s]DeepGEMM warmup:   7%|▋         | 1073/16384 [00:00<00:01, 10728.91it/s]DeepGEMM warmup:   7%|▋         | 1132/16384 [00:00<00:01, 11317.39it/s]DeepGEMM warmup:  84%|████████▍ | 13744/16384 [00:01<00:00, 13504.71it/s]DeepGEMM warmup:  16%|█▌        | 2586/16384 [00:00<00:01, 13068.31it/s]DeepGEMM warmup:  14%|█▍        | 2259/16384 [00:00<00:01, 11392.06it/s]DeepGEMM warmup:  15%|█▌        | 2511/16384 [00:00<00:01, 12771.06it/s]DeepGEMM warmup:  92%|█████████▏| 15096/16384 [00:01<00:00, 13046.65it/s]DeepGEMM warmup:  25%|██▍       | 4017/16384 [00:00<00:00, 13632.28it/s]DeepGEMM warmup:  22%|██▏       | 3564/16384 [00:00<00:01, 12145.76it/s]DeepGEMM warmup:  24%|██▍       | 3898/16384 [00:00<00:00, 13269.93it/s]DeepGEMM warmup:  33%|███▎      | 5449/16384 [00:00<00:00, 13902.22it/s]DeepGEMM warmup:  30%|███       | 4920/16384 [00:00<00:00, 12700.88it/s]DeepGEMM warmup:  33%|███▎      | 5336/16384 [00:00<00:00, 13707.77it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13225.57it/s]
+DeepGEMM warmup:  42%|████▏     | 6894/16384 [00:00<00:00, 14096.68it/s]DeepGEMM warmup:  38%|███▊      | 6283/16384 [00:00<00:00, 13033.94it/s]DeepGEMM warmup:  41%|████▏     | 6761/16384 [00:00<00:00, 13899.34it/s]DeepGEMM warmup:  51%|█████     | 8355/16384 [00:00<00:00, 14268.38it/s]DeepGEMM warmup:  50%|████▉     | 8179/16384 [00:00<00:00, 13992.12it/s]DeepGEMM warmup:  46%|████▋     | 7587/16384 [00:00<00:00, 12840.65it/s]/home/qinhaiyan/glm52-goal-runs/16-indexer_score_decode/kernel-harness/.venv/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+DeepGEMM warmup:  60%|█████▉    | 9813/16384 [00:00<00:00, 14368.02it/s]DeepGEMM warmup:  59%|█████▊    | 9603/16384 [00:00<00:00, 14072.03it/s]DeepGEMM warmup:  54%|█████▍    | 8872/16384 [00:00<00:00, 12594.19it/s]DeepGEMM warmup:  69%|██████▊   | 11250/16384 [00:00<00:00, 14245.41it/s]DeepGEMM warmup:  67%|██████▋   | 11011/16384 [00:00<00:00, 13891.47it/s]DeepGEMM warmup:  62%|██████▏   | 10133/16384 [00:00<00:00, 12261.11it/s]DeepGEMM warmup:  78%|███████▊  | 12741/16384 [00:00<00:00, 14448.34it/s]DeepGEMM warmup:  76%|███████▌  | 12484/16384 [00:00<00:00, 14149.29it/s]DeepGEMM warmup:  69%|██████▉   | 11362/16384 [00:00<00:00, 11961.34it/s]DeepGEMM warmup:  85%|████████▍ | 13900/16384 [00:01<00:00, 13757.58it/s]DeepGEMM warmup:  87%|████████▋ | 14187/16384 [00:01<00:00, 13747.25it/s]DeepGEMM warmup:  77%|███████▋  | 12561/16384 [00:01<00:00, 11770.59it/s]DeepGEMM warmup:  93%|█████████▎| 15279/16384 [00:01<00:00, 13096.16it/s]DeepGEMM warmup:  84%|████████▍ | 13740/16384 [00:01<00:00, 11745.60it/s]DeepGEMM warmup:  95%|█████████▌| 15569/16384 [00:01<00:00, 13016.83it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13492.86it/s]
+DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 13309.23it/s]
+DeepGEMM warmup:  92%|█████████▏| 15071/16384 [00:01<00:00, 12206.49it/s]DeepGEMM warmup:  99%|█████████▉| 16294/16384 [00:01<00:00, 11882.48it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 12113.06it/s]
+{
+  "candidate": {
+    "median_ms": 0.07996799796819687,
+    "min_ms": 0.07747200131416321,
+    "p95_ms": 0.08736000210046768,
+    "paired_p10_speedup": 0.9764188710821731,
+    "paired_p90_speedup": 1.2018382321785475,
+    "paired_speedups": [
+      1.2018382321785475,
+      0.9505494163413505,
+      1.0365853589282976,
+      1.042561858205662,
+      1.0218196524008298,
+      1.0220407938289426,
+      0.7760531876050981,
+      1.0367558942292139,
+      1.4351207350319581,
+      0.972789094096844,
+      1.4350371152764247,
+      0.9764188710821731,
+      1.018794101307407,
+      0.9865240607364093,
+      1.0587028580057998,
+      0.9960846343984409,
+      1.01280512670916,
+      1.0024630730205093,
+      1.006397489860323,
+      0.9889570663148337,
+      1.0707818538894835,
+      1.0163607659737988,
+      1.0101957410604239,
+      0.6969952163471299,
+      1.0237435667518198,
+      1.0760016526070684,
+      1.0879077360897123,
+      0.9775502291534043,
+      1.0314799214505939,
+      1.0702396104401908,
+      1.1697266021118147,
+      0.9947537938099559,
+      1.3407114881311126,
+      0.9938474644092853,
+      0.9861844678978023,
+      0.9934958857123387,
+      1.0473746483181778,
+      0.9822865937074426,
+      1.7422204332814542,
+      1.0063744577179554
+    ],
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/16-indexer_score_decode/kernel-harness/serving_native/candidates/reference.py",
+    "samples_ms": [
+      0.0870399996638298,
+      0.08736000210046768,
+      0.07872000336647034,
+      0.07894399762153625,
+      0.07772800326347351,
+      0.07840000092983246,
+      0.1154559999704361,
+      0.08009599894285202,
+      0.07817599922418594,
+      0.07996799796819687,
+      0.0820159986615181,
+      0.08006399869918823,
+      0.081727996468544,
+      0.08073599636554718,
+      0.07795199751853943,
+      0.081727996468544,
+      0.07996799796819687,
+      0.07795199751853943,
+      0.08003199845552444,
+      0.07823999971151352,
+      0.0777600035071373,
+      0.08019199967384338,
+      0.07846400141716003,
+      0.11395200341939926,
+      0.08086399734020233,
+      0.07747200131416321,
+      0.08044800162315369,
+      0.08124800026416779,
+      0.07827199995517731,
+      0.0788159966468811,
+      0.07843200117349625,
+      0.07929600030183792,
+      0.0809599980711937,
+      0.078015998005867,
+      0.07875200361013412,
+      0.07872000336647034,
+      0.08105599880218506,
+      0.07948800176382065,
+      0.08329600095748901,
+      0.08032000064849854
+    ],
+    "sha256": "cd7c03e7f394193f654f9c98529ed76954465e811d81c36e340eb660723e81cf",
+    "speedup": 1.017577433640603
+  },
+  "correctness_contract": "pre- and post-timing exact dtype/shape; floating rtol=2e-2/atol=2e-2; indexer top-k set equivalence; other integer equality",
+  "correctness_details": {
+    "bidirectional_candidate_graph_replays": "pass",
+    "bidirectional_reference_graph_replays": "pass",
+    "post_timing_candidate": "pass",
+    "post_timing_reference": "pass",
+    "pre_timing_candidate": "pass",
+    "pre_timing_reference": "pass"
+  },
+  "execution_mode": "cuda_graph_replay_cuda_event",
+  "graph_capture_policy": "bidirectional_R-C_then_C-R_round_robin",
+  "reference": {
+    "median_ms": 0.0814560018479824,
+    "min_ms": 0.07737600058317184,
+    "p95_ms": 0.11219199746847153
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "reference_samples_ms": [
+    0.10460799932479858,
+    0.08303999900817871,
+    0.08160000294446945,
+    0.08230400085449219,
+    0.07942400127649307,
+    0.08012799918651581,
+    0.08959999680519104,
+    0.08303999900817871,
+    0.11219199746847153,
+    0.07779199630022049,
+    0.11769600212574005,
+    0.07817599922418594,
+    0.08326400071382523,
+    0.07964800298213959,
+    0.0825280025601387,
+    0.08140800148248672,
+    0.08099199831485748,
+    0.07814399898052216,
+    0.08054400235414505,
+    0.07737600058317184,
+    0.08326400071382523,
+    0.08150400221347809,
+    0.07926400005817413,
+    0.07942400127649307,
+    0.08278399705886841,
+    0.08336000144481659,
+    0.08752000331878662,
+    0.07942400127649307,
+    0.08073599636554718,
+    0.08435200154781342,
+    0.09174399822950363,
+    0.07887999713420868,
+    0.1085439994931221,
+    0.07753600180149078,
+    0.07766400277614594,
+    0.07820799946784973,
+    0.08489599823951721,
+    0.07807999849319458,
+    0.14511999487876892,
+    0.08083199709653854
+  ],
+  "runtime_contract": {
+    "batch": 32,
+    "block_table": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        32,
+        128
+      ],
+      "stride": [
+        128,
+        1
+      ]
+    },
+    "context": 8192,
+    "dsa_backend": "flashinfer TRT-LLM trtllm-gen",
+    "dsa_kv_cache": {
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        4096,
+        1,
+        64,
+        576
+      ],
+      "stride": [
+        36864,
+        36864,
+        576,
+        1
+      ]
+    },
+    "dsa_query": {
+      "device": "cuda:0",
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        32,
+        1,
+        64,
+        576
+      ],
+      "stride": [
+        36864,
+        36864,
+        576,
+        1
+      ]
+    },
+    "graph_mode": "cuda_graph_decode",
+    "hidden_states": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        32,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    },
+    "include_dsa": true,
+    "index_k_cache": {
+      "device": "cuda:0",
+      "dtype": "torch.uint8",
+      "shape": [
+        4096,
+        64,
+        1,
+        132
+      ],
+      "stride": [
+        8448,
+        132,
+        132,
+        1
+      ]
+    },
+    "num_sms": 148,
+    "production_topology": "TP4/DP4 diagnostic only; not TP8/DP8 acceptance",
+    "q_lora": {
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        32,
+        2048
+      ],
+      "stride": [
+        2048,
+        1
+      ]
+    },
+    "schedule_metadata": {
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        149,
+        2
+      ],
+      "stride": [
+        2,
+        1
+      ]
+    },
+    "score_backend": "deepgemm",
+    "score_mode": "split",
+    "source_symbol": "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_paged",
+    "topk_transform": "topk_transform_512_v2"
+  },
+  "schema_version": 2,
+  "source_provenance": {
+    "runner_path": "/home/qinhaiyan/glm52-goal-runs/16-indexer_score_decode/kernel-harness/serving_native/runner.py",
+    "runner_sha256": "3e6dbc8317c053f4c227eeb3fdf539ec7128817a0c55d33250063d6d0e484c0c",
+    "workloads_path": "/home/qinhaiyan/glm52-goal-runs/16-indexer_score_decode/kernel-harness/serving_native/workloads.py",
+    "workloads_sha256": "4ac6235602737d24a6a4072faa26b046348ed93f1f67e432a23d626b29165f9d"
+  },
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": true,
+    "family": "indexer_dsa_containing_region",
+    "name": "tp4_indexer_dsa_decode_m32",
+    "notes": "Four-rank diagnostic of the rank-local indexer plus TRT-LLM DSA region; latency is the maximum across ranks.",
+    "params": {
+      "batch": 32,
+      "context": 8192,
+      "dsa_head_dim": 576,
+      "dsa_heads": 64,
+      "fp8_block_size": [
+        128,
+        128
+      ],
+      "graph_mode": "cuda_graph_decode",
+      "hidden": 6144,
+      "include_dsa": true,
+      "index_head_dim": 128,
+      "index_heads": 32,
+      "index_topk": 2048,
+      "is_neox_style": false,
+      "layer_norm_eps": 1e-06,
+      "max_position_embeddings": 1048576,
+      "page_size": 64,
+      "production_topology": "TP4/DP4 diagnostic only; not TP8/DP8 acceptance",
+      "q_lora_rank": 2048,
+      "rope_head_dim": 64,
+      "rope_scaling": null,
+      "rope_theta": 8000000.0,
+      "wk_weights_output": 160,
+      "wq_output": 4096
+    },
+    "phase": "decode",
+    "source_symbol": "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_paged -> flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla",
+    "world_size": 4
+  }
+}
