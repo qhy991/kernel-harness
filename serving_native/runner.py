@@ -98,6 +98,7 @@ class Runtime:
         self._deepep_buffer_facade = None
         self._normal_dispatch_config = None
         self._normal_combine_config = None
+        self._indexer_region = None
 
         if not torch.cuda.is_available():
             raise RuntimeError("serving-native workloads require CUDA")
@@ -150,14 +151,20 @@ class Runtime:
         self.torch.distributed.barrier(group=self.device_group)
 
     def close(self) -> None:
-        if self.workload.distributed and self.torch.distributed.is_initialized():
-            self.torch.distributed.barrier(group=self.device_group)
-            try:
-                from sglang.srt.distributed.parallel_state import destroy_model_parallel
+        try:
+            if self.workload.distributed and self.torch.distributed.is_initialized():
+                self.torch.distributed.barrier(group=self.device_group)
+                try:
+                    from sglang.srt.distributed.parallel_state import (
+                        destroy_model_parallel,
+                    )
 
-                destroy_model_parallel()
-            finally:
-                self.torch.distributed.destroy_process_group()
+                    destroy_model_parallel()
+                finally:
+                    self.torch.distributed.destroy_process_group()
+        finally:
+            if self._indexer_region is not None:
+                self._indexer_region.close()
 
     def _generator(self, offset: int = 0):
         generator = self.torch.Generator(device=self.device)
@@ -172,6 +179,11 @@ class Runtime:
             return self._build_bf16_linear()
         if family == "indexer_score_topk":
             return self._build_indexer_score_topk()
+        if family in (
+            "indexer_containing_region",
+            "indexer_dsa_containing_region",
+        ):
+            return self._build_indexer_containing_region()
         if family == "moe_grouped_masked":
             return self._build_moe_grouped_masked()
         if family == "moe_swiglu_quant":
@@ -185,6 +197,12 @@ class Runtime:
         if family.startswith("deepep_"):
             return self._build_deepep()
         raise NotImplementedError(f"unsupported family: {family}")
+
+    def _build_indexer_containing_region(self) -> dict[str, Any]:
+        from serving_native.indexer_region import IndexerContainingRegion
+
+        self._indexer_region = IndexerContainingRegion(self)
+        return self._indexer_region.inputs
 
     def _build_packed_fp8_gemm(self) -> dict[str, Any]:
         import deep_gemm
@@ -413,6 +431,12 @@ class Runtime:
 
     def contract(self, inputs: dict[str, Any]) -> Optional[dict[str, Any]]:
         """Return serializable runtime evidence for shape-sensitive workloads."""
+        if self.workload.family in (
+            "indexer_containing_region",
+            "indexer_dsa_containing_region",
+        ):
+            assert self._indexer_region is not None
+            return self._indexer_region.contract()
         if self.workload.family != "indexer_score_topk":
             return None
 
@@ -632,6 +656,12 @@ class Runtime:
         """Restore destructive collective inputs outside the timed window."""
         if self.workload.family == "allreduce":
             inputs["local"].copy_(inputs["source"])
+        elif self.workload.family in (
+            "indexer_containing_region",
+            "indexer_dsa_containing_region",
+        ):
+            assert self._indexer_region is not None
+            self._indexer_region.prepare()
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
         if self.deep_ep_buffer is not None:
@@ -763,6 +793,13 @@ class Runtime:
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
         if family == "indexer_score_topk":
             return self.run_indexer_score_topk(inputs, backend="deepgemm")
+        if family in (
+            "indexer_containing_region",
+            "indexer_dsa_containing_region",
+        ):
+            return self.run_indexer_containing_region(
+                inputs, backend="deepgemm"
+            )
         if family == "moe_grouped_masked":
             from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
                 grouped_gemm_nt_f8f8bf16_masked,
@@ -840,6 +877,14 @@ class Runtime:
             event.current_stream_wait()
             return TaskResult(combined)
         raise NotImplementedError(family)
+
+    def run_indexer_containing_region(
+        self, inputs: dict[str, Any], *, backend: str
+    ) -> TaskResult:
+        del inputs
+        if self._indexer_region is None:
+            raise RuntimeError("indexer containing region was not initialized")
+        return TaskResult(self._indexer_region.run(backend=backend))
 
     def _run_deepep_normal_dispatch(self, inputs: dict[str, Any], config: Any) -> TaskResult:
         self._deepep_buffer_facade.set_dispatch_mode_as_normal()

@@ -44,6 +44,14 @@ serving_native/run.sh indexer_score_decode_m16 \
   --execution-mode cuda_graph \
   --candidate serving_native/candidates/indexer_score_cutedsl.py
 
+# Complete fused indexer, then the same indexer feeding selected TRT-LLM DSA
+serving_native/run.sh indexer_complete_decode_m16 \
+  --execution-mode cuda_graph \
+  --candidate serving_native/candidates/indexer_region_cutedsl.py
+serving_native/run.sh indexer_dsa_decode_m16 \
+  --execution-mode cuda_graph \
+  --candidate serving_native/candidates/indexer_region_cutedsl.py
+
 # Eight-GPU SGLang GroupCoordinator AllGather
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
   serving_native/run.sh dp_allgather_decode_m16 \
@@ -92,6 +100,14 @@ top-k 2048. Their reference is DeepGEMM split-mode paged MQA with
 `clean_logits=False`, followed by SGLang top-k-v2 over the compact page table.
 Use `--execution-mode cuda_graph` for the production graph-replay gate; eager
 mode remains available for profiler launch attribution.
+
+`indexer_complete_decode_m16/m32` adds the reached packed-FP8 `wq_b`, fused
+BF16 `wk_weights_proj`, LayerNorm/RoPE/Q quantization, and current-token page-64
+K-cache store around that score/top-k path. `indexer_dsa_decode_m16/m32` feeds
+the resulting physical-token set directly into
+`flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla`. These are rank-local
+containing-region gates for the fixed TP8/DP8 deployment; they do not relabel a
+single-GPU measurement as an eight-rank SGLang end-to-end result.
 
 ## Candidate contract
 

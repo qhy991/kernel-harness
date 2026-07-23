@@ -162,6 +162,64 @@ def _add_decode_bucket(m: int) -> None:
         ),
     )
 
+    indexer_region_params = dict(
+        batch=m,
+        hidden=6144,
+        q_lora_rank=2048,
+        wq_output=4096,
+        wk_weights_output=160,
+        index_heads=32,
+        index_head_dim=128,
+        rope_head_dim=64,
+        context=8192,
+        index_topk=2048,
+        page_size=64,
+        max_position_embeddings=1048576,
+        rope_theta=8000000.0,
+        rope_scaling=None,
+        is_neox_style=False,
+        layer_norm_eps=1e-6,
+        fp8_block_size=[128, 128],
+        dsa_heads=64,
+        dsa_head_dim=576,
+        graph_mode="cuda_graph_decode",
+        production_topology="TP8/DP8/EP8",
+    )
+    name = f"indexer_complete_decode_{suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "indexer_containing_region",
+        "decode",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa.dsa_indexer."
+            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_paged"
+        ),
+        dict(**indexer_region_params, include_dsa=False),
+        (
+            "Rank-local production containing region: packed FP8 wq_b overlaps "
+            "fused BF16 wk_weights_proj and Q/K preparation, followed by the "
+            "page-64 score/top-k path at live context 8192."
+        ),
+    )
+
+    name = f"indexer_dsa_decode_{suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "indexer_dsa_containing_region",
+        "decode",
+        1,
+        (
+            "Indexer._fused_q_prepare_and_store -> Indexer._get_topk_paged "
+            "-> flashinfer.decode.trtllm_batch_decode_with_kv_cache_mla"
+        ),
+        dict(**indexer_region_params, include_dsa=True),
+        (
+            "The complete indexer feeds its selected physical token slots "
+            "directly into the resolved Blackwell TRT-LLM DSA decode backend."
+        ),
+    )
+
     # DeepEP-LL allocates 128 tokens/rank * EP8 = 1024 rows per local expert.
     # With M tokens on every rank, this EP rank receives M*topk assignments in
     # expectation and SGLang selects expected_m=ceil(M*EP*topk/experts).
