@@ -26,6 +26,8 @@ def main() -> int:
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
     assert "indexer_wk_weights_decode_m16" in names
+    assert "indexer_score_decode_m16" in names
+    assert "indexer_score_decode_m32" in names
     assert "dsa_trtllm_decode_m32" in names
     assert "moe_w13_grouped_decode_m16" in names
     assert "moe_w2_grouped_decode_m32" in names
@@ -50,8 +52,17 @@ def main() -> int:
     assert {
         workload.params["batch"]
         for workload in WORKLOADS.values()
-        if workload.family == "dsa_trtllm"
+        if workload.family in ("dsa_trtllm", "indexer_score_topk")
     } == decode_ms
+    for workload in WORKLOADS.values():
+        if workload.family == "indexer_score_topk":
+            assert workload.params["context"] == 8192
+            assert workload.params["index_topk"] == 2048
+            assert workload.params["page_size"] == 64
+            assert workload.params["next_n"] == 1
+            assert workload.params["score_backend"] == "deepgemm"
+            assert workload.params["score_mode"] == "split"
+            assert workload.params["clean_logits"] is False
     assert {
         workload.params["local_tokens"]
         for workload in WORKLOADS.values()
@@ -72,6 +83,16 @@ def main() -> int:
         "python/sglang/srt/layers/attention/dsa/dsa_indexer.py": (
             "self.wq_b = ReplicatedLinear",
             "self.wk_weights_proj = ReplicatedLinear",
+            "deepgemm_paged_mqa_logits_split(",
+            "metadata.topk_transform(logits, self.index_topk)",
+        ),
+        "python/sglang/srt/layers/attention/dsa/paged_mqa_logits_backend.py": (
+            'if value == "auto" or value == "deepgemm":',
+            "return DSAPagedMQALogitsBackend.DEEPGEMM",
+        ),
+        "python/sglang/srt/layers/attention/dsa/dsa_topk_backend.py": (
+            "_topk_transform_v2_paged(logits, lengths, topk, attn_metadata)",
+            "topk_transform_512_v2(logits, lengths_i32, page_table, out, page_size, plan)",
         ),
         "python/sglang/srt/layers/attention/dsa_backend.py": (
             "trtllm_batch_decode_with_kv_cache_mla",

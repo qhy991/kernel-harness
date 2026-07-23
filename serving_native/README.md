@@ -8,8 +8,9 @@ unchanged.
 The important difference is the reference contract: every task calls the
 production SGLang or DeepEP symbol with the production dtype/layout. FP8 GEMMs
 use packed int32 UE8M0 scales; DSA uses FlashInfer TRT-LLM; the indexer uses
-`wq_b` and fused `wk_weights_proj`; MoE exposes the real fused W13, SwiGLU+quant,
-and W2 stages; and communication includes both DP AllGather and both DeepEP modes.
+`wq_b`, fused `wk_weights_proj`, and the page-64 FP8 score/top-k-v2 path; MoE
+exposes the real fused W13, SwiGLU+quant, and W2 stages; and communication
+includes both DP AllGather and both DeepEP modes.
 
 ## Fixed deployment shapes
 
@@ -37,6 +38,11 @@ serving_native/run.sh --describe dp_allgather_decode_m16
 # One-GPU production ABI
 serving_native/run.sh linear_indexer_wq_b_decode_m16 \
   --candidate serving_native/candidates/reference.py
+
+# One-GPU production indexer score/top-k under CUDA-graph replay
+serving_native/run.sh indexer_score_decode_m16 \
+  --execution-mode cuda_graph \
+  --candidate serving_native/candidates/indexer_score_cutedsl.py
 
 # Eight-GPU SGLang GroupCoordinator AllGather
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
@@ -79,6 +85,13 @@ modes.
 The runner pins the reference process to `SGLANG_GLM52_OPT=0` after consuming
 any worker side-channel env file, so a stale deployment configuration cannot
 silently replace the baseline.
+
+`indexer_score_decode_m16/m32` fix the current GLM-5.2 decode contract at
+32 index heads, head dimension 128, uniform context 8192, page size 64, and
+top-k 2048. Their reference is DeepGEMM split-mode paged MQA with
+`clean_logits=False`, followed by SGLang top-k-v2 over the compact page table.
+Use `--execution-mode cuda_graph` for the production graph-replay gate; eager
+mode remains available for profiler launch attribution.
 
 ## Candidate contract
 

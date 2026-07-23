@@ -130,6 +130,38 @@ def _add_decode_bucket(m: int) -> None:
         "Default fused BF16 wk_weights_proj: key[128] + weights[32].",
     )
 
+    name = f"indexer_score_decode_{suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "indexer_score_topk",
+        "decode",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._get_topk_paged "
+            "-> sglang.jit_kernel.dsa.deepgemm_paged_mqa_logits_split "
+            "-> sglang.jit_kernel.dsv4.topk_transform_512_v2"
+        ),
+        dict(
+            batch=m,
+            index_heads=32,
+            index_head_dim=128,
+            context=8192,
+            index_topk=2048,
+            page_size=64,
+            next_n=1,
+            clean_logits=False,
+            score_backend="deepgemm",
+            score_mode="split",
+            topk_backend="sgl-kernel-v2",
+            graph_mode="cuda_graph_decode",
+            pp_reserved_sms=0,
+        ),
+        (
+            "GLM-5.2 decode indexer score plus fused top-k/page-table transform; "
+            "uniform live context 8192 and compact page-64 table."
+        ),
+    )
+
     # DeepEP-LL allocates 128 tokens/rank * EP8 = 1024 rows per local expert.
     # With M tokens on every rank, this EP rank receives M*topk assignments in
     # expectation and SGLang selects expected_m=ceil(M*EP*topk/experts).

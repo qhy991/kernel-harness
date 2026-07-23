@@ -8,6 +8,7 @@ all ranks, which is the value that gates the serving step.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -53,6 +54,23 @@ def _load_candidate(path: Optional[str]) -> Optional[ModuleType]:
     if not callable(getattr(module, "run", None)):
         raise TypeError(f"{candidate_path} must export run(inputs, runtime)")
     return module
+
+
+def _candidate_file(path: str) -> Path:
+    candidate_path = Path(path).expanduser().resolve()
+    return (
+        candidate_path / "candidate.py"
+        if candidate_path.is_dir()
+        else candidate_path
+    )
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 class Runtime:
@@ -152,6 +170,8 @@ class Runtime:
             return self._build_packed_fp8_gemm()
         if family == "bf16_linear":
             return self._build_bf16_linear()
+        if family == "indexer_score_topk":
+            return self._build_indexer_score_topk()
         if family == "moe_grouped_masked":
             return self._build_moe_grouped_masked()
         if family == "moe_swiglu_quant":
@@ -219,6 +239,217 @@ class Runtime:
                 dtype=self.torch.bfloat16,
                 generator=self._generator(4),
             ),
+        }
+
+    def _build_indexer_score_topk(self) -> dict[str, Any]:
+        """Build the exact rank-local GLM-5.2 decode score/top-k ABI."""
+        import deep_gemm
+
+        from sglang.jit_kernel.dsv4.topk import plan_topk_v2
+        from sglang.srt.layers.attention.dsa.utils import (
+            fp8_mqa_logits_ceil_to_ue8m0,
+            fp8_mqa_logits_make_fused_kv,
+        )
+
+        p = self.workload.params
+        batch = p["batch"]
+        heads = p["index_heads"]
+        head_dim = p["index_head_dim"]
+        context = p["context"]
+        page_size = p["page_size"]
+        if (
+            heads != 32
+            or head_dim != 128
+            or page_size != 64
+            or p["next_n"] != 1
+            or p["clean_logits"] is not False
+        ):
+            raise RuntimeError(
+                "indexer score workload drifted from the GLM-5.2 decode ABI"
+            )
+        if context % page_size:
+            raise RuntimeError("fixed decode context must be page aligned")
+
+        pages_per_sequence = context // page_size
+        num_pages = batch * pages_per_sequence
+        block_table = self.torch.arange(
+            num_pages, device=self.device, dtype=self.torch.int32
+        ).view(batch, pages_per_sequence)
+        context_lens = self.torch.full(
+            (batch,), context, device=self.device, dtype=self.torch.int32
+        )
+
+        # Production Q quantization is per 128-element index head. Its scale is
+        # folded into the FP32 head gate before paged MQA, so reconstruct both
+        # sides of that ABI rather than casting an unscaled dense query.
+        q_bf16 = self.torch.randn(
+            (batch, heads, head_dim),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(14),
+        )
+        q_amax = q_bf16.abs().float().amax(dim=-1, keepdim=True).clamp_min_(1e-4)
+        q_scale = fp8_mqa_logits_ceil_to_ue8m0(q_amax / 448.0)
+        q_fp8 = (q_bf16 / q_scale).to(self.torch.float8_e4m3fn)
+        raw_head_gates = self.torch.randn(
+            (batch, heads),
+            device=self.device,
+            dtype=self.torch.float32,
+            generator=self._generator(15),
+        )
+        weights = (
+            raw_head_gates
+            * (heads**-0.5)
+            * q_scale.squeeze(-1)
+            * (head_dim**-0.5)
+        )
+
+        kv_bf16 = self.torch.randn(
+            (num_pages, page_size, head_dim),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(16),
+        )
+        kv_amax = kv_bf16.abs().float().amax(dim=-1, keepdim=True).clamp_min_(1e-4)
+        kv_scale = fp8_mqa_logits_ceil_to_ue8m0(kv_amax / 448.0).squeeze(-1)
+        kv_fp8 = (kv_bf16 / kv_scale.unsqueeze(-1)).to(self.torch.float8_e4m3fn)
+        kv_fused = fp8_mqa_logits_make_fused_kv(
+            kv_fp8, kv_scale, page_size, head_dim
+        )
+        del q_bf16, q_amax, raw_head_gates, kv_bf16, kv_amax, kv_fp8, kv_scale
+
+        num_sms = deep_gemm.get_num_sms()
+        device_sms = self.torch.cuda.get_device_properties(
+            self.device
+        ).multi_processor_count
+        if num_sms != device_sms - p["pp_reserved_sms"]:
+            raise RuntimeError(
+                f"resolved DeepGEMM SM budget {num_sms} does not match "
+                f"device/PP contract {device_sms}-{p['pp_reserved_sms']}"
+            )
+        schedule_metadata = deep_gemm.get_paged_mqa_logits_metadata(
+            context_lens.unsqueeze(-1), page_size, num_sms
+        )
+        topk_plan = plan_topk_v2(context_lens)
+
+        return {
+            "q_fp8": q_fp8,
+            "kv_fused": kv_fused,
+            "weights": weights,
+            "context_lens": context_lens,
+            "block_table": block_table,
+            "schedule_metadata": schedule_metadata,
+            "topk_plan": topk_plan,
+            "max_seq_len": context,
+            "topk": p["index_topk"],
+            "page_size": page_size,
+            "num_sms": num_sms,
+        }
+
+    def run_indexer_score_topk(
+        self, inputs: dict[str, Any], *, backend: str = "deepgemm"
+    ) -> TaskResult:
+        """Run one reached score backend followed by production top-k-v2."""
+        from sglang.jit_kernel.dsa import (
+            cutedsl_paged_mqa_logits,
+            deepgemm_paged_mqa_logits_split,
+        )
+        from sglang.jit_kernel.dsv4.topk import topk_transform_512_v2
+
+        batch = inputs["q_fp8"].shape[0]
+        if backend == "deepgemm":
+            import deep_gemm
+
+            logits = deepgemm_paged_mqa_logits_split(
+                deep_gemm.fp8_paged_mqa_logits,
+                inputs["q_fp8"],
+                inputs["kv_fused"],
+                inputs["weights"],
+                inputs["context_lens"].unsqueeze(-1),
+                inputs["block_table"],
+                inputs["schedule_metadata"],
+                inputs["max_seq_len"],
+                q_offset=batch,
+            )
+        elif backend == "cutedsl":
+            import deep_gemm
+
+            logits = cutedsl_paged_mqa_logits(
+                inputs["q_fp8"],
+                inputs["kv_fused"],
+                inputs["weights"],
+                inputs["context_lens"],
+                inputs["block_table"],
+                inputs["schedule_metadata"],
+                inputs["max_seq_len"],
+                q_offset=batch,
+                B=batch,
+                next_n=1,
+                is_target_verify=False,
+                dsl_expand_factor=1,
+                dsl_atom=1,
+                blocksize=inputs["page_size"],
+                sm_count=inputs["num_sms"],
+                get_paged_mqa_logits_metadata_fn=deep_gemm.get_paged_mqa_logits_metadata,
+            )
+        else:
+            raise ValueError(f"unsupported indexer score backend: {backend}")
+
+        topk_indices = logits.new_full(
+            (batch, inputs["topk"]), -1, dtype=self.torch.int32
+        )
+        topk_transform_512_v2(
+            logits,
+            inputs["context_lens"],
+            inputs["block_table"],
+            topk_indices,
+            inputs["page_size"],
+            inputs["topk_plan"],
+        )
+        return TaskResult({"logits": logits, "topk_indices": topk_indices})
+
+    def contract(self, inputs: dict[str, Any]) -> Optional[dict[str, Any]]:
+        """Return serializable runtime evidence for shape-sensitive workloads."""
+        if self.workload.family != "indexer_score_topk":
+            return None
+
+        def tensor_contract(value: Any) -> dict[str, Any]:
+            return {
+                "shape": list(value.shape),
+                "dtype": str(value.dtype),
+                "stride": list(value.stride()),
+                "device": str(value.device),
+            }
+
+        from sglang.srt.layers.attention.dsa.paged_mqa_logits_backend import (
+            DSAPagedMQALogitsBackend,
+        )
+
+        resolved = DSAPagedMQALogitsBackend.resolve(
+            self.workload.params["score_backend"]
+        )
+        return {
+            "resolved_score_backend": resolved.value,
+            "score_mode": self.workload.params["score_mode"],
+            "metadata_builder": "deep_gemm.get_paged_mqa_logits_metadata",
+            "clean_logits": self.workload.params["clean_logits"],
+            "masking": {"index_init_tokens": 0, "index_local_tokens": 0},
+            "topk_transform": "sglang.jit_kernel.dsv4.topk_transform_512_v2",
+            "graph_mode": self.workload.params["graph_mode"],
+            "pp_reserved_sms": self.workload.params["pp_reserved_sms"],
+            "num_sms": inputs["num_sms"],
+            "sequence_lengths": {
+                "count": int(inputs["context_lens"].numel()),
+                "min": int(inputs["context_lens"].min().item()),
+                "max": int(inputs["context_lens"].max().item()),
+                "uniform": True,
+            },
+            "q_fp8": tensor_contract(inputs["q_fp8"]),
+            "kv_fused": tensor_contract(inputs["kv_fused"]),
+            "head_weights": tensor_contract(inputs["weights"]),
+            "block_table": tensor_contract(inputs["block_table"]),
+            "schedule_metadata": tensor_contract(inputs["schedule_metadata"]),
+            "topk_plan": tensor_contract(inputs["topk_plan"]),
         }
 
     def _fixed_decode_masked_m(self, params: dict[str, Any]):
@@ -527,6 +758,8 @@ class Runtime:
             return TaskResult(out)
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
+        if family == "indexer_score_topk":
+            return self.run_indexer_score_topk(inputs, backend="deepgemm")
         if family == "moe_grouped_masked":
             from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
                 grouped_gemm_nt_f8f8bf16_masked,
@@ -712,6 +945,10 @@ def _compare(reference: TaskResult, candidate: TaskResult) -> None:
                 raise AssertionError(
                     f"{ref_name}: shape {tuple(ref_value.shape)} != {tuple(cand_value.shape)}"
                 )
+            if ref_value.dtype != cand_value.dtype:
+                raise AssertionError(
+                    f"{ref_name}: dtype {ref_value.dtype} != {cand_value.dtype}"
+                )
             ref_f = ref_value.float() if ref_value.dtype.is_floating_point else ref_value
             cand_f = cand_value.float() if cand_value.dtype.is_floating_point else cand_value
             if ref_value.dtype.is_floating_point:
@@ -735,6 +972,49 @@ def _clone_observed(value: Any) -> Any:
     if isinstance(value, list):
         return [_clone_observed(item) for item in value]
     return value
+
+
+def _correctness_snapshot(
+    runtime: Runtime,
+    inputs: dict[str, Any],
+    fn: Callable[[], TaskResult],
+) -> TaskResult:
+    runtime.prepare_inputs(inputs)
+    runtime.barrier()
+    result = fn()
+    runtime.torch.cuda.synchronize(runtime.device)
+    return TaskResult(_clone_observed(result.observed))
+
+
+def _capture_cuda_graph(
+    runtime: Runtime,
+    fn: Callable[[], TaskResult],
+) -> tuple[Callable[[], TaskResult], TaskResult]:
+    """Capture one already-JIT-warmed callable and return its replay closure."""
+    torch = runtime.torch
+    current_stream = torch.cuda.current_stream(runtime.device)
+    warmup_stream = torch.cuda.Stream(device=runtime.device)
+    warmup_stream.wait_stream(current_stream)
+    with torch.cuda.stream(warmup_stream):
+        for _ in range(3):
+            captured_result = fn()
+    current_stream.wait_stream(warmup_stream)
+    torch.cuda.synchronize(runtime.device)
+
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph):
+        captured_result = fn()
+    torch.cuda.synchronize(runtime.device)
+
+    def replay() -> TaskResult:
+        graph.replay()
+        return captured_result
+
+    # Keep the graph alive through the closure. The TaskResult tensors are the
+    # graph-owned static outputs updated in place on every replay.
+    replay()
+    torch.cuda.synchronize(runtime.device)
+    return replay, captured_result
 
 
 def _measure(
@@ -826,56 +1106,116 @@ def run_task(args: argparse.Namespace) -> int:
     runtime = Runtime(workload)
     try:
         inputs = runtime.build_inputs()
-        runtime.prepare_inputs(inputs)
-        runtime.barrier()
-        reference_once = runtime.reference(inputs)
-        runtime.torch.cuda.synchronize(runtime.device)
-        reference_snapshot = TaskResult(_clone_observed(reference_once.observed))
-
-        candidate_once = None
+        eager_reference_fn = lambda: runtime.reference(inputs)
+        eager_candidate_fn = (
+            None
+            if candidate_module is None
+            else lambda: _candidate_result(candidate_module, inputs, runtime)
+        )
+        reference_snapshot = _correctness_snapshot(
+            runtime, inputs, eager_reference_fn
+        )
+        correctness_details: dict[str, Any] = {
+            "pre_timing_reference": "pass",
+        }
         if candidate_module is not None:
-            runtime.prepare_inputs(inputs)
-            candidate_once = candidate_module.run(inputs, runtime)
-            if not isinstance(candidate_once, TaskResult):
-                candidate_once = TaskResult(candidate_once)
-            runtime.torch.cuda.synchronize(runtime.device)
-            _compare(reference_snapshot, candidate_once)
+            assert eager_candidate_fn is not None
+            candidate_snapshot = _correctness_snapshot(
+                runtime, inputs, eager_candidate_fn
+            )
+            _compare(reference_snapshot, candidate_snapshot)
+            correctness_details["pre_timing_candidate"] = "pass"
+
+        reference_fn = eager_reference_fn
+        candidate_fn = eager_candidate_fn
+        if args.execution_mode == "cuda_graph":
+            reference_fn, _ = _capture_cuda_graph(runtime, eager_reference_fn)
+            graph_reference_snapshot = _correctness_snapshot(
+                runtime, inputs, reference_fn
+            )
+            _compare(reference_snapshot, graph_reference_snapshot)
+            reference_snapshot = graph_reference_snapshot
+            correctness_details["reference_graph_replay"] = "pass"
+            if candidate_module is not None:
+                assert eager_candidate_fn is not None
+                candidate_fn, _ = _capture_cuda_graph(runtime, eager_candidate_fn)
+                graph_candidate_snapshot = _correctness_snapshot(
+                    runtime, inputs, candidate_fn
+                )
+                _compare(reference_snapshot, graph_candidate_snapshot)
+                correctness_details["candidate_graph_replay"] = "pass"
 
         if candidate_module is None:
             reference_values = _measure(
                 runtime,
                 inputs,
-                lambda: runtime.reference(inputs),
+                reference_fn,
                 warmup=args.warmup,
                 repeat=args.repeat,
             )
             candidate_values = None
         else:
+            assert candidate_fn is not None
             reference_values, candidate_values = _measure_paired(
                 runtime,
                 inputs,
-                lambda: runtime.reference(inputs),
-                lambda: _candidate_result(candidate_module, inputs, runtime),
+                reference_fn,
+                candidate_fn,
                 warmup=args.warmup,
                 repeat=args.repeat,
             )
+
+        post_reference_snapshot = _correctness_snapshot(
+            runtime, inputs, reference_fn
+        )
+        _compare(reference_snapshot, post_reference_snapshot)
+        correctness_details["post_timing_reference"] = "pass"
+        if candidate_fn is not None:
+            post_candidate_snapshot = _correctness_snapshot(
+                runtime, inputs, candidate_fn
+            )
+            _compare(post_reference_snapshot, post_candidate_snapshot)
+            correctness_details["post_timing_candidate"] = "pass"
+
         result: dict[str, Any] = {
-            "schema_version": 1,
+            "schema_version": 2,
             "workload": as_dict(workload),
             "reference": _summary(reference_values),
             "reference_policy": "SGLANG_GLM52_OPT=0 production path",
-            "execution_mode": "eager_cuda_event",
+            "execution_mode": (
+                "cuda_graph_replay_cuda_event"
+                if args.execution_mode == "cuda_graph"
+                else "eager_cuda_event"
+            ),
             "timing_contract": (
                 "interleaved paired A/B; maximum CUDA-event latency across ranks"
                 if candidate_module is not None
                 else "maximum CUDA-event latency across ranks"
             ),
+            "correctness_contract": (
+                "pre- and post-timing exact dtype/shape; floating "
+                "rtol=2e-2/atol=2e-2; integer equality"
+            ),
+            "correctness_details": correctness_details,
+            "reference_samples_ms": reference_values,
+            "runtime_contract": runtime.contract(inputs),
+            "source_provenance": {
+                "runner_path": str(Path(__file__).resolve()),
+                "runner_sha256": _sha256_file(Path(__file__).resolve()),
+                "workloads_path": str((HERE / "workloads.py").resolve()),
+                "workloads_sha256": _sha256_file((HERE / "workloads.py").resolve()),
+            },
             "candidate": None,
         }
         if candidate_module is not None:
             assert candidate_values is not None
             candidate_summary = _summary(candidate_values)
-            candidate_summary["path"] = str(Path(args.candidate).expanduser().resolve())
+            candidate_file = _candidate_file(args.candidate)
+            candidate_summary["path"] = str(candidate_file)
+            candidate_summary["sha256"] = _sha256_file(candidate_file)
+            candidate_metadata = getattr(candidate_module, "CANDIDATE_METADATA", None)
+            if candidate_metadata is not None:
+                candidate_summary["metadata"] = candidate_metadata
             paired_ratios = [
                 ref_ms / cand_ms
                 for ref_ms, cand_ms in zip(reference_values, candidate_values)
@@ -891,6 +1231,8 @@ def run_task(args: argparse.Namespace) -> int:
             candidate_summary["paired_p90_speedup"] = ordered_ratios[
                 min(len(ordered_ratios) - 1, max(0, int(0.9 * len(ordered_ratios)) - 1))
             ]
+            candidate_summary["samples_ms"] = candidate_values
+            candidate_summary["paired_speedups"] = paired_ratios
             result["candidate"] = candidate_summary
 
         if runtime.rank == 0:
@@ -916,6 +1258,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--candidate")
     parser.add_argument("--warmup", type=int, default=3)
     parser.add_argument("--repeat", type=int, default=10)
+    parser.add_argument(
+        "--execution-mode",
+        choices=("eager", "cuda_graph"),
+        default="eager",
+    )
     parser.add_argument("--output")
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--describe")
