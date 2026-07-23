@@ -1,0 +1,1167 @@
+Kernel-Harness HEAD: f1daa06df7e3b29fc47a1acbde38483dcdb9600f
+Kernel-Harness status:
+?? profile/attn-o-prefill-packed-production-20260723d/analysis/dispatcher_cubin_path.txt
+?? profile/attn-o-prefill-packed-production-20260723d/analysis/dispatcher_cubin_resources.txt
+?? profile/attn-o-prefill-packed-production-20260723d/analysis/dispatcher_cubin_sass.txt
+?? profile/attn-o-prefill-packed-production-20260723d/analysis/sass_instruction_mix.txt
+?? profile/attn-o-prefill-packed-production-20260723d/analysis/stock_cubin_path.txt
+?? profile/attn-o-prefill-packed-production-20260723d/analysis/stock_cubin_resources.txt
+?? profile/attn-o-prefill-packed-production-20260723d/analysis/stock_cubin_sass.txt
+?? serving_native/evidence/13_attn_o_prefill/production_20260723e_stage5/
+SGLang HEAD: 68e047c9a9a19f70ff10e62457ca642863f84d53
+SGLang status:
+<clean>
+selected physical GPU from wrapper: 2
+2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 00000000:07:00.0, 120 MHz, 3996 MHz, P0, 144.10 W
+	[4mGPU0	GPU1	GPU2	GPU3	CPU Affinity	NUMA Affinity	GPU NUMA ID[0m
+GPU0	 X 	NV18	NV18	NV18	0-119	0		N/A
+GPU1	NV18	 X 	NV18	NV18	0-119	0		N/A
+GPU2	NV18	NV18	 X 	NV18	0-119	0		N/A
+GPU3	NV18	NV18	NV18	 X 	0-119	0		N/A
+
+Legend:
+
+  X    = Self
+  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)
+  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node
+  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)
+  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)
+  PIX  = Connection traversing at most a single PCIe bridge
+  NV#  = Connection traversing a bonded set of # NVLinks
+NVIDIA (R) Nsight Compute Command Line Profiler
+Copyright (c) 2018-2026 NVIDIA Corporation
+Version 2026.1.1.0 (build 37634170) (public-release)
+NVIDIA Nsight Systems version 2025.6.3.541-256337736014v0
+python:      /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/bin/python
+venv:        /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv
+cuda home:   /usr/local/cuda
+sglang:      checkout /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang (68e047c9a)
+gpu:         NVIDIA B200 sm_100
+visible gpus:1  CUDA_VISIBLE_DEVICES=2
+torch/cuda:  2.11.0+cu130 / 13.0
+M3 kernels:  present in SGLANG_DIR
+
+Environment check passed.
+python /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python3.12
+torch 2.11.0+cu130 /mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/__init__.py
+cuda 13.0
+device NVIDIA B200
+capability (10, 0)
+sms 148
+stock_pdl True
+{
+  "env_dg_jit_cache_dir": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache",
+  "fork_file": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/site/deep_gemm_experimental/__init__.py",
+  "fork_jit_cache": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache",
+  "fork_package_dir": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/site/deep_gemm_experimental",
+  "fork_version": "0.1.4",
+  "same_module_object": false,
+  "stock_file": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/__init__.py",
+  "stock_version": "0.1.4"
+}
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=175404, num_stages=5), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache/tmp/2803560-531f8c49-b4a3acc4-59f81912/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache/tmp/2803560-531f8c49-b4a3acc4-59f81912/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/site/deep_gemm_experimental/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/harness/stock_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/harness/stock_lineinfo_cache/tmp/2803560-8ee31853-f0f0100b-d02e0f56/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/harness/stock_lineinfo_cache/tmp/2803560-8ee31853-f0f0100b-d02e0f56/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 0.2983039915561676,
+    "min_ms": 0.29228800535202026,
+    "p95_ms": 0.30902400612831116,
+    "paired_p10_speedup": 0.9881249586483095,
+    "paired_p90_speedup": 1.0394836695412923,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/stage5_overlay_candidate.py",
+    "speedup": 1.0148274566418456
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.303040012717247,
+    "min_ms": 0.2969279885292053,
+    "p95_ms": 0.31404799222946167
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/harness/stock_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/harness/stock_lineinfo_cache/tmp/2803560-349d9fe8-a2f4409d-0d2b9af5/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/harness/stock_lineinfo_cache/tmp/2803560-349d9fe8-a2f4409d-0d2b9af5/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=175404, num_stages=5), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 0.29817600548267365,
+    "min_ms": 0.29120001196861267,
+    "p95_ms": 0.30796799063682556,
+    "paired_p10_speedup": 0.9931329950593938,
+    "paired_p90_speedup": 1.0553307447759628,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/stage5_overlay_candidate.py",
+    "speedup": 1.026786113917257
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.30348800122737885,
+    "min_ms": 0.2961919903755188,
+    "p95_ms": 0.3134399950504303
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=175404, num_stages=5), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 0.3006879985332489,
+    "min_ms": 0.29283198714256287,
+    "p95_ms": 0.3060480058193207,
+    "paired_p10_speedup": 0.9884049215239329,
+    "paired_p90_speedup": 1.0672458033301273,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/stage5_overlay_candidate.py",
+    "speedup": 1.0265087762546328
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.3081599920988083,
+    "min_ms": 0.2991679906845093,
+    "p95_ms": 0.3184320032596588
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/harness/stock_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/harness/stock_lineinfo_cache/tmp/2811370-7a8baa8a-e7a142c5-c2f8d7c1/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/harness/stock_lineinfo_cache/tmp/2811370-7a8baa8a-e7a142c5-c2f8d7c1/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=175404, num_stages=5), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "correct": true,
+  "measurement": "exact packed DeepGEMM leaf, alternating stock/five-stage",
+  "repeat": 30,
+  "schema_version": 1,
+  "series": [
+    {
+      "five_stage_ms": [
+        0.29977598786354065,
+        0.2959040105342865,
+        0.302623987197876,
+        0.29446399211883545,
+        0.30086401104927063,
+        0.29785600304603577,
+        0.30480000376701355,
+        0.29948800802230835,
+        0.3083840012550354,
+        0.2964800000190735,
+        0.3052479922771454,
+        0.29971200227737427,
+        0.3022400140762329,
+        0.297791987657547,
+        0.301503986120224,
+        0.29872000217437744,
+        0.3016960024833679,
+        0.2956480085849762,
+        0.3075520098209381,
+        0.29635199904441833,
+        0.30057600140571594,
+        0.2984960079193115,
+        0.302592009305954,
+        0.29583999514579773,
+        0.3004800081253052,
+        0.2980160117149353,
+        0.30371201038360596,
+        0.29846400022506714,
+        0.30320000648498535,
+        0.2959359884262085
+      ],
+      "five_stage_summary_ms": {
+        "max": 0.3083840012550354,
+        "median": 0.29974399507045746,
+        "min": 0.29446399211883545,
+        "p10": 0.29583999514579773,
+        "p90": 0.30480000376701355
+      },
+      "paired_ratios": [
+        0.9797181834476891,
+        0.9861576685654018,
+        0.9702866035293553,
+        1.0015214706193123,
+        0.9620293401269756,
+        0.9722819474006865,
+        0.9550655685306253,
+        0.9662356517715429,
+        0.9610874932955792,
+        0.9869400730864563,
+        0.9735821299315601,
+        0.9699978104075446,
+        0.9728957041034988,
+        0.9867827447316373,
+        0.9695394638321722,
+        0.9822174755421824,
+        0.9647857730895985,
+        0.977161983290628,
+        0.9497450176278786,
+        0.9897419760792596,
+        0.995635088522245,
+        0.9674099009331596,
+        0.9651015044069895,
+        0.992861001841188,
+        0.9727369457143095,
+        0.995275385664333,
+        0.9591191500168189,
+        0.9767342101032572,
+        0.9740368896126721,
+        0.9901600851725142
+      ],
+      "paired_speedup_summary": {
+        "max": 1.0015214706193123,
+        "median": 0.9732389170175295,
+        "min": 0.9497450176278786,
+        "p10": 0.9591191500168189,
+        "p90": 0.992861001841188
+      },
+      "series": 1,
+      "stock_ms": [
+        0.29369598627090454,
+        0.29180800914764404,
+        0.29363200068473816,
+        0.2949120104312897,
+        0.28944000601768494,
+        0.2896000146865845,
+        0.2911039888858795,
+        0.28937599062919617,
+        0.2963840067386627,
+        0.29260799288749695,
+        0.2971839904785156,
+        0.29071998596191406,
+        0.294048011302948,
+        0.2938559949398041,
+        0.29232001304626465,
+        0.29340800642967224,
+        0.2910720109939575,
+        0.28889599442481995,
+        0.29209598898887634,
+        0.2933120131492615,
+        0.29926401376724243,
+        0.2887679934501648,
+        0.29203200340270996,
+        0.2937279939651489,
+        0.29228800535202026,
+        0.29660800099372864,
+        0.29129600524902344,
+        0.29151999950408936,
+        0.2953279912471771,
+        0.2930240035057068
+      ],
+      "stock_summary_ms": {
+        "max": 0.29926401376724243,
+        "median": 0.2924640029668808,
+        "min": 0.2887679934501648,
+        "p10": 0.28937599062919617,
+        "p90": 0.2963840067386627
+      }
+    },
+    {
+      "five_stage_ms": [
+        0.3023679852485657,
+        0.29708799719810486,
+        0.30156800150871277,
+        0.30028799176216125,
+        0.30112001299858093,
+        0.30716800689697266,
+        0.3142400085926056,
+        0.3007360100746155,
+        0.3038719892501831,
+        0.2988480031490326,
+        0.3006719946861267,
+        0.29651200771331787,
+        0.3004480004310608,
+        0.2987520098686218,
+        0.3044160008430481,
+        0.3001599907875061,
+        0.3049600124359131,
+        0.2983039915561676,
+        0.3031359910964966,
+        0.29980799555778503,
+        0.29980799555778503,
+        0.31859201192855835,
+        0.32553601264953613,
+        0.3177280128002167,
+        0.32128000259399414,
+        0.33296000957489014,
+        0.32310399413108826,
+        0.32201600074768066,
+        0.3208639919757843,
+        0.3219200074672699
+      ],
+      "five_stage_summary_ms": {
+        "max": 0.33296000957489014,
+        "median": 0.30275198817253113,
+        "min": 0.29651200771331787,
+        "p10": 0.2983039915561676,
+        "p90": 0.32201600074768066
+      },
+      "paired_ratios": [
+        0.9781988305292463,
+        0.9817966761494246,
+        0.9500212621021781,
+        0.9668585518072511,
+        0.9708819683783834,
+        0.9540577293853563,
+        0.9311608480346202,
+        0.9824430142187722,
+        1.0279065287911675,
+        1.0112431844869325,
+        0.9741379566687197,
+        0.9880206551380741,
+        0.9751837102962874,
+        0.9783633103608436,
+        0.9581625386484672,
+        0.9721749003991184,
+        0.9658970795757938,
+        0.9869127295175215,
+        0.9689644337601838,
+        0.982495429620631,
+        0.9725691749817865,
+        0.9867416564033475,
+        0.9685441303884511,
+        0.9996977821316828,
+        0.9914342441742249,
+        0.9601153175125158,
+        0.9792017227023648,
+        0.9796283483374092,
+        1.005186037424363,
+        0.9906560389740899
+      ],
+      "paired_speedup_summary": {
+        "max": 1.0279065287911675,
+        "median": 0.9782810704450449,
+        "min": 0.9311608480346202,
+        "p10": 0.9540577293853563,
+        "p90": 0.9996977821316828
+      },
+      "series": 2,
+      "stock_ms": [
+        0.29577600955963135,
+        0.2916800081729889,
+        0.28649601340293884,
+        0.290336012840271,
+        0.29235199093818665,
+        0.29305601119995117,
+        0.29260799288749695,
+        0.2954559922218323,
+        0.3123520016670227,
+        0.3022080063819885,
+        0.29289600253105164,
+        0.292959988117218,
+        0.2929919958114624,
+        0.29228800535202026,
+        0.2916800081729889,
+        0.29180800914764404,
+        0.2945599853992462,
+        0.29440000653266907,
+        0.2937279939651489,
+        0.2945599853992462,
+        0.2915840148925781,
+        0.31436800956726074,
+        0.3152959942817688,
+        0.3176319897174835,
+        0.3185279965400696,
+        0.31968000531196594,
+        0.3163839876651764,
+        0.31545600295066833,
+        0.32252800464630127,
+        0.31891199946403503
+      ],
+      "stock_summary_ms": {
+        "max": 0.32252800464630127,
+        "median": 0.29447999596595764,
+        "min": 0.28649601340293884,
+        "p10": 0.2915840148925781,
+        "p90": 0.3185279965400696
+      }
+    },
+    {
+      "five_stage_ms": [
+        0.32553601264953613,
+        0.31833600997924805,
+        0.32211199402809143,
+        0.32422399520874023,
+        0.3253439962863922,
+        0.321152001619339,
+        0.32019200921058655,
+        0.31859201192855835,
+        0.3229759931564331,
+        0.3352319896221161,
+        0.32790398597717285,
+        0.3203200101852417,
+        0.31887999176979065,
+        0.32041600346565247,
+        0.3240959942340851,
+        0.3189760148525238,
+        0.32335999608039856,
+        0.32153600454330444,
+        0.32918399572372437,
+        0.3336640000343323,
+        0.3230080008506775,
+        0.31702399253845215,
+        0.31968000531196594,
+        0.32281601428985596,
+        0.32102400064468384,
+        0.31862398982048035,
+        0.32067200541496277,
+        0.332863986492157,
+        0.3221440017223358,
+        0.3164159953594208
+      ],
+      "five_stage_summary_ms": {
+        "max": 0.3352319896221161,
+        "median": 0.32182399928569794,
+        "min": 0.3164159953594208,
+        "p10": 0.31833600997924805,
+        "p90": 0.32918399572372437
+      },
+      "paired_ratios": [
+        0.9873193474132432,
+        1.0100522544221906,
+        0.974071187056966,
+        0.9784839847811667,
+        0.9559359013360499,
+        0.9835592242183214,
+        0.9531281166053805,
+        0.9671554457392368,
+        0.9630437574903509,
+        0.9390989160439699,
+        0.9717966573816156,
+        0.9887112728918337,
+        0.98615156473879,
+        0.9781283829968943,
+        0.9420419045510208,
+        1.0036114908831204,
+        0.9592281626051448,
+        0.9686504479858018,
+        0.9464372271194039,
+        0.9391963455213004,
+        0.9681989417208339,
+        1.0025235110307251,
+        0.9925925829247649,
+        0.9751188802563685,
+        0.963118066488188,
+        0.9734860676214852,
+        0.9655722921826805,
+        0.9641415724973145,
+        0.9828151697061778,
+        0.9982808018604601
+      ],
+      "paired_speedup_summary": {
+        "max": 1.0100522544221906,
+        "median": 0.9726413625015504,
+        "min": 0.9390989160439699,
+        "p10": 0.9420419045510208,
+        "p90": 0.9982808018604601
+      },
+      "series": 3,
+      "stock_ms": [
+        0.3214080035686493,
+        0.32153600454330444,
+        0.31376001238822937,
+        0.31724798679351807,
+        0.3110080063343048,
+        0.3158720135688782,
+        0.305184006690979,
+        0.3081279993057251,
+        0.3110400140285492,
+        0.3148159980773926,
+        0.31865599751472473,
+        0.31670400500297546,
+        0.3144640028476715,
+        0.3134079873561859,
+        0.30531200766563416,
+        0.3201279938220978,
+        0.3101760149002075,
+        0.31145599484443665,
+        0.3115519881248474,
+        0.3133760094642639,
+        0.31273600459098816,
+        0.31782400608062744,
+        0.31731200218200684,
+        0.3147839903831482,
+        0.3091840147972107,
+        0.3101760149002075,
+        0.30963200330734253,
+        0.32092800736427307,
+        0.3166080117225647,
+        0.3158720135688782
+      ],
+      "stock_summary_ms": {
+        "max": 0.32153600454330444,
+        "median": 0.31411200761795044,
+        "min": 0.305184006690979,
+        "p10": 0.3081279993057251,
+        "p90": 0.3201279938220978
+      }
+    }
+  ],
+  "source_experiment": {
+    "change": "exact-shape pipeline stages 6 -> 5",
+    "commit": "68e047c9a9a19f70ff10e62457ca642863f84d53",
+    "stock_untouched": true
+  },
+  "warmup": 5,
+  "workload": {
+    "activation_scale": {
+      "dtype": "torch.int32",
+      "shape": [
+        4096,
+        32
+      ],
+      "stride": [
+        1,
+        4096
+      ]
+    },
+    "name": "linear_attn_o_prefill_m4096",
+    "shape": [
+      4096,
+      6144,
+      16384
+    ],
+    "weight_scale": {
+      "dtype": "torch.int32",
+      "shape": [
+        6144,
+        32
+      ],
+      "stride": [
+        1,
+        6144
+      ]
+    }
+  }
+}
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/harness/stock_lineinfo_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/harness/stock_lineinfo_cache/tmp/2811370-143dffa1-b923c99b-e5ecabef/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/harness/stock_lineinfo_cache/tmp/2811370-143dffa1-b923c99b-e5ecabef/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/site/deep_gemm_experimental/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache/tmp/2816359-66863004-8d777b75-898a6eac/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache/tmp/2816359-66863004-8d777b75-898a6eac/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache/tmp/2816359-f75ed185-00ba4ceb-0b571ed0/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache/tmp/2816359-f75ed185-00ba4ceb-0b571ed0/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=175404, num_stages=5), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "correct": true,
+  "measurement": "Fp8LinearMethod.apply with alternating stock/five-stage DeepGEMM leaf",
+  "repeat": 30,
+  "schema_version": 1,
+  "series": [
+    {
+      "five_stage_ms": [
+        0.3892799913883209,
+        0.3818559944629669,
+        0.36451199650764465,
+        0.37833601236343384,
+        0.3607040047645569,
+        0.35865598917007446,
+        0.3643200099468231,
+        0.3643839955329895,
+        0.3595519959926605,
+        0.35817599296569824,
+        0.35257598757743835,
+        0.35868799686431885,
+        0.3984319865703583,
+        0.35366401076316833,
+        0.39878401160240173,
+        0.37571200728416443,
+        0.35737600922584534,
+        0.34569600224494934,
+        0.3556160032749176,
+        0.36742401123046875,
+        0.3580479919910431,
+        0.3547520041465759,
+        0.3635840117931366,
+        0.354559987783432,
+        0.3604480028152466,
+        0.3880000114440918,
+        0.36028799414634705,
+        0.3555839955806732,
+        0.3640959858894348,
+        0.35862401127815247
+      ],
+      "five_stage_summary_ms": {
+        "max": 0.39878401160240173,
+        "median": 0.3603679984807968,
+        "min": 0.34569600224494934,
+        "p10": 0.35366401076316833,
+        "p90": 0.3880000114440918
+      },
+      "paired_ratios": [
+        0.9434443348905904,
+        0.9042990140998635,
+        0.9605829224168471,
+        0.9604160742348276,
+        0.9393186175775732,
+        0.9909885730173373,
+        0.9525691373041022,
+        0.9639061993679733,
+        0.936810226777381,
+        1.0173322687427735,
+        1.0179706042532315,
+        1.0575430897675657,
+        1.009959040804287,
+        0.993032945577208,
+        0.8797143346323671,
+        0.919001748500393,
+        0.9684813863496701,
+        0.998148648323615,
+        0.9654458628217926,
+        0.9149973914533109,
+        0.9656805667542055,
+        0.9670755715418874,
+        0.9596901766455421,
+        0.9597473627725979,
+        0.9541015234201499,
+        0.958103082235973,
+        0.9473310150771027,
+        1.1097012015083871,
+        0.9844436873958115,
+        0.9633264843550361
+      ],
+      "paired_speedup_summary": {
+        "max": 1.1097012015083871,
+        "median": 0.9619547033859416,
+        "min": 0.8797143346323671,
+        "p10": 0.9149973914533109,
+        "p90": 1.0173322687427735
+      },
+      "series": 1,
+      "stock_ms": [
+        0.3672640025615692,
+        0.3453119993209839,
+        0.35014399886131287,
+        0.3633599877357483,
+        0.33881598711013794,
+        0.3554239869117737,
+        0.34703999757766724,
+        0.35123199224472046,
+        0.3368319869041443,
+        0.3643839955329895,
+        0.35891199111938477,
+        0.37932801246643066,
+        0.4023999869823456,
+        0.35120001435279846,
+        0.350816011428833,
+        0.3452799916267395,
+        0.3461120128631592,
+        0.3450559973716736,
+        0.34332799911499023,
+        0.3361920118331909,
+        0.3457599878311157,
+        0.34307199716567993,
+        0.3489280045032501,
+        0.3402880132198334,
+        0.3439039885997772,
+        0.3717440068721771,
+        0.3413119912147522,
+        0.3945919871330261,
+        0.35843199491500854,
+        0.3454720079898834
+      ],
+      "stock_summary_ms": {
+        "max": 0.4023999869823456,
+        "median": 0.3479840010404587,
+        "min": 0.3361920118331909,
+        "p10": 0.33881598711013794,
+        "p90": 0.3717440068721771
+      }
+    },
+    {
+      "five_stage_ms": [
+        0.35679998993873596,
+        0.3590399920940399,
+        0.35811200737953186,
+        0.3648320138454437,
+        0.3591040074825287,
+        0.35452800989151,
+        0.35865598917007446,
+        0.35491201281547546,
+        0.42735999822616577,
+        0.3675200045108795,
+        0.35065600275993347,
+        0.39695999026298523,
+        0.37619200348854065,
+        0.3442240059375763,
+        0.37113600969314575,
+        0.38547199964523315,
+        0.3808960020542145,
+        0.38576000928878784,
+        0.38492798805236816,
+        0.382207989692688,
+        0.3718079924583435,
+        0.37376001477241516,
+        0.3774400055408478,
+        0.36233600974082947,
+        0.3973119854927063,
+        0.37804800271987915,
+        0.42294400930404663,
+        0.3858560025691986,
+        0.38147199153900146,
+        0.36476799845695496
+      ],
+      "five_stage_summary_ms": {
+        "max": 0.42735999822616577,
+        "median": 0.37278400361537933,
+        "min": 0.3442240059375763,
+        "p10": 0.35452800989151,
+        "p90": 0.39695999026298523
+      },
+      "paired_ratios": [
+        0.9889686299643149,
+        0.9382352997327303,
+        0.9593422903744057,
+        1.0142092650132568,
+        0.9494742160504006,
+        0.9478292089449332,
+        0.958422611396005,
+        1.0291226599062162,
+        0.7884687132099687,
+        0.968915964052652,
+        0.9882277529875542,
+        0.9168884110360189,
+        0.9310990041994281,
+        1.0126429396581422,
+        0.9357647613178817,
+        0.9613149353184642,
+        0.9699235154371626,
+        0.9887183657425341,
+        0.9315820483677659,
+        0.9981580959100091,
+        1.0396763944549956,
+        0.9803938266392532,
+        0.9688003388924487,
+        1.0659719020735272,
+        1.0489691467881748,
+        0.9869646373336584,
+        0.9022470684513973,
+        0.9788522271917304,
+        0.9751699130536412,
+        1.010000912612791
+      ],
+      "paired_speedup_summary": {
+        "max": 1.0659719020735272,
+        "median": 0.9725467142454018,
+        "min": 0.7884687132099687,
+        "p10": 0.9168884110360189,
+        "p90": 1.0291226599062162
+      },
+      "series": 2,
+      "stock_ms": [
+        0.35286399722099304,
+        0.33686399459838867,
+        0.34355199337005615,
+        0.3700160086154938,
+        0.34095999598503113,
+        0.3360320031642914,
+        0.3437440097332001,
+        0.3652479946613312,
+        0.33695998787879944,
+        0.3560959994792938,
+        0.34652799367904663,
+        0.36396801471710205,
+        0.350271999835968,
+        0.34857600927352905,
+        0.34729599952697754,
+        0.3705599904060364,
+        0.3694399893283844,
+        0.3814080059528351,
+        0.3585920035839081,
+        0.38150399923324585,
+        0.38655999302864075,
+        0.3664320111274719,
+        0.365664005279541,
+        0.38624000549316406,
+        0.41676801443099976,
+        0.3731200098991394,
+        0.3815999925136566,
+        0.3776960074901581,
+        0.3720000088214874,
+        0.3684160113334656
+      ],
+      "stock_summary_ms": {
+        "max": 0.41676801443099976,
+        "median": 0.3654559999704361,
+        "min": 0.3360320031642914,
+        "p10": 0.33695998787879944,
+        "p90": 0.3815999925136566
+      }
+    },
+    {
+      "five_stage_ms": [
+        0.38863998651504517,
+        0.38921600580215454,
+        0.38284799456596375,
+        0.3964479863643646,
+        0.40508800745010376,
+        0.38284799456596375,
+        0.44464001059532166,
+        0.4132480025291443,
+        0.38278400897979736,
+        0.3805440068244934,
+        0.380511999130249,
+        0.3752000033855438,
+        0.3697279989719391,
+        0.37465599179267883,
+        0.3782399892807007,
+        0.37599998712539673,
+        0.3832640051841736,
+        0.3787199854850769,
+        0.41097599267959595,
+        0.4013440012931824,
+        0.38252800703048706,
+        0.3826879858970642,
+        0.38659200072288513,
+        0.3776639997959137,
+        0.3701440095901489,
+        0.3758400082588196,
+        0.3946560025215149,
+        0.3640640079975128,
+        0.37916800379753113,
+        0.37648001313209534
+      ],
+      "five_stage_summary_ms": {
+        "max": 0.44464001059532166,
+        "median": 0.38260799646377563,
+        "min": 0.3640640079975128,
+        "p10": 0.3701440095901489,
+        "p90": 0.40508800745010376
+      },
+      "paired_ratios": [
+        0.9677234027836462,
+        0.9611937957975553,
+        0.9649782539600865,
+        0.9825651957773326,
+        1.0476340699112112,
+        0.9854563749241315,
+        0.8308743714578157,
+        0.8919776880670852,
+        0.9714930590699231,
+        0.9818365474090328,
+        0.9686317147488414,
+        0.9849040753642901,
+        1.0040678661226616,
+        0.9943628255602075,
+        0.9744500863088644,
+        0.9791489946550801,
+        1.0062619525690335,
+        1.0065906321300084,
+        0.9226037786911244,
+        0.9540743320459766,
+        0.968629762276684,
+        1.1201605528843122,
+        0.9680490291496026,
+        1.033299477340382,
+        1.0280106911674196,
+        0.9802469221950381,
+        0.9278359047844441,
+        1.025402094849517,
+        0.9675921912269556,
+        0.957841051066952
+      ],
+      "paired_speedup_summary": {
+        "max": 1.1201605528843122,
+        "median": 0.9767995404819723,
+        "min": 0.8308743714578157,
+        "p10": 0.9226037786911244,
+        "p90": 1.0280106911674196
+      },
+      "series": 3,
+      "stock_ms": [
+        0.3760960102081299,
+        0.37411201000213623,
+        0.3694399893283844,
+        0.3895359933376312,
+        0.4243839979171753,
+        0.37727999687194824,
+        0.3694399893283844,
+        0.3686079978942871,
+        0.3718720078468323,
+        0.37363201379776,
+        0.3685759902000427,
+        0.36953601241111755,
+        0.3712320029735565,
+        0.37254399061203003,
+        0.3685759902000427,
+        0.3681600093841553,
+        0.3856639862060547,
+        0.38121598958969116,
+        0.37916800379753113,
+        0.3829120099544525,
+        0.3705280125141144,
+        0.4286719858646393,
+        0.3742400109767914,
+        0.39024001359939575,
+        0.380511999130249,
+        0.3684160113334656,
+        0.3661760091781616,
+        0.37331199645996094,
+        0.36687999963760376,
+        0.3606080114841461
+      ],
+      "stock_summary_ms": {
+        "max": 0.4286719858646393,
+        "median": 0.3729279935359955,
+        "min": 0.3606080114841461,
+        "p10": 0.36687999963760376,
+        "p90": 0.3895359933376312
+      }
+    }
+  ],
+  "source_experiment": {
+    "change": "exact-shape pipeline stages 6 -> 5",
+    "commit": "68e047c9a9a19f70ff10e62457ca642863f84d53",
+    "stock_untouched": true
+  },
+  "warmup": 5,
+  "workload": {
+    "caller_input": "BF16[4096,16384]",
+    "name": "linear_attn_o_prefill_m4096",
+    "output": "BF16[4096,6144]",
+    "shape": [
+      4096,
+      6144,
+      16384
+    ]
+  }
+}
+Running NVCC command: cd /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache/tmp && /usr/local/cuda/bin/nvcc /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache/tmp/2816359-c06a2c3b-e1361424-971b1f66/kernel.cu -cubin -o /home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/jit_cache/tmp/2816359-c06a2c3b-e1361424-971b1f66/kernel.cubin -std=c++20 --diag-suppress=39,161,174,177,186,940 --ptxas-options=--register-usage-level=10 -Xcompiler -rdynamic -lineinfo -I/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang/third_party/DeepGEMM-GLM52/overlays/68e047c9a9a19f70ff10e62457ca642863f84d53/site/deep_gemm_experimental/include --gpu-architecture=sm_100f --compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi -O3 --expt-relaxed-constexpr --expt-extended-lambda
+WARNING: Device-side CUDA Event completion trace is currently enabled.
+         This may increase runtime overhead and the likelihood of false
+         dependencies across CUDA Streams. If you wish to avoid this, please
+         disable the feature with --cuda-event-trace=false.
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=175404, num_stages=5), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 0.30934399366378784,
+    "min_ms": 0.3056640028953552,
+    "p95_ms": 0.30934399366378784,
+    "paired_p10_speedup": 1.034447086098062,
+    "paired_p90_speedup": 1.0537059754599625,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/stage5_overlay_candidate.py",
+    "speedup": 1.0537059754599625
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.32207998633384705,
+    "min_ms": 0.3199999928474426,
+    "p95_ms": 0.32207998633384705
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+Collecting data...
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-1362.qdstrm'
+[1/1] [0%                          ] stage5-m4096.nsys-rep[1/1] [0%                          ] stage5-m4096.nsys-rep[1/1] [8%                          ] stage5-m4096.nsys-rep[1/1] [=16%                        ] stage5-m4096.nsys-rep[1/1] [=17%                        ] stage5-m4096.nsys-rep[1/1] [==18%                       ] stage5-m4096.nsys-rep[1/1] [==19%                       ] stage5-m4096.nsys-rep[1/1] [====28%                     ] stage5-m4096.nsys-rep[1/1] [=======38%                  ] stage5-m4096.nsys-rep[1/1] [==========48%               ] stage5-m4096.nsys-rep[1/1] [=============58%            ] stage5-m4096.nsys-rep[1/1] [=============59%            ] stage5-m4096.nsys-rep[1/1] [========================100%] stage5-m4096.nsys-rep[1/1] [========================100%] stage5-m4096.nsys-rep
+Generated:
+	/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/profile/attn-o-prefill-packed-production-20260723e-stage5/reports/stage5-m4096.nsys-rep
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=175404, num_stages=5), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 0.89164799451828,
+    "min_ms": 0.89164799451828,
+    "p95_ms": 0.89164799451828,
+    "paired_p10_speedup": 12417.460673179374,
+    "paired_p90_speedup": 12417.460673179374,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/stage5_overlay_candidate.py",
+    "speedup": 12417.460673179374
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 11072.00390625,
+    "min_ms": 11072.00390625,
+    "p95_ms": 11072.00390625
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=175404, num_stages=5), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 0.8388800024986267,
+    "min_ms": 0.8388800024986267,
+    "p95_ms": 0.8388800024986267,
+    "paired_p10_speedup": 2501.038917311132,
+    "paired_p90_speedup": 2501.038917311132,
+    "passes_3pct_median_gate": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/stage5_overlay_candidate.py",
+    "speedup": 2501.038917311132
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 2098.071533203125,
+    "min_ms": 2098.071533203125,
+    "p95_ms": 2098.071533203125
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=175404, num_stages=5), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 10159.8837890625,
+    "min_ms": 10159.8837890625,
+    "p95_ms": 10159.8837890625,
+    "paired_p10_speedup": 7.066852688639298e-05,
+    "paired_p90_speedup": 7.066852688639298e-05,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/stage5_overlay_candidate.py",
+    "speedup": 7.066852688639298e-05
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.7179840207099915,
+    "min_ms": 0.7179840207099915,
+    "p95_ms": 0.7179840207099915
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=175404, num_stages=5), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "candidate": {
+    "median_ms": 2358.850830078125,
+    "min_ms": 2358.850830078125,
+    "p95_ms": 2358.850830078125,
+    "paired_p10_speedup": 0.0003202644105897699,
+    "paired_p90_speedup": 0.0003202644105897699,
+    "passes_3pct_median_gate": false,
+    "path": "/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness/serving_native/evidence/13_attn_o_prefill/stage5_overlay_candidate.py",
+    "speedup": 0.0003202644105897699
+  },
+  "execution_mode": "eager_cuda_event",
+  "reference": {
+    "median_ms": 0.7554559707641602,
+    "min_ms": 0.7554559707641602,
+    "p95_ms": 0.7554559707641602
+  },
+  "reference_policy": "SGLANG_GLM52_OPT=0 production path",
+  "schema_version": 1,
+  "timing_contract": "interleaved paired A/B; maximum CUDA-event latency across ranks",
+  "workload": {
+    "distributed": false,
+    "family": "packed_fp8_gemm",
+    "name": "linear_attn_o_prefill_m4096",
+    "notes": "DP8 attention O projection at the balanced local prefill bucket; packed int32 UE8M0 activation and weight scales.",
+    "params": {
+      "k": 16384,
+      "m": 4096,
+      "n": 6144
+    },
+    "phase": "prefill",
+    "source_symbol": "sglang.kernels.ops.quantization.fp8_kernel.w8a8_block_fp8_matmul_deepgemm",
+    "world_size": 1
+  }
+}
+stage5 source experiment bundle complete
