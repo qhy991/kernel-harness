@@ -28,10 +28,16 @@ def tensor_meta(tensor: Any) -> dict[str, Any]:
 
 
 def source_meta(obj: Any) -> dict[str, str]:
+    try:
+        source_file = str(inspect.getsourcefile(obj) or inspect.getfile(obj))
+    except (OSError, TypeError):
+        module = inspect.getmodule(obj)
+        source_file = str(getattr(module, "__file__", "") or "<native operator>")
     return {
         "module": getattr(obj, "__module__", ""),
         "qualname": getattr(obj, "__qualname__", getattr(obj, "__name__", "")),
-        "source_file": str(inspect.getsourcefile(obj) or inspect.getfile(obj)),
+        "source_file": source_file,
+        "repr": repr(obj),
     }
 
 

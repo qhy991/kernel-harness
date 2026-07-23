@@ -7,8 +7,8 @@ set -euo pipefail
 ROOT=/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/kernel-harness
 SGLANG=/home/qinhaiyan/glm52-goal-runs/13-attn_o_prefill/sglang
 EVIDENCE=${ROOT}/serving_native/evidence/13_attn_o_prefill
-RAW=${EVIDENCE}/baseline_20260723a
-PROFILE=${ROOT}/profile/attn-o-prefill-packed-stock-20260723a
+RAW=${EVIDENCE}/baseline_20260723b
+PROFILE=${ROOT}/profile/attn-o-prefill-packed-stock-20260723b
 CACHE=${PROFILE}/harness/deep_gemm_lineinfo_cache
 TASK=linear_attn_o_prefill_m4096
 CANDIDATE=${ROOT}/serving_native/candidates/reference.py
