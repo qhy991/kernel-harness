@@ -35,6 +35,8 @@ serving_native/run.sh --list
 serving_native/run.sh --describe dp_allgather_decode_m16
 
 # One-GPU production ABI
+serving_native/run.sh linear_attn_o_prefill_m4096 \
+  --candidate serving_native/candidates/reference.py
 serving_native/run.sh linear_indexer_wq_b_decode_m16 \
   --candidate serving_native/candidates/reference.py
 

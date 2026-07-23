@@ -32,6 +32,21 @@ _DECODE_M_BUCKETS = (16, 32)
 
 
 WORKLOADS: dict[str, Workload] = {
+    "linear_attn_o_prefill_m4096": Workload(
+        "linear_attn_o_prefill_m4096",
+        "packed_fp8_gemm",
+        "prefill",
+        1,
+        (
+            "sglang.kernels.ops.quantization.fp8_kernel."
+            "w8a8_block_fp8_matmul_deepgemm"
+        ),
+        dict(m=4096, n=6144, k=16384),
+        (
+            "DP8 attention O projection at the balanced local prefill bucket; "
+            "packed int32 UE8M0 activation and weight scales."
+        ),
+    ),
     "dp_allgather_prefill": Workload(
         "dp_allgather_prefill",
         "allgather",

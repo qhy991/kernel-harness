@@ -23,6 +23,7 @@ def main() -> int:
     assert all(workload.source_symbol for workload in WORKLOADS.values())
 
     names = set(WORKLOADS)
+    assert "linear_attn_o_prefill_m4096" in names
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
     assert "indexer_wk_weights_decode_m16" in names
@@ -45,8 +46,18 @@ def main() -> int:
     assert {
         workload.params["m"]
         for workload in WORKLOADS.values()
-        if workload.family in ("packed_fp8_gemm", "bf16_linear")
+        if workload.phase == "decode"
+        and workload.family in ("packed_fp8_gemm", "bf16_linear")
     } == decode_ms
+    assert {
+        (
+            workload.params["m"],
+            workload.params["n"],
+            workload.params["k"],
+        )
+        for workload in WORKLOADS.values()
+        if workload.phase == "prefill" and workload.family == "packed_fp8_gemm"
+    } == {(4096, 6144, 16384)}
     assert {
         workload.params["batch"]
         for workload in WORKLOADS.values()
