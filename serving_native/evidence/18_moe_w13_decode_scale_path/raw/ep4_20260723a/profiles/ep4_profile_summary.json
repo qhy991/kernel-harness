@@ -1,0 +1,1740 @@
+{
+  "distinct_w13_symbols": [
+    "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+  ],
+  "distinct_w2_symbols": [
+    "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+  ],
+  "errors": [],
+  "passed": true,
+  "rows": [
+    {
+      "adjacent_region_gaps_ns": [
+        1088,
+        -224,
+        -576,
+        -416,
+        2656,
+        1216
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m16",
+      "combine_duration_sum_ns": 83007,
+      "device_id": 2,
+      "dispatch_duration_sum_ns": 73568,
+      "dispatch_to_w13_gap_ns": -224,
+      "host_range_duration_ns": 1107922,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "reference",
+      "material_overlap": false,
+      "pid": "1877776",
+      "region_kernels": [
+        {
+          "api_start_ns": 19275056145,
+          "device_id": 2,
+          "kernel_duration_ns": 18080,
+          "kernel_end_ns": 19275083151,
+          "kernel_start_ns": 19275065071,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19275071260,
+          "device_id": 2,
+          "kernel_duration_ns": 55488,
+          "kernel_end_ns": 19275139727,
+          "kernel_start_ns": 19275084239,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19275132302,
+          "device_id": 2,
+          "kernel_duration_ns": 236831,
+          "kernel_end_ns": 19275376334,
+          "kernel_start_ns": 19275139503,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19275167246,
+          "device_id": 2,
+          "kernel_duration_ns": 5055,
+          "kernel_end_ns": 19275380813,
+          "kernel_start_ns": 19275375758,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19275209637,
+          "device_id": 2,
+          "kernel_duration_ns": 126464,
+          "kernel_end_ns": 19275506861,
+          "kernel_start_ns": 19275380397,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19275227020,
+          "device_id": 2,
+          "kernel_duration_ns": 19232,
+          "kernel_end_ns": 19275528749,
+          "kernel_start_ns": 19275509517,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19275236549,
+          "device_id": 2,
+          "kernel_duration_ns": 63775,
+          "kernel_end_ns": 19275593740,
+          "kernel_start_ns": 19275529965,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 528669,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 5055,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 236831,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -576,
+      "w2_duration_ns": 126464,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 2656
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        1440,
+        -384,
+        -576,
+        -416,
+        3168,
+        2656
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m16",
+      "combine_duration_sum_ns": 74112,
+      "device_id": 1,
+      "dispatch_duration_sum_ns": 73535,
+      "dispatch_to_w13_gap_ns": -384,
+      "host_range_duration_ns": 1106742,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "reference",
+      "material_overlap": false,
+      "pid": "1877774",
+      "region_kernels": [
+        {
+          "api_start_ns": 19275055597,
+          "device_id": 1,
+          "kernel_duration_ns": 17728,
+          "kernel_end_ns": 19275082480,
+          "kernel_start_ns": 19275064752,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19275070497,
+          "device_id": 1,
+          "kernel_duration_ns": 55807,
+          "kernel_end_ns": 19275139727,
+          "kernel_start_ns": 19275083920,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19275131561,
+          "device_id": 1,
+          "kernel_duration_ns": 242144,
+          "kernel_end_ns": 19275381487,
+          "kernel_start_ns": 19275139343,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19275166900,
+          "device_id": 1,
+          "kernel_duration_ns": 5184,
+          "kernel_end_ns": 19275386095,
+          "kernel_start_ns": 19275380911,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19275206803,
+          "device_id": 1,
+          "kernel_duration_ns": 128767,
+          "kernel_end_ns": 19275514446,
+          "kernel_start_ns": 19275385679,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19275224906,
+          "device_id": 1,
+          "kernel_duration_ns": 15392,
+          "kernel_end_ns": 19275533006,
+          "kernel_start_ns": 19275517614,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19275235229,
+          "device_id": 1,
+          "kernel_duration_ns": 58720,
+          "kernel_end_ns": 19275594382,
+          "kernel_start_ns": 19275535662,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 529630,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 5184,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 242144,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -576,
+      "w2_duration_ns": 128767,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 3168
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        1248,
+        9856,
+        -544,
+        -416,
+        2432,
+        1216
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m16",
+      "combine_duration_sum_ns": 72768,
+      "device_id": 3,
+      "dispatch_duration_sum_ns": 69888,
+      "dispatch_to_w13_gap_ns": 9856,
+      "host_range_duration_ns": 1110461,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "reference",
+      "material_overlap": false,
+      "pid": "1877779",
+      "region_kernels": [
+        {
+          "api_start_ns": 19275058175,
+          "device_id": 3,
+          "kernel_duration_ns": 18784,
+          "kernel_end_ns": 19275087222,
+          "kernel_start_ns": 19275068438,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19275075511,
+          "device_id": 3,
+          "kernel_duration_ns": 51104,
+          "kernel_end_ns": 19275139574,
+          "kernel_start_ns": 19275088470,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19275142475,
+          "device_id": 3,
+          "kernel_duration_ns": 238207,
+          "kernel_end_ns": 19275387637,
+          "kernel_start_ns": 19275149430,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19275179689,
+          "device_id": 3,
+          "kernel_duration_ns": 4992,
+          "kernel_end_ns": 19275392085,
+          "kernel_start_ns": 19275387093,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19275224006,
+          "device_id": 3,
+          "kernel_duration_ns": 125791,
+          "kernel_end_ns": 19275517460,
+          "kernel_start_ns": 19275391669,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19275243395,
+          "device_id": 3,
+          "kernel_duration_ns": 19104,
+          "kernel_end_ns": 19275538996,
+          "kernel_start_ns": 19275519892,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19275253778,
+          "device_id": 3,
+          "kernel_duration_ns": 53664,
+          "kernel_end_ns": 19275593876,
+          "kernel_start_ns": 19275540212,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 525438,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 4992,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 238207,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -544,
+      "w2_duration_ns": 125791,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 2432
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        2048,
+        70815,
+        -576,
+        -416,
+        2656,
+        2464
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m16",
+      "combine_duration_sum_ns": 28544,
+      "device_id": 0,
+      "dispatch_duration_sum_ns": 22016,
+      "dispatch_to_w13_gap_ns": 70815,
+      "host_range_duration_ns": 1133730,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "reference",
+      "material_overlap": false,
+      "pid": "1877773",
+      "region_kernels": [
+        {
+          "api_start_ns": 19275111649,
+          "device_id": 0,
+          "kernel_duration_ns": 16928,
+          "kernel_end_ns": 19275139060,
+          "kernel_start_ns": 19275122132,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19275130844,
+          "device_id": 0,
+          "kernel_duration_ns": 5088,
+          "kernel_end_ns": 19275146196,
+          "kernel_start_ns": 19275141108,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19275209045,
+          "device_id": 0,
+          "kernel_duration_ns": 227487,
+          "kernel_end_ns": 19275444498,
+          "kernel_start_ns": 19275217011,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19275252771,
+          "device_id": 0,
+          "kernel_duration_ns": 4992,
+          "kernel_end_ns": 19275448914,
+          "kernel_start_ns": 19275443922,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19275308026,
+          "device_id": 0,
+          "kernel_duration_ns": 121088,
+          "kernel_end_ns": 19275569586,
+          "kernel_start_ns": 19275448498,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19275330679,
+          "device_id": 0,
+          "kernel_duration_ns": 20032,
+          "kernel_end_ns": 19275592274,
+          "kernel_start_ns": 19275572242,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19275345133,
+          "device_id": 0,
+          "kernel_duration_ns": 8512,
+          "kernel_end_ns": 19275603250,
+          "kernel_start_ns": 19275594738,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 481118,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 4992,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 227487,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -576,
+      "w2_duration_ns": 121088,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 2656
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        2368,
+        37984,
+        -608,
+        -416,
+        1376,
+        2080
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m16",
+      "combine_duration_sum_ns": 54912,
+      "device_id": 1,
+      "dispatch_duration_sum_ns": 43296,
+      "dispatch_to_w13_gap_ns": 37984,
+      "host_range_duration_ns": 1075306,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "candidate",
+      "material_overlap": false,
+      "pid": "1877774",
+      "region_kernels": [
+        {
+          "api_start_ns": 19276199769,
+          "device_id": 1,
+          "kernel_duration_ns": 16352,
+          "kernel_end_ns": 19276226380,
+          "kernel_start_ns": 19276210028,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19276218975,
+          "device_id": 1,
+          "kernel_duration_ns": 26944,
+          "kernel_end_ns": 19276255692,
+          "kernel_start_ns": 19276228748,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19276286836,
+          "device_id": 1,
+          "kernel_duration_ns": 242175,
+          "kernel_end_ns": 19276535851,
+          "kernel_start_ns": 19276293676,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19276322520,
+          "device_id": 1,
+          "kernel_duration_ns": 5024,
+          "kernel_end_ns": 19276540267,
+          "kernel_start_ns": 19276535243,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19276375116,
+          "device_id": 1,
+          "kernel_duration_ns": 128288,
+          "kernel_end_ns": 19276668139,
+          "kernel_start_ns": 19276539851,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19276398079,
+          "device_id": 1,
+          "kernel_duration_ns": 18112,
+          "kernel_end_ns": 19276687627,
+          "kernel_start_ns": 19276669515,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19276409331,
+          "device_id": 1,
+          "kernel_duration_ns": 36800,
+          "kernel_end_ns": 19276726507,
+          "kernel_start_ns": 19276689707,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 516479,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 5024,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 242175,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -608,
+      "w2_duration_ns": 128288,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 1376
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        2272,
+        29376,
+        -576,
+        -416,
+        1504,
+        1824
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m16",
+      "combine_duration_sum_ns": 73023,
+      "device_id": 2,
+      "dispatch_duration_sum_ns": 47392,
+      "dispatch_to_w13_gap_ns": 29376,
+      "host_range_duration_ns": 1072471,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "candidate",
+      "material_overlap": false,
+      "pid": "1877776",
+      "region_kernels": [
+        {
+          "api_start_ns": 19276196114,
+          "device_id": 2,
+          "kernel_duration_ns": 15872,
+          "kernel_end_ns": 19276221673,
+          "kernel_start_ns": 19276205801,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19276214465,
+          "device_id": 2,
+          "kernel_duration_ns": 31520,
+          "kernel_end_ns": 19276255465,
+          "kernel_start_ns": 19276223945,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19276277548,
+          "device_id": 2,
+          "kernel_duration_ns": 235230,
+          "kernel_end_ns": 19276520071,
+          "kernel_start_ns": 19276284841,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19276313774,
+          "device_id": 2,
+          "kernel_duration_ns": 5120,
+          "kernel_end_ns": 19276524615,
+          "kernel_start_ns": 19276519495,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19276365121,
+          "device_id": 2,
+          "kernel_duration_ns": 125568,
+          "kernel_end_ns": 19276649767,
+          "kernel_start_ns": 19276524199,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19276386171,
+          "device_id": 2,
+          "kernel_duration_ns": 16448,
+          "kernel_end_ns": 19276667719,
+          "kernel_start_ns": 19276651271,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19276396473,
+          "device_id": 2,
+          "kernel_duration_ns": 56575,
+          "kernel_end_ns": 19276726118,
+          "kernel_start_ns": 19276669543,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 520317,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 5120,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 235230,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -576,
+      "w2_duration_ns": 125568,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 1504
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        1600,
+        37664,
+        -576,
+        -416,
+        2272,
+        1728
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m16",
+      "combine_duration_sum_ns": 64799,
+      "device_id": 3,
+      "dispatch_duration_sum_ns": 43072,
+      "dispatch_to_w13_gap_ns": 37664,
+      "host_range_duration_ns": 1068937,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "candidate",
+      "material_overlap": false,
+      "pid": "1877779",
+      "region_kernels": [
+        {
+          "api_start_ns": 19276197602,
+          "device_id": 3,
+          "kernel_duration_ns": 16832,
+          "kernel_end_ns": 19276224529,
+          "kernel_start_ns": 19276207697,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19276216768,
+          "device_id": 3,
+          "kernel_duration_ns": 26240,
+          "kernel_end_ns": 19276252369,
+          "kernel_start_ns": 19276226129,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19276282801,
+          "device_id": 3,
+          "kernel_duration_ns": 239391,
+          "kernel_end_ns": 19276529424,
+          "kernel_start_ns": 19276290033,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19276319580,
+          "device_id": 3,
+          "kernel_duration_ns": 4960,
+          "kernel_end_ns": 19276533808,
+          "kernel_start_ns": 19276528848,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19276373997,
+          "device_id": 3,
+          "kernel_duration_ns": 124160,
+          "kernel_end_ns": 19276657552,
+          "kernel_start_ns": 19276533392,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19276396817,
+          "device_id": 3,
+          "kernel_duration_ns": 16319,
+          "kernel_end_ns": 19276676143,
+          "kernel_start_ns": 19276659824,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19276408366,
+          "device_id": 3,
+          "kernel_duration_ns": 48480,
+          "kernel_end_ns": 19276726351,
+          "kernel_start_ns": 19276677871,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 518654,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 4960,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 239391,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -576,
+      "w2_duration_ns": 124160,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 2272
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        2400,
+        71264,
+        -576,
+        -416,
+        3232,
+        1952
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m16",
+      "combine_duration_sum_ns": 36864,
+      "device_id": 0,
+      "dispatch_duration_sum_ns": 23616,
+      "dispatch_to_w13_gap_ns": 71264,
+      "host_range_duration_ns": 1054170,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "candidate",
+      "material_overlap": false,
+      "pid": "1877773",
+      "region_kernels": [
+        {
+          "api_start_ns": 19276227120,
+          "device_id": 0,
+          "kernel_duration_ns": 18400,
+          "kernel_end_ns": 19276256271,
+          "kernel_start_ns": 19276237871,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19276249500,
+          "device_id": 0,
+          "kernel_duration_ns": 5216,
+          "kernel_end_ns": 19276263887,
+          "kernel_start_ns": 19276258671,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19276327319,
+          "device_id": 0,
+          "kernel_duration_ns": 227359,
+          "kernel_end_ns": 19276562510,
+          "kernel_start_ns": 19276335151,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19276371176,
+          "device_id": 0,
+          "kernel_duration_ns": 4992,
+          "kernel_end_ns": 19276566926,
+          "kernel_start_ns": 19276561934,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19276435331,
+          "device_id": 0,
+          "kernel_duration_ns": 122879,
+          "kernel_end_ns": 19276689389,
+          "kernel_start_ns": 19276566510,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19276461474,
+          "device_id": 0,
+          "kernel_duration_ns": 28608,
+          "kernel_end_ns": 19276721229,
+          "kernel_start_ns": 19276692621,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19276474468,
+          "device_id": 0,
+          "kernel_duration_ns": 8256,
+          "kernel_end_ns": 19276731437,
+          "kernel_start_ns": 19276723181,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 493566,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 4992,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 227359,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -576,
+      "w2_duration_ns": 122879,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 3232
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        2144,
+        54304,
+        -576,
+        -416,
+        1440,
+        1824
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m32",
+      "combine_duration_sum_ns": 66815,
+      "device_id": 0,
+      "dispatch_duration_sum_ns": 63615,
+      "dispatch_to_w13_gap_ns": 54304,
+      "host_range_duration_ns": 1551633,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "reference",
+      "material_overlap": false,
+      "pid": "1883645",
+      "region_kernels": [
+        {
+          "api_start_ns": 19537571055,
+          "device_id": 0,
+          "kernel_duration_ns": 19776,
+          "kernel_end_ns": 19537603600,
+          "kernel_start_ns": 19537583824,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19537594623,
+          "device_id": 0,
+          "kernel_duration_ns": 43839,
+          "kernel_end_ns": 19537649583,
+          "kernel_start_ns": 19537605744,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19537695238,
+          "device_id": 0,
+          "kernel_duration_ns": 264255,
+          "kernel_end_ns": 19537968142,
+          "kernel_start_ns": 19537703887,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19537743213,
+          "device_id": 0,
+          "kernel_duration_ns": 5184,
+          "kernel_end_ns": 19537972750,
+          "kernel_start_ns": 19537967566,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19537791300,
+          "device_id": 0,
+          "kernel_duration_ns": 139872,
+          "kernel_end_ns": 19538112206,
+          "kernel_start_ns": 19537972334,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19537815493,
+          "device_id": 0,
+          "kernel_duration_ns": 20703,
+          "kernel_end_ns": 19538134349,
+          "kernel_start_ns": 19538113646,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19537828845,
+          "device_id": 0,
+          "kernel_duration_ns": 46112,
+          "kernel_end_ns": 19538182285,
+          "kernel_start_ns": 19538136173,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 598461,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 5184,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 264255,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -576,
+      "w2_duration_ns": 139872,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 1440
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        1792,
+        75359,
+        -576,
+        -416,
+        1440,
+        2848
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m32",
+      "combine_duration_sum_ns": 44864,
+      "device_id": 2,
+      "dispatch_duration_sum_ns": 51392,
+      "dispatch_to_w13_gap_ns": 75359,
+      "host_range_duration_ns": 1559344,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "reference",
+      "material_overlap": false,
+      "pid": "1883647",
+      "region_kernels": [
+        {
+          "api_start_ns": 19537583793,
+          "device_id": 2,
+          "kernel_duration_ns": 20768,
+          "kernel_end_ns": 19537617499,
+          "kernel_start_ns": 19537596731,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19537607360,
+          "device_id": 2,
+          "kernel_duration_ns": 30624,
+          "kernel_end_ns": 19537649915,
+          "kernel_start_ns": 19537619291,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19537714905,
+          "device_id": 2,
+          "kernel_duration_ns": 262431,
+          "kernel_end_ns": 19537987705,
+          "kernel_start_ns": 19537725274,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19537768810,
+          "device_id": 2,
+          "kernel_duration_ns": 5312,
+          "kernel_end_ns": 19537992441,
+          "kernel_start_ns": 19537987129,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19537821226,
+          "device_id": 2,
+          "kernel_duration_ns": 141215,
+          "kernel_end_ns": 19538133240,
+          "kernel_start_ns": 19537992025,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19537845678,
+          "device_id": 2,
+          "kernel_duration_ns": 19520,
+          "kernel_end_ns": 19538154200,
+          "kernel_start_ns": 19538134680,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19537860304,
+          "device_id": 2,
+          "kernel_duration_ns": 25344,
+          "kernel_end_ns": 19538182392,
+          "kernel_start_ns": 19538157048,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 585661,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 5312,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 262431,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -576,
+      "w2_duration_ns": 141215,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 1440
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        1088,
+        85248,
+        -608,
+        -416,
+        2784,
+        2496
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m32",
+      "combine_duration_sum_ns": 41823,
+      "device_id": 1,
+      "dispatch_duration_sum_ns": 52384,
+      "dispatch_to_w13_gap_ns": 85248,
+      "host_range_duration_ns": 1560155,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "reference",
+      "material_overlap": false,
+      "pid": "1883646",
+      "region_kernels": [
+        {
+          "api_start_ns": 19537582270,
+          "device_id": 1,
+          "kernel_duration_ns": 22304,
+          "kernel_end_ns": 19537617438,
+          "kernel_start_ns": 19537595134,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19537608313,
+          "device_id": 1,
+          "kernel_duration_ns": 30080,
+          "kernel_end_ns": 19537648606,
+          "kernel_start_ns": 19537618526,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19537723327,
+          "device_id": 1,
+          "kernel_duration_ns": 259743,
+          "kernel_end_ns": 19537993597,
+          "kernel_start_ns": 19537733854,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19537784767,
+          "device_id": 1,
+          "kernel_duration_ns": 5376,
+          "kernel_end_ns": 19537998365,
+          "kernel_start_ns": 19537992989,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19537836822,
+          "device_id": 1,
+          "kernel_duration_ns": 138304,
+          "kernel_end_ns": 19538136253,
+          "kernel_start_ns": 19537997949,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19537861702,
+          "device_id": 1,
+          "kernel_duration_ns": 21920,
+          "kernel_end_ns": 19538160957,
+          "kernel_start_ns": 19538139037,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19537877023,
+          "device_id": 1,
+          "kernel_duration_ns": 19903,
+          "kernel_end_ns": 19538183356,
+          "kernel_start_ns": 19538163453,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 588222,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 5376,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 259743,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -608,
+      "w2_duration_ns": 138304,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 2784
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        1120,
+        89887,
+        -576,
+        -416,
+        2688,
+        1728
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m32",
+      "combine_duration_sum_ns": 30751,
+      "device_id": 3,
+      "dispatch_duration_sum_ns": 27168,
+      "dispatch_to_w13_gap_ns": 89887,
+      "host_range_duration_ns": 1556541,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "reference",
+      "material_overlap": false,
+      "pid": "1883648",
+      "region_kernels": [
+        {
+          "api_start_ns": 19537616556,
+          "device_id": 3,
+          "kernel_duration_ns": 21888,
+          "kernel_end_ns": 19537651280,
+          "kernel_start_ns": 19537629392,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19537641753,
+          "device_id": 3,
+          "kernel_duration_ns": 5280,
+          "kernel_end_ns": 19537657680,
+          "kernel_start_ns": 19537652400,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19537737645,
+          "device_id": 3,
+          "kernel_duration_ns": 263743,
+          "kernel_end_ns": 19538011310,
+          "kernel_start_ns": 19537747567,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19537790586,
+          "device_id": 3,
+          "kernel_duration_ns": 5440,
+          "kernel_end_ns": 19538016174,
+          "kernel_start_ns": 19538010734,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19537844241,
+          "device_id": 3,
+          "kernel_duration_ns": 141056,
+          "kernel_end_ns": 19538156814,
+          "kernel_start_ns": 19538015758,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19537867839,
+          "device_id": 3,
+          "kernel_duration_ns": 22688,
+          "kernel_end_ns": 19538182190,
+          "kernel_start_ns": 19538159502,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19537882639,
+          "device_id": 3,
+          "kernel_duration_ns": 8063,
+          "kernel_end_ns": 19538191981,
+          "kernel_start_ns": 19538183918,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 562589,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 5440,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 263743,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -576,
+      "w2_duration_ns": 141056,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 2688
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        1600,
+        100447,
+        -576,
+        -416,
+        1408,
+        1824
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m32",
+      "combine_duration_sum_ns": 26176,
+      "device_id": 0,
+      "dispatch_duration_sum_ns": 28256,
+      "dispatch_to_w13_gap_ns": 100447,
+      "host_range_duration_ns": 1249869,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "candidate",
+      "material_overlap": false,
+      "pid": "1883645",
+      "region_kernels": [
+        {
+          "api_start_ns": 19539003457,
+          "device_id": 0,
+          "kernel_duration_ns": 22912,
+          "kernel_end_ns": 19539040714,
+          "kernel_start_ns": 19539017802,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19539031948,
+          "device_id": 0,
+          "kernel_duration_ns": 5344,
+          "kernel_end_ns": 19539047658,
+          "kernel_start_ns": 19539042314,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19539138586,
+          "device_id": 0,
+          "kernel_duration_ns": 260575,
+          "kernel_end_ns": 19539408680,
+          "kernel_start_ns": 19539148105,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19539189959,
+          "device_id": 0,
+          "kernel_duration_ns": 5280,
+          "kernel_end_ns": 19539413384,
+          "kernel_start_ns": 19539408104,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19539326584,
+          "device_id": 0,
+          "kernel_duration_ns": 140191,
+          "kernel_end_ns": 19539553159,
+          "kernel_start_ns": 19539412968,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19539365237,
+          "device_id": 0,
+          "kernel_duration_ns": 18496,
+          "kernel_end_ns": 19539573063,
+          "kernel_start_ns": 19539554567,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19539381886,
+          "device_id": 0,
+          "kernel_duration_ns": 7680,
+          "kernel_end_ns": 19539582567,
+          "kernel_start_ns": 19539574887,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 564765,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 5280,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 260575,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -576,
+      "w2_duration_ns": 140191,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 1408
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        1056,
+        100384,
+        -576,
+        -416,
+        1888,
+        1504
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m32",
+      "combine_duration_sum_ns": 24384,
+      "device_id": 2,
+      "dispatch_duration_sum_ns": 28544,
+      "dispatch_to_w13_gap_ns": 100384,
+      "host_range_duration_ns": 1217499,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "candidate",
+      "material_overlap": false,
+      "pid": "1883647",
+      "region_kernels": [
+        {
+          "api_start_ns": 19539001800,
+          "device_id": 2,
+          "kernel_duration_ns": 23136,
+          "kernel_end_ns": 19539039347,
+          "kernel_start_ns": 19539016211,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19539029829,
+          "device_id": 2,
+          "kernel_duration_ns": 5408,
+          "kernel_end_ns": 19539045811,
+          "kernel_start_ns": 19539040403,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19539136142,
+          "device_id": 2,
+          "kernel_duration_ns": 261694,
+          "kernel_end_ns": 19539407889,
+          "kernel_start_ns": 19539146195,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19539189467,
+          "device_id": 2,
+          "kernel_duration_ns": 5312,
+          "kernel_end_ns": 19539412625,
+          "kernel_start_ns": 19539407313,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19539321964,
+          "device_id": 2,
+          "kernel_duration_ns": 141119,
+          "kernel_end_ns": 19539553328,
+          "kernel_start_ns": 19539412209,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19539359760,
+          "device_id": 2,
+          "kernel_duration_ns": 16480,
+          "kernel_end_ns": 19539571696,
+          "kernel_start_ns": 19539555216,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19539376135,
+          "device_id": 2,
+          "kernel_duration_ns": 7904,
+          "kernel_end_ns": 19539581104,
+          "kernel_start_ns": 19539573200,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 564893,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 5312,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 261694,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -576,
+      "w2_duration_ns": 141119,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 1888
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        1792,
+        72160,
+        -608,
+        -416,
+        3008,
+        1856
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m32",
+      "combine_duration_sum_ns": 62112,
+      "device_id": 1,
+      "dispatch_duration_sum_ns": 33728,
+      "dispatch_to_w13_gap_ns": 72160,
+      "host_range_duration_ns": 1221383,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "candidate",
+      "material_overlap": false,
+      "pid": "1883646",
+      "region_kernels": [
+        {
+          "api_start_ns": 19538989927,
+          "device_id": 1,
+          "kernel_duration_ns": 21664,
+          "kernel_end_ns": 19539024730,
+          "kernel_start_ns": 19539003066,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19539015169,
+          "device_id": 1,
+          "kernel_duration_ns": 12064,
+          "kernel_end_ns": 19539038586,
+          "kernel_start_ns": 19539026522,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19539101525,
+          "device_id": 1,
+          "kernel_duration_ns": 259327,
+          "kernel_end_ns": 19539370073,
+          "kernel_start_ns": 19539110746,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19539153893,
+          "device_id": 1,
+          "kernel_duration_ns": 5408,
+          "kernel_end_ns": 19539374873,
+          "kernel_start_ns": 19539369465,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19539221845,
+          "device_id": 1,
+          "kernel_duration_ns": 136800,
+          "kernel_end_ns": 19539511257,
+          "kernel_start_ns": 19539374457,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19539278019,
+          "device_id": 1,
+          "kernel_duration_ns": 16416,
+          "kernel_end_ns": 19539530681,
+          "kernel_start_ns": 19539514265,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19539314298,
+          "device_id": 1,
+          "kernel_duration_ns": 45696,
+          "kernel_end_ns": 19539578233,
+          "kernel_start_ns": 19539532537,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 575167,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 5408,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 259327,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -608,
+      "w2_duration_ns": 136800,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 3008
+    },
+    {
+      "adjacent_region_gaps_ns": [
+        2080,
+        92672,
+        -608,
+        -416,
+        2432,
+        2784
+      ],
+      "allocation_api_count": 0,
+      "bucket": "m32",
+      "combine_duration_sum_ns": 27968,
+      "device_id": 3,
+      "dispatch_duration_sum_ns": 27456,
+      "dispatch_to_w13_gap_ns": 92672,
+      "host_range_duration_ns": 1256966,
+      "kernel_sequence": [
+        "dispatch",
+        "dispatch",
+        "w13",
+        "silu_quant",
+        "w2",
+        "combine",
+        "combine"
+      ],
+      "label": "candidate",
+      "material_overlap": false,
+      "pid": "1883648",
+      "region_kernels": [
+        {
+          "api_start_ns": 19539006699,
+          "device_id": 3,
+          "kernel_duration_ns": 22368,
+          "kernel_end_ns": 19539041866,
+          "kernel_start_ns": 19539019498,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19539031899,
+          "device_id": 3,
+          "kernel_duration_ns": 5088,
+          "kernel_end_ns": 19539049034,
+          "kernel_start_ns": 19539043946,
+          "kind": "dispatch",
+          "name": "_ZN7deep_ep12internode_ll8dispatchILb1ELb1ELi6144EEEvPvS2_PiPlS3_S3_S4_S2_S3_S2_PKvPKlS3_S3_S3_iiiiiiiiibi"
+        },
+        {
+          "api_start_ns": 19539132232,
+          "device_id": 3,
+          "kernel_duration_ns": 265279,
+          "kernel_end_ns": 19539406985,
+          "kernel_start_ns": 19539141706,
+          "kind": "w13",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19539186098,
+          "device_id": 3,
+          "kernel_duration_ns": 5568,
+          "kernel_end_ns": 19539411945,
+          "kernel_start_ns": 19539406377,
+          "kind": "silu_quant",
+          "name": "_ZN39_GLOBAL__N__38e22507_7_cuda_cu_6557d00e28silu_mul_quant_varlen_kernelILb1ELb1ELb0ELb1ELb0EEEvNS_24SiluMulQuantVarlenParamsE"
+        },
+        {
+          "api_start_ns": 19539309901,
+          "device_id": 3,
+          "kernel_duration_ns": 142271,
+          "kernel_end_ns": 19539553800,
+          "kernel_start_ns": 19539411529,
+          "kind": "w2",
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+        },
+        {
+          "api_start_ns": 19539344844,
+          "device_id": 3,
+          "kernel_duration_ns": 19584,
+          "kernel_end_ns": 19539575816,
+          "kernel_start_ns": 19539556232,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        },
+        {
+          "api_start_ns": 19539361596,
+          "device_id": 3,
+          "kernel_duration_ns": 8384,
+          "kernel_end_ns": 19539586984,
+          "kernel_start_ns": 19539578600,
+          "kind": "combine",
+          "name": "_ZN7deep_ep12internode_ll7combineILb0ELi6144ELi11ELi4EEEvPvS2_PiS2_PKvPKlPKfPKiS7_PlS3_iS3_iiiiiiiiiib"
+        }
+      ],
+      "region_span_ns": 567486,
+      "scale_path_kernel_names": [],
+      "silu_duration_ns": 5568,
+      "silu_to_w2_gap_ns": -416,
+      "sm_reconfiguration_api_count": 0,
+      "tensor_map_encode_count": 10,
+      "w13_duration_ns": 265279,
+      "w13_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w13_to_silu_gap_ns": -608,
+      "w2_duration_ns": 142271,
+      "w2_symbol": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj64ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "w2_to_combine_gap_ns": 2432
+    }
+  ],
+  "schema_version": 1,
+  "scope": "eager_ep4_structural_profile_not_production",
+  "trace_files": {
+    "m16": {
+      "api": {
+        "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/serving_native/evidence/18_moe_w13_decode_scale_path/raw/ep4_20260723a/profiles/analysis/direct_m16_cuda_api_trace.csv",
+        "sha256": "0ebbe2488243395a94f9b02996b21819c5ff7a648e4a45e81cb170d4d4e83e97"
+      },
+      "kernel": {
+        "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/serving_native/evidence/18_moe_w13_decode_scale_path/raw/ep4_20260723a/profiles/analysis/direct_m16_cuda_kern_exec_trace.csv",
+        "sha256": "3fb83dd583e4386ed6b1201ad1d11a9e3415f4d05af5f26aba3b11734d2455a7"
+      },
+      "nvtx": {
+        "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/serving_native/evidence/18_moe_w13_decode_scale_path/raw/ep4_20260723a/profiles/analysis/direct_m16_nvtx_pushpop_trace.csv",
+        "sha256": "88619e2d7a8bcf2827d0f4a5d3515760ed5986a6f3310fcfac200c7b2b9ec278"
+      }
+    },
+    "m32": {
+      "api": {
+        "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/serving_native/evidence/18_moe_w13_decode_scale_path/raw/ep4_20260723a/profiles/analysis/direct_m32_cuda_api_trace.csv",
+        "sha256": "4289ec5cf6f4bc46929dfac8498246e33bd103baf9dc8ada6a80cc7e10ad8602"
+      },
+      "kernel": {
+        "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/serving_native/evidence/18_moe_w13_decode_scale_path/raw/ep4_20260723a/profiles/analysis/direct_m32_cuda_kern_exec_trace.csv",
+        "sha256": "d13ed3145bc6ad57811db12f1d4fa6eb0c325d52958664df9910d1d7856211c0"
+      },
+      "nvtx": {
+        "path": "/home/qinhaiyan/glm52-goal-runs/18-moe_w13_decode_scale_path/kernel-harness/serving_native/evidence/18_moe_w13_decode_scale_path/raw/ep4_20260723a/profiles/analysis/direct_m32_nvtx_pushpop_trace.csv",
+        "sha256": "cc262f04c7bacaa8d2ae4283d147649a30e1aefa42c7ab59d90f90bc144f6901"
+      }
+    }
+  }
+}
