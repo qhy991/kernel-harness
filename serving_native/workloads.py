@@ -116,6 +116,42 @@ def _add_decode_bucket(m: int) -> None:
             notes,
         )
 
+    name = f"indexer_fused_prepare_store_fp8_decode_{suffix}_eager_dual_stream"
+    WORKLOADS[name] = Workload(
+        name,
+        "indexer_fused_prepare_store_fp8",
+        "decode",
+        1,
+        (
+            "sglang.srt.layers.attention.dsa.dsa_indexer."
+            "Indexer._fused_q_prepare_and_store"
+        ),
+        dict(
+            m=m,
+            hidden=6144,
+            q_lora_rank=2048,
+            wq_output=4096,
+            wk_weights_output=160,
+            n_heads=32,
+            head_dim=128,
+            rope_head_dim=64,
+            page_size=64,
+            max_position_embeddings=1048576,
+            rope_theta=8000000.0,
+            rope_scaling=None,
+            is_neox_style=False,
+            layer_norm_eps=1e-6,
+            fp8_block_size=[128, 128],
+            execution_mode="eager_dual_stream",
+        ),
+        (
+            "Production-shaped FP8 decode region: packed indexer.wq_b on the "
+            "alternate stream overlaps fused BF16 wk_weights_proj on the "
+            "current stream, followed by fused Q/K preparation and page-64 "
+            "index-K cache storage."
+        ),
+    )
+
     name = f"indexer_wk_weights_decode_{suffix}"
     WORKLOADS[name] = Workload(
         name,

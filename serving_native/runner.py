@@ -80,6 +80,7 @@ class Runtime:
         self._deepep_buffer_facade = None
         self._normal_dispatch_config = None
         self._normal_combine_config = None
+        self._indexer_region = None
 
         if not torch.cuda.is_available():
             raise RuntimeError("serving-native workloads require CUDA")
@@ -132,14 +133,20 @@ class Runtime:
         self.torch.distributed.barrier(group=self.device_group)
 
     def close(self) -> None:
-        if self.workload.distributed and self.torch.distributed.is_initialized():
-            self.torch.distributed.barrier(group=self.device_group)
-            try:
-                from sglang.srt.distributed.parallel_state import destroy_model_parallel
+        try:
+            if self.workload.distributed and self.torch.distributed.is_initialized():
+                self.torch.distributed.barrier(group=self.device_group)
+                try:
+                    from sglang.srt.distributed.parallel_state import (
+                        destroy_model_parallel,
+                    )
 
-                destroy_model_parallel()
-            finally:
-                self.torch.distributed.destroy_process_group()
+                    destroy_model_parallel()
+                finally:
+                    self.torch.distributed.destroy_process_group()
+        finally:
+            if self._indexer_region is not None:
+                self._indexer_region.close()
 
     def _generator(self, offset: int = 0):
         generator = self.torch.Generator(device=self.device)
@@ -152,6 +159,8 @@ class Runtime:
             return self._build_packed_fp8_gemm()
         if family == "bf16_linear":
             return self._build_bf16_linear()
+        if family == "indexer_fused_prepare_store_fp8":
+            return self._build_indexer_fused_prepare_store_fp8()
         if family == "moe_grouped_masked":
             return self._build_moe_grouped_masked()
         if family == "moe_swiglu_quant":
@@ -220,6 +229,12 @@ class Runtime:
                 generator=self._generator(4),
             ),
         }
+
+    def _build_indexer_fused_prepare_store_fp8(self) -> dict[str, Any]:
+        from serving_native.indexer_region import IndexerRegion
+
+        self._indexer_region = IndexerRegion(self)
+        return self._indexer_region.inputs
 
     def _fixed_decode_masked_m(self, params: dict[str, Any]):
         experts = params["experts_per_rank"]
@@ -394,10 +409,26 @@ class Runtime:
         )
         return {"source": source, "local": self.torch.empty_like(source)}
 
-    def prepare_inputs(self, inputs: dict[str, Any]) -> None:
+    def prepare_inputs(
+        self, inputs: dict[str, Any], *, cache_poison: int = 0xA5
+    ) -> None:
         """Restore destructive collective inputs outside the timed window."""
         if self.workload.family == "allreduce":
             inputs["local"].copy_(inputs["source"])
+        elif self.workload.family == "indexer_fused_prepare_store_fp8":
+            self._indexer_region.prepare(cache_poison)
+
+    def indexer_fused_prepare_store(
+        self, inputs: dict[str, Any], *, candidate_wq: bool
+    ) -> TaskResult:
+        if (
+            self.workload.family != "indexer_fused_prepare_store_fp8"
+            or inputs is not self._indexer_region.inputs
+        ):
+            raise RuntimeError(
+                "indexer helper is only valid for its original named workload"
+            )
+        return TaskResult(self._indexer_region.run(candidate=candidate_wq))
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
         if self.deep_ep_buffer is not None:
@@ -527,6 +558,8 @@ class Runtime:
             return TaskResult(out)
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
+        if family == "indexer_fused_prepare_store_fp8":
+            return self.indexer_fused_prepare_store(inputs, candidate_wq=False)
         if family == "moe_grouped_masked":
             from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
                 grouped_gemm_nt_f8f8bf16_masked,
@@ -712,6 +745,10 @@ def _compare(reference: TaskResult, candidate: TaskResult) -> None:
                 raise AssertionError(
                     f"{ref_name}: shape {tuple(ref_value.shape)} != {tuple(cand_value.shape)}"
                 )
+            if ref_value.dtype != cand_value.dtype:
+                raise AssertionError(
+                    f"{ref_name}: dtype {ref_value.dtype} != {cand_value.dtype}"
+                )
             ref_f = ref_value.float() if ref_value.dtype.is_floating_point else ref_value
             cand_f = cand_value.float() if cand_value.dtype.is_floating_point else cand_value
             if ref_value.dtype.is_floating_point:
@@ -831,15 +868,29 @@ def run_task(args: argparse.Namespace) -> int:
         reference_once = runtime.reference(inputs)
         runtime.torch.cuda.synchronize(runtime.device)
         reference_snapshot = TaskResult(_clone_observed(reference_once.observed))
+        if workload.family == "indexer_fused_prepare_store_fp8":
+            runtime.prepare_inputs(inputs, cache_poison=0x5A)
+            reference_second = runtime.reference(inputs)
+            runtime.torch.cuda.synchronize(runtime.device)
+            _compare(
+                reference_snapshot,
+                TaskResult(_clone_observed(reference_second.observed)),
+            )
 
         candidate_once = None
         if candidate_module is not None:
-            runtime.prepare_inputs(inputs)
-            candidate_once = candidate_module.run(inputs, runtime)
-            if not isinstance(candidate_once, TaskResult):
-                candidate_once = TaskResult(candidate_once)
-            runtime.torch.cuda.synchronize(runtime.device)
-            _compare(reference_snapshot, candidate_once)
+            poisons = (
+                (0x3C, 0xC3)
+                if workload.family == "indexer_fused_prepare_store_fp8"
+                else (0xA5,)
+            )
+            for poison in poisons:
+                runtime.prepare_inputs(inputs, cache_poison=poison)
+                candidate_once = candidate_module.run(inputs, runtime)
+                if not isinstance(candidate_once, TaskResult):
+                    candidate_once = TaskResult(candidate_once)
+                runtime.torch.cuda.synchronize(runtime.device)
+                _compare(reference_snapshot, candidate_once)
 
         if candidate_module is None:
             reference_values = _measure(
@@ -871,6 +922,7 @@ def run_task(args: argparse.Namespace) -> int:
                 else "maximum CUDA-event latency across ranks"
             ),
             "candidate": None,
+            "reference_samples_ms": reference_values,
         }
         if candidate_module is not None:
             assert candidate_values is not None
@@ -891,7 +943,18 @@ def run_task(args: argparse.Namespace) -> int:
             candidate_summary["paired_p90_speedup"] = ordered_ratios[
                 min(len(ordered_ratios) - 1, max(0, int(0.9 * len(ordered_ratios)) - 1))
             ]
+            candidate_summary["samples_ms"] = candidate_values
+            candidate_summary["paired_speedups"] = paired_ratios
             result["candidate"] = candidate_summary
+
+            if workload.family == "indexer_fused_prepare_store_fp8":
+                for poison in (0x69, 0x96):
+                    runtime.prepare_inputs(inputs, cache_poison=poison)
+                    post_candidate = _candidate_result(
+                        candidate_module, inputs, runtime
+                    )
+                    runtime.torch.cuda.synchronize(runtime.device)
+                    _compare(reference_snapshot, post_candidate)
 
         if runtime.rank == 0:
             rendered = json.dumps(result, indent=2, sort_keys=True)

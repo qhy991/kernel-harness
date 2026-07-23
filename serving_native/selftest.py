@@ -26,6 +26,14 @@ def main() -> int:
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
     assert "indexer_wk_weights_decode_m16" in names
+    assert (
+        "indexer_fused_prepare_store_fp8_decode_m16_eager_dual_stream"
+        in names
+    )
+    assert (
+        "indexer_fused_prepare_store_fp8_decode_m32_eager_dual_stream"
+        in names
+    )
     assert "dsa_trtllm_decode_m32" in names
     assert "moe_w13_grouped_decode_m16" in names
     assert "moe_w2_grouped_decode_m32" in names
@@ -63,6 +71,18 @@ def main() -> int:
             assert m in decode_ms
             assert workload.params["expected_m"] == m // 4
             assert workload.params["valid_assignments"] == m * 8
+    for m in decode_ms:
+        region = WORKLOADS[
+            f"indexer_fused_prepare_store_fp8_decode_m{m}_eager_dual_stream"
+        ]
+        assert region.family == "indexer_fused_prepare_store_fp8"
+        assert region.phase == "decode"
+        assert region.world_size == 1
+        assert region.params["m"] == m
+        assert region.params["q_lora_rank"] == 2048
+        assert region.params["wq_output"] == 4096
+        assert region.params["wk_weights_output"] == 160
+        assert region.params["execution_mode"] == "eager_dual_stream"
 
     sglang_root = Path(os.environ.get("SGLANG_ROOT", "/home/qinhaiyan/sglang"))
     source_checks = {
@@ -72,6 +92,8 @@ def main() -> int:
         "python/sglang/srt/layers/attention/dsa/dsa_indexer.py": (
             "self.wq_b = ReplicatedLinear",
             "self.wk_weights_proj = ReplicatedLinear",
+            "def _fused_q_prepare_and_store(",
+            "enable_dual_stream: bool = True",
         ),
         "python/sglang/srt/layers/attention/dsa_backend.py": (
             "trtllm_batch_decode_with_kv_cache_mla",
@@ -106,6 +128,15 @@ def main() -> int:
         ast.parse(path.read_text(), filename=str(path))
     for path in (HERE / "candidates").glob("*.py"):
         ast.parse(path.read_text(), filename=str(path))
+    region_source = (HERE / "indexer_region.py").read_text()
+    for needle in (
+        "Indexer._fused_q_prepare_and_store(",
+        "sglang_per_token_group_quant_fp8(",
+        "run_indexer_wq_b_packed(",
+        "enable_dual_stream=True",
+        "index_k_cache",
+    ):
+        assert needle in region_source, f"indexer region contract drift: {needle}"
     print(f"serving_native selftest OK: {len(WORKLOADS)} fixed workloads")
     return 0
 
