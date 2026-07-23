@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -62,6 +62,25 @@
       "recurring": true
     },
     {
+      "class": "synchronization::speculative-cute-source-rewrite",
+      "bottleneck": "synchronization",
+      "technique": "speculative-cute-source-rewrite",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "fused W13 grouped GEMM"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The library specialization already cleared the component gate, while the real endpoint adapter and containing-region boundary remained unvalidated and dominated the deployment risk."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "synchronization::routing-method-topk-type-1",
       "bottleneck": "synchronization",
       "technique": "routing-method-topk-type-1",
@@ -75,6 +94,25 @@
       ],
       "whys": [
         "Correctness passed, but repeat-3 regressed/noised out: geomean speedup 1.002 and conservative min speedup 0.8679. Keep routing_method_type=2 for this task."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::masked-path-tuning",
+      "bottleneck": "synchronization",
+      "technique": "masked-path-tuning",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "fused W13 grouped GEMM"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Current normal-DeepEP prefill sets use_masked_gemm=false and reaches the contiguous fused-N4096 call, so the masked entry is a dead-path substitution."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,
@@ -369,6 +407,46 @@
         "Routed Expert Gate+Up NVFP4"
       ],
       "median_geomean": 1.7089
+    },
+    {
+      "class": "synchronization::deepgemm-psum-zero-output-gaps",
+      "bottleneck": "synchronization",
+      "technique": "deepgemm-psum-zero-output-gaps",
+      "count": 1,
+      "ops": [
+        "fused W13 grouped GEMM"
+      ],
+      "median_geomean": 1.0391
+    },
+    {
+      "class": "synchronization::deepgemm-psum-row-layout",
+      "bottleneck": "synchronization",
+      "technique": "deepgemm-psum-row-layout",
+      "count": 1,
+      "ops": [
+        "fused W13 grouped GEMM"
+      ],
+      "median_geomean": 1.0527
+    },
+    {
+      "class": "synchronization::deepgemm-psum-no-expected-m",
+      "bottleneck": "synchronization",
+      "technique": "deepgemm-psum-no-expected-m",
+      "count": 1,
+      "ops": [
+        "fused W13 grouped GEMM"
+      ],
+      "median_geomean": 1.0533
+    },
+    {
+      "class": "synchronization::deepgemm-psum-compiled-mnk",
+      "bottleneck": "synchronization",
+      "technique": "deepgemm-psum-compiled-mnk",
+      "count": 1,
+      "ops": [
+        "fused W13 grouped GEMM"
+      ],
+      "median_geomean": 1.0503
     },
     {
       "class": "synchronization::avoid-hotpath-cuda-scalar-item",

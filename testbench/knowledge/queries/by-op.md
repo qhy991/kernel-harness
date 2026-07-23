@@ -28,3 +28,7 @@
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
+
+## fused W13 grouped GEMM
+
+- `glm52--moe_w13_prefill_production--b200--20260723a` [no-win] fused W13 grouped GEMM/prefill — Trace current serving reachability before following an operator name: normal DeepEP uses one fused-N4096 contiguous W13 call, not the masked call. Cumulative expert endpoints can remove row-wise lookup and tail work, but an isolated gain is not deployable until the live scatter path supplies those endpoints and the real graph/overlap region passes at production rank count.

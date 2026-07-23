@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_w13_prefill_production--b200--20260723a",
+  "date": "2026-07-23",
+  "model": "glm52",
+  "task": "glm52/moe_w13_prefill_production",
+  "op": "fused W13 grouped GEMM",
+  "family": "moe-grouped-contiguous-fp8",
+  "phase": "prefill",
+  "shapes": {
+    "local_M": 4096,
+    "experts_per_ep8_rank": 32,
+    "K": 6144,
+    "N": 4096,
+    "valid_rows_replay": 32982,
+    "aligned_rows_replay": 35200,
+    "production_topology": "TP8/DP8/EP8"
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7f0365a457379b8f6d435f55fcd6d16b817f733a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "DeepGEMM sm100 contiguous grouped FP8 GemmType=1 with packed int32 UE8M0 scales",
+  "bottleneck": {
+    "kind": "synchronization",
+    "evidence": "NCU measured stock 629.824 us with 84.4151% tensor-pipe activity and 31.5519% DRAM-active cycles; long-scoreboard 10.075905 and barrier 4.347149 stalled warps per issue-active cycle dominated, while the source hotspot was mbarrier.try_wait.parity at barrier.h:424."
+  },
+  "approaches": [
+    {
+      "technique": "masked-path-tuning",
+      "summary": "Considered the plan-named masked grouped GEMM before measurement.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "Current normal-DeepEP prefill sets use_masked_gemm=false and reaches the contiguous fused-N4096 call, so the masked entry is a dead-path substitution."
+    },
+    {
+      "technique": "deepgemm-psum-row-layout",
+      "summary": "Used the library-native PSUM endpoint layout with expected M1024, compiled_dims=nk, and no output-gap zeroing.",
+      "outcome": "partial",
+      "geomean_speedup": 1.0527461908759466,
+      "why": "The single-shape paired component median improved 0.646128 to 0.614240 ms and NCU agreed at 1.050884x, but the checkpoint-derived EP8 adapter, graph/overlap, TP8 region, and end-to-end gates were unavailable."
+    },
+    {
+      "technique": "deepgemm-psum-no-expected-m",
+      "summary": "Removed the expected-M specialization hint while retaining PSUM.",
+      "outcome": "partial",
+      "geomean_speedup": 1.0532836316510559,
+      "why": "Its small apparent lead over the selected arm was below the observed identity-control noise and did not justify discarding the explicit M1024 contract."
+    },
+    {
+      "technique": "deepgemm-psum-zero-output-gaps",
+      "summary": "Enabled PSUM output-gap zeroing.",
+      "outcome": "partial",
+      "geomean_speedup": 1.0390536175942184,
+      "why": "Correctness passed, but zeroing consumed about 1.3 percentage points of the selected component gain without satisfying any missing production gate."
+    },
+    {
+      "technique": "deepgemm-psum-compiled-mnk",
+      "summary": "Compiled the diagnostic PSUM variant over mnk instead of nk.",
+      "outcome": "partial",
+      "geomean_speedup": 1.0502591340321805,
+      "why": "The broader specialization produced no gain over the lower-risk nk arm."
+    },
+    {
+      "technique": "speculative-cute-source-rewrite",
+      "summary": "Considered rewriting PSUM barrier, endpoint-control, and shared-store paths after profiling.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The library specialization already cleared the component gate, while the real endpoint adapter and containing-region boundary remained unvalidated and dominated the deployment risk."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "not-run"
+  },
+  "lesson": "Trace current serving reachability before following an operator name: normal DeepEP uses one fused-N4096 contiguous W13 call, not the masked call. Cumulative expert endpoints can remove row-wise lookup and tail work, but an isolated gain is not deployable until the live scatter path supplies those endpoints and the real graph/overlap region passes at production rank count.",
+  "transfers_to": [
+    "DeepGEMM contiguous grouped FP8 MoE prefill on SM100",
+    "fused W13 and W2 kernels with aligned expert-major rows",
+    "persistent grouped GEMMs where row-wise expert lookup and tail work dominate"
+  ],
+  "caveats": [
+    "The component distribution is a deterministic EP8 router-contract replay, not a checkpoint-derived capture.",
+    "The component result is single-B200; EP4 results are stock identity communication diagnostics and are not TP8 evidence.",
+    "The target GLM-5.2 FP8 checkpoint and eight-rank production graph/region/end-to-end gates were unavailable.",
+    "The EP4 lane used DeepEP's default 20 communication SMs and reported failed IBGDA transport initialization."
+  ],
+  "agent": "Codex"
+}

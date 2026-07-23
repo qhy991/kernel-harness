@@ -29,6 +29,22 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## deepgemm-psum-compiled-mnk
+
+- `glm52--moe_w13_prefill_production--b200--20260723a` [no-win] fused W13 grouped GEMM/prefill — Trace current serving reachability before following an operator name: normal DeepEP uses one fused-N4096 contiguous W13 call, not the masked call. Cumulative expert endpoints can remove row-wise lookup and tail work, but an isolated gain is not deployable until the live scatter path supplies those endpoints and the real graph/overlap region passes at production rank count.
+
+## deepgemm-psum-no-expected-m
+
+- `glm52--moe_w13_prefill_production--b200--20260723a` [no-win] fused W13 grouped GEMM/prefill — Trace current serving reachability before following an operator name: normal DeepEP uses one fused-N4096 contiguous W13 call, not the masked call. Cumulative expert endpoints can remove row-wise lookup and tail work, but an isolated gain is not deployable until the live scatter path supplies those endpoints and the real graph/overlap region passes at production rank count.
+
+## deepgemm-psum-row-layout
+
+- `glm52--moe_w13_prefill_production--b200--20260723a` [no-win] fused W13 grouped GEMM/prefill — Trace current serving reachability before following an operator name: normal DeepEP uses one fused-N4096 contiguous W13 call, not the masked call. Cumulative expert endpoints can remove row-wise lookup and tail work, but an isolated gain is not deployable until the live scatter path supplies those endpoints and the real graph/overlap region passes at production rank count.
+
+## deepgemm-psum-zero-output-gaps
+
+- `glm52--moe_w13_prefill_production--b200--20260723a` [no-win] fused W13 grouped GEMM/prefill — Trace current serving reachability before following an operator name: normal DeepEP uses one fused-N4096 contiguous W13 call, not the masked call. Cumulative expert endpoints can remove row-wise lookup and tail work, but an isolated gain is not deployable until the live scatter path supplies those endpoints and the real graph/overlap region passes at production rank count.
+
 ## direct-output-two-stage-fallback
 
 - `glm52--routed_swiglu_prefill--b200--20260715a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — Contiguous SwiGLU+FP8 GLM prefill wins that write quantized payloads into provided out buffers ARE real sglang drop-ins at the dsv4/sgl_kernel launch site. If integrate fails on Float8, fix the harness compare path before abandoning the solution.
@@ -77,6 +93,10 @@
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 
+## masked-path-tuning
+
+- `glm52--moe_w13_prefill_production--b200--20260723a` [no-win] fused W13 grouped GEMM/prefill — Trace current serving reachability before following an operator name: normal DeepEP uses one fused-N4096 contiguous W13 call, not the masked call. Cumulative expert endpoints can remove row-wise lookup and tail work, but an isolated gain is not deployable until the live scatter path supplies those endpoints and the real graph/overlap region passes at production rank count.
+
 ## packed-deepgemm-lower-op
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
@@ -113,6 +133,10 @@
 ## sglang-triton-w8a8-block-fp8
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## speculative-cute-source-rewrite
+
+- `glm52--moe_w13_prefill_production--b200--20260723a` [no-win] fused W13 grouped GEMM/prefill — Trace current serving reachability before following an operator name: normal DeepEP uses one fused-N4096 contiguous W13 call, not the masked call. Cumulative expert endpoints can remove row-wise lookup and tail work, but an isolated gain is not deployable until the live scatter path supplies those endpoints and the real graph/overlap region passes at production rank count.
 
 ## triton-direct-active-row-kernel
 
