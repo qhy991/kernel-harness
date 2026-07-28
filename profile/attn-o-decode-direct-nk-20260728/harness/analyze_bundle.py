@@ -41,13 +41,26 @@ GPU_LOCK_ROOT = Path("/home/qinhaiyan/glm52-goal-runs/locks")
 SCHEDULER_WRAPPER = Path(
     "/home/qinhaiyan/glm52-goal-runs/with_flexible_gpu.sh"
 )
+EXPECTED_PYTHON_EXECUTABLE = Path(
+    "/home/qinhaiyan/Kernel-Harness/.venv/bin/python"
+)
+EXPECTED_DEEP_GEMM_RAW_ROOT = Path(
+    "/home/qinhaiyan/Kernel-Harness/.venv/lib/python3.12/site-packages/deep_gemm"
+)
 EXPECTED_DEEP_GEMM_VERSION = "0.1.4"
 EXPECTED_DEEP_GEMM_SO_SHA256 = (
     "0901459aa5687df50b030f1516d1de38afb24ed920d060583d932fb465f70a07"
 )
-RUNTIME_SCHEMA = "glm52-goal27-runtime-contract-v4"
-MANIFEST_SCHEMA = "glm52-goal27-evidence-manifest-v4"
-SUMMARY_SCHEMA = "glm52-goal27-graph-only-bundle-summary-v4"
+EXPECTED_CUDA_HOME = Path("/usr/local/cuda")
+EXPECTED_CUDA_HOME_RESOLVED = Path("/usr/local/cuda-13.2")
+EXPECTED_NVCC = Path("/usr/local/cuda/bin/nvcc")
+EXPECTED_NVCC_SHA256 = (
+    "02afd6a20bd29fae33bf278fa847a4e9711db25afec4a1bf648be81a3b210af0"
+)
+RUNTIME_SCHEMA = "glm52-goal27-runtime-contract-v5"
+MANIFEST_SCHEMA = "glm52-goal27-evidence-manifest-v5"
+SUMMARY_SCHEMA = "glm52-goal27-graph-only-bundle-summary-v5"
+CACHE_CHECK_SCHEMA = "glm52-goal27-cache-check-v1"
 
 COMPARISON_FIELDS = {
     "exact",
@@ -120,9 +133,24 @@ EAGER_SAFETY_BUCKETS = {
 REQUIRED_EVIDENCE_FILES = {
     "runtime_contract.json",
     "environment.txt",
+    "cache_checks.jsonl",
     *[spec["filename"] for spec in EXPECTED_RESULTS.values()],
     *[f"audits/{name}.json" for name in EXPECTED_RESULTS],
 }
+CACHE_CHECK_LABELS = [
+    "post_runtime",
+    *[
+        f"after_{boundary}_m{m}_{mode}"
+        for m in (16, 32)
+        for boundary, mode in (
+            ("leaf", "eager"),
+            ("apply", "eager"),
+            ("leaf", "graph"),
+            ("apply", "graph"),
+        )
+    ],
+    "final",
+]
 
 
 def _sha256(path: Path) -> str:
@@ -316,6 +344,7 @@ def _validate_deep_gemm_provenance(
     environment: dict[str, Any],
     *,
     installed_deep_gemm_root: Path,
+    expected_raw_import_root: Path,
     task_cache_root: Path,
     expected_so_sha256: str,
     errors: list[str],
@@ -332,6 +361,7 @@ def _validate_deep_gemm_provenance(
     install_fields = {
         "distribution",
         "version",
+        "raw_import_root",
         "import_root",
         "version_file",
         "shared_object",
@@ -356,6 +386,10 @@ def _validate_deep_gemm_provenance(
         if recorded_root != expected_root:
             errors.append(
                 "provenance.deep_gemm: import root is not the installed distribution"
+            )
+        if install["raw_import_root"] != str(expected_raw_import_root.absolute()):
+            errors.append(
+                "provenance.deep_gemm: raw import root changes the JIT signature"
             )
         version_path = expected_root / "VERSION"
         shared_object_path = expected_root / "_C.so"
@@ -384,16 +418,26 @@ def _validate_deep_gemm_provenance(
 
     if not _exact_keys(
         imports,
-        {"torch", "sglang", "deep_gemm"},
+        {"python_executable", "torch", "sglang", "deep_gemm"},
         label="imports",
         errors=errors,
     ):
         imports = {}
     deep_import = imports.get("deep_gemm")
     expected_import = str((expected_root / "__init__.py").resolve())
+    expected_raw_import = str(
+        (expected_raw_import_root / "__init__.py").absolute()
+    )
+    if not _exact_keys(
+        deep_import,
+        {"raw", "resolved"},
+        label="imports.deep_gemm",
+        errors=errors,
+    ):
+        deep_import = {}
     if (
-        not isinstance(deep_import, str)
-        or str(Path(deep_import).resolve()) != expected_import
+        deep_import.get("raw") != expected_raw_import
+        or deep_import.get("resolved") != expected_import
     ):
         errors.append("imports.deep_gemm does not bind the installed import root")
 
@@ -1162,7 +1206,9 @@ def _tensor_meta_contract(
     return pointer
 
 
-def _expected_environment_values(task_cache_root: Path) -> dict[str, str]:
+def _expected_environment_values(
+    task_cache_root: Path,
+) -> dict[str, str | None]:
     root = task_cache_root.resolve()
     return {
         "DG_JIT_CACHE_DIR": str(root / "deepgemm"),
@@ -1174,13 +1220,173 @@ def _expected_environment_values(task_cache_root: Path) -> dict[str, str]:
         "SGLANG_GLM52_OPT": "0",
         "SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK": "0",
         "SGLANG_GLM52_ENV_FILE": str((HERE / "empty_glm52.env").resolve()),
+        "CUDA_HOME": "/usr/local/cuda",
+        "CUDA_PATH": None,
+        "DG_JIT_CPP_STANDARD": "20",
+        "DG_JIT_DEBUG": "0",
+        "DG_JIT_PTXAS_VERBOSE": "0",
+        "DG_JIT_PTXAS_CHECK": "0",
+        "DG_JIT_WITH_LINEINFO": "0",
+        "DG_JIT_USE_NVRTC": "0",
+        "SGL_DG_USE_NVRTC": "0",
+        "DG_JIT_NVCC_COMPILER": "/usr/local/cuda/bin/nvcc",
+        "DG_JIT_DUMP_ASM": "0",
+        "DG_JIT_DUMP_PTX": "0",
+        "DG_JIT_DUMP_SASS": "0",
+        "DG_JIT_PRINT_COMPILER_COMMAND": "0",
     }
+
+
+def _compiler_contract(record: Any, errors: list[str]) -> bool:
+    start = len(errors)
+    fields = {
+        "cuda_home_raw",
+        "cuda_home_resolved",
+        "nvcc_raw",
+        "nvcc",
+        "nvcc_version",
+    }
+    if not _exact_keys(record, fields, label="compiler", errors=errors):
+        return False
+    if record["cuda_home_raw"] != str(EXPECTED_CUDA_HOME):
+        errors.append("compiler.cuda_home_raw mismatch")
+    if record["cuda_home_resolved"] != str(EXPECTED_CUDA_HOME_RESOLVED):
+        errors.append("compiler.cuda_home_resolved mismatch")
+    if record["nvcc_raw"] != str(EXPECTED_NVCC):
+        errors.append("compiler.nvcc_raw mismatch")
+    _validate_file_record(
+        record["nvcc"],
+        expected_path=EXPECTED_NVCC,
+        label="compiler.nvcc",
+        errors=errors,
+        expected_sha256=EXPECTED_NVCC_SHA256,
+    )
+    if (
+        not isinstance(record["nvcc_version"], str)
+        or "release 13.2, V13.2.78" not in record["nvcc_version"]
+    ):
+        errors.append("compiler.nvcc_version mismatch")
+    try:
+        resolved_cuda_home = EXPECTED_CUDA_HOME.resolve(strict=True)
+    except (FileNotFoundError, OSError) as exc:
+        errors.append(f"compiler CUDA_HOME cannot resolve: {exc}")
+    else:
+        if resolved_cuda_home != EXPECTED_CUDA_HOME_RESOLVED:
+            errors.append("compiler current CUDA_HOME target changed")
+    return len(errors) == start
+
+
+def _prewarm_contract(
+    prewarm: Any,
+    *,
+    task_cache_root: Path,
+    errors: list[str],
+) -> bool:
+    start = len(errors)
+    fields = {
+        "initial_cache_files",
+        "buckets",
+        "final_cache_files",
+        "post_audit_cache_files",
+    }
+    if not _exact_keys(prewarm, fields, label="prewarm", errors=errors):
+        return False
+    if prewarm["initial_cache_files"] != {}:
+        errors.append("prewarm.initial_cache_files: bundle cache was not empty")
+
+    buckets = prewarm["buckets"]
+    if _exact_keys(buckets, {"16", "32"}, label="prewarm.buckets", errors=errors):
+        record_fields = {
+            "armed_count",
+            "direct_hit_count",
+            "compiled_nk_hit_count",
+            "postquant_fallback_hit_count",
+            "runner_restored",
+            "output",
+        }
+        expected_counts = {
+            "armed_count": 1,
+            "direct_hit_count": 1,
+            "compiled_nk_hit_count": 1,
+            "postquant_fallback_hit_count": 0,
+        }
+        for m in ("16", "32"):
+            record = buckets[m]
+            if not _exact_keys(
+                record,
+                record_fields,
+                label=f"prewarm.buckets.{m}",
+                errors=errors,
+            ):
+                continue
+            for key, expected in expected_counts.items():
+                if record[key] != expected:
+                    errors.append(
+                        f"prewarm.buckets.{m}.{key}: expected {expected}"
+                    )
+            if record["runner_restored"] is not True:
+                errors.append(f"prewarm.buckets.{m}: runner was not restored")
+            _comparison_contract(
+                record["output"],
+                label=f"prewarm.buckets.{m}.output",
+                errors=errors,
+                expect_exact=True,
+            )
+
+    records = prewarm["final_cache_files"]
+    if not isinstance(records, dict) or not records:
+        errors.append("prewarm.final_cache_files: missing full cache-tree records")
+        records = {}
+    root = task_cache_root.resolve()
+    current = {
+        str(path.relative_to(root)): path
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+    }
+    for relative, path in current.items():
+        if path.is_symlink():
+            errors.append(
+                f"prewarm.final_cache_files.{relative}: symlink is forbidden"
+            )
+        try:
+            path.resolve(strict=True).relative_to(root)
+        except (FileNotFoundError, OSError, ValueError):
+            errors.append(
+                f"prewarm.final_cache_files.{relative}: path escapes cache root"
+            )
+    if set(records) != set(current):
+        errors.append(
+            "prewarm.final_cache_files: current cache tree differs from frozen tree"
+        )
+    for relative, record in records.items():
+        if (
+            not isinstance(relative, str)
+            or not relative
+            or Path(relative).is_absolute()
+            or ".." in Path(relative).parts
+        ):
+            errors.append(f"prewarm.final_cache_files: unsafe path {relative!r}")
+            continue
+        expected = current.get(relative, root / relative)
+        _validate_file_record(
+            record,
+            expected_path=expected,
+            label=f"prewarm.final_cache_files.{relative}",
+            errors=errors,
+        )
+    if prewarm["post_audit_cache_files"] != records:
+        errors.append(
+            "prewarm.post_audit_cache_files: runtime audit mutated frozen cache"
+        )
+    return len(errors) == start
 
 
 def _route_contract(
     route: dict[str, Any],
     *,
     installed_deep_gemm_root: Path | None = None,
+    expected_python_executable: Path = EXPECTED_PYTHON_EXECUTABLE,
+    expected_deep_gemm_raw_root: Path = EXPECTED_DEEP_GEMM_RAW_ROOT,
     task_cache_root: Path = TASK_CACHE_ROOT,
     expected_so_sha256: str = EXPECTED_DEEP_GEMM_SO_SHA256,
 ) -> dict[str, Any]:
@@ -1193,8 +1399,10 @@ def _route_contract(
         "environment",
         "imports",
         "device",
+        "compiler",
         "build",
         "prewarmed_compiled_nk_buckets",
+        "prewarm",
         "provenance",
         "buckets",
         "pass",
@@ -1210,6 +1418,7 @@ def _route_contract(
         errors.append("runtime contract schema mismatch")
     if route["policy"] != "graph_only":
         errors.append("runtime contract is not the graph-only policy")
+    _compiler_contract(route["compiler"], errors)
 
     environment = route["environment"]
     expected_environment = _expected_environment_values(task_cache_root)
@@ -1265,6 +1474,11 @@ def _route_contract(
                 errors.append(f"build.{field}: required capability is not enabled")
     if route["prewarmed_compiled_nk_buckets"] != [16, 32]:
         errors.append("prewarmed compiled-N/K bucket set is not exactly M16/M32")
+    _prewarm_contract(
+        route["prewarm"],
+        task_cache_root=task_cache_root,
+        errors=errors,
+    )
 
     device = route["device"]
     device_fields = {
@@ -1366,6 +1580,29 @@ def _route_contract(
             errors.append("runtime contract does not prove the scheduler lock")
 
     imports = route["imports"]
+    if not _is_mapping(imports):
+        errors.append("imports: expected an object")
+        imports = {}
+    python_record = imports.get("python_executable", {})
+    if not _exact_keys(
+        python_record,
+        {"raw", "resolved"},
+        label="imports.python_executable",
+        errors=errors,
+    ):
+        python_record = {}
+    try:
+        expected_python_resolved = str(
+            expected_python_executable.resolve(strict=True)
+        )
+    except (FileNotFoundError, OSError) as exc:
+        errors.append(f"canonical Python cannot be resolved: {exc}")
+        expected_python_resolved = ""
+    if (
+        python_record.get("raw") != str(expected_python_executable.absolute())
+        or python_record.get("resolved") != expected_python_resolved
+    ):
+        errors.append("imports.python_executable is not the canonical interpreter")
     if installed_deep_gemm_root is None:
         try:
             installed_deep_gemm_root = _installed_deep_gemm_root()
@@ -1377,6 +1614,7 @@ def _route_contract(
         imports,
         environment if _is_mapping(environment) else {},
         installed_deep_gemm_root=installed_deep_gemm_root,
+        expected_raw_import_root=expected_deep_gemm_raw_root,
         task_cache_root=task_cache_root,
         expected_so_sha256=expected_so_sha256,
         errors=errors,
@@ -1527,7 +1765,6 @@ def _route_contract(
             "armed_count",
             "armed_callable_identity",
             "runner_restored",
-            "output",
             "jit_state",
             "graph",
             "stream_id",
@@ -1557,12 +1794,6 @@ def _route_contract(
                 errors.append(f"M{m}.graph_capture: exact callable was not armed")
             if graph["runner_restored"] is not True:
                 errors.append(f"M{m}.graph_capture: stock runner was not restored")
-            _comparison_contract(
-                graph["output"],
-                label=f"M{m}.graph_capture.output",
-                errors=errors,
-                expect_exact=True,
-            )
             _jit_delta_contract(
                 graph["jit_state"],
                 label=f"M{m}.graph_capture.jit_state",
@@ -1667,6 +1898,88 @@ def _route_contract(
         errors.append("runtime contract pass flag does not match primitive evidence")
     if not derived_route_pass:
         errors.append("runtime contract failed")
+    return {"pass": not errors, "errors": errors}
+
+
+def _cache_checks_contract(
+    bundle: Path,
+    route: dict[str, Any],
+) -> dict[str, Any]:
+    errors: list[str] = []
+    if not isinstance(route, dict):
+        return {
+            "pass": False,
+            "errors": ["runtime contract is not an object"],
+        }
+    path = bundle / "cache_checks.jsonl"
+    try:
+        raw_lines = [
+            line for line in path.read_text().splitlines() if line.strip()
+        ]
+    except OSError as exc:
+        return {"pass": False, "errors": [f"cache checks cannot be read: {exc}"]}
+    records: list[dict[str, Any]] = []
+    for index, line in enumerate(raw_lines):
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError as exc:
+            errors.append(f"cache check {index}: invalid JSON: {exc}")
+            continue
+        if not isinstance(record, dict):
+            errors.append(f"cache check {index}: expected object")
+            continue
+        records.append(record)
+    labels = [record.get("label") for record in records]
+    if labels != CACHE_CHECK_LABELS:
+        errors.append("cache check labels/order are not exact")
+
+    frozen = route.get("prewarm", {}).get("final_cache_files", {})
+    if not isinstance(frozen, dict):
+        errors.append("runtime frozen cache inventory is malformed")
+        frozen = {}
+    normalized = {
+        relative: {
+            "size_bytes": record.get("size_bytes"),
+            "sha256": record.get("sha256"),
+        }
+        for relative, record in sorted(frozen.items())
+        if isinstance(record, dict)
+    }
+    expected_tree_sha = hashlib.sha256(
+        json.dumps(
+            normalized,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+    ).hexdigest()
+    expected_bundle = str(bundle.resolve())
+    expected_cache_root = str((bundle / "cache").resolve())
+    fields = {
+        "schema",
+        "label",
+        "bundle",
+        "cache_root",
+        "file_count",
+        "tree_sha256",
+        "pass",
+        "errors",
+    }
+    for index, record in enumerate(records):
+        label = f"cache_checks[{index}]"
+        if not _exact_keys(record, fields, label=label, errors=errors):
+            continue
+        if record["schema"] != CACHE_CHECK_SCHEMA:
+            errors.append(f"{label}: schema mismatch")
+        if record["bundle"] != expected_bundle:
+            errors.append(f"{label}: bundle path mismatch")
+        if record["cache_root"] != expected_cache_root:
+            errors.append(f"{label}: cache root mismatch")
+        if record["file_count"] != len(frozen):
+            errors.append(f"{label}: file count mismatch")
+        if record["tree_sha256"] != expected_tree_sha:
+            errors.append(f"{label}: tree SHA-256 mismatch")
+        if record["pass"] is not True or record["errors"] != []:
+            errors.append(f"{label}: cache verification did not pass")
     return {"pass": not errors, "errors": errors}
 
 
@@ -1886,9 +2199,19 @@ def audit_bundle(bundle: Path) -> dict[str, Any]:
     if not complete:
         errors.append("bundle does not contain the exact eight-result manifest")
 
-    route_contract = _route_contract(route)
+    route_contract = _route_contract(
+        route,
+        task_cache_root=bundle / "cache",
+    )
     if not route_contract["pass"]:
         errors.extend(f"route: {error}" for error in route_contract["errors"])
+
+    cache_checks_contract = _cache_checks_contract(bundle, route)
+    if not cache_checks_contract["pass"]:
+        errors.extend(
+            f"cache_checks: {error}"
+            for error in cache_checks_contract["errors"]
+        )
 
     repository_contract = (
         _repository_contract(route, results)
@@ -1932,6 +2255,7 @@ def audit_bundle(bundle: Path) -> dict[str, Any]:
         "results": summary_results,
         "contracts": {
             "route": route_contract,
+            "cache_checks": cache_checks_contract,
             "repositories": repository_contract,
             "bundle_identity": identity_contract,
             "manifest": manifest_contract,

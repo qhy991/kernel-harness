@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,13 @@ SPEC = importlib.util.spec_from_file_location(
 assert SPEC is not None and SPEC.loader is not None
 ANALYZER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ANALYZER)
+VERIFY_SPEC = importlib.util.spec_from_file_location(
+    "task27_verify_frozen_cache",
+    HERE / "verify_frozen_cache.py",
+)
+assert VERIFY_SPEC is not None and VERIFY_SPEC.loader is not None
+VERIFY_CACHE = importlib.util.module_from_spec(VERIFY_SPEC)
+VERIFY_SPEC.loader.exec_module(VERIFY_CACHE)
 
 DYNAMIC_NK = "sm100_fp8_fp4_gemm_ELj0ELj0E"
 COMPILED_NK = "sm100_fp8_fp4_gemm_ELj6144ELj16384E"
@@ -129,8 +137,11 @@ class RouteFixture:
         )
         torch_path = root / "torch.py"
         sglang_path = root / "sglang.py"
+        python_path = root / "python"
         torch_path.write_text("# fixture\n")
         sglang_path.write_text("# fixture\n")
+        python_path.write_text("# fixture\n")
+        self.python_path = python_path
 
         self.cache_records = {}
         for role, key, dimensions in (
@@ -184,7 +195,6 @@ class RouteFixture:
                 "armed_count": 1,
                 "armed_callable_identity": True,
                 "runner_restored": True,
-                "output": _comparison(exact=True),
                 "jit_state": _jit_delta(f"M{m}:graph_capture"),
                 "graph": _runtime_graph(),
                 "stream_id": 100 + m,
@@ -243,6 +253,13 @@ class RouteFixture:
                 "pass": True,
             }
 
+        frozen_cache_files = {
+            str(path.relative_to(self.task_cache_root)): ANALYZER._file_record(
+                path
+            )
+            for path in sorted(self.task_cache_root.rglob("*"))
+            if path.is_file()
+        }
         self.route = {
             "schema": ANALYZER.RUNTIME_SCHEMA,
             "policy": "graph_only",
@@ -262,11 +279,20 @@ class RouteFixture:
             },
             "environment": environment,
             "imports": {
+                "python_executable": {
+                    "raw": str(python_path.absolute()),
+                    "resolved": str(python_path.resolve()),
+                },
                 "torch": str(torch_path.resolve()),
                 "sglang": str(sglang_path.resolve()),
-                "deep_gemm": str(
-                    (self.install_root / "__init__.py").resolve()
-                ),
+                "deep_gemm": {
+                    "raw": str(
+                        (self.install_root / "__init__.py").absolute()
+                    ),
+                    "resolved": str(
+                        (self.install_root / "__init__.py").resolve()
+                    ),
+                },
             },
             "device": {
                 "logical_index": 0,
@@ -284,6 +310,15 @@ class RouteFixture:
                 "cuda_runtime_version": "fixture",
                 "cuda_visible_devices": "2",
             },
+            "compiler": {
+                "cuda_home_raw": str(ANALYZER.EXPECTED_CUDA_HOME),
+                "cuda_home_resolved": str(
+                    ANALYZER.EXPECTED_CUDA_HOME_RESOLVED
+                ),
+                "nvcc_raw": str(ANALYZER.EXPECTED_NVCC),
+                "nvcc": ANALYZER._file_record(ANALYZER.EXPECTED_NVCC),
+                "nvcc_version": "Cuda compilation tools, release 13.2, V13.2.78\n",
+            },
             "build": {
                 "enable_jit_deepgemm": True,
                 "blackwell": True,
@@ -291,10 +326,27 @@ class RouteFixture:
                 "compiled_dims_supported": True,
             },
             "prewarmed_compiled_nk_buckets": [16, 32],
+            "prewarm": {
+                "initial_cache_files": {},
+                "buckets": {
+                    str(m): {
+                        "armed_count": 1,
+                        "direct_hit_count": 1,
+                        "compiled_nk_hit_count": 1,
+                        "postquant_fallback_hit_count": 0,
+                        "runner_restored": True,
+                        "output": _comparison(exact=True),
+                    }
+                    for m in (16, 32)
+                },
+                "final_cache_files": copy.deepcopy(frozen_cache_files),
+                "post_audit_cache_files": copy.deepcopy(frozen_cache_files),
+            },
             "provenance": {
                 "deep_gemm": {
                     "distribution": "sgl-deep-gemm",
                     "version": "0.1.4",
+                    "raw_import_root": str(self.install_root.absolute()),
                     "import_root": str(self.install_root.resolve()),
                     "version_file": ANALYZER._file_record(
                         self.install_root / "VERSION"
@@ -316,12 +368,77 @@ class RouteFixture:
     def contract_kwargs(self) -> dict[str, Any]:
         return {
             "installed_deep_gemm_root": self.install_root,
+            "expected_python_executable": self.python_path,
+            "expected_deep_gemm_raw_root": self.install_root,
             "task_cache_root": self.task_cache_root,
             "expected_so_sha256": self.expected_so_sha256,
         }
 
 
 class Task27AnalyzerPolicyTest(unittest.TestCase):
+    def test_frozen_cache_verifier_rejects_mutation_and_symlink(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_root:
+            bundle = Path(raw_root)
+            cache = bundle / "cache" / "deepgemm"
+            cache.mkdir(parents=True)
+            artifact = cache / "kernel.cubin"
+            artifact.write_bytes(b"frozen")
+            relative = str(artifact.relative_to(bundle / "cache"))
+            runtime = {
+                "schema": ANALYZER.RUNTIME_SCHEMA,
+                "prewarm": {
+                    "final_cache_files": {
+                        relative: ANALYZER._file_record(artifact)
+                    }
+                },
+            }
+            (bundle / "runtime_contract.json").write_text(
+                json.dumps(runtime)
+            )
+            accepted = VERIFY_CACHE.audit_cache(bundle, "fixture")
+            self.assertTrue(accepted["pass"], accepted)
+            cache_checks = []
+            for label in ANALYZER.CACHE_CHECK_LABELS:
+                record = copy.deepcopy(accepted)
+                record["label"] = label
+                cache_checks.append(record)
+            (bundle / "cache_checks.jsonl").write_text(
+                "".join(
+                    json.dumps(record, sort_keys=True) + "\n"
+                    for record in cache_checks
+                )
+            )
+            self.assertTrue(
+                ANALYZER._cache_checks_contract(bundle, runtime)["pass"]
+            )
+            cache_checks[1]["tree_sha256"] = "0" * 64
+            (bundle / "cache_checks.jsonl").write_text(
+                "".join(
+                    json.dumps(record, sort_keys=True) + "\n"
+                    for record in cache_checks
+                )
+            )
+            self.assertFalse(
+                ANALYZER._cache_checks_contract(bundle, runtime)["pass"]
+            )
+
+            artifact.write_bytes(b"mutated")
+            self.assertFalse(
+                VERIFY_CACHE.audit_cache(bundle, "fixture")["pass"]
+            )
+            artifact.write_bytes(b"frozen")
+            extra = cache / "extra.cubin"
+            extra.write_bytes(b"extra")
+            self.assertFalse(
+                VERIFY_CACHE.audit_cache(bundle, "fixture")["pass"]
+            )
+            extra.unlink()
+            artifact.unlink()
+            artifact.symlink_to(Path("/etc/hosts"))
+            self.assertFalse(
+                VERIFY_CACHE.audit_cache(bundle, "fixture")["pass"]
+            )
+
     def test_manifest_has_exactly_two_graph_promotion_buckets(self) -> None:
         self.assertEqual(len(ANALYZER.EXPECTED_RESULTS), 8)
         self.assertEqual(
@@ -461,17 +578,69 @@ class Task27AnalyzerPolicyTest(unittest.TestCase):
             fixture = RouteFixture(Path(raw_root))
             kwargs = fixture.contract_kwargs
             route = copy.deepcopy(fixture.route)
-            route["buckets"]["16"]["graph_capture"]["output"]["max_abs"] = 1.0
+            route["buckets"]["16"]["graph_capture"]["replay"][
+                "original_output"
+            ]["max_abs"] = 1.0
             # Both summary booleans remain forged true.
             self.assertTrue(route["buckets"]["16"]["pass"])
             self.assertTrue(route["pass"])
             rejected = ANALYZER._route_contract(route, **kwargs)
             self.assertFalse(rejected["pass"], rejected)
 
+            pre_replay_claim = copy.deepcopy(fixture.route)
+            pre_replay_claim["buckets"]["16"]["graph_capture"]["output"] = (
+                _comparison(exact=True)
+            )
+            self.assertFalse(
+                ANALYZER._route_contract(
+                    pre_replay_claim,
+                    **kwargs,
+                )["pass"]
+            )
+
             missing = copy.deepcopy(fixture.route)
             del missing["environment"]["SGLANG_GLM52_OPT"]
             self.assertFalse(
                 ANALYZER._route_contract(missing, **kwargs)["pass"]
+            )
+
+            nonempty_initial_cache = copy.deepcopy(fixture.route)
+            nonempty_initial_cache["prewarm"]["initial_cache_files"] = {
+                "stale.cubin": {}
+            }
+            self.assertFalse(
+                ANALYZER._route_contract(
+                    nonempty_initial_cache,
+                    **kwargs,
+                )["pass"]
+            )
+
+            forged_prewarm_hash = copy.deepcopy(fixture.route)
+            first_record = next(
+                iter(forged_prewarm_hash["prewarm"]["final_cache_files"].values())
+            )
+            first_record["sha256"] = "0" * 64
+            self.assertFalse(
+                ANALYZER._route_contract(
+                    forged_prewarm_hash,
+                    **kwargs,
+                )["pass"]
+            )
+
+            post_audit_mutation = copy.deepcopy(fixture.route)
+            post_audit_record = next(
+                iter(
+                    post_audit_mutation["prewarm"][
+                        "post_audit_cache_files"
+                    ].values()
+                )
+            )
+            post_audit_record["sha256"] = "f" * 64
+            self.assertFalse(
+                ANALYZER._route_contract(
+                    post_audit_mutation,
+                    **kwargs,
+                )["pass"]
             )
 
     def test_route_recomputes_graph_metadata_and_forbidden_nodes(self) -> None:
@@ -542,6 +711,12 @@ class Task27AnalyzerPolicyTest(unittest.TestCase):
                 "environment": lambda value: value["environment"].update(
                     SGLANG_ENABLE_JIT_DEEPGEMM="0"
                 ),
+                "compiler environment": lambda value: value[
+                    "environment"
+                ].update(DG_JIT_WITH_LINEINFO="1"),
+                "compiler binary": lambda value: value["compiler"].update(
+                    nvcc_raw="/tmp/nvcc"
+                ),
                 "build": lambda value: value["build"].update(blackwell=False),
                 "device": lambda value: value["device"].update(
                     compute_capability=[9, 0]
@@ -549,6 +724,12 @@ class Task27AnalyzerPolicyTest(unittest.TestCase):
                 "scheduler": lambda value: value["scheduler_lock"].update(
                     expected_lock="/tmp/forged.lock"
                 ),
+                "python raw alias": lambda value: value["imports"][
+                    "python_executable"
+                ].update(raw="/tmp/python-alias"),
+                "deepgemm raw alias": lambda value: value["imports"][
+                    "deep_gemm"
+                ].update(raw="/tmp/deep-gemm-alias/__init__.py"),
             }
             for label, mutate in mutations.items():
                 with self.subTest(label):

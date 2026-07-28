@@ -6,10 +6,16 @@ SGLANG_ROOT="$(cd "${ROOT}/../sglang" && pwd)"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PY="${KERNEL_HARNESS_PYTHON:-/home/qinhaiyan/Kernel-Harness/.venv/bin/python}"
 EXPECTED_CACHE="/home/qinhaiyan/glm52-v2-goal-runs/cache/27-attn_o_decode_direct_nk"
+EXPECTED_NVCC_SHA256="02afd6a20bd29fae33bf278fa847a4e9711db25afec4a1bf648be81a3b210af0"
 OUT="$(realpath -m "${1:?usage: run_gpu_bundle.sh OUTPUT_DIRECTORY}")"
+BUNDLE_CACHE="${OUT}/cache"
 
 if [[ ! -x "${PY}" ]]; then
   echo "KERNEL_HARNESS_PYTHON is not executable: ${PY}" >&2
+  exit 3
+fi
+if [[ "${PY}" != "/home/qinhaiyan/Kernel-Harness/.venv/bin/python" ]]; then
+  echo "KERNEL_HARNESS_PYTHON must use the canonical raw path: ${PY}" >&2
   exit 3
 fi
 case "${OUT}" in
@@ -41,16 +47,33 @@ check_disk() {
   df -h /
 }
 
-for variable in SGLANG_DG_CACHE_DIR DG_JIT_CACHE_DIR TRITON_CACHE_DIR TORCH_EXTENSIONS_DIR; do
+for variable in SGLANG_DG_CACHE_DIR DG_JIT_CACHE_DIR; do
   value="${!variable:-}"
-  case "${value}" in
-    "${EXPECTED_CACHE}"/*) ;;
-    *)
-      echo "${variable} is outside the task-local cache: ${value}" >&2
-      exit 3
-      ;;
-  esac
+  if [[ "${value}" != "${BUNDLE_CACHE}/deepgemm" ]]; then
+    echo "${variable} is not the fresh bundle-local DeepGEMM cache: ${value}" >&2
+    exit 3
+  fi
 done
+if [[ "${TRITON_CACHE_DIR:-}" != "${BUNDLE_CACHE}/triton" ]]; then
+  echo "TRITON_CACHE_DIR is not the fresh bundle-local cache" >&2
+  exit 3
+fi
+if [[ "${TORCH_EXTENSIONS_DIR:-}" != "${BUNDLE_CACHE}/torch_extensions" ]]; then
+  echo "TORCH_EXTENSIONS_DIR is not the fresh bundle-local cache" >&2
+  exit 3
+fi
+if [[ "$(readlink -f /usr/local/cuda)" != "/usr/local/cuda-13.2" ]]; then
+  echo "canonical CUDA_HOME does not resolve to CUDA 13.2" >&2
+  exit 3
+fi
+if [[ "$(sha256sum /usr/local/cuda/bin/nvcc | awk '{print $1}')" != "${EXPECTED_NVCC_SHA256}" ]]; then
+  echo "canonical nvcc hash mismatch" >&2
+  exit 3
+fi
+if ! /usr/local/cuda/bin/nvcc --version | grep -Fq "release 13.2, V13.2.78"; then
+  echo "canonical nvcc version mismatch" >&2
+  exit 3
+fi
 
 if [[ -n "$(git -C "${ROOT}" status --porcelain)" ]]; then
   echo "kernel-harness must be clean before audited GPU evidence" >&2
@@ -61,7 +84,12 @@ if [[ -n "$(git -C "${SGLANG_ROOT}" status --porcelain)" ]]; then
   exit 3
 fi
 
-mkdir -p "${OUT}/logs" "${OUT}/audits"
+mkdir -p \
+  "${OUT}/logs" \
+  "${OUT}/audits" \
+  "${BUNDLE_CACHE}/deepgemm" \
+  "${BUNDLE_CACHE}/triton" \
+  "${BUNDLE_CACHE}/torch_extensions"
 export KERNEL_HARNESS_PYTHON="${PY}"
 export SGLANG_ROOT
 export PYTHONPATH="${SGLANG_ROOT}/python:${ROOT}:${PYTHONPATH:-}"
@@ -70,6 +98,20 @@ export SGLANG_JIT_DEEPGEMM_PRECOMPILE=0
 export SGLANG_GLM52_OPT=0
 export SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK=0
 export SGLANG_GLM52_ENV_FILE="${HERE}/empty_glm52.env"
+export CUDA_HOME=/usr/local/cuda
+unset CUDA_PATH
+export DG_JIT_CPP_STANDARD=20
+export DG_JIT_DEBUG=0
+export DG_JIT_PTXAS_VERBOSE=0
+export DG_JIT_PTXAS_CHECK=0
+export DG_JIT_WITH_LINEINFO=0
+export DG_JIT_USE_NVRTC=0
+export SGL_DG_USE_NVRTC=0
+export DG_JIT_NVCC_COMPILER=/usr/local/cuda/bin/nvcc
+export DG_JIT_DUMP_ASM=0
+export DG_JIT_DUMP_PTX=0
+export DG_JIT_DUMP_SASS=0
+export DG_JIT_PRINT_COMPILER_COMMAND=0
 
 {
   date -u +"%Y-%m-%dT%H:%M:%SZ"
@@ -85,7 +127,21 @@ export SGLANG_GLM52_ENV_FILE="${HERE}/empty_glm52.env"
      /^SGLANG_JIT_DEEPGEMM_PRECOMPILE=/p;
      /^SGLANG_GLM52_OPT=/p;
      /^SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK=/p;
-     /^SGLANG_GLM52_ENV_FILE=/p'
+     /^SGLANG_GLM52_ENV_FILE=/p;
+     /^CUDA_HOME=/p;
+     /^CUDA_PATH=/p;
+     /^DG_JIT_CPP_STANDARD=/p;
+     /^DG_JIT_DEBUG=/p;
+     /^DG_JIT_PTXAS_VERBOSE=/p;
+     /^DG_JIT_PTXAS_CHECK=/p;
+     /^DG_JIT_WITH_LINEINFO=/p;
+     /^DG_JIT_USE_NVRTC=/p;
+     /^SGL_DG_USE_NVRTC=/p;
+     /^DG_JIT_NVCC_COMPILER=/p;
+     /^DG_JIT_DUMP_ASM=/p;
+     /^DG_JIT_DUMP_PTX=/p;
+     /^DG_JIT_DUMP_SASS=/p;
+     /^DG_JIT_PRINT_COMPILER_COMMAND=/p'
   nvidia-smi --query-gpu=index,uuid,name,clocks.sm,clocks.mem,pstate \
     --format=csv,noheader
   df -h /
@@ -95,6 +151,14 @@ check_disk
 "${PY}" "${HERE}/runtime_contract_audit.py" \
   --output "${OUT}/runtime_contract.json" \
   > "${OUT}/logs/runtime_contract.log" 2>&1
+
+verify_frozen_cache() {
+  local label="$1"
+  "${PY}" "${HERE}/verify_frozen_cache.py" "${OUT}" \
+    --label "${label}" >> "${OUT}/cache_checks.jsonl"
+}
+
+verify_frozen_cache post_runtime
 
 run_one() {
   local boundary="$1"
@@ -129,6 +193,7 @@ run_one() {
   "${PY}" "${ROOT}/serving_native/audit_result.py" \
     "${output}" --json \
     > "${OUT}/audits/${boundary}_m${m}_${mode}.json"
+  verify_frozen_cache "after_${boundary}_m${m}_${mode}"
 }
 
 for m in 16 32; do
@@ -137,6 +202,8 @@ for m in 16 32; do
   run_one leaf "${m}" graph
   run_one apply "${m}" graph
 done
+
+verify_frozen_cache final
 
 "${PY}" "${HERE}/write_bundle_manifest.py" "${OUT}" \
   --output "${OUT}/manifest.json" \

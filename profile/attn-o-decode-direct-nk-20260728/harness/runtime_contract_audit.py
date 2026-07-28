@@ -29,9 +29,21 @@ SCHEDULER_WRAPPER = Path(
 TASK_CACHE_ROOT = Path(
     "/home/qinhaiyan/glm52-v2-goal-runs/cache/27-attn_o_decode_direct_nk"
 )
+EXPECTED_PYTHON_EXECUTABLE = Path(
+    "/home/qinhaiyan/Kernel-Harness/.venv/bin/python"
+)
+EXPECTED_DEEP_GEMM_RAW_ROOT = Path(
+    "/home/qinhaiyan/Kernel-Harness/.venv/lib/python3.12/site-packages/deep_gemm"
+)
 EXPECTED_DEEP_GEMM_VERSION = "0.1.4"
 EXPECTED_DEEP_GEMM_SO_SHA256 = (
     "0901459aa5687df50b030f1516d1de38afb24ed920d060583d932fb465f70a07"
+)
+EXPECTED_CUDA_HOME = Path("/usr/local/cuda")
+EXPECTED_CUDA_HOME_RESOLVED = Path("/usr/local/cuda-13.2")
+EXPECTED_NVCC = Path("/usr/local/cuda/bin/nvcc")
+EXPECTED_NVCC_SHA256 = (
+    "02afd6a20bd29fae33bf278fa847a4e9711db25afec4a1bf648be81a3b210af0"
 )
 DEEP_GEMM_TEMPLATE = "sm100_fp8_fp4_gemm_1d1d_impl<"
 
@@ -50,6 +62,30 @@ def _file_record(path: Path) -> dict[str, Any]:
         "path": str(resolved),
         "size_bytes": resolved.stat().st_size,
         "sha256": _sha256(resolved),
+    }
+
+
+def _compiler_provenance() -> dict[str, Any]:
+    cuda_home = Path(os.environ["CUDA_HOME"])
+    nvcc = Path(os.environ["DG_JIT_NVCC_COMPILER"])
+    if cuda_home != EXPECTED_CUDA_HOME:
+        raise RuntimeError("CUDA_HOME is not the canonical raw toolkit path")
+    if cuda_home.resolve(strict=True) != EXPECTED_CUDA_HOME_RESOLVED:
+        raise RuntimeError("CUDA_HOME resolves to an unexpected toolkit")
+    if nvcc != EXPECTED_NVCC or _sha256(nvcc) != EXPECTED_NVCC_SHA256:
+        raise RuntimeError("nvcc is not the approved compiler binary")
+    version = subprocess.check_output(
+        [str(nvcc), "--version"],
+        text=True,
+    )
+    if "release 13.2, V13.2.78" not in version:
+        raise RuntimeError("nvcc version is not CUDA 13.2.78")
+    return {
+        "cuda_home_raw": str(cuda_home),
+        "cuda_home_resolved": str(cuda_home.resolve(strict=True)),
+        "nvcc_raw": str(nvcc),
+        "nvcc": _file_record(nvcc),
+        "nvcc_version": version,
     }
 
 
@@ -142,10 +178,16 @@ def _preflight_installed_deep_gemm() -> Path:
     return package_root
 
 
-def _deep_gemm_provenance(deep_gemm) -> tuple[dict[str, Any], list[Path]]:
+def _deep_gemm_provenance(
+    deep_gemm,
+    bundle_cache_root: Path,
+) -> tuple[dict[str, Any], list[Path]]:
     distribution = importlib.metadata.distribution("sgl-deep-gemm")
     distribution_root = _preflight_installed_deep_gemm()
+    raw_package_root = Path(deep_gemm.__file__).absolute().parent
     package_root = Path(deep_gemm.__file__).resolve().parent
+    if raw_package_root != EXPECTED_DEEP_GEMM_RAW_ROOT:
+        raise RuntimeError("deep_gemm raw import path changes the JIT cache signature")
     if package_root != distribution_root:
         raise RuntimeError("deep_gemm import does not come from sgl-deep-gemm 0.1.4")
     version_file = package_root / "VERSION"
@@ -156,9 +198,9 @@ def _deep_gemm_provenance(deep_gemm) -> tuple[dict[str, Any], list[Path]]:
         raise RuntimeError("installed deep_gemm _C.so is not the approved baseline")
 
     cache_root = Path(os.environ["DG_JIT_CACHE_DIR"]).resolve(strict=True)
-    expected_cache_root = (TASK_CACHE_ROOT / "deepgemm").resolve(strict=True)
+    expected_cache_root = (bundle_cache_root / "deepgemm").resolve(strict=True)
     if cache_root != expected_cache_root:
-        raise RuntimeError("DG_JIT_CACHE_DIR is not the exact task-local cache")
+        raise RuntimeError("DG_JIT_CACHE_DIR is not the exact bundle-local cache")
     matches: dict[str, list[tuple[Path, tuple[int, int, int]]]] = {
         "dynamic_nk": [],
         "compiled_nk": [],
@@ -190,6 +232,7 @@ def _deep_gemm_provenance(deep_gemm) -> tuple[dict[str, Any], list[Path]]:
             "deep_gemm": {
                 "distribution": "sgl-deep-gemm",
                 "version": distribution.version,
+                "raw_import_root": str(raw_package_root),
                 "import_root": str(package_root),
                 "version_file": _file_record(version_file),
                 "shared_object": _file_record(shared_object),
@@ -369,6 +412,116 @@ def _route_counters(fp8_module, fp8_utils) -> Iterator[dict[str, int]]:
         )
 
 
+def _cache_file_records(cache_root: Path) -> dict[str, dict[str, Any]]:
+    resolved_root = cache_root.resolve(strict=True)
+    records: dict[str, dict[str, Any]] = {}
+    for path in sorted(resolved_root.rglob("*")):
+        if path.is_symlink():
+            raise RuntimeError(f"bundle cache contains a symlink: {path}")
+        if not path.is_file():
+            continue
+        resolved = path.resolve(strict=True)
+        try:
+            resolved.relative_to(resolved_root)
+        except ValueError as exc:
+            raise RuntimeError(f"bundle cache file escapes root: {path}") from exc
+        records[str(path.relative_to(resolved_root))] = _file_record(path)
+    return records
+
+
+def _prewarm_required_buckets() -> dict[str, dict[str, Any]]:
+    from sglang.srt.layers.quantization import fp8 as fp8_module
+    from sglang.srt.layers.quantization import fp8_utils
+    from sglang.srt.layers.quantization.fp8 import (
+        arm_glm52_attn_o_decode_direct_nk_for_cuda_graph,
+    )
+    from sglang.srt.layers.quantization.fp8_utils import (
+        deepgemm_w8a8_block_fp8_linear_with_fallback,
+    )
+
+    from serving_native.runner import Runtime, _graph_runtime_preflight
+    from serving_native.workloads import get_workload
+
+    records: dict[str, dict[str, Any]] = {}
+    for m in (16, 32):
+        runtime = Runtime(
+            get_workload(f"linear_attn_o_apply_decode_m{m}"),
+            execution_mode="cuda_graph",
+        )
+        torch = runtime.torch
+        inputs = None
+        try:
+            _graph_runtime_preflight(runtime)
+            inputs = runtime.build_inputs()
+            runtime._active_inputs = inputs
+            stock_method = inputs["stock_layer"].quant_method
+            candidate_method = inputs["candidate_layer"].quant_method
+            candidate_model = inputs["candidate_model"]
+            if (
+                stock_method.w8a8_block_fp8_linear
+                is not deepgemm_w8a8_block_fp8_linear_with_fallback
+                or candidate_method.w8a8_block_fp8_linear
+                is not deepgemm_w8a8_block_fp8_linear_with_fallback
+            ):
+                raise RuntimeError("prewarm runners are not exact stock")
+            with torch.no_grad():
+                reference = stock_method.apply(
+                    inputs["stock_layer"],
+                    inputs["x"],
+                )
+                with _route_counters(
+                    fp8_module,
+                    fp8_utils,
+                ) as counts, arm_glm52_attn_o_decode_direct_nk_for_cuda_graph(
+                    candidate_model
+                ) as armed:
+                    candidate = candidate_method.apply(
+                        inputs["candidate_layer"],
+                        inputs["x"],
+                    )
+                torch.cuda.synchronize(runtime.device)
+            records[str(m)] = {
+                "armed_count": int(armed),
+                **dict(counts),
+                "runner_restored": (
+                    candidate_method.w8a8_block_fp8_linear
+                    is deepgemm_w8a8_block_fp8_linear_with_fallback
+                ),
+                "output": _compare(torch, reference, candidate),
+            }
+        finally:
+            runtime._active_inputs = None
+            runtime.close()
+            del inputs
+            gc.collect()
+            torch.cuda.synchronize(runtime.device)
+            torch.cuda.empty_cache()
+    return records
+
+
+def _prewarm_pass(prewarm: dict[str, Any]) -> bool:
+    expected_counts = {
+        "armed_count": 1,
+        "direct_hit_count": 1,
+        "compiled_nk_hit_count": 1,
+        "postquant_fallback_hit_count": 0,
+    }
+    buckets = prewarm.get("buckets", {})
+    return bool(
+        prewarm.get("initial_cache_files") == {}
+        and set(buckets) == {"16", "32"}
+        and all(
+            all(record.get(key) == value for key, value in expected_counts.items())
+            and record.get("runner_restored") is True
+            and _exact_comparison(record.get("output", {}))
+            for record in buckets.values()
+        )
+        and bool(prewarm.get("final_cache_files"))
+        and prewarm.get("post_audit_cache_files")
+        == prewarm.get("final_cache_files")
+    )
+
+
 def _replay_snapshot(torch, graph, stream, output):
     current = torch.cuda.current_stream()
     stream.wait_stream(current)
@@ -512,8 +665,10 @@ def _audit_bucket(m: int, tracked_artifacts: list[Path]) -> dict[str, Any]:
                 for name in graph_kernels
             )
         )
-        captured_comparison = _compare(torch, eager_reference, graph_output)
-
+        # CUDA stream capture records operations without executing them.  The
+        # graph output buffer therefore has no correctness semantics until a
+        # replay has run.  Poisoned first replay, mutated-input replay, and
+        # restored-input replay below are the executable correctness oracles.
         poisoned_before_replay = _poison_output(torch, stream, graph_output)
         replay_original = _replay_snapshot(
             torch,
@@ -618,7 +773,6 @@ def _audit_bucket(m: int, tracked_artifacts: list[Path]) -> dict[str, Any]:
             "armed_count": 1,
             "armed_callable_identity": armed_identity,
             "runner_restored": runner_restored_after_capture,
-            "output": captured_comparison,
             "jit_state": capture_state,
             "graph": graph_details,
             "stream_id": int(stream.cuda_stream),
@@ -674,7 +828,6 @@ def _audit_bucket(m: int, tracked_artifacts: list[Path]) -> dict[str, Any]:
             and capture_counts["direct_hit_count"] == 1
             and capture_counts["compiled_nk_hit_count"] == 1
             and capture_counts["postquant_fallback_hit_count"] == 0
-            and _exact_comparison(captured_comparison)
             and capture_state["clean"]
             and not graph_details["forbidden_nodes"]
             and graph_shape_valid
@@ -703,6 +856,29 @@ def main() -> int:
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
 
+    bundle_root = args.output.resolve().parent
+    evidence_root = (TASK_CACHE_ROOT / "evidence").resolve()
+    try:
+        bundle_root.relative_to(evidence_root)
+    except ValueError as exc:
+        raise RuntimeError("runtime output is outside Task-27 evidence") from exc
+    bundle_cache_root = (bundle_root / "cache").resolve(strict=True)
+    if Path(sys.executable).absolute() != EXPECTED_PYTHON_EXECUTABLE:
+        raise RuntimeError("runtime Python is not the canonical Kernel-Harness path")
+    expected_cache_environment = {
+        "DG_JIT_CACHE_DIR": str(bundle_cache_root / "deepgemm"),
+        "SGLANG_DG_CACHE_DIR": str(bundle_cache_root / "deepgemm"),
+        "TRITON_CACHE_DIR": str(bundle_cache_root / "triton"),
+        "TORCH_EXTENSIONS_DIR": str(bundle_cache_root / "torch_extensions"),
+    }
+    for key, expected in expected_cache_environment.items():
+        actual = os.environ.get(key)
+        if actual != expected or not Path(expected).is_dir():
+            raise RuntimeError(f"{key} is not the exact bundle-local cache")
+    initial_cache_files = _cache_file_records(bundle_cache_root)
+    if initial_cache_files:
+        raise RuntimeError("bundle-local caches are not empty before prewarm")
+
     _preflight_installed_deep_gemm()
     import deep_gemm
     import sglang
@@ -728,28 +904,61 @@ def main() -> int:
             "SGLANG_GLM52_OPT",
             "SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK",
             "SGLANG_GLM52_ENV_FILE",
+            "CUDA_HOME",
+            "CUDA_PATH",
+            "DG_JIT_CPP_STANDARD",
+            "DG_JIT_DEBUG",
+            "DG_JIT_PTXAS_VERBOSE",
+            "DG_JIT_PTXAS_CHECK",
+            "DG_JIT_WITH_LINEINFO",
+            "DG_JIT_USE_NVRTC",
+            "SGL_DG_USE_NVRTC",
+            "DG_JIT_NVCC_COMPILER",
+            "DG_JIT_DUMP_ASM",
+            "DG_JIT_DUMP_PTX",
+            "DG_JIT_DUMP_SASS",
+            "DG_JIT_PRINT_COMPILER_COMMAND",
         )
     }
-    provenance, tracked_artifacts = _deep_gemm_provenance(deep_gemm)
+    prewarm = {
+        "initial_cache_files": initial_cache_files,
+        "buckets": _prewarm_required_buckets(),
+    }
+    prewarm["final_cache_files"] = _cache_file_records(bundle_cache_root)
+    provenance, tracked_artifacts = _deep_gemm_provenance(
+        deep_gemm,
+        bundle_cache_root,
+    )
     buckets = {
         str(m): _audit_bucket(m, tracked_artifacts) for m in (16, 32)
     }
+    prewarm["post_audit_cache_files"] = _cache_file_records(
+        bundle_cache_root
+    )
     repositories = {
         "kernel_harness": _git_state(REPO_ROOT),
         "sglang": _git_state(sglang_root),
     }
     payload = {
-        "schema": "glm52-goal27-runtime-contract-v4",
+        "schema": "glm52-goal27-runtime-contract-v5",
         "policy": "graph_only",
         "repositories": repositories,
         "scheduler_lock": scheduler_lock,
         "environment": environment,
         "imports": {
+            "python_executable": {
+                "raw": sys.executable,
+                "resolved": str(Path(sys.executable).resolve()),
+            },
             "torch": str(Path(torch.__file__).resolve()),
             "sglang": str(Path(sglang.__file__).resolve()),
-            "deep_gemm": str(Path(deep_gemm.__file__).resolve()),
+            "deep_gemm": {
+                "raw": str(Path(deep_gemm.__file__).absolute()),
+                "resolved": str(Path(deep_gemm.__file__).resolve()),
+            },
         },
         "device": hardware,
+        "compiler": _compiler_provenance(),
         "build": {
             "enable_jit_deepgemm": bool(deep_gemm_wrapper.ENABLE_JIT_DEEPGEMM),
             "blackwell": bool(deep_gemm_wrapper.DEEPGEMM_BLACKWELL),
@@ -759,17 +968,13 @@ def main() -> int:
             ),
         },
         "prewarmed_compiled_nk_buckets": [16, 32],
+        "prewarm": prewarm,
         "provenance": provenance,
         "buckets": buckets,
     }
     expected_environment = {
         "CUDA_VISIBLE_DEVICES": environment["CUDA_VISIBLE_DEVICES"],
-        "DG_JIT_CACHE_DIR": str((TASK_CACHE_ROOT / "deepgemm").resolve()),
-        "SGLANG_DG_CACHE_DIR": str((TASK_CACHE_ROOT / "deepgemm").resolve()),
-        "TRITON_CACHE_DIR": str((TASK_CACHE_ROOT / "triton").resolve()),
-        "TORCH_EXTENSIONS_DIR": str(
-            (TASK_CACHE_ROOT / "torch_extensions").resolve()
-        ),
+        **expected_cache_environment,
         "SGLANG_ENABLE_JIT_DEEPGEMM": "1",
         "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
         "SGLANG_GLM52_OPT": "0",
@@ -777,6 +982,20 @@ def main() -> int:
         "SGLANG_GLM52_ENV_FILE": str(
             (Path(__file__).resolve().parent / "empty_glm52.env").resolve()
         ),
+        "CUDA_HOME": "/usr/local/cuda",
+        "CUDA_PATH": None,
+        "DG_JIT_CPP_STANDARD": "20",
+        "DG_JIT_DEBUG": "0",
+        "DG_JIT_PTXAS_VERBOSE": "0",
+        "DG_JIT_PTXAS_CHECK": "0",
+        "DG_JIT_WITH_LINEINFO": "0",
+        "DG_JIT_USE_NVRTC": "0",
+        "SGL_DG_USE_NVRTC": "0",
+        "DG_JIT_NVCC_COMPILER": "/usr/local/cuda/bin/nvcc",
+        "DG_JIT_DUMP_ASM": "0",
+        "DG_JIT_DUMP_PTX": "0",
+        "DG_JIT_DUMP_SASS": "0",
+        "DG_JIT_PRINT_COMPILER_COMMAND": "0",
     }
     payload["pass"] = bool(
         scheduler_lock["pass"]
@@ -791,6 +1010,7 @@ def main() -> int:
         and payload["build"]["blackwell"]
         and payload["build"]["packed_ue8m0"]
         and payload["build"]["compiled_dims_supported"]
+        and _prewarm_pass(prewarm)
         and all(bucket["pass"] for bucket in buckets.values())
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
