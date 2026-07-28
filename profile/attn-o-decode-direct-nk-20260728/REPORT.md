@@ -142,16 +142,21 @@ and
   `17629734140c2a0de24c09cdca897a5746785b59`
 - Manual non-MTP TP8/DP8/EP8 acceptance-test commit:
   `a65ac517b7e3923ae425a44abca7fde6784f66b6`
+- Final real-MLA-call context test commit:
+  `e57b4048a0b823e51baa48cd02a44290e4a3e9ea`
 - Frozen Kernel-Harness V2 dependency:
   `c1c48c3d1e826c243727ed45d52ef8dbfeb3f701`
 - Local dependency integration: `77d872e`
 - Exact-apply V2 extension: `19f84fd`
 - Runtime-contract audit used by the GPU bundle:
   `4679e483b4489da7d32a524d1c2451f1816c4730`
+- DeepGEMM distribution: `sgl-deep-gemm 0.1.4`; loaded
+  `deep_gemm/_C.so` SHA-256
+  `0901459aa5687df50b030f1516d1de38afb24ed920d060583d932fb465f70a07`
 
 CPU validation after the final source change:
 
-- focused attention-O task tests: 33/33;
+- focused attention-O task tests: 34/34;
 - existing GLM52 registry tests: 11/11;
 - existing MoE-overlap tests: 4/4;
 - serving-native V2 adversarial tests: 30/30;
@@ -183,6 +188,10 @@ Artifact map:
   [`evidence/gpu-bundle-20260728-v2/`](evidence/gpu-bundle-20260728-v2/);
 - artifact hashes:
   [`evidence/gpu-bundle-20260728-v2/SHA256SUMS`](evidence/gpu-bundle-20260728-v2/SHA256SUMS);
+- exact scheduler invocation:
+  [`evidence/gpu-bundle-20260728-v2/INVOCATION.txt`](evidence/gpu-bundle-20260728-v2/INVOCATION.txt);
+- requirement-by-requirement completion audit:
+  [`analysis/completion_audit.md`](analysis/completion_audit.md);
 - experiment history:
   [`analysis/experiment_ledger.md`](analysis/experiment_ledger.md);
 - pre-GPU blocker audit:
