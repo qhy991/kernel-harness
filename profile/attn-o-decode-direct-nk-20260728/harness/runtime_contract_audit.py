@@ -111,22 +111,22 @@ def _audit_bucket(m: int) -> dict[str, Any]:
 
     def audited_mode(mode):
         hits = 0
-        direct_original = (
-            fp8_utils.deepgemm_w8a8_block_fp8_linear_attn_o_decode_direct_nk
+        compiled_original = (
+            fp8_utils.w8a8_block_fp8_matmul_deepgemm_compiled_nk
         )
 
         def counted(*args, **kwargs):
             nonlocal hits
             hits += 1
-            return direct_original(*args, **kwargs)
+            return compiled_original(*args, **kwargs)
 
-        fp8_utils.deepgemm_w8a8_block_fp8_linear_attn_o_decode_direct_nk = counted
+        fp8_utils.w8a8_block_fp8_matmul_deepgemm_compiled_nk = counted
         try:
             reference = stock()
             observed = candidate(mode)
         finally:
-            fp8_utils.deepgemm_w8a8_block_fp8_linear_attn_o_decode_direct_nk = (
-                direct_original
+            fp8_utils.w8a8_block_fp8_matmul_deepgemm_compiled_nk = (
+                compiled_original
             )
         comparison = _compare(torch, reference, observed)
         del reference, observed
@@ -172,8 +172,10 @@ def _audit_bucket(m: int) -> dict[str, Any]:
         runner_is_private = (
             stock_layer.quant_method.w8a8_block_fp8_linear
             is fp8_utils.deepgemm_w8a8_block_fp8_linear_with_fallback
-            and candidate_layer.quant_method.w8a8_block_fp8_linear
-            is fp8_utils.deepgemm_w8a8_block_fp8_linear_attn_o_decode_direct_nk_dispatch
+            and isinstance(
+                candidate_layer.quant_method.w8a8_block_fp8_linear,
+                fp8_utils.Glm52AttnODecodeDirectNkRunner,
+            )
             and candidate_layer._glm52_attn_o_decode_direct_nk is True
         )
         result = {
