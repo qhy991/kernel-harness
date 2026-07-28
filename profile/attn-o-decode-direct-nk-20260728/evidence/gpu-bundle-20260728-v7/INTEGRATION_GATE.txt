@@ -1,0 +1,27 @@
+CPU-only pre-GPU gates:
+- task callable adversarial tests: 12/12
+- task harness/schema identity tests: 11/11
+- default-off control tests: 5/5
+- focused SGLang attention-O tests: 35/35
+- existing GLM52 registry tests: 11/11
+- existing MoE overlap tests: 4/4
+- serving-native contract adversarial tests: 30/30
+- serving-native selftest: 42 canonical workloads
+- testbench structural selftest: 24 tasks, 0 problems
+- CPU verifier with --skip-task-projection: pass
+- stale validation_driver bytecode: absent from task worktree and cache
+
+Inside the same GPU wrapper, before timing:
+- check_env.py: NVIDIA B200 sm_100, pass
+- full unskipped verify_harness.py: pass
+- generated task projection: 24 task dirs in sync
+- runtime_contract_audit.py: pass
+
+Source identity:
+- Kernel-Harness: 19e0733fa08f535126d9f5978d9f88de6787c052
+- SGLang: 150469614f69829c91b3493efcf51a6e12f54e8b
+- frozen V2 commit: c1c48c3d1e826c243727ed45d52ef8dbfeb3f701
+- frozen V2 is an exact ancestor: yes
+- both measured worktrees dirty: false
+- SGLANG_GLM52_OPT: 0 before imports and reference setup
+- SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK: 0 before imports and reference setup

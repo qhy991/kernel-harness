@@ -5,7 +5,10 @@ from __future__ import annotations
 
 import copy
 import json
+import os
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -25,6 +28,7 @@ from audit_harness_identity import (
     _source_contract,
     audit_bundle,
 )
+from analyze_bundle import _recompute_four_estimates
 
 from serving_native.audit_result import audit_document
 
@@ -37,16 +41,21 @@ class HarnessIdentityTest(unittest.TestCase):
             / "profile/attn-o-decode-direct-nk-20260728/evidence"
             / "gpu-bundle-20260728-v6"
         )
+        cls.diagnostic_bundle = (
+            REPO_ROOT
+            / "profile/attn-o-decode-direct-nk-20260728/evidence"
+            / "gpu-bundle-20260728-v7"
+        )
         cls.legacy_bundle = (
             REPO_ROOT
             / "profile/attn-o-decode-direct-nk-20260728/evidence"
             / "gpu-bundle-20260728-v3"
         )
         cls.apply_eager = json.loads(
-            (cls.bundle / "apply_m16_eager.json").read_text()
+            (cls.diagnostic_bundle / "apply_m16_eager.json").read_text()
         )
         cls.runtime = json.loads(
-            (cls.bundle / "runtime_contract.json").read_text()
+            (cls.diagnostic_bundle / "runtime_contract.json").read_text()
         )
 
     def test_current_source_has_distinct_setup_and_private_context(self) -> None:
@@ -63,19 +72,94 @@ class HarnessIdentityTest(unittest.TestCase):
             audit["errors"],
         )
 
-    def test_historical_v6_documents_pass_inherited_v2_schema(self) -> None:
+    def test_diagnostic_v7_documents_pass_inherited_v2_schema(self) -> None:
         for name, (filename, _workload, _boundary, _mode) in RESULTS.items():
             with self.subTest(result=name):
-                document = json.loads((self.bundle / filename).read_text())
-                # v6 is retained as historical schema-v2 evidence; its
-                # artifacts are Git-bound by audit_bundle rather than compared
-                # with the now-hardened working-tree files.
-                audit = audit_document(document, verify_files=False)
+                document = json.loads(
+                    (self.diagnostic_bundle / filename).read_text()
+                )
+                audit = audit_document(document, verify_files=True)
                 self.assertTrue(audit["valid"], audit["errors"])
                 self.assertEqual(
                     audit["performance_gate_passed"],
                     document["aggregate"]["performance_gate_passed"],
                 )
+
+    def test_diagnostic_v7_passes_git_bound_identity_audit(self) -> None:
+        audit = audit_bundle(self.diagnostic_bundle)
+        self.assertTrue(audit["valid"], audit["errors"])
+        for m in ("16", "32"):
+            self.assertEqual(
+                audit["runtime_contract"]["buckets"][m]["identity_detail"],
+                "explicit",
+            )
+
+    def test_diagnostic_v7_fails_uniform_campaign_performance_gate(self) -> None:
+        m32_eager = json.loads(
+            (self.diagnostic_bundle / "apply_m32_eager.json").read_text()
+        )
+        self.assertEqual(m32_eager["aggregate"]["threshold"], 1.03)
+        self.assertFalse(m32_eager["aggregate"]["performance_gate_passed"])
+        self.assertFalse(m32_eager["aggregate"]["every_series_passes_3pct"])
+        expected = (
+            (1.030240556, 1.005016648, 0.996849604, 1.013250604),
+            (1.011580374, 1.011287468, 0.999440242, 1.023275129),
+            (1.003033251, 1.005730896, 1.003063172, 1.008405715),
+        )
+        for series, expected_estimates in zip(
+            m32_eager["series"],
+            expected,
+            strict=True,
+        ):
+            estimates = _recompute_four_estimates(series)
+            observed = (
+                estimates["pooled_speedup"],
+                estimates["order_balanced_speedup"],
+                estimates["ab_median_speedup"],
+                estimates["ba_median_speedup"],
+            )
+            for actual, wanted in zip(observed, expected_estimates, strict=True):
+                self.assertAlmostEqual(actual, wanted, places=8)
+            self.assertFalse(estimates["passes_campaign_gate"])
+
+        environment = dict(os.environ)
+        environment["CUDA_VISIBLE_DEVICES"] = ""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output = Path(temporary_directory) / "summary.json"
+            process = subprocess.run(
+                [
+                    sys.executable,
+                    str(HERE / "analyze_bundle.py"),
+                    str(self.diagnostic_bundle),
+                    "--output",
+                    str(output),
+                ],
+                check=False,
+                capture_output=True,
+                env=environment,
+                text=True,
+            )
+            self.assertEqual(process.returncode, 2, process.stderr)
+            summary = json.loads(output.read_text())
+
+        self.assertFalse(summary["aggregate"]["local_pass"])
+        self.assertFalse(summary["aggregate"]["all_campaign_thresholds_pass"])
+        self.assertEqual(summary["aggregate"]["disposition"], "no-replacement")
+        self.assertEqual(
+            summary["results"]["apply_m32_eager"]["required_threshold"],
+            1.03,
+        )
+        self.assertFalse(
+            summary["results"]["apply_m32_eager"]["threshold_pass"]
+        )
+        self.assertTrue(
+            all(
+                not series["passes_campaign_gate"]
+                for series in summary["results"]["apply_m32_eager"][
+                    "four_estimator_series"
+                ]
+            )
+        )
 
     def test_v6_pre_exact_dispatch_contract_is_not_promotable(self) -> None:
         audit = audit_bundle(self.bundle)

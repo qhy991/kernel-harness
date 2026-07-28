@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import statistics
 import sys
 from pathlib import Path
 from typing import Any
@@ -17,14 +19,92 @@ from audit_harness_identity import audit_bundle
 
 from serving_native.audit_result import audit_document
 
+CAMPAIGN_THRESHOLD = 1.03
+
 RESULTS = {
     f"apply_m{m}_{mode}": (
         f"apply_m{m}_{mode}.json",
-        1.00 if mode == "eager" else 1.03,
+        CAMPAIGN_THRESHOLD,
     )
     for m in (16, 32)
     for mode in ("eager", "graph")
 }
+
+
+def _recompute_four_estimates(series: dict[str, Any]) -> dict[str, Any]:
+    """Independently recompute the campaign's four performance estimators."""
+
+    raw_samples = series.get("raw_ordered_samples")
+    if not isinstance(raw_samples, list) or not raw_samples or len(raw_samples) % 2:
+        raise ValueError("raw ordered samples do not form complete pairs")
+
+    reference_values: list[float] = []
+    candidate_values: list[float] = []
+    ratios_by_order: dict[str, list[float]] = {"AB": [], "BA": []}
+    for offset in range(0, len(raw_samples), 2):
+        pair = raw_samples[offset : offset + 2]
+        order = pair[0].get("order")
+        if order not in ratios_by_order or pair[1].get("order") != order:
+            raise ValueError("sample pair has inconsistent AB/BA order")
+        pair_index = pair[0].get("pair_index")
+        if (
+            not isinstance(pair_index, int)
+            or pair[1].get("pair_index") != pair_index
+        ):
+            raise ValueError("sample pair has inconsistent pair indices")
+
+        values: dict[str, float] = {}
+        for sample in pair:
+            implementation = sample.get("implementation")
+            latency = sample.get("latency_ms")
+            if implementation not in {"reference", "candidate"}:
+                raise ValueError("sample pair has an invalid implementation")
+            if implementation in values:
+                raise ValueError("sample pair repeats an implementation")
+            if not isinstance(latency, (int, float)):
+                raise ValueError("sample pair latency is not numeric")
+            numeric_latency = float(latency)
+            if not math.isfinite(numeric_latency) or numeric_latency <= 0.0:
+                raise ValueError("sample pair latency is non-finite/non-positive")
+            values[implementation] = numeric_latency
+        if set(values) != {"reference", "candidate"}:
+            raise ValueError("sample pair is incomplete")
+
+        ratio = values["reference"] / values["candidate"]
+        if not math.isfinite(ratio) or ratio <= 0.0:
+            raise ValueError("sample pair speedup is non-finite/non-positive")
+        reference_values.append(values["reference"])
+        candidate_values.append(values["candidate"])
+        ratios_by_order[order].append(ratio)
+
+    if not ratios_by_order["AB"] or not ratios_by_order["BA"]:
+        raise ValueError("both AB and BA order strata are required")
+
+    pooled = statistics.median(reference_values) / statistics.median(
+        candidate_values
+    )
+    ab_median = statistics.median(ratios_by_order["AB"])
+    ba_median = statistics.median(ratios_by_order["BA"])
+    order_balanced = math.sqrt(ab_median * ba_median)
+    estimates = {
+        "pooled_speedup": pooled,
+        "order_balanced_speedup": order_balanced,
+        "ab_median_speedup": ab_median,
+        "ba_median_speedup": ba_median,
+    }
+    if not all(
+        math.isfinite(value) and value > 0.0 for value in estimates.values()
+    ):
+        raise ValueError("a required performance estimate is non-finite")
+    return {
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "pair_count": len(raw_samples) // 2,
+        **estimates,
+        "all_finite": True,
+        "passes_campaign_gate": all(
+            value >= CAMPAIGN_THRESHOLD for value in estimates.values()
+        ),
+    }
 
 
 def _cuda_event_count(result: dict[str, Any], implementation: str) -> int:
@@ -112,7 +192,16 @@ def main() -> int:
         result = json.loads(path.read_text())
         audit = audit_document(result, verify_files=True)
         speeds = [float(series["median_speedup"]) for series in result["series"]]
-        threshold_pass = all(speed >= threshold for speed in speeds)
+        four_estimator_series = [
+            {
+                "series_index": series["series_index"],
+                **_recompute_four_estimates(series),
+            }
+            for series in result["series"]
+        ]
+        threshold_pass = bool(audit["performance_gate_passed"]) and all(
+            record["passes_campaign_gate"] for record in four_estimator_series
+        )
         strict_v2_every_run = (
             strict_v2_every_run
             and bool(result["aggregate"]["performance_gate_passed"])
@@ -151,6 +240,7 @@ def main() -> int:
             "audit": audit,
             "required_threshold": threshold,
             "series_median_speedups": speeds,
+            "four_estimator_series": four_estimator_series,
             "threshold_pass": threshold_pass,
             "candidate_fallback_count": result["implementations"]["candidate"][
                 "fallback_count"
@@ -181,7 +271,7 @@ def main() -> int:
     )
     summary["aggregate"] = {
         "all_schema_v2_results_valid": all_valid,
-        "all_task_thresholds_pass": all_thresholds,
+        "all_campaign_thresholds_pass": all_thresholds,
         "all_graphs_have_no_extra_or_forbidden_nodes": all_node_contracts,
         "all_eager_profiles_have_no_extra_kernel_event": all_profiler_contracts,
         "strict_v2_1_03_every_run": strict_v2_every_run,

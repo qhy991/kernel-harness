@@ -43,9 +43,9 @@
   compiled-NK leaf call at M16/M32, with zero unsupported-mode hits.
 - **Decision:** reject every stale-driver result categorically (none were
   persisted). v3 remains valid historical schema-V2 evidence but is not
-  promotable under the final callable-owned design. v6 is the only accepted
-  local performance bundle.
-- **Evidence:** `evidence/gpu-bundle-20260728-v6/`.
+  promotable under the final callable-owned design. v7 closes route identity
+  but is diagnostic-only because M32 eager fails the uniform 1.03 gate.
+- **Evidence:** `evidence/gpu-bundle-20260728-v7/`.
 
 ## E1: guarded per-call task dispatcher
 
@@ -191,7 +191,7 @@
 - **CPU effect:** the supported enter/exit probe fell from about 0.81 to 0.43
   microseconds. The focused SGLang file passed 35/35, including a new
   exception-restore test.
-- **Accepted B200 result (v6):** eager M16
+- **B200 result (v6):** eager M16
   1.0441x/1.0257x/1.0429x; eager M32
   1.0165x/1.0103x/1.0181x; graph M16
   1.3745x/1.3627x/1.3741x; graph M32
@@ -204,13 +204,54 @@
   workloads.
 - **Risk:** the generic 1.03-every-series promotion signal remains false for
   eager. The checkpoint TP8/DP8/EP8 containing-server gate remains external.
-- **Decision:** `external-acceptance-candidate` under task 27's eager
-  `>=1.00x` and graph `>=1.03x` rules; keep production default off.
+- **Decision:** the task thresholds passed, but v6 became historical when
+  review required the callable to prove the exact dispatcher pointer and
+  internal fallback behavior. Keep production default off.
 - **Evidence:** `evidence/gpu-bundle-20260728-v6/`.
 
-## Pending external experiment
+## E6: exact dispatcher and internal-fallback closure
 
-### E6: non-MTP TP8/DP8/EP8 checkpoint server
+- **Finding:** runner import pinned only `SGLANG_GLM52_OPT` late enough that a
+  candidate import could observe stale task-flag state. The callable accepted
+  a bound runner object, while external candidate-call accounting could not
+  prove the dispatcher avoided its internal stock fallback.
+- **Exact delta:** pin both flags at module import, again before candidate
+  loading, and again before runtime imports. Annotate the stock layer with the
+  exact BF16 object. The callable rejects wrong family, M, N/K, packed tensor
+  ABI, x/weight/scale identity, SM100/JIT/UE8M0/compiled-dims capability, and
+  any method pointer other than the exact production dispatcher.
+- **CPU proof:** twelve callable adversarial tests cover every named
+  precondition. The Git-bound source auditor enforces the same contract. The
+  obsolete `validation_driver` source and bytecode are absent.
+- **Runtime proof:** M16/M32 each record the exact dispatcher, shared tensor
+  identities, one compiled-N/K hit, zero DECODE internal stock fallback, and
+  exactly one stock fallback for TARGET_VERIFY/prefill. The runtime record
+  binds the distinct `GEMM_NT_F8F8BF16_COMPILED_NK`,
+  `compiled_dims="nk"`, N6144/K16384 cache identity and M16/M32 prewarm set.
+  Every eager/graph schema-v2 profile independently records fixed candidate
+  N6144/K16384 versus dynamic stock N0/K0 with no cache mutation or JIT.
+- **Diagnostic B200 result (v7):** eager M16
+  1.0620x/1.0567x/1.0706x; eager M32
+  1.0076x/1.0099x/1.0066x; graph M16
+  1.3500x/1.3557x/1.3664x; graph M32
+  1.0942x/1.1131x/1.1045x. Each series contains 50 alternating pairs in one
+  wrapper lease on one physical B200.
+- **Independent audit:** the task-local eager `>=1.00x` threshold weakened the
+  inherited campaign contract and is invalid. Recomputed
+  pooled/order-balanced/AB-median/BA-median vectors for M32 eager are
+  1.0302/1.0050/0.9968/1.0133,
+  1.0116/1.0113/0.9994/1.0233, and
+  1.0030/1.0057/1.0031/1.0084. Every series fails. The raw schema-v2
+  aggregate independently uses threshold 1.03 and records
+  `performance_gate_passed=false`.
+- **Decision:** `no-replacement`. Keep stock active and production default
+  off. Preserve v7 only as diagnostic identity and negative performance
+  evidence; preserve v6 byte-for-byte.
+- **Evidence:** `evidence/gpu-bundle-20260728-v7/`.
+
+## Future external diagnostic recipe
+
+### E7: non-MTP TP8/DP8/EP8 checkpoint server
 
 - **Hypothesis:** DP attention gives attention TP1/local K16384, so exact
   DECODE M16/M32 reaches E2 while pure attention TP8/local K2048 remains stock.
@@ -222,5 +263,6 @@
   throughput/latency distributions, and positive containing-server impact.
 - **Status:** unavailable here (four B200s, no weights). See
   `EXTERNAL_ACCEPTANCE.md`.
-- **Promotion rule:** only a complete E6 pass may turn the default on. MTP and
-  `TARGET_VERIFY` remain outside this candidate's claim.
+- **Decision:** do not run this recipe to rescue E6; the local performance stop
+  rule already failed. A future source candidate must first clear every local
+  1.03 gate. MTP and `TARGET_VERIFY` remain outside this experiment's scope.

@@ -1,12 +1,16 @@
 # GLM-5.2 attention O decode direct fixed-N/K
 
-**Disposition: external-acceptance-candidate; production default remains off.**
+**Disposition: no-replacement; stock remains active and production default
+remains off.**
 
-The accepted performance bundle was measured only after the exact frozen
+The final diagnostic bundle was measured only after the exact frozen
 task00 commit `c1c48c3...` became an ancestor, the callable-owned
 `Fp8LinearMethod.apply` workloads passed adversarial CPU review, and the full
-unskipped harness verifier passed inside the GPU lease. Earlier bundles are
-excluded from every number below.
+unskipped harness verifier passed inside the GPU lease. The final v7 bundle
+also pins both reference controls before candidate/SGLang imports and proves
+the exact dispatcher did not take its internal stock fallback. It is not
+promotion evidence: its canonical schema-v2 M32 eager result records
+`performance_gate_passed=false` at the campaign threshold of 1.03.
 
 The normal SGLang FP8 layer path now has a layer-private, post-load bound
 DeepGEMM runner for the exact GLM-5.2 DSA O projection. It replaces only the
@@ -19,13 +23,18 @@ The V2 reference runner owns and caches only the stock method/layer. The task
 callable separately constructs and caches an identically configured candidate
 method/layer, shares the exact BF16 input and packed weight/scale tensor
 objects, invokes production
-`configure_glm52_attn_o_decode_direct_nk`, verifies the bound runner/build/shape
-identity, enters the private exact-DECODE context, and calls
+`configure_glm52_attn_o_decode_direct_nk`, verifies the method/build/shape
+identity, requires the method pointer to be exactly
+`deepgemm_w8a8_block_fp8_linear_attn_o_decode_direct_nk_dispatch`, enters the
+private exact-DECODE context, and calls
 `Fp8LinearMethod.apply`. It has no reference-delegation API.
 
-All locally runnable task-27 gates pass. The checkpoint-backed
-TP8/DP8/EP8 server lane is impossible on this four-B200 host, so the feature
-stays opt-in and this is not a production win.
+Correctness, reachability, route identity, fallback, stream, graph, allocation,
+and default-off controls pass locally. The required uniform performance gate
+does not: all three M32 eager series are below 1.03. Under
+`COMMON_RULES_V2.md` and the task stop rule, that local failure terminates the
+task as `no-replacement`; unavailable TP8 hardware is not the deciding
+blocker.
 
 ## Enable and fallback policy
 
@@ -83,28 +92,35 @@ and independent graph captures on physical GPU 0
 used the same device. Every result is inherited schema V2, retains raw ordered
 samples, and has a clean auditor result.
 
-| Boundary | Bucket | Mode | Three paired median speedups | Task-27 threshold | Result |
-|---|---:|---|---|---:|---|
-| exact `Fp8LinearMethod.apply` | M16 | eager | 1.0441 / 1.0257 / 1.0429 | 1.00 | pass |
-| exact `Fp8LinearMethod.apply` | M16 | CUDA Graph | 1.3745 / 1.3627 / 1.3741 | 1.03 | pass |
-| exact `Fp8LinearMethod.apply` | M32 | eager | 1.0165 / 1.0103 / 1.0181 | 1.00 | pass |
-| exact `Fp8LinearMethod.apply` | M32 | CUDA Graph | 1.0916 / 1.0897 / 1.0794 | 1.03 | pass |
+Each series cell below is
+`pooled / order-balanced / AB-median / BA-median`, independently recomputed
+from its raw ordered pairs:
 
-The task-specific stop rule requires exact-layer eager non-regression
-(`>=1.00x`) and graph `>=1.03x`; all four lanes pass. The generic V2
-`1.03x in every series` promotion signal is intentionally also recorded:
-it is **false** because both eager buckets contain sub-1.03 series. This is
-another reason the candidate is not enabled by default and no production
-performance claim is made.
+| Bucket / mode | Series 1 | Series 2 | Series 3 | Result |
+|---|---|---|---|---|
+| M16 eager | 1.0818 / 1.0664 / 1.0520 / 1.0810 | 1.0664 / 1.0629 / 1.0528 / 1.0730 | 1.1006 / 1.0759 / 1.0645 / 1.0875 | pass |
+| M16 CUDA Graph | 1.3495 / 1.3523 / 1.3481 / 1.3564 | 1.3588 / 1.3530 / 1.3572 / 1.3489 | 1.3706 / 1.3676 / 1.3567 / 1.3785 | pass |
+| M32 eager | 1.0302 / 1.0050 / 0.9968 / 1.0133 | 1.0116 / 1.0113 / 0.9994 / 1.0233 | 1.0030 / 1.0057 / 1.0031 / 1.0084 | **fail** |
+| M32 CUDA Graph | 1.0979 / 1.0980 / 1.1043 / 1.0917 | 1.1187 / 1.1144 / 1.1119 / 1.1169 | 1.1009 / 1.1018 / 1.0968 / 1.1068 | pass |
 
-The immediately preceding v4 attempt is negative evidence: correctness and
+Task-local code had incorrectly weakened eager acceptance to non-regression
+(`>=1.00x`). The shared V2 contract explicitly requires all four estimators in
+every series to be at least 1.03 and cannot be weakened by task wording. The
+raw M32 eager result itself uses threshold 1.03 and rejects the lane. The
+task-local analyzer now recomputes all four estimators, uses 1.03 for every
+mode, and emits `no-replacement` for this bundle. The older paired medians
+1.0076/1.0099/1.0066 remain diagnostic only.
+
+The v4 attempt is negative evidence: correctness and
 graph gates passed, but eager M32 measured
 1.0105x/0.9940x/1.0093x and failed the non-regression stop rule. The supported
 private ContextVar scope was then changed from a generator-backed context
 manager to a semantically equivalent dedicated manager; its CPU enter/exit
 probe fell from about 0.81 to 0.43 microseconds, and all 35 focused SGLang
-tests passed. The accepted v6 run was predeclared at 50 pairs per series. A
-mixed cache v5 directory was rejected because stale files predated its lease.
+tests passed. The v6 run is preserved byte-for-byte and is not rewritten by
+this audit. A mixed cache v5 directory was rejected because stale files
+predated its lease. Diagnostic v7 used the same predeclared 50-pair series
+only after all new CPU guards passed.
 
 ## Default-off control against unmodified HEAD
 
@@ -151,7 +167,7 @@ recomputed audits are in
 - CUDA Graph captures are independent. Exact-layer graphs contain two nodes
   on both sides. Node types/counts are unchanged, only the expected GEMM
   identity differs. The old packed-FP8 leaf workload was not repurposed or
-  included in the accepted bundle.
+  included in diagnostic v7.
 - M16 allocation deltas are identical at 196608 live / 460800 peak bytes;
   M32 deltas are identical at 393216 / 921600 bytes. Residual delta is zero.
 - M16 and M32 outputs are exact, finite, BF16, shape/stride correct, and exact
@@ -166,10 +182,12 @@ recomputed audits are in
 - The compiled-N/K operation has a separate precompile/cache identity and only
   M16/M32 are prewarmed. The audit detects no JIT during capture or timing.
 
-Machine-readable details are in
-[`evidence/gpu-bundle-20260728-v6/summary.json`](evidence/gpu-bundle-20260728-v6/summary.json)
-and
-[`evidence/gpu-bundle-20260728-v6/runtime_contract.json`](evidence/gpu-bundle-20260728-v6/runtime_contract.json).
+Diagnostic machine-readable route and capture details are in
+[`evidence/gpu-bundle-20260728-v7/runtime_contract.json`](evidence/gpu-bundle-20260728-v7/runtime_contract.json).
+The task-local producer summary and analyzer log carrying the invalid
+1.00-eager acceptance disposition are deliberately excluded. The
+authoritative inherited performance document `apply_m32_eager.json` records
+the failed gate.
 
 ## False-identity re-audit
 
@@ -195,14 +213,17 @@ now requires:
 - dynamic stock N/K versus fixed candidate N6144/K16384 in every eager and
   graph kernel group.
 
-The v6 runtime audit proves those identities explicitly at M16 and M32,
-records one actual compiled-N/K launch under private `DECODE`, records zero
-`TARGET_VERIFY` and prefill hits, and proves both task-local and legacy context
-restoration. Adversarial CPU tests reject wrong M/family, an incorrect graph
-mutation target, missing default-off controls, stock/candidate aliasing,
+The v7 runtime audit proves those identities explicitly at M16 and M32,
+records one actual compiled-N/K launch and zero internal stock fallback under
+private `DECODE`, records zero `TARGET_VERIFY`/prefill hits with exactly one
+stock fallback each, and proves both task-local and legacy context
+restoration. It also binds the distinct
+`GEMM_NT_F8F8BF16_COMPILED_NK` cache identity and M16/M32 prewarm set.
+Adversarial CPU tests reject wrong flags, M/family/N/K, packed ABI, build
+capability, graph mutation target, stock/candidate tensor alias drift,
 reference delegation, retired schemas/commands, and stock-identical kernel
 profiles. Details are in
-[`evidence/gpu-bundle-20260728-v6/harness_identity_audit.json`](evidence/gpu-bundle-20260728-v6/harness_identity_audit.json)
+[`evidence/gpu-bundle-20260728-v7/harness_identity_audit.json`](evidence/gpu-bundle-20260728-v7/harness_identity_audit.json)
 and
 [`analysis/harness_identity_rejection.md`](analysis/harness_identity_rejection.md).
 
@@ -222,6 +243,10 @@ and
   the post-load bound runner prevent the earlier denominator-only Python tax.
 - The canonical V2 runner constructs only stock state. The task callable owns
   the separate configured candidate and cannot invoke `runtime.reference`.
+- Both `SGLANG_GLM52_OPT` and the task flag are pinned to zero at module
+  import, again before candidate loading, and again before runtime imports.
+- The candidate fails closed unless its method pointer is the exact production
+  dispatcher and SM100/JIT/packed-UE8M0/`compiled_dims` support are all true.
 - Graph input mutation selects `x_bf16` only for `fp8_linear_apply`; the
   existing packed-FP8 mutation target remains unchanged.
 - FakeTensor/meta and `torch.compile` custom-op coverage pass.
@@ -248,8 +273,10 @@ and
   `df71ab898ad46d28a52615f75ba360e298ecac9c`
 - Callable-owned exact-apply harness and adversarial tests:
   `369e275876fd43b2e84b65c6b847d193c05ce2ab`
-- Kernel-Harness commit measured by the accepted bundle:
-  `3fddde85b5eedb3c575ed46fb9e528456dad46a0`
+- Exact-dispatch/internal-fallback closure:
+  `19e0733fa08f535126d9f5978d9f88de6787c052`
+- Kernel-Harness commit measured by diagnostic v7:
+  `19e0733fa08f535126d9f5978d9f88de6787c052`
 - Kernel-Harness commit measured by the default-off control:
   `fb525d9ece5c84eeb10f7209afc47f6d1edbf532`
 - Independent default-off auditor:
@@ -272,43 +299,43 @@ CPU validation after the final source change:
   `--skip-task-projection` lane: pass;
 - default-off control unit tests: 5/5; accepted CPU and GPU artifacts pass
   independent source/raw-series/profiler/graph/JIT audit;
-- callable ownership/default-off/mutation/wrong-workload tests: 5/5;
-- false-identity/schema adversarial tests: 11/11; v6 passes the Git-bound
-  source/provenance/kernel audit and the explicit runtime identity audit at
-  M16/M32;
+- callable/flag/shape/tensor/build/dispatcher adversarial tests: 12/12;
+- false-identity/schema adversarial tests include a fail-closed campaign-gate
+  assertion; v7 passes the Git-bound source/provenance/kernel audit but is
+  rejected for promotion by its M32 eager performance result;
 - Python/shell compilation, targeted lint, diff checks, stock AST identity,
   and generic-runner zero-diff checks: pass.
 
 The unskipped task-projection check requires the configured GPU environment to
-render generated tensor tables; it passed inside the accepted single-GPU
+render generated tensor tables; it passed inside the diagnostic single-GPU
 wrapper (`24 task dirs are in sync`). No forbidden generated task or oracle
 file was modified.
 
 ## External boundary and artifacts
 
-The local host has four B200s and no GLM-5.2 checkpoint shards. It cannot run
-the immutable TP8/DP8/EP8 checkpoint server gate. A manual SGLang acceptance
-test has been added at
+The local host has four B200s and no GLM-5.2 checkpoint shards. A manual
+SGLang TP8/DP8/EP8 test remains available for a future candidate at
 `test/manual/8-gpu-models/test_glm52_attn_o_decode_direct_nk.py`; it contains
 only non-MTP launches, uses global B128/B256 for DP8 local M16/M32, alternates
 stock/candidate over three series, and keeps the feature disabled on the stock
-side. The exact command and trace checks are in
+side. It cannot rescue this candidate's already-failed local gate. The exact
+command and trace checks are in
 [`EXTERNAL_ACCEPTANCE.md`](EXTERNAL_ACCEPTANCE.md).
 
 Artifact map:
 
-- callable-owned canonical exact-apply V2 results and audits:
-  [`evidence/gpu-bundle-20260728-v6/`](evidence/gpu-bundle-20260728-v6/);
+- exact-dispatch diagnostic schema-v2 results and audits:
+  [`evidence/gpu-bundle-20260728-v7/`](evidence/gpu-bundle-20260728-v7/);
 - unmodified-HEAD/default-off raw control and independent audits:
   [`evidence/default-off-control-20260728-v1/`](evidence/default-off-control-20260728-v1/);
 - historical stale-driver rejection and live pointer/leaf proof:
   [`evidence/harness-identity-audit-20260728-v1/`](evidence/harness-identity-audit-20260728-v1/);
 - artifact hashes:
-  [`evidence/gpu-bundle-20260728-v6/SHA256SUMS`](evidence/gpu-bundle-20260728-v6/SHA256SUMS);
+  [`evidence/gpu-bundle-20260728-v7/SHA256SUMS`](evidence/gpu-bundle-20260728-v7/SHA256SUMS);
 - exact scheduler invocation:
-  [`evidence/gpu-bundle-20260728-v6/INVOCATION.txt`](evidence/gpu-bundle-20260728-v6/INVOCATION.txt);
+  [`evidence/gpu-bundle-20260728-v7/INVOCATION.txt`](evidence/gpu-bundle-20260728-v7/INVOCATION.txt);
 - exact task00 ancestry and CPU-gate record:
-  [`evidence/gpu-bundle-20260728-v6/INTEGRATION_GATE.txt`](evidence/gpu-bundle-20260728-v6/INTEGRATION_GATE.txt);
+  [`evidence/gpu-bundle-20260728-v7/INTEGRATION_GATE.txt`](evidence/gpu-bundle-20260728-v7/INTEGRATION_GATE.txt);
 - requirement-by-requirement completion audit:
   [`analysis/completion_audit.md`](analysis/completion_audit.md);
 - experiment history:
@@ -323,6 +350,7 @@ The earlier per-call ABI-dispatch bundle is retained under the task cache as
 claim. The prior v2 bundle is also cache/history-only and rejected because its
 patch-equivalent harness history did not contain the exact named task00
 commit. The schema-valid v3 bundle is historical but does not satisfy the
-final callable-owned design. Cache v4 failed eager non-regression, and mixed
-directory v5 is rejected. No performance number in this report comes from
-v1--v5. No remote state or installed package was modified.
+final callable-owned design. Cache v4 failed eager non-regression, mixed
+directory v5 is rejected, and v7 closes identity while failing M32 eager.
+The final decision uses v7 only as negative diagnostic evidence. The v6
+bundle is unchanged. No remote state or installed package was modified.

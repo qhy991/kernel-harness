@@ -1,9 +1,11 @@
 # External TP8/DP8/EP8 acceptance
 
-Task 27 is locally complete but not production-enabled. This gate requires one
-eight-B200 node with the real `zai-org/GLM-5.2-FP8` checkpoint. It is
-intentionally **non-MTP**: no EAGLE/speculative arguments are present, and
-`TARGET_VERIFY` is not part of the accepted workload.
+Task 27 finishes locally as `no-replacement` because M32 eager fails the
+uniform 1.03 performance gate. The command below is retained only as a future
+diagnostic recipe for a new source candidate; it is not a pending gate that
+can rescue the rejected result. It requires one eight-B200 node with the real
+`zai-org/GLM-5.2-FP8` checkpoint and is intentionally **non-MTP**: no
+EAGLE/speculative arguments are present, and `TARGET_VERIFY` is excluded.
 
 ## Exact command
 
@@ -12,8 +14,7 @@ Run from the task SGLang checkout at the measured/final commit
 bound after weight loading at
 `17629734140c2a0de24c09cdca897a5746785b59`; the later commits add the manual
 acceptance test, the real-MLA-call CPU reachability test, and the
-semantics-preserving low-overhead private context used by the accepted v6
-bundle:
+semantics-preserving low-overhead private context measured in diagnostic v7:
 
 ```bash
 cd /home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-direct-nk/sglang
@@ -80,8 +81,9 @@ The command succeeding is necessary but not sufficient. Retain its generated
 - Do not count a `TARGET_VERIFY` hit; task 27 requires it to remain stock.
 - Do not treat pure TP8/local K2048 as the candidate shape.
 - Do not substitute a four-rank TP4 diagnostic or a weightless synthetic run.
-- Do not turn the production default on unless this checkpoint-backed gate and
-  its trace audit both pass.
+- Do not run this gate to waive a failed local lane. A future candidate must
+  first pass every local 1.03 gate.
+- Do not turn the production default on unless all local gates and this
+  checkpoint-backed trace audit pass.
 
-If the gate fails, retain the current default-off source as negative evidence
-or revert it; the disposition becomes `no-replacement`, not a production win.
+The current disposition is already `no-replacement`; stock remains active.
