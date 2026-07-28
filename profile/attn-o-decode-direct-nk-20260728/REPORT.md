@@ -91,6 +91,39 @@ it is **false** because exact-layer eager M32 series 3 is 1.0263x. This is
 another reason the candidate is not enabled by default and no production
 performance claim is made.
 
+## Default-off control against unmodified HEAD
+
+The patched A/B performance workloads share two disabled-path costs that are
+not present at unmodified SGLang commit `0a723222...`: one missing-marker
+`getattr` around each MLA O call and one runner-identity comparison during
+post-load weight processing. A separate control therefore compares the exact
+base statement/method with the patched default-off statement/method.
+
+The CPU-only AB/BA/AB control did not initialize CUDA. Its maximum positive
+series-median deltas were 26.7611 ns for the O-call branch (250 ns budget) and
+92.90197 ns for the one-time weight-processing comparison (1000 ns budget).
+
+One scheduler-wrapper invocation then retained M16/M32, all three AB/BA/AB
+series, profiler captures, and independent graph captures on the same
+physical B200:
+
+| Bucket | Three HEAD / patched-default-off median speedups | Floor | Result |
+|---|---|---:|---|
+| M16 | 1.001388 / 1.000780 / 0.994735 | 0.97 | pass |
+| M32 | 1.003028 / 0.993755 / 0.989964 | 0.97 | pass |
+
+The worst observed delta was a 1.00% slowdown. Both sides returned exact
+output, launched the same two profiler kernels, captured the same two graph
+kernel nodes, and showed no timed JIT/import/cache activity. The feature and
+legacy flags were zero. This is a focused statement/method control, not an
+unmodified-checkout checkpoint server benchmark; it prevents the patched
+denominator from hiding default-off host overhead without overstating
+production coverage.
+
+Raw samples, source identities, invocation, hashes, and independently
+recomputed audits are in
+[`evidence/default-off-control-20260728-v1/`](evidence/default-off-control-20260728-v1/).
+
 ## Fairness, graph, and fallback audits
 
 - Stock `Fp8LinearMethod.apply` and
@@ -157,6 +190,10 @@ and
   `df71ab898ad46d28a52615f75ba360e298ecac9c`
 - Kernel-Harness commit measured by the accepted bundle:
   `30c5ad24d5372d907163109cbfc9cab92d2388f4`
+- Kernel-Harness commit measured by the default-off control:
+  `fb525d9ece5c84eeb10f7209afc47f6d1edbf532`
+- Independent default-off auditor:
+  `9a841528088a997f04affc39a96affbce0ceff3f`
 - DeepGEMM distribution: `sgl-deep-gemm 0.1.4`; loaded
   `deep_gemm/_C.so` SHA-256
   `0901459aa5687df50b030f1516d1de38afb24ed920d060583d932fb465f70a07`
@@ -171,6 +208,8 @@ CPU validation after the final source change:
 - testbench structural selftest: 24 tasks, 0 problems;
 - harness verification with the documented CPU-only
   `--skip-task-projection` lane: pass;
+- default-off control unit tests: 5/5; accepted CPU and GPU artifacts pass
+  independent source/raw-series/profiler/graph/JIT audit;
 - Python/shell compilation, targeted lint, diff checks, stock AST identity,
   and generic-runner zero-diff checks: pass.
 
@@ -193,6 +232,8 @@ Artifact map:
 
 - post-task00 V2 results and audits:
   [`evidence/gpu-bundle-20260728-v3/`](evidence/gpu-bundle-20260728-v3/);
+- unmodified-HEAD/default-off raw control and independent audits:
+  [`evidence/default-off-control-20260728-v1/`](evidence/default-off-control-20260728-v1/);
 - artifact hashes:
   [`evidence/gpu-bundle-20260728-v3/SHA256SUMS`](evidence/gpu-bundle-20260728-v3/SHA256SUMS);
 - exact scheduler invocation:

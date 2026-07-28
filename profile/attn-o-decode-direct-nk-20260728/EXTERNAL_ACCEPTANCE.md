@@ -67,6 +67,10 @@ The command succeeding is necessary but not sufficient. Retain its generated
    series.
 6. With the flag off, all launches are stock. Pure attention TP8/local K2048
    must remain stock even with the flag on.
+7. Retain the focused unmodified-HEAD/default-off control in
+   `evidence/default-off-control-20260728-v1/`. If a checkpoint server shows a
+   flag-off regression, compare unmodified `0a723222...` with patched flag-off
+   before promotion; the candidate A/B alone cannot dismiss shared overhead.
 
 ## Explicit exclusions
 

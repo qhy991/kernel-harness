@@ -81,6 +81,33 @@
   `SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK` (its default), or revert
   `176297341`.
 
+## E3: default-off control against unmodified HEAD
+
+- **Question:** do the missing-marker `getattr` in every MLA O call and the
+  startup runner-identity comparison regress an unmodified SGLang HEAD even
+  though both are shared by the patched stock/candidate performance A/B?
+- **Control:** pin base source to `0a723222...`; compare its exact direct
+  O-call statement with the patched flag-off statement around the same packed
+  stock M16/M32 projection. Compile the exact base weight-processing method
+  from Git and compare it with the patched method with their common requant
+  body stubbed.
+- **CPU result:** three AB/BA/AB series; maximum positive median delta
+  26.7611 ns per O-call branch and 92.90197 ns per startup weight-processing
+  call, within fixed 250 ns / 1000 ns budgets. CUDA remained uninitialized.
+- **B200 result:** M16 speedups
+  1.001388/1.000780/0.994735 and M32
+  1.003028/0.993755/0.989964, all above the fixed 0.97 no-regression floor.
+  Output is exact and each side has the same two profiler events and two graph
+  nodes with no timed JIT/import/cache activity.
+- **Fairness:** all series and captures ran in one scheduler-wrapper
+  invocation on physical GPU 1. Source/AST identity, raw paired metrics,
+  thresholds, graph/profiler equality, and JIT cleanliness were recomputed by
+  an independent auditor.
+- **Decision:** pass the focused default-off control. Retain production
+  default off; this does not replace the checkpoint server gate.
+- **Evidence:**
+  `evidence/default-off-control-20260728-v1/`.
+
 ## Contract corrections incorporated before E2
 
 - Replaced the unreachable `Glm4MoeAttention` idea with the real
@@ -104,7 +131,7 @@
 
 ## Pending external experiment
 
-### E3: non-MTP TP8/DP8/EP8 checkpoint server
+### E4: non-MTP TP8/DP8/EP8 checkpoint server
 
 - **Hypothesis:** DP attention gives attention TP1/local K16384, so exact
   DECODE M16/M32 reaches E2 while pure attention TP8/local K2048 remains stock.
@@ -116,5 +143,5 @@
   throughput/latency distributions, and positive containing-server impact.
 - **Status:** unavailable here (four B200s, no weights). See
   `EXTERNAL_ACCEPTANCE.md`.
-- **Promotion rule:** only a complete E3 pass may turn the default on. MTP and
+- **Promotion rule:** only a complete E4 pass may turn the default on. MTP and
   `TARGET_VERIFY` remain outside this candidate's claim.

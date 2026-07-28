@@ -17,14 +17,16 @@ initialize CUDA or modify the benchmark results.
 | frozen V2 Kernel-Harness commit | `c1c48c3d1e826c243727ed45d52ef8dbfeb3f701` |
 | exact-apply task extension | `4b65c03545ae3836f25997916b49dbc46daa5409` |
 | measured Kernel-Harness commit | `30c5ad24d5372d907163109cbfc9cab92d2388f4`, with exact `c1c48c3...` ancestry |
-| SGLang benchmark source | `17629734140c2a0de24c09cdca897a5746785b59` |
-| SGLang final focused-test source | `e57b4048a0b823e51baa48cd02a44290e4a3e9ea` |
+| default-off control Kernel-Harness source | `fb525d9ece5c84eeb10f7209afc47f6d1edbf532`, with exact `c1c48c3...` ancestry |
+| independent default-off auditor | `9a841528088a997f04affc39a96affbce0ceff3f` |
+| SGLang measured/final source | `e57b4048a0b823e51baa48cd02a44290e4a3e9ea` |
 
 The named task-10 report, experiment ledger, raw paired results, graph
 evidence, NCU, SASS, and candidate patch were audited in place as read-only
 evidence. Their fixed-N/K winner and rejected registry/repacking/Triton
 variants were continued rather than rerun. The task-00 evidence was not
-copied; its validated V2 contract was integrated by patch-equivalent commit.
+copied; its exact validated V2 commit was integrated as an ancestor before
+accepted timing.
 
 ## Plan and review-blocker matrix
 
@@ -49,6 +51,7 @@ copied; its validated V2 contract was integrated by patch-equivalent commit.
 | Three alternating same-GPU series | Each of eight workloads has three same-process AB/BA/AB series, warmup 5, repeat 20, 40 ordered samples per series, on one physical B200. The complete portfolio and profiler ran in one scheduler wrapper call recorded in `evidence/gpu-bundle-20260728-v3/INVOCATION.txt`. | pass |
 | Device-code identity | Captured kernel names distinguish candidate fixed N6144/K16384 from stock dynamic N0/K0 while preserving the quantizer and graph topology. Prior NCU/SASS evidence was reused; no broad new profiler portfolio was launched. | pass |
 | Frozen V2 dependency | Exact `c1c48c3...` is an ancestor of measured commit `30c5ad2...`. Task00's complete CPU verifier and all standalone contract gates passed before the wrapper invocation. All eight post-integration results pass the schema-v2 auditor. | pass |
+| Default-off control vs unmodified HEAD | Exact base statement/method source is pinned to `0a723222...`; patched measurement is `e57b4048...`. CPU AB/BA/AB shows at most +26.7611 ns per MLA O call and +92.90197 ns once during weight processing. One held-B200 wrapper gives M16 1.001388/1.000780/0.994735 and M32 1.003028/0.993755/0.989964 against a 0.97 floor, exact outputs, identical two-event/two-node profiles, and no timed JIT. Independent audit recomputes all metrics from raw samples. | pass |
 | Default-off and production gate | `SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK` defaults false. A manual, checkpoint-backed, non-MTP TP8/DP8/EP8 gate and trace checklist are committed; TARGET_VERIFY is explicitly excluded. | pass locally / external pending |
 | Source/resource discipline | Only the two authorized worktrees contain source/test/evidence changes. Installed packages and remote state are unchanged. Root remained 18 GiB free; the bundle checks the 8-GiB floor before every expanding step. | pass |
 
@@ -74,6 +77,11 @@ The authoritative machine-readable records are
 `runtime_contract.json`, the eight raw JSON files, and their eight auditor
 outputs. `SHA256SUMS` covers the selected bundle.
 
+The denominator-only control is independently retained under
+`evidence/default-off-control-20260728-v1/`. Its raw CPU and GPU artifacts are
+byte-identical to the accepted cache records, and its `SHA256SUMS` covers the
+invocation, source-bound explanation, and audit reports.
+
 The pre-ancestry v2 bundle is not accepted evidence and was removed from the
 task branch. It remains cache/history-only as a rejected integration attempt.
 
@@ -88,6 +96,8 @@ After the final source-only reachability test:
 - serving-native selftest: 42 workloads;
 - testbench structural selftest: 24 tasks, 0 problems;
 - CPU-only harness verifier with `--skip-task-projection`: pass;
+- default-off control unit tests: 5/5; accepted CPU and GPU records pass the
+  independent raw-series/source/profiler/graph/JIT auditor;
 - Python and shell syntax, targeted lint, stock AST identity, generic-runner
   zero-diff, evidence hashes/audits, and clean-tree checks: pass.
 

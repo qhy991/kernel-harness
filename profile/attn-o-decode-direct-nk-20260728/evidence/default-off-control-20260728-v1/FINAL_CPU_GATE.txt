@@ -1,0 +1,21 @@
+Final frozen-V2 CPU verification: PASS
+Captured UTC: 2026-07-28T18:31:11Z
+CUDA_VISIBLE_DEVICES: 9 (no visible GPU)
+Command:
+  python3 testbench/bin/verify_harness.py --skip-task-projection --json
+
+Result:
+  ok=true
+  py_compile: pass
+  testbench structural selftest: 24 tasks, 0 problems
+  serving-native selftest: 42 fixed workloads
+  serving_native.test_contract_v2: 30/30
+  knowledge lint/index/distill: pass
+  scoped diff check: pass
+  historical result audit: 0 invalid
+
+The normal pointer audit reported the documented advisory that
+`runs/index.jsonl` is absent in this result-free worktree. It did not fail the
+complete CPU verifier. Exact task00 commit
+`c1c48c3d1e826c243727ed45d52ef8dbfeb3f701` was an ancestor of verifier
+commit `9a841528088a997f04affc39a96affbce0ceff3f`.
