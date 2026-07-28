@@ -14,7 +14,7 @@
 
 ## Source hypothesis
 
-The current CuTe-DSL TGV body already uses one-SM `tcgen05`, TMEM FP32
+The current CuTe-DSL 4.5.2 TGV body already uses one-SM `tcgen05`, TMEM FP32
 accumulation, TMA loads, and an epilogue parameterized by C dtype. Task 31
 therefore reuses that kernel body but supplies a dedicated exact-shape FP32-C
 compile path. The first portfolio is bounded to:
@@ -34,15 +34,29 @@ strides, tactic, and layout.
 
 - campaign Python environment imports `cutlass` and `cuda.bindings.driver`
 - Torch `2.11.0+cu130`, Triton `3.6.0`, cuda-python `13.3.1`
-- Kernel-Harness Task 31 plus graph-v2 tests: 46 passed
+- reached `nvidia-cutlass-dsl` and `nvidia-cutlass-dsl-libs-cu13` are both
+  `4.5.2`, matching SGLang's `python/pyproject.toml`; the separate C++ CUTLASS
+  4.2.1 capability tree is not the implementation imported by this candidate
+- the pre-import tree gate covers 304 regular files:
+  - `nvidia-cutlass-dsl`: 7 files, 25,187 bytes,
+    `2ad5f54ffc68dc07ffab61cfc32cb0bbc3c95e443f2feaf9b01b39dd94eaa5ec`
+  - `nvidia-cutlass-dsl-libs-cu13`: 201 files, 196,873,122 bytes,
+    `e8d4f870da9be2845d3153b7b3e4b765e6b333fbe7932d03cf27ae1d3162b825`
+  - `cuda-bindings`: 96 files, 24,725,166 bytes,
+    `f24d3784c9b02326a4841fa14d10319633352ad996e888099e562f8a0491adca`
+- Kernel-Harness Task 31 plus graph-v2 tests: 47 passed
 - serving-native structural self-test: 44 fixed workloads
 - changed Kernel-Harness files pass Ruff lint and `git diff --check`
 - new SGLang kernel/dispatch/test files pass Ruff lint, Python compilation,
   and `git diff --check`
 - adversarial timing fixture proves a failing BA stratum cannot be hidden by
   pooled, order-balanced, AB, or diagnostic paired aggregates
+- every promotion lane requires exactly 50 alternating pairs in each of three
+  independent series
 - the mandatory A-D tactic is frozen at candidate import, persisted in the
-  result, and the candidate hashes all four SGLang implementation sources
+  result together with complete JIT distribution-tree identities, and the
+  candidate hashes all four SGLang implementation sources, the pinned Python
+  dependency manifest, and the distribution-tree verifier
 - explicit candidate import failure propagates without a stock call
 - unsupported M selects stock before candidate import
 - leaf eager audit rejects an extra helper/copy kernel

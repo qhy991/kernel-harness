@@ -31,6 +31,26 @@ from serving_native.workloads import WORKLOADS, as_dict
 
 CALLABLE_CANDIDATE_API = "callable_v1"
 TRUSTED_CONFIG_CANDIDATE_API = "reference_with_config_v1"
+TASK31_DISTRIBUTION_TREES = {
+    "nvidia-cutlass-dsl": {
+        "version": "4.5.2",
+        "tree_sha256": "2ad5f54ffc68dc07ffab61cfc32cb0bbc3c95e443f2feaf9b01b39dd94eaa5ec",
+        "file_count": 7,
+        "total_bytes": 25187,
+    },
+    "nvidia-cutlass-dsl-libs-cu13": {
+        "version": "4.5.2",
+        "tree_sha256": "e8d4f870da9be2845d3153b7b3e4b765e6b333fbe7932d03cf27ae1d3162b825",
+        "file_count": 201,
+        "total_bytes": 196873122,
+    },
+    "cuda-bindings": {
+        "version": "13.3.1",
+        "tree_sha256": "f24d3784c9b02326a4841fa14d10319633352ad996e888099e562f8a0491adca",
+        "file_count": 96,
+        "total_bytes": 24725166,
+    },
+}
 
 
 class Findings:
@@ -742,6 +762,32 @@ def _audit_frozen_stock_environment(
     )
 
 
+def _audit_minimum_pairs(
+    findings: Findings,
+    canonical_workload: dict[str, Any],
+    run: dict[str, Any],
+) -> None:
+    if canonical_workload.get("family") != "router_logit_gemm":
+        return
+    params = canonical_workload.get("params")
+    minimum_pairs = (
+        params.get("minimum_pairs_per_series") if _mapping(params) else None
+    )
+    findings.require(
+        isinstance(minimum_pairs, int)
+        and not isinstance(minimum_pairs, bool)
+        and minimum_pairs == 50,
+        "Task 31 minimum pair-count contract is invalid",
+    )
+    findings.require(
+        isinstance(run.get("repeat"), int)
+        and not isinstance(run.get("repeat"), bool)
+        and isinstance(minimum_pairs, int)
+        and run["repeat"] >= minimum_pairs,
+        "Task 31 run.repeat is below 50 alternating pairs",
+    )
+
+
 def _audit_performance_estimates(
     findings: Findings,
     recorded: Any,
@@ -1415,6 +1461,7 @@ def audit_document(
                 "reported workload does not match the canonical WORKLOADS registry",
             )
             workload_hash = canonical_sha256(canonical_workload)
+            _audit_minimum_pairs(findings, canonical_workload, run)
 
     execution_value = result.get("execution")
     execution: dict[str, Any] = execution_value if _mapping(execution_value) else {}
@@ -1567,7 +1614,10 @@ def audit_document(
                 _mapping(configuration)
                 and configuration.get("tactic") in ("A", "B", "C", "D")
                 and configuration.get("stock_algorithm") == "cublas"
-                and set(configuration) == {"tactic", "stock_algorithm"},
+                and configuration.get("distribution_trees")
+                == TASK31_DISTRIBUTION_TREES
+                and set(configuration)
+                == {"tactic", "stock_algorithm", "distribution_trees"},
                 "Task 31 candidate configuration is missing or ambiguous",
             )
         candidate_artifact = by_role.get("candidate")

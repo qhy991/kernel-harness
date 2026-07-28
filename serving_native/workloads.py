@@ -116,6 +116,7 @@ def _add_decode_bucket(m: int) -> None:
         performance_estimator_contract=(
             "strict_four_estimator_every_series_1p03_v1"
         ),
+        minimum_pairs_per_series=50,
         graph_node_contract="exact_target_substitution_v1",
     )
     for boundary in ("leaf", "region"):

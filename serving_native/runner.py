@@ -1752,6 +1752,12 @@ def run_task(args: argparse.Namespace) -> int:
             f"{workload.name} supports execution modes "
             f"{', '.join(workload.execution_modes)}, not {execution_mode}"
         )
+    minimum_pairs = int(workload.params.get("minimum_pairs_per_series", 2))
+    if args.repeat < minimum_pairs:
+        raise RuntimeError(
+            f"{workload.name} requires at least {minimum_pairs} alternating "
+            f"A/B pairs per series, not {args.repeat}"
+        )
     candidate_path = args.candidate or str(HERE / "candidates" / "reference.py")
     candidate_module = _load_candidate(candidate_path)
     assert candidate_module is not None
@@ -2118,7 +2124,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--task", choices=tuple(WORKLOADS))
     parser.add_argument("--candidate")
     parser.add_argument("--warmup", type=int, default=3)
-    parser.add_argument("--repeat", type=int, default=10)
+    parser.add_argument("--repeat", type=int, default=50)
     parser.add_argument("--series", type=int, default=MIN_REQUIRED_SERIES)
     parser.add_argument(
         "--execution-mode",

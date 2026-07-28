@@ -63,6 +63,7 @@ class Task31WorkloadContractTest(unittest.TestCase):
             self.assertEqual(params["input_dtype"], "bfloat16")
             self.assertEqual(params["output_dtype"], "float32")
             self.assertEqual(params["stock_algorithm"], "cublas")
+            self.assertEqual(params["minimum_pairs_per_series"], 50)
             self.assertEqual(
                 params["performance_estimator_contract"],
                 "strict_four_estimator_every_series_1p03_v1",
@@ -111,14 +112,44 @@ class Task31WorkloadContractTest(unittest.TestCase):
         )
         assert spec is not None and spec.loader is not None
         module = importlib.util.module_from_spec(spec)
-        with mock.patch.dict(os.environ, {"TASK31_ROUTER_TACTIC": "C"}):
+        with (
+            mock.patch.dict(os.environ, {"TASK31_ROUTER_TACTIC": "C"}),
+            mock.patch(
+                "serving_native.package_provenance.distribution_tree_record",
+                side_effect=lambda name: audit_result.TASK31_DISTRIBUTION_TREES[
+                    name
+                ],
+            ),
+        ):
             spec.loader.exec_module(module)
         self.assertEqual(
             module.CANDIDATE_CONFIGURATION,
-            {"tactic": "C", "stock_algorithm": "cublas"},
+            {
+                "tactic": "C",
+                "stock_algorithm": "cublas",
+                "distribution_trees": audit_result.TASK31_DISTRIBUTION_TREES,
+            },
         )
-        self.assertEqual(len(module.ARTIFACT_PATHS), 4)
+        self.assertEqual(len(module.ARTIFACT_PATHS), 6)
         self.assertTrue(all(Path(item).is_file() for item in module.ARTIFACT_PATHS))
+
+    def test_fifty_pair_contract_is_fail_closed(self) -> None:
+        workload = WORKLOADS["router_logit_gemm_decode_m16_leaf"]
+        findings = audit_result.Findings()
+        audit_result._audit_minimum_pairs(
+            findings,
+            {
+                "family": workload.family,
+                "params": dict(workload.params),
+            },
+            {"repeat": 49},
+        )
+        self.assertTrue(
+            any(
+                "below 50 alternating pairs" in error
+                for error in findings.errors
+            )
+        )
 
     def test_leaf_eager_auditor_rejects_extra_kernel(self) -> None:
         def profile(names: list[str]) -> dict[str, object]:
@@ -240,6 +271,7 @@ class Task31SourceContractTest(unittest.TestCase):
         source = ROUTER_SOURCE.read_text()
         for required in (
             "ROUTER_LOGIT_BUILD_IDENTITY",
+            "ROUTER_LOGIT_CUTLASS_DSL_VERSION",
             "get_device_sm()",
             "str(out.dtype)",
             "tuple(out.stride())",
