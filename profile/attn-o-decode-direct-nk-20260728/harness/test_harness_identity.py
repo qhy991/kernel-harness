@@ -63,25 +63,31 @@ class HarnessIdentityTest(unittest.TestCase):
             audit["errors"],
         )
 
-    def test_current_v6_documents_pass_inherited_v2_schema(self) -> None:
+    def test_historical_v6_documents_pass_inherited_v2_schema(self) -> None:
         for name, (filename, _workload, _boundary, _mode) in RESULTS.items():
             with self.subTest(result=name):
                 document = json.loads((self.bundle / filename).read_text())
-                audit = audit_document(document, verify_files=True)
+                # v6 is retained as historical schema-v2 evidence; its
+                # artifacts are Git-bound by audit_bundle rather than compared
+                # with the now-hardened working-tree files.
+                audit = audit_document(document, verify_files=False)
                 self.assertTrue(audit["valid"], audit["errors"])
                 self.assertEqual(
                     audit["performance_gate_passed"],
                     document["aggregate"]["performance_gate_passed"],
                 )
 
-    def test_current_v6_passes_git_bound_identity_audit(self) -> None:
+    def test_v6_pre_exact_dispatch_contract_is_not_promotable(self) -> None:
         audit = audit_bundle(self.bundle)
-        self.assertTrue(audit["valid"], audit["errors"])
-        for m in ("16", "32"):
-            self.assertEqual(
-                audit["runtime_contract"]["buckets"][m]["identity_detail"],
-                "explicit",
-            )
+        self.assertFalse(audit["valid"])
+        self.assertTrue(
+            any(
+                "runner contract" in error
+                or "compiled_nk_cache_identity" in error
+                for error in audit["errors"]
+            ),
+            audit["errors"],
+        )
 
     def test_retired_custom_schema_cannot_be_promoted_by_v2_auditor(self) -> None:
         for schema in STALE_SCHEMAS:
@@ -161,15 +167,23 @@ class HarnessIdentityTest(unittest.TestCase):
         for required in (
             '"methods_distinct"',
             '"stock_runner_is_exact_stock"',
-            '"candidate_runner_is_private"',
+            '"candidate_runner_is_exact_dispatch"',
             '"runner_callables_distinct"',
+            '"sm100"',
+            '"packed_ue8m0"',
+            '"compiled_dims_supported"',
             '"candidate_callable_cached_layer"',
             '"candidate_callable_has_no_reference_api"',
             "w8a8_block_fp8_matmul_deepgemm_compiled_nk",
             '"compiled_nk_launch_identity"',
+            '"internal_stock_fallback_count"',
+            '"compiled_nk_cache_identity"',
             'inputs["x_bf16"]',
         ):
             self.assertIn(required, runtime_audit)
+        self.assertFalse(
+            list((HERE / "__pycache__").glob("validation_driver*.pyc"))
+        )
 
     def test_task_cache_contains_no_retired_driver_artifact(self) -> None:
         cache = Path(

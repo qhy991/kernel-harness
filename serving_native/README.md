@@ -107,9 +107,11 @@ weight ABI while moving the measured boundary up to the real BF16
 allow eager and `cuda_graph`; the original `linear_attn_o_decode_*` workloads
 remain the independently audited packed-GEMM leaf controls.
 
-The runner pins the reference process to `SGLANG_GLM52_OPT=0` after consuming
-any worker side-channel env file, so a stale deployment configuration cannot
-silently replace the baseline.
+Before loading any candidate or SGLang module, the runner pins both
+`SGLANG_GLM52_OPT=0` and
+`SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK=0`. Runtime setup repeats the pin
+before its imports and after consuming any worker side-channel env file, so a
+stale deployment configuration cannot silently replace the baseline.
 
 ## Candidate contract
 

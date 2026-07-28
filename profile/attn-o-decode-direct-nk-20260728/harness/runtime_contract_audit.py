@@ -108,7 +108,7 @@ def _audit_bucket(m: int) -> dict[str, Any]:
         raise AssertionError("task candidate did not load")
     candidate_layer = candidate_module.get_candidate_layer(inputs, runtime)
     stock_input = inputs["x_bf16"]
-    candidate_input = inputs["x_bf16"]
+    candidate_input = candidate_layer._serving_native_x_bf16
 
     def stock():
         return stock_layer.quant_method.apply(stock_layer, stock_input)
@@ -121,9 +121,13 @@ def _audit_bucket(m: int) -> dict[str, Any]:
 
     def audited_mode(mode):
         hits = 0
+        internal_stock_fallbacks = 0
         launches = []
         compiled_original = (
             fp8_utils.w8a8_block_fp8_matmul_deepgemm_compiled_nk
+        )
+        stock_fallback_original = (
+            fp8_utils.deepgemm_w8a8_block_fp8_linear_with_fallback
         )
 
         def counted(*args, **kwargs):
@@ -158,7 +162,15 @@ def _audit_bucket(m: int) -> dict[str, Any]:
             )
             return compiled_original(*args, **kwargs)
 
+        def counted_stock_fallback(*args, **kwargs):
+            nonlocal internal_stock_fallbacks
+            internal_stock_fallbacks += 1
+            return stock_fallback_original(*args, **kwargs)
+
         fp8_utils.w8a8_block_fp8_matmul_deepgemm_compiled_nk = counted
+        fp8_utils.deepgemm_w8a8_block_fp8_linear_with_fallback = (
+            counted_stock_fallback
+        )
         try:
             reference = stock()
             observed = candidate(mode)
@@ -166,21 +178,35 @@ def _audit_bucket(m: int) -> dict[str, Any]:
             fp8_utils.w8a8_block_fp8_matmul_deepgemm_compiled_nk = (
                 compiled_original
             )
+            fp8_utils.deepgemm_w8a8_block_fp8_linear_with_fallback = (
+                stock_fallback_original
+            )
         comparison = _compare(torch, reference, observed)
         del reference, observed
-        return hits, launches, comparison
+        return hits, launches, internal_stock_fallbacks, comparison
 
     previous_mode = get_forward_mode()
     previous_m = get_forward_m()
     set_forward_mode(ForwardMode.EXTEND, 777)
     try:
-        decode_hits, decode_launches, eager_compare = audited_mode(ForwardMode.DECODE)
-        target_hits, target_launches, target_compare = audited_mode(
-            ForwardMode.TARGET_VERIFY
-        )
-        prefill_hits, prefill_launches, prefill_compare = audited_mode(
-            ForwardMode.EXTEND
-        )
+        (
+            decode_hits,
+            decode_launches,
+            decode_internal_stock_fallbacks,
+            eager_compare,
+        ) = audited_mode(ForwardMode.DECODE)
+        (
+            target_hits,
+            target_launches,
+            target_internal_stock_fallbacks,
+            target_compare,
+        ) = audited_mode(ForwardMode.TARGET_VERIFY)
+        (
+            prefill_hits,
+            prefill_launches,
+            prefill_internal_stock_fallbacks,
+            prefill_compare,
+        ) = audited_mode(ForwardMode.EXTEND)
 
         default_stream = torch.cuda.current_stream()
         side_stream = torch.cuda.Stream()
@@ -218,7 +244,12 @@ def _audit_bucket(m: int) -> dict[str, Any]:
             "methods_distinct": (
                 stock_layer.quant_method is not candidate_layer.quant_method
             ),
-            "input_shared": stock_input is candidate_input is inputs["x_bf16"],
+            "input_shared": (
+                stock_input
+                is candidate_input
+                is inputs["x_bf16"]
+                is stock_layer._serving_native_x_bf16
+            ),
             "weight_shared": (
                 stock_layer.weight
                 is candidate_layer.weight
@@ -233,18 +264,17 @@ def _audit_bucket(m: int) -> dict[str, Any]:
                 stock_runner
                 is fp8_utils.deepgemm_w8a8_block_fp8_linear_with_fallback
             ),
-            "candidate_runner_is_private": isinstance(
-                candidate_runner,
-                fp8_utils.Glm52AttnODecodeDirectNkRunner,
+            "candidate_runner_is_exact_dispatch": (
+                candidate_runner
+                is fp8_utils.deepgemm_w8a8_block_fp8_linear_attn_o_decode_direct_nk_dispatch
             ),
             "runner_callables_distinct": candidate_runner is not stock_runner,
-            "candidate_runner_weight_bound": (
-                getattr(candidate_runner, "_weight", None)
-                is candidate_layer.weight
+            "sm100": bool(fp8_utils._is_sm100_supported),
+            "packed_ue8m0": bool(
+                fp8_utils.deep_gemm_wrapper.DEEPGEMM_SCALE_UE8M0
             ),
-            "candidate_runner_weight_scale_bound": (
-                getattr(candidate_runner, "_weight_scale", None)
-                is candidate_layer.weight_scale_inv
+            "compiled_dims_supported": bool(
+                fp8_utils.deep_gemm_wrapper.DEEPGEMM_SUPPORTS_COMPILED_DIMS
             ),
             "candidate_marker": (
                 candidate_layer._glm52_attn_o_decode_direct_nk is True
@@ -279,26 +309,41 @@ def _audit_bucket(m: int) -> dict[str, Any]:
                 "weight_scale": _tensor_meta(inputs["weight_scale"]),
             },
             "runner_identity": runner_identity,
-            # Retain the compact field for compatibility with the accepted v3
-            # bundle while making every constituent assertion explicit above.
-            "runner_is_layer_private": runner_identity["pass"],
+            "runner_contract_pass": runner_identity["pass"],
             "decode": {
                 "direct_hit_count": decode_hits,
+                "internal_stock_fallback_count": (
+                    decode_internal_stock_fallbacks
+                ),
                 "compiled_nk_launch_identity": decode_launch_identity,
                 "compiled_nk_launches": decode_launches,
                 "output": eager_compare,
             },
             "target_verify": {
                 "direct_hit_count": target_hits,
+                "internal_stock_fallback_count": (
+                    target_internal_stock_fallbacks
+                ),
                 "compiled_nk_launches": target_launches,
                 "output": target_compare,
-                "stock_fallback": target_hits == 0 and target_compare["exact"],
+                "stock_fallback": (
+                    target_hits == 0
+                    and target_internal_stock_fallbacks == 1
+                    and target_compare["exact"]
+                ),
             },
             "prefill": {
                 "direct_hit_count": prefill_hits,
+                "internal_stock_fallback_count": (
+                    prefill_internal_stock_fallbacks
+                ),
                 "compiled_nk_launches": prefill_launches,
                 "output": prefill_compare,
-                "stock_fallback": prefill_hits == 0 and prefill_compare["exact"],
+                "stock_fallback": (
+                    prefill_hits == 0
+                    and prefill_internal_stock_fallbacks == 1
+                    and prefill_compare["exact"]
+                ),
             },
             "legacy_and_task_context_restored": context_restored,
             "nondefault_stream": {
@@ -317,12 +362,15 @@ def _audit_bucket(m: int) -> dict[str, Any]:
         result["pass"] = bool(
             runner_identity["pass"]
             and decode_hits == 1
+            and decode_internal_stock_fallbacks == 0
             and decode_launch_identity
             and eager_compare["exact"]
             and target_hits == 0
+            and target_internal_stock_fallbacks == 1
             and not target_launches
             and target_compare["exact"]
             and prefill_hits == 0
+            and prefill_internal_stock_fallbacks == 1
             and not prefill_launches
             and prefill_compare["exact"]
             and context_restored
@@ -348,6 +396,7 @@ def main() -> int:
     import sglang
     import torch
     from sglang.srt.layers import deep_gemm_wrapper
+    from sglang.srt.layers.deep_gemm_wrapper import compile_utils
 
     root = REPO_ROOT
     sglang_root = Path(sglang.__file__).resolve().parents[2]
@@ -397,6 +446,19 @@ def main() -> int:
                 deep_gemm_wrapper.DEEPGEMM_SUPPORTS_COMPILED_DIMS
             ),
         },
+        "compiled_nk_cache_identity": {
+            "kernel_type": (
+                compile_utils.DeepGemmKernelType.GEMM_NT_F8F8BF16_COMPILED_NK.name
+            ),
+            "distinct_from_stock": (
+                compile_utils.DeepGemmKernelType.GEMM_NT_F8F8BF16_COMPILED_NK
+                != compile_utils.DeepGemmKernelType.GEMM_NT_F8F8BF16
+            ),
+            "compiled_dims": "nk",
+            "n": 6144,
+            "k": 16384,
+            "m_buckets": [16, 32],
+        },
         "prewarmed_compiled_nk_buckets": [16, 32],
         "buckets": buckets,
     }
@@ -405,6 +467,11 @@ def main() -> int:
         and payload["build"]["blackwell"]
         and payload["build"]["packed_ue8m0"]
         and payload["build"]["compiled_dims_supported"]
+        and payload["compiled_nk_cache_identity"]["distinct_from_stock"]
+        and payload["compiled_nk_cache_identity"]["kernel_type"]
+        == "GEMM_NT_F8F8BF16_COMPILED_NK"
+        and payload["compiled_nk_cache_identity"]["compiled_dims"] == "nk"
+        and payload["compiled_nk_cache_identity"]["m_buckets"] == [16, 32]
         and all(bucket["pass"] for bucket in buckets.values())
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)

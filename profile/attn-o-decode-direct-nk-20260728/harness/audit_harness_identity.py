@@ -118,6 +118,16 @@ def _source_contract(runner_source: str, candidate_source: str) -> dict[str, Any
             None,
             "_pin_glm52_reference_flags",
         )
+        runtime_init = _function_source(
+            runner_source,
+            "Runtime",
+            "__init__",
+        )
+        run_task = _function_source(
+            runner_source,
+            None,
+            "run_task",
+        )
         reference = _function_source(runner_source, "Runtime", "reference")
         candidate_build = _function_source(
             candidate_source,
@@ -137,6 +147,7 @@ def _source_contract(runner_source: str, candidate_source: str) -> dict[str, Any
         "runner owns only stock layer": (
             "stock_layer = SimpleNamespace(" in build
             and "quant_method=stock_method" in build
+            and "_serving_native_x_bf16=x_bf16" in build
             and "candidate_layer" not in build
         ),
         "runner exports exact shared state": (
@@ -152,6 +163,19 @@ def _source_contract(runner_source: str, candidate_source: str) -> dict[str, Any
         "both reference flags pinned off": (
             'os.environ["SGLANG_GLM52_OPT"] = "0"' in pin_flags
             and 'os.environ[GLM52_ATTN_O_DIRECT_NK_FLAG] = "0"' in pin_flags
+        ),
+        "both flags pinned before imports and runtime setup": (
+            0
+            <= runner_source.find("\n_pin_glm52_reference_flags()\n")
+            < runner_source.find(
+                "\nfrom serving_native.audit_result import"
+            )
+            and 0
+            <= runtime_init.find("_pin_glm52_reference_flags()")
+            < runtime_init.find("import torch")
+            and 0
+            <= run_task.find("_pin_glm52_reference_flags()")
+            < run_task.find("_load_candidate(candidate_path)")
         ),
     }
     required_reference = {
@@ -171,18 +195,34 @@ def _source_contract(runner_source: str, candidate_source: str) -> dict[str, Any
             and "candidate_layer is not stock_layer" in candidate_build
         ),
         "candidate shares runner tensors": (
-            "weight=weight" in candidate_build
-            and "weight_scale_inv=weight_scale" in candidate_build
-            and 'x_bf16 = inputs["x_bf16"]' in candidate_build
+            'x_bf16 = inputs["x_bf16"]' in candidate_build
+            and "candidate_layer._serving_native_x_bf16" in candidate_build
+            and "is stock_layer._serving_native_x_bf16" in candidate_build
+            and "candidate_layer.weight is stock_layer.weight is weight"
+            in candidate_build
+            and "candidate_layer.weight_scale_inv" in candidate_build
+            and "is stock_layer.weight_scale_inv" in candidate_build
         ),
         "candidate invokes production configure": (
             "configure_glm52_attn_o_decode_direct_nk(candidate_layer)"
             in candidate_build
+            and 0
+            <= candidate_build.find(
+                "configure_glm52_attn_o_decode_direct_nk(candidate_layer)"
+            )
+            < candidate_build.find("candidate_layer.weight = weight")
         ),
         "candidate checks exact build and runner identity": (
             "_is_glm52_attn_o_decode_direct_nk_build_supported()"
             in candidate_build
-            and "Glm52AttnODecodeDirectNkRunner" in candidate_build
+            and "_is_sm100_supported" in candidate_build
+            and "ENABLE_JIT_DEEPGEMM" in candidate_build
+            and "DEEPGEMM_SCALE_UE8M0" in candidate_build
+            and "DEEPGEMM_SUPPORTS_COMPILED_DIMS" in candidate_build
+            and (
+                "deepgemm_w8a8_block_fp8_linear_attn_o_decode_direct_nk_dispatch"
+                in candidate_build
+            )
             and "deepgemm_w8a8_block_fp8_linear_with_fallback"
             in candidate_build
         ),
@@ -449,12 +489,37 @@ def _runtime_contract(route: dict[str, Any]) -> dict[str, Any]:
         errors.append(f"runtime schema is not {RUNTIME_SCHEMA}")
     if route.get("pass") is not True:
         errors.append("runtime contract did not pass")
+    build = route.get("build", {})
+    for key in (
+        "enable_jit_deepgemm",
+        "blackwell",
+        "packed_ue8m0",
+        "compiled_dims_supported",
+    ):
+        if build.get(key) is not True:
+            errors.append(f"build.{key} is not true")
+    cache_identity = route.get("compiled_nk_cache_identity", {})
+    expected_cache_identity = {
+        "kernel_type": "GEMM_NT_F8F8BF16_COMPILED_NK",
+        "distinct_from_stock": True,
+        "compiled_dims": "nk",
+        "n": 6144,
+        "k": 16384,
+        "m_buckets": [16, 32],
+    }
+    for key, expected in expected_cache_identity.items():
+        if cache_identity.get(key) != expected:
+            errors.append(
+                f"compiled_nk_cache_identity.{key} is not {expected!r}"
+            )
+    if route.get("prewarmed_compiled_nk_buckets") != [16, 32]:
+        errors.append("compiled-N/K prewarm buckets are not exact M16/M32")
     bucket_results: dict[str, Any] = {}
     for m in (16, 32):
         bucket = route.get("buckets", {}).get(str(m), {})
         bucket_errors: list[str] = []
-        if bucket.get("runner_is_layer_private") is not True:
-            bucket_errors.append("stock/candidate runner identity is not private")
+        if bucket.get("runner_contract_pass") is not True:
+            bucket_errors.append("stock/candidate runner contract did not pass")
         detailed = bucket.get("runner_identity")
         if detailed is not None:
             required = {
@@ -464,10 +529,11 @@ def _runtime_contract(route: dict[str, Any]) -> dict[str, Any]:
                 "weight_shared",
                 "weight_scale_shared",
                 "stock_runner_is_exact_stock",
-                "candidate_runner_is_private",
+                "candidate_runner_is_exact_dispatch",
                 "runner_callables_distinct",
-                "candidate_runner_weight_bound",
-                "candidate_runner_weight_scale_bound",
+                "sm100",
+                "packed_ue8m0",
+                "compiled_dims_supported",
                 "candidate_marker",
                 "candidate_callable_cached_layer",
                 "candidate_callable_has_no_reference_api",
@@ -479,6 +545,8 @@ def _runtime_contract(route: dict[str, Any]) -> dict[str, Any]:
         decode = bucket.get("decode", {})
         if decode.get("direct_hit_count") != 1:
             bucket_errors.append("DECODE did not hit compiled-NK exactly once")
+        if decode.get("internal_stock_fallback_count") != 0:
+            bucket_errors.append("DECODE dispatcher used internal stock fallback")
         if (
             "compiled_nk_launch_identity" in decode
             and decode.get("compiled_nk_launch_identity") is not True
@@ -487,6 +555,15 @@ def _runtime_contract(route: dict[str, Any]) -> dict[str, Any]:
         for unsupported in ("target_verify", "prefill"):
             if bucket.get(unsupported, {}).get("direct_hit_count") != 0:
                 bucket_errors.append(f"{unsupported} reached compiled-NK")
+            if (
+                bucket.get(unsupported, {}).get(
+                    "internal_stock_fallback_count"
+                )
+                != 1
+            ):
+                bucket_errors.append(
+                    f"{unsupported} did not use exactly one internal stock fallback"
+                )
         bucket_results[str(m)] = {
             "valid": not bucket_errors,
             "identity_detail": (

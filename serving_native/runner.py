@@ -32,6 +32,19 @@ SGLANG_PYTHON = SGLANG_ROOT / "python"
 CALLABLE_CANDIDATE_API = "callable_v1"
 TRUSTED_CONFIG_CANDIDATE_API = "reference_with_config_v1"
 GLM52_ATTN_O_DIRECT_NK_FLAG = "SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK"
+
+
+def _pin_glm52_reference_flags() -> None:
+    """Keep the runner-owned reference on the production-default stock path."""
+    os.environ["SGLANG_GLM52_OPT"] = "0"
+    os.environ[GLM52_ATTN_O_DIRECT_NK_FLAG] = "0"
+
+
+# Pin both controls before candidate or SGLang imports. Runtime repeats this
+# immediately before its own imports so an embedding caller cannot reopen the
+# reference path after importing this module.
+_pin_glm52_reference_flags()
+
 if str(SGLANG_PYTHON) not in sys.path:
     sys.path.insert(0, str(SGLANG_PYTHON))
 if str(REPO_ROOT) not in sys.path:
@@ -56,12 +69,6 @@ from serving_native.contract_v2 import (
     utc_now,
 )
 from serving_native.workloads import WORKLOADS, Workload, as_dict, get_workload
-
-
-def _pin_glm52_reference_flags() -> None:
-    """Keep the runner-owned reference on the production-default stock path."""
-    os.environ["SGLANG_GLM52_OPT"] = "0"
-    os.environ[GLM52_ATTN_O_DIRECT_NK_FLAG] = "0"
 
 
 @dataclass
@@ -217,6 +224,8 @@ class CallAccounting:
 
 class Runtime:
     def __init__(self, workload: Workload):
+        _pin_glm52_reference_flags()
+
         import torch
 
         # A stale side-channel glm52_opt.env must not turn the reference into
@@ -418,6 +427,7 @@ class Runtime:
             prefix="model.layers.0.self_attn.o_proj",
             input_size_per_partition=16384,
             quant_method=stock_method,
+            _serving_native_x_bf16=x_bf16,
         )
 
         return {
@@ -1658,6 +1668,8 @@ def _write_result(path: Path, rendered: str) -> None:
 
 
 def run_task(args: argparse.Namespace) -> int:
+    _pin_glm52_reference_flags()
+
     started_utc = utc_now()
     workload = get_workload(args.task)
     execution_mode = args.execution_mode or "eager"

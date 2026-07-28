@@ -79,6 +79,10 @@ def _build_candidate_layer(inputs, runtime):
     stock_method = stock_layer.quant_method
     _require(isinstance(stock_method, Fp8LinearMethod), "stock method type drift")
     _require(stock_method.quant_config is config, "stock config identity drift")
+    _require(
+        getattr(stock_layer, "_serving_native_x_bf16", None) is x_bf16,
+        "stock BF16 input is not shared",
+    )
     _require(stock_layer.weight is weight, "stock weight is not shared")
     _require(
         stock_layer.weight_scale_inv is weight_scale,
@@ -94,6 +98,22 @@ def _build_candidate_layer(inputs, runtime):
         "stock runner is not exact production stock",
     )
     _require(
+        fp8_utils._is_sm100_supported,
+        "device build is not SM100",
+    )
+    _require(
+        fp8_utils.deep_gemm_wrapper.ENABLE_JIT_DEEPGEMM,
+        "JIT DeepGEMM is disabled",
+    )
+    _require(
+        fp8_utils.deep_gemm_wrapper.DEEPGEMM_SCALE_UE8M0,
+        "DeepGEMM packed UE8M0 ABI is unavailable",
+    )
+    _require(
+        fp8_utils.deep_gemm_wrapper.DEEPGEMM_SUPPORTS_COMPILED_DIMS,
+        "DeepGEMM compiled_dims ABI is unavailable",
+    )
+    _require(
         fp8_utils._is_glm52_attn_o_decode_direct_nk_build_supported(),
         "compiled-N/K build identity is unavailable",
     )
@@ -105,28 +125,44 @@ def _build_candidate_layer(inputs, runtime):
         is fp8_utils.deepgemm_w8a8_block_fp8_linear_with_fallback,
         "candidate did not start from exact stock runner",
     )
+    # Production installs the dispatcher during module construction, before
+    # packed checkpoint weights are available. Reproduce that ordering first,
+    # then attach the runner-owned immutable tensors without copying them.
     candidate_layer = SimpleNamespace(
-        weight=weight,
-        weight_scale_inv=weight_scale,
         prefix=stock_layer.prefix,
         input_size_per_partition=stock_layer.input_size_per_partition,
         quant_method=candidate_method,
+        _serving_native_x_bf16=x_bf16,
     )
     _require(candidate_layer is not stock_layer, "candidate layer aliases stock")
     _require(
         configure_glm52_attn_o_decode_direct_nk(candidate_layer),
         "production configure rejected the candidate layer",
     )
+    candidate_layer.weight = weight
+    candidate_layer.weight_scale_inv = weight_scale
     candidate_runner = candidate_method.w8a8_block_fp8_linear
     _require(
-        isinstance(candidate_runner, fp8_utils.Glm52AttnODecodeDirectNkRunner),
-        "candidate runner is not the packed-weight private build",
+        candidate_runner
+        is fp8_utils.deepgemm_w8a8_block_fp8_linear_attn_o_decode_direct_nk_dispatch,
+        "candidate runner is not the exact production dispatcher",
     )
     _require(candidate_runner is not stock_method.w8a8_block_fp8_linear, "runner alias")
-    _require(candidate_runner._weight is weight, "candidate weight binding drift")
     _require(
-        candidate_runner._weight_scale is weight_scale,
-        "candidate scale binding drift",
+        candidate_layer._serving_native_x_bf16
+        is stock_layer._serving_native_x_bf16
+        is x_bf16,
+        "candidate BF16 input identity drift",
+    )
+    _require(
+        candidate_layer.weight is stock_layer.weight is weight,
+        "candidate weight identity drift",
+    )
+    _require(
+        candidate_layer.weight_scale_inv
+        is stock_layer.weight_scale_inv
+        is weight_scale,
+        "candidate scale identity drift",
     )
     _require(
         candidate_layer._glm52_attn_o_decode_direct_nk is True,
