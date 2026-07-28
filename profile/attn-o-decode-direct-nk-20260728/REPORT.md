@@ -155,6 +155,36 @@ Machine-readable details are in
 and
 [`evidence/gpu-bundle-20260728-v3/runtime_contract.json`](evidence/gpu-bundle-20260728-v3/runtime_contract.json).
 
+## False-identity re-audit
+
+The discarded untracked `validation_driver.py` had a real stock-versus-stock
+defect and no result from it is admissible. The file is absent, and an
+exhaustive task-cache inventory found no benchmark command, artifact
+provenance, or result using that driver, its removed route helper, or either
+retired custom schema. Cache v1--v3 are all canonical
+serving-native V2 bundles; v1 remains a rejected performance attempt, v2
+remains a rejected ancestry attempt, and only v3 is retained. The incomplete
+cache v4 runtime fragment has `pass=false` and is not evidence.
+
+The new fail-closed auditor binds every v3 runner/workload/candidate hash to
+its recorded Git commit, proves separate stock/candidate constructors and
+private-DECODE candidate scope, and requires dynamic stock N/K versus fixed
+candidate N6144/K16384 in every eager and graph kernel group. Adversarial CPU
+tests reject the retired schemas/command/helper and a forced stock-versus-stock
+profile.
+
+A minimal follow-up B200 audit at Kernel-Harness `c5d74015...` expands the
+original compact runtime assertion. Both M16 and M32 prove distinct
+method/layer/runner identities, shared input/weight/scale tensor identities,
+the exact stock function pointer, the bound candidate weight/scale pointers,
+one real compiled-NK leaf launch under exact private `DECODE`, zero
+`TARGET_VERIFY`/prefill hits, and context restoration. This audit does not
+replace or add a performance series; it confirms that accepted v3 was not
+stock versus stock. Details are in
+[`evidence/harness-identity-audit-20260728-v1/`](evidence/harness-identity-audit-20260728-v1/)
+and
+[`analysis/harness_identity_rejection.md`](analysis/harness_identity_rejection.md).
+
 ## Review-blocker closure
 
 - The incorrect `Glm4MoeAttention` marker is absent. Positive reachability is
@@ -194,6 +224,8 @@ and
   `fb525d9ece5c84eeb10f7209afc47f6d1edbf532`
 - Independent default-off auditor:
   `9a841528088a997f04affc39a96affbce0ceff3f`
+- Fail-closed harness-identity auditor and live assertion commit:
+  `c5d74015077bd8829a571c2b828301a47e7ce8b7`
 - DeepGEMM distribution: `sgl-deep-gemm 0.1.4`; loaded
   `deep_gemm/_C.so` SHA-256
   `0901459aa5687df50b030f1516d1de38afb24ed920d060583d932fb465f70a07`
@@ -210,6 +242,8 @@ CPU validation after the final source change:
   `--skip-task-projection` lane: pass;
 - default-off control unit tests: 5/5; accepted CPU and GPU artifacts pass
   independent source/raw-series/profiler/graph/JIT audit;
+- false-identity adversarial tests: 8/8; accepted v3 passes the Git-bound
+  source/provenance/kernel audit and the live pointer/leaf audit passes M16/M32;
 - Python/shell compilation, targeted lint, diff checks, stock AST identity,
   and generic-runner zero-diff checks: pass.
 
@@ -234,6 +268,9 @@ Artifact map:
   [`evidence/gpu-bundle-20260728-v3/`](evidence/gpu-bundle-20260728-v3/);
 - unmodified-HEAD/default-off raw control and independent audits:
   [`evidence/default-off-control-20260728-v1/`](evidence/default-off-control-20260728-v1/);
+- stale-driver rejection, Git-bound v3 identity audit, and focused live
+  pointer/leaf proof:
+  [`evidence/harness-identity-audit-20260728-v1/`](evidence/harness-identity-audit-20260728-v1/);
 - artifact hashes:
   [`evidence/gpu-bundle-20260728-v3/SHA256SUMS`](evidence/gpu-bundle-20260728-v3/SHA256SUMS);
 - exact scheduler invocation:

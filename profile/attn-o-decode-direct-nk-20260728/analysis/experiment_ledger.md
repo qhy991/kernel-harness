@@ -23,6 +23,27 @@
   Preserve the same production packed ABI and move dispatch to a private
   normal-path runner.
 
+### C2: false-identity harness rejection
+
+- **Finding:** a discarded untracked pre-V2 `validation_driver.py` used one
+  stock `Fp8LinearMethod` for both labels and referenced a removed route
+  helper. Its two custom schemas cannot support a performance claim.
+- **Inventory:** the obsolete files are absent, and no cache benchmark command,
+  artifact provenance, or result document uses them or either custom schema.
+  Bundles v1--v3 instead bind the canonical serving-native V2
+  runner/candidates to clean Git commits.
+- **Fail-closed delta:** the bundle analyzer now requires canonical commands
+  and artifact hashes, distinct stock/candidate source construction, private
+  exact-DECODE candidate scope, the exact runtime runner/leaf assertions, and
+  dynamic-stock versus fixed-candidate GEMM identities in every profile.
+- **Live result:** one scheduler-wrapped B200 audit passes all explicit
+  method/layer/runner/tensor identity checks and records one actual
+  compiled-NK leaf call at M16/M32, with zero unsupported-mode hits.
+- **Decision:** reject every stale-driver result categorically (none were
+  persisted); retain v3 because its independent source, runtime, and kernel
+  provenance proves it used the corrected canonical harness.
+- **Evidence:** `evidence/harness-identity-audit-20260728-v1/`.
+
 ## E1: guarded per-call task dispatcher
 
 - **Hypothesis:** a task-specific ContextVar and direct DeepGEMM call can
