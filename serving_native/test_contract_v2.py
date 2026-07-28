@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import copy
-import math
+import os
 import statistics
 import sys
 import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from serving_native.audit_result import audit_document
+from serving_native.audit_result import (
+    TASK01_CANDIDATE_CONFIGURATION,
+    TASK01_DEEP_GEMM_TREE,
+    audit_document,
+)
 from serving_native.contract_v2 import (
     canonical_sha256,
     file_artifact,
@@ -336,6 +341,11 @@ class ContractV2AuditTest(unittest.TestCase):
         if task01 and not identity_control:
             target_index = int(params["target_cuda_kernel_index"])
             candidate_kernels[target_index] = "fixture_candidate_gemm"
+        candidate_configuration = (
+            copy.deepcopy(TASK01_CANDIDATE_CONFIGURATION)
+            if task01 and not identity_control
+            else {}
+        )
         series = [
             self._series(
                 index,
@@ -551,6 +561,7 @@ class ContractV2AuditTest(unittest.TestCase):
                 "path": str(self.candidate),
                 "api": candidate_api,
                 "identity_control": identity_control,
+                "configuration": candidate_configuration,
                 "series_median_speedups": [1.0] * SERIES,
                 **latency_summary([1.0] * (SERIES * REPEAT)),
             },
@@ -732,6 +743,41 @@ class ContractV2AuditTest(unittest.TestCase):
                 report = audit_document(result, verify_files=True)
                 self.assertTrue(report["valid"], report)
                 self.assertTrue(report["performance_gate_passed"], report)
+
+    def test_task01_candidate_configuration_is_fail_closed(self) -> None:
+        task = "linear_fused_qkv_a_decode_m16"
+        result = self._valid_fixture(
+            "eager",
+            task=task,
+            identity_control=False,
+        )
+        result["candidate"]["configuration"].pop("deep_gemm_distribution")
+        self.assert_invalid(
+            result,
+            "Task01 candidate configuration is missing or ambiguous",
+        )
+
+        result = self._valid_fixture(
+            "eager",
+            task=task,
+            identity_control=False,
+        )
+        result["candidate"]["configuration"]["deep_gemm_distribution"][
+            "tree_sha256"
+        ] = "0" * 64
+        self.assert_invalid(
+            result,
+            "Task01 candidate configuration is missing or ambiguous",
+        )
+
+        result = self._valid_fixture("eager", task=task)
+        result["candidate"]["configuration"] = copy.deepcopy(
+            TASK01_CANDIDATE_CONFIGURATION
+        )
+        self.assert_invalid(
+            result,
+            "Task01 identity control carries candidate configuration",
+        )
 
     def test_ba_failure_is_a_valid_nonwin_and_cannot_be_forged(self) -> None:
         result = self._valid_fixture(
@@ -964,6 +1010,46 @@ class ContractV2AuditTest(unittest.TestCase):
         try:
             self.assertIs(sys.modules.get("serving_native_candidate"), module)
             self.assertEqual(module.__candidate_api__, CALLABLE_API)
+            self.assertEqual(module.__candidate_configuration__, {})
+        finally:
+            sys.modules.pop("serving_native_candidate", None)
+
+    def test_candidate_loader_rejects_non_json_configuration(self) -> None:
+        path = self._file(
+            "bad_configuration.py",
+            "CANDIDATE_CONFIGURATION = {'bad': object()}\n"
+            "def run(inputs, runtime):\n"
+            "    pass\n",
+        )
+        with self.assertRaisesRegex(TypeError, "JSON-serializable"):
+            _load_candidate(str(path))
+
+    def test_task01_candidate_binds_distribution_tree_and_sources(self) -> None:
+        candidate = HERE / "candidates" / "fused_qkv_a_direct_nk.py"
+        sglang_root = HERE.parents[1] / "sglang"
+        with (
+            patch.dict(
+                os.environ,
+                {"SGLANG_ROOT": str(sglang_root)},
+            ),
+            patch(
+                "serving_native.package_provenance.distribution_tree_record",
+                return_value=copy.deepcopy(TASK01_DEEP_GEMM_TREE),
+            ),
+        ):
+            module = _load_candidate(str(candidate))
+        try:
+            self.assertEqual(
+                module.__candidate_configuration__,
+                TASK01_CANDIDATE_CONFIGURATION,
+            )
+            self.assertEqual(len(module.__candidate_artifact_paths__), 11)
+            self.assertTrue(
+                all(
+                    Path(path).is_file()
+                    for path in module.__candidate_artifact_paths__
+                )
+            )
         finally:
             sys.modules.pop("serving_native_candidate", None)
 

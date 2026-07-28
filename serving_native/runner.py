@@ -116,8 +116,22 @@ def _load_candidate(path: str | None) -> ModuleType | None:
         candidate_api = TRUSTED_CONFIG_CANDIDATE_API
     else:
         raise TypeError(f"{candidate_path}: unsupported CANDIDATE_API={declared_api!r}")
+    candidate_configuration = getattr(module, "CANDIDATE_CONFIGURATION", {})
+    if not isinstance(candidate_configuration, dict):
+        raise TypeError(
+            f"{candidate_path}: CANDIDATE_CONFIGURATION must be a dict"
+        )
+    try:
+        frozen_candidate_configuration = json.loads(
+            json.dumps(candidate_configuration, sort_keys=True)
+        )
+    except (TypeError, ValueError) as exc:
+        raise TypeError(
+            f"{candidate_path}: CANDIDATE_CONFIGURATION must be JSON-serializable"
+        ) from exc
     module.__candidate_path__ = str(candidate_path)
     module.__candidate_api__ = candidate_api
+    module.__candidate_configuration__ = frozen_candidate_configuration
     artifact_paths: list[str] = []
     for value in getattr(module, "ARTIFACT_PATHS", ()):
         artifact = Path(value).expanduser()
@@ -2272,6 +2286,7 @@ def run_task(args: argparse.Namespace) -> int:
                 "path": candidate_module.__candidate_path__,
                 "api": candidate_api,
                 "identity_control": identity_control,
+                "configuration": candidate_module.__candidate_configuration__,
                 "series_median_speedups": [
                     series["median_speedup"] for series in series_results
                 ],

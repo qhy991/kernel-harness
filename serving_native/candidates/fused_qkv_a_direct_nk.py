@@ -7,12 +7,67 @@ and scale tensors. It never calls ``runtime.reference``.
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
 from types import SimpleNamespace
 
+from serving_native.package_provenance import distribution_tree_record
+
 CANDIDATE_IDENTITY = (
-    "task01:layer-private fused-QKV-A DeepGEMM compiled_dims='nk'"
+    "task01:layer-private fused-QKV-A DeepGEMM compiled_dims='nk' v2"
 )
-ARTIFACT_PATHS = ()
+_KERNEL_HARNESS_ROOT = Path(__file__).resolve().parents[2]
+_SGLANG_ROOT = Path(
+    os.environ.get("SGLANG_ROOT", _KERNEL_HARNESS_ROOT.parent / "sglang")
+).resolve()
+ARTIFACT_PATHS = (
+    str(
+        _SGLANG_ROOT
+        / "python/sglang/kernels/ops/quantization/fp8_kernel.py"
+    ),
+    str(
+        _SGLANG_ROOT
+        / "python/sglang/srt/layers/deep_gemm_wrapper/compile_utils.py"
+    ),
+    str(
+        _SGLANG_ROOT
+        / "python/sglang/srt/layers/deep_gemm_wrapper/configurer.py"
+    ),
+    str(
+        _SGLANG_ROOT
+        / "python/sglang/srt/layers/deep_gemm_wrapper/entrypoint.py"
+    ),
+    str(_SGLANG_ROOT / "python/sglang/srt/layers/glm52_opt/context.py"),
+    str(_SGLANG_ROOT / "python/sglang/srt/layers/quantization/fp8.py"),
+    str(
+        _SGLANG_ROOT
+        / "python/sglang/srt/layers/quantization/fp8_utils.py"
+    ),
+    str(_SGLANG_ROOT / "python/sglang/srt/models/deepseek_v2.py"),
+    str(_SGLANG_ROOT / "python/sglang/srt/environ.py"),
+    str(_SGLANG_ROOT / "python/pyproject.toml"),
+    str(_KERNEL_HARNESS_ROOT / "serving_native/package_provenance.py"),
+)
+_EXPECTED_DEEP_GEMM_TREE = {
+    "version": "0.1.4",
+    "tree_sha256": (
+        "8d29fc1c1a74e41d03464617a58ce50f63c6570430e1b8815abae84e7d815ed4"
+    ),
+    "file_count": 872,
+    "total_bytes": 29479319,
+}
+_DEEP_GEMM_TREE = distribution_tree_record("sgl-deep-gemm")
+if _DEEP_GEMM_TREE != _EXPECTED_DEEP_GEMM_TREE:
+    raise RuntimeError(
+        "Task01 DeepGEMM distribution-tree identity mismatch: "
+        f"expected {_EXPECTED_DEEP_GEMM_TREE}, found {_DEEP_GEMM_TREE}"
+    )
+CANDIDATE_CONFIGURATION = {
+    "compiled_dims": "nk",
+    "stock_compiled_dims": "",
+    "deep_gemm_distribution": _DEEP_GEMM_TREE,
+    "checkout_dependency_pin": "sgl-deep-gemm==0.1.4.post1",
+}
 
 _CANDIDATE_LAYERS: dict[tuple[int, int], object] = {}
 
@@ -59,7 +114,7 @@ def _candidate_layer(inputs):
         layer.quant_method.w8a8_block_fp8_linear,
         Glm52FusedQkvADecodeDirectNkRunner,
     ):
-        raise RuntimeError(
+        raise TypeError(
             "explicit Task01 candidate did not bind the layer-private runner"
         )
     _CANDIDATE_LAYERS[key] = layer

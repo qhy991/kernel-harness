@@ -32,6 +32,20 @@ from serving_native.workloads import WORKLOADS, as_dict
 
 CALLABLE_CANDIDATE_API = "callable_v1"
 TRUSTED_CONFIG_CANDIDATE_API = "reference_with_config_v1"
+TASK01_DEEP_GEMM_TREE = {
+    "version": "0.1.4",
+    "tree_sha256": (
+        "8d29fc1c1a74e41d03464617a58ce50f63c6570430e1b8815abae84e7d815ed4"
+    ),
+    "file_count": 872,
+    "total_bytes": 29479319,
+}
+TASK01_CANDIDATE_CONFIGURATION = {
+    "compiled_dims": "nk",
+    "stock_compiled_dims": "",
+    "deep_gemm_distribution": TASK01_DEEP_GEMM_TREE,
+    "checkout_dependency_pin": "sgl-deep-gemm==0.1.4.post1",
+}
 
 
 class Findings:
@@ -1700,6 +1714,21 @@ def audit_document(
             candidate_record.get("api") == candidate_api,
             "candidate API fields disagree",
         )
+        configuration = candidate_record.get("configuration")
+        if (
+            canonical_workload is not None
+            and _task01_boundary(canonical_workload) is not None
+        ):
+            if identity_control:
+                findings.require(
+                    configuration == {},
+                    "Task01 identity control carries candidate configuration",
+                )
+            else:
+                findings.require(
+                    configuration == TASK01_CANDIDATE_CONFIGURATION,
+                    "Task01 candidate configuration is missing or ambiguous",
+                )
         candidate_artifact = by_role.get("candidate")
         if candidate_artifact is not None:
             findings.require(
