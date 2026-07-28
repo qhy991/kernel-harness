@@ -11,10 +11,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
+for search_path in (HERE, REPO_ROOT):
+    if str(search_path) not in sys.path:
+        sys.path.insert(0, str(search_path))
 
 from audit_harness_identity import (
+    RESULTS,
     STALE_SCHEMAS,
     _kernel_contract,
     _result_contract,
@@ -23,6 +25,8 @@ from audit_harness_identity import (
     _source_contract,
     audit_bundle,
 )
+
+from serving_native.audit_result import audit_document
 
 
 class HarnessIdentityTest(unittest.TestCase):
@@ -61,6 +65,34 @@ class HarnessIdentityTest(unittest.TestCase):
             kernel_audit["reference_gemms"],
             kernel_audit["candidate_gemms"],
         )
+
+    def test_all_retained_results_pass_inherited_v2_schema_audit(self) -> None:
+        for name, (filename, _workload, _boundary, _mode) in RESULTS.items():
+            with self.subTest(result=name):
+                document = json.loads((self.bundle / filename).read_text())
+                audit = audit_document(document, verify_files=True)
+                self.assertTrue(audit["valid"], audit["errors"])
+                self.assertEqual(
+                    audit["performance_gate_passed"],
+                    document["aggregate"]["performance_gate_passed"],
+                )
+
+    def test_retired_custom_schema_cannot_be_promoted_by_v2_auditor(self) -> None:
+        for schema in STALE_SCHEMAS:
+            with self.subTest(schema=schema):
+                diagnostic = {
+                    "schema": schema,
+                    "pass": True,
+                    "series": [],
+                }
+                audit = audit_document(diagnostic, verify_files=False)
+                self.assertFalse(audit["valid"])
+                self.assertFalse(audit["performance_gate_passed"])
+                self.assertIn("schema_version must be 2", audit["errors"])
+                self.assertIn(
+                    "result_kind must be serving_native_v2",
+                    audit["errors"],
+                )
 
     def test_retired_custom_runtime_schema_is_rejected(self) -> None:
         for schema in STALE_SCHEMAS:

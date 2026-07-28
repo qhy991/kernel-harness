@@ -100,7 +100,7 @@ After the final source-only reachability test:
 - CPU-only harness verifier with `--skip-task-projection`: pass;
 - default-off control unit tests: 5/5; accepted CPU and GPU records pass the
   independent raw-series/source/profiler/graph/JIT auditor;
-- false-identity adversarial tests: 8/8; the canonical v3 bundle passes its
+- false-identity/schema adversarial tests: 10/10; the canonical v3 bundle passes its
   Git-bound source/provenance/kernel audit, and the detailed live B200
   pointer/tensor/context/leaf audit passes both buckets;
 - Python and shell syntax, targeted lint, stock AST identity, generic-runner

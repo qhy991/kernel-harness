@@ -170,8 +170,10 @@ The new fail-closed auditor binds every v3 runner/workload/candidate hash to
 its recorded Git commit, proves separate stock/candidate constructors and
 private-DECODE candidate scope, and requires dynamic stock N/K versus fixed
 candidate N6144/K16384 in every eager and graph kernel group. Adversarial CPU
-tests reject the retired schemas/command/helper and a forced stock-versus-stock
-profile.
+tests send every retained result through the inherited
+`serving_native/audit_result.py`, reject the retired schemas as invalid and
+non-promotable, and reject the obsolete command/helper plus a forced
+stock-versus-stock profile.
 
 A minimal follow-up B200 audit at Kernel-Harness `c5d74015...` expands the
 original compact runtime assertion. Both M16 and M32 prove distinct
@@ -242,7 +244,7 @@ CPU validation after the final source change:
   `--skip-task-projection` lane: pass;
 - default-off control unit tests: 5/5; accepted CPU and GPU artifacts pass
   independent source/raw-series/profiler/graph/JIT audit;
-- false-identity adversarial tests: 8/8; accepted v3 passes the Git-bound
+- false-identity/schema adversarial tests: 10/10; accepted v3 passes the Git-bound
   source/provenance/kernel audit and the live pointer/leaf audit passes M16/M32;
 - Python/shell compilation, targeted lint, diff checks, stock AST identity,
   and generic-runner zero-diff checks: pass.

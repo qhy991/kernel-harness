@@ -29,7 +29,9 @@ The cache bundles have these separate dispositions:
 
 Thus there is no persisted stale-driver GPU result to preserve or relabel.
 The new auditor rejects the stale identity counterfactually and makes the same
-mistake fail closed in future bundles.
+mistake fail closed in future bundles. A direct adversarial test also sends
+both retired custom schemas to the inherited `serving_native/audit_result.py`
+and requires `valid=false` and `performance_gate_passed=false`.
 
 ## Why v3 is not stock versus stock
 
