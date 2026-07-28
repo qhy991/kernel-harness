@@ -32,17 +32,20 @@
   artifact provenance, or result document uses them or either custom schema.
   Bundles v1--v3 instead bind the canonical serving-native V2
   runner/candidates to clean Git commits.
-- **Fail-closed delta:** the bundle analyzer now requires canonical commands
-  and artifact hashes, distinct stock/candidate source construction, private
-  exact-DECODE candidate scope, the exact runtime runner/leaf assertions, and
-  dynamic-stock versus fixed-candidate GEMM identities in every profile.
+- **Final fail-closed delta:** the runner owns only stock state; the task
+  callable owns and caches the distinct configured candidate over shared
+  tensor objects. The bundle analyzer requires canonical commands and artifact
+  hashes, both defaults pinned off, private exact-DECODE scope, exact
+  runner/build/shape identity, no delegation, and dynamic-stock versus
+  fixed-candidate GEMM identities in every profile.
 - **Live result:** one scheduler-wrapped B200 audit passes all explicit
   method/layer/runner/tensor identity checks and records one actual
   compiled-NK leaf call at M16/M32, with zero unsupported-mode hits.
 - **Decision:** reject every stale-driver result categorically (none were
-  persisted); retain v3 because its independent source, runtime, and kernel
-  provenance proves it used the corrected canonical harness.
-- **Evidence:** `evidence/harness-identity-audit-20260728-v1/`.
+  persisted). v3 remains valid historical schema-V2 evidence but is not
+  promotable under the final callable-owned design. v6 is the only accepted
+  local performance bundle.
+- **Evidence:** `evidence/gpu-bundle-20260728-v6/`.
 
 ## E1: guarded per-call task dispatcher
 
@@ -95,9 +98,10 @@
 - **Risk:** exact-layer eager gains are small and do not clear the generic
   1.03x bar in every series; real TP8/DP8/EP8 checkpoint reachability and e2e
   impact remain unknown.
-- **Decision:** accept as `external-acceptance-candidate` under task 27's
-  explicit eager `>=1.00x` and graph `>=1.03x` stop rule. Keep production
-  default off.
+- **Decision:** this passed the then-current task thresholds, but it is now
+  historical only: the final review requires candidate construction and
+  caching in the task callable, not in the reference runner. Keep production
+  default off and do not cite v3 for promotion.
 - **Rollback point:** disable
   `SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK` (its default), or revert
   `176297341`.
@@ -148,11 +152,65 @@
   constructor-to-post-load packed scale.
 - Replaced the patch-equivalent local task00 copy with the exact
   `c1c48c3...` ancestor, reran the complete CPU contract gate, rejected the
-  pre-ancestry v2 bundle, and measured the accepted v3 bundle only afterward.
+  pre-ancestry v2 bundle, and measured the schema-valid v3 bundle only
+  afterward.
+
+## E4: callable-owned canonical apply boundary
+
+- **Hypothesis:** a new `fp8_linear_apply` workload can preserve the production
+  `Fp8LinearMethod.apply` boundary while making false stock/candidate identity
+  impossible.
+- **Exact delta:** the V2 runner caches only a stock method/layer and exports
+  `x_bf16`, the exact packed weight/scale, and the shared FP8 config. The task
+  callable constructs and caches a separate method/layer, invokes production
+  configure, validates the exact workload/build/runner/tensor identities,
+  enters private `DECODE`, and calls `apply`. Graph mutation selects
+  `x_bf16`; packed-FP8 leaf behavior is unchanged.
+- **CPU proof:** five callable/default-off/mutation/wrong-workload adversarial
+  tests, ten source/schema identity tests, thirty inherited V2 contract tests,
+  and the 42-workload selftest pass. Neither `contract_v2.py` nor
+  `audit_result.py` changed.
+- **First B200 result (v4):** runtime identity, correctness, profiler, graph,
+  fallback, allocation, and JIT gates passed. Eager M16 measured
+  1.0774x/1.0610x/1.0639x; graph M16
+  1.3516x/1.3524x/1.3617x; graph M32
+  1.0875x/1.0893x/1.0693x. Eager M32 measured
+  1.0105x/0.9940x/1.0093x and failed the explicit non-regression rule.
+- **Decision:** reject v4; do not select a passing subset.
+
+## E5: lower-overhead supported private context
+
+- **Hypothesis:** the generator-backed task-private context consumes a
+  material fraction of the small M32 eager device gain, while unsupported
+  phases can remain a hard no-op.
+- **Exact delta:** replace only the marked supported context's
+  `@contextmanager` wrapper with a dedicated ContextVar manager. Unsupported
+  modes/M return one stateless no-op object. The dedicated tuple, exact
+  `is_decode()` gate, nesting, exception restoration, and legacy
+  non-interference are unchanged.
+- **CPU effect:** the supported enter/exit probe fell from about 0.81 to 0.43
+  microseconds. The focused SGLang file passed 35/35, including a new
+  exception-restore test.
+- **Accepted B200 result (v6):** eager M16
+  1.0441x/1.0257x/1.0429x; eager M32
+  1.0165x/1.0103x/1.0181x; graph M16
+  1.3745x/1.3627x/1.3741x; graph M32
+  1.0916x/1.0897x/1.0794x. Each series contains 50 alternating pairs. All
+  results are schema-valid, have zero fallback/delegation, and have no
+  capture/timing JIT; graph nodes and eager event counts match stock.
+- **Contamination control:** cache v5 was rejected because its output
+  directory pre-existed and contained stale files. v6 was verified absent
+  before its one-wrapper invocation and contains only the four named
+  workloads.
+- **Risk:** the generic 1.03-every-series promotion signal remains false for
+  eager. The checkpoint TP8/DP8/EP8 containing-server gate remains external.
+- **Decision:** `external-acceptance-candidate` under task 27's eager
+  `>=1.00x` and graph `>=1.03x` rules; keep production default off.
+- **Evidence:** `evidence/gpu-bundle-20260728-v6/`.
 
 ## Pending external experiment
 
-### E4: non-MTP TP8/DP8/EP8 checkpoint server
+### E6: non-MTP TP8/DP8/EP8 checkpoint server
 
 - **Hypothesis:** DP attention gives attention TP1/local K16384, so exact
   DECODE M16/M32 reaches E2 while pure attention TP8/local K2048 remains stock.
@@ -164,5 +222,5 @@
   throughput/latency distributions, and positive containing-server impact.
 - **Status:** unavailable here (four B200s, no weights). See
   `EXTERNAL_ACCEPTANCE.md`.
-- **Promotion rule:** only a complete E4 pass may turn the default on. MTP and
+- **Promotion rule:** only a complete E6 pass may turn the default on. MTP and
   `TARGET_VERIFY` remain outside this candidate's claim.

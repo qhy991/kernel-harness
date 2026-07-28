@@ -35,6 +35,11 @@ class HarnessIdentityTest(unittest.TestCase):
         cls.bundle = (
             REPO_ROOT
             / "profile/attn-o-decode-direct-nk-20260728/evidence"
+            / "gpu-bundle-20260728-v6"
+        )
+        cls.legacy_bundle = (
+            REPO_ROOT
+            / "profile/attn-o-decode-direct-nk-20260728/evidence"
             / "gpu-bundle-20260728-v3"
         )
         cls.apply_eager = json.loads(
@@ -51,26 +56,32 @@ class HarnessIdentityTest(unittest.TestCase):
         self.assertTrue(audit["valid"], audit["errors"])
 
     def test_v3_pre_callable_owned_design_is_not_promotable(self) -> None:
-        audit = audit_bundle(self.bundle)
+        audit = audit_bundle(self.legacy_bundle)
         self.assertFalse(audit["valid"])
         self.assertTrue(
             any(error.startswith("source:") for error in audit["errors"]),
             audit["errors"],
         )
 
-    def test_historical_v3_documents_pass_inherited_v2_schema(self) -> None:
+    def test_current_v6_documents_pass_inherited_v2_schema(self) -> None:
         for name, (filename, _workload, _boundary, _mode) in RESULTS.items():
             with self.subTest(result=name):
                 document = json.loads((self.bundle / filename).read_text())
-                # File identity is deliberately checked against the recorded
-                # Git commit by audit_bundle; current files now implement the
-                # stricter callable-owned design.
-                audit = audit_document(document, verify_files=False)
+                audit = audit_document(document, verify_files=True)
                 self.assertTrue(audit["valid"], audit["errors"])
                 self.assertEqual(
                     audit["performance_gate_passed"],
                     document["aggregate"]["performance_gate_passed"],
                 )
+
+    def test_current_v6_passes_git_bound_identity_audit(self) -> None:
+        audit = audit_bundle(self.bundle)
+        self.assertTrue(audit["valid"], audit["errors"])
+        for m in ("16", "32"):
+            self.assertEqual(
+                audit["runtime_contract"]["buckets"][m]["identity_detail"],
+                "explicit",
+            )
 
     def test_retired_custom_schema_cannot_be_promoted_by_v2_auditor(self) -> None:
         for schema in STALE_SCHEMAS:

@@ -9,14 +9,13 @@ the cache inventory uses it or either retired custom schema. Any future result
 that names the file, its removed route helper, or either custom schema is
 rejected by `audit_harness_identity.py`.
 
-The accepted `gpu-bundle-20260728-v3` is retained because its recorded command
-and hashed artifacts point to the later canonical serving-native V2 harness at
-Kernel-Harness commit `30c5ad24...`, not the discarded driver. Git-bound source
-inspection proves two method/layer instances, candidate production
-configuration, shared tensors, the stock layer on the reference side, and the
-private exact-DECODE context on the candidate side. Its eager and graph
-profiles independently distinguish dynamic stock N/K from candidate fixed
-N6144/K16384.
+The historical `gpu-bundle-20260728-v3` is retained because its recorded
+command and hashed artifacts point to the later serving-native V2 harness at
+Kernel-Harness commit `30c5ad24...`, not the discarded driver. It proved
+distinct stock/candidate launch identities, but it is no longer promotion
+evidence: final review requires the task callable, rather than the reference
+runner, to construct and cache the candidate. The accepted callable-owned
+bundle is `gpu-bundle-20260728-v6`.
 
 After the CPU gates passed, one minimal scheduler-wrapped B200 audit exercised
 the stronger runtime assertions at Kernel-Harness commit `c5d74015...` and
@@ -38,8 +37,9 @@ repository heads, flags, cache paths, clocks, and disk state.
 
 Files:
 
-- `bundle_identity.json`: CPU-only Git/provenance/schema/kernel-identity audit
-  of accepted bundle v3 plus the task-cache stale-driver inventory;
+- `bundle_identity.json`: historical CPU-only
+  Git/provenance/schema/kernel-identity audit of bundle v3 plus the task-cache
+  stale-driver inventory;
 - `runtime_contract.json`: live detailed pointer/tensor/context/leaf audit;
 - `environment.txt`: exact runtime environment and source heads;
 - `wrapper.log`: scheduler allocation and pass result; and

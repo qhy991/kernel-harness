@@ -9,47 +9,50 @@ not publish the private task context, and the route audit referenced the
 removed `_should_use_glm52_attn_o_decode_direct_nk` symbol. No output from that
 driver is admissible.
 
-## Artifact inventory
-
 The driver and obsolete route-audit file are absent. An exhaustive task-cache
-inventory found zero benchmark commands/artifact records naming them and zero
-result documents using either retired schema:
+inventory found zero benchmark commands or artifact records naming them and
+zero result documents using either retired schema:
 
 - `glm52-goal27-v2-validation-v1`;
 - `glm52-goal27-v2-graph-profile-v1`.
 
-The cache bundles have these separate dispositions:
+## Bundle dispositions
 
 | Bundle | Harness identity | Disposition |
 |---|---|---|
-| v1 | canonical serving-native V2, distinct apply source and fixed-N/K kernel identity | rejected performance attempt: exact-layer eager M32 regressed |
-| v2 | canonical serving-native V2, distinct apply source and fixed-N/K kernel identity | rejected integration attempt: exact frozen `c1c48c3...` ancestry absent |
-| v3 | canonical serving-native V2 at `30c5ad24...`, exact `c1c48c3...` ancestry | retained accepted local evidence |
-| v4 cache fragment | different runtime-only experiment, no eight V2 results, runtime `pass=false` | rejected; never cited |
+| v1 | canonical serving-native V2, distinct apply source and fixed-N/K kernel identity | rejected: exact-layer eager M32 regressed |
+| v2 | canonical serving-native V2, distinct apply source and fixed-N/K kernel identity | rejected: exact frozen `c1c48c3...` ancestry absent |
+| v3 | schema-valid serving-native V2 at `30c5ad24...`, exact frozen ancestry | historical only: candidate construction was runner-owned |
+| v4 | callable-owned canonical exact-apply V2 | rejected: eager M32 series 2 was 0.9940x |
+| v5 | current results written into a directory containing older files | rejected as mixed output |
+| v6 | callable-owned canonical exact-apply V2 at `3fddde8...`, SGLang `1504696...` | accepted local evidence |
 
-Thus there is no persisted stale-driver GPU result to preserve or relabel.
-The new auditor rejects the stale identity counterfactually and makes the same
-mistake fail closed in future bundles. A direct adversarial test also sends
+Thus there is no persisted stale-driver result to preserve or relabel. The
+final auditor rejects both the stale identity and the intermediate
+runner-owned construction counterfactually. Direct adversarial tests also send
 both retired custom schemas to the inherited `serving_native/audit_result.py`
-and requires `valid=false` and `performance_gate_passed=false`.
+and require `valid=false` and `performance_gate_passed=false`.
 
-## Why v3 is not stock versus stock
+## Why v6 is not stock versus stock
 
-Every v3 result records `serving_native/runner.py` and the appropriate
-`compiled_nk_*_candidate.py` as SHA-256-bound artifacts. The hashes match the
-Git blobs at the recorded clean commit. The exact-apply source constructs
-separate stock and candidate methods/layers, configures only the candidate,
-and gives both layers the same weight/scale objects. Reference selects
-`stock_layer`; candidate selects `candidate_layer` and enters
-`attn_o_direct_nk_context(ForwardMode.DECODE, M)` around `apply`.
+Every v6 result records `serving_native/runner.py`, canonical workloads, and
+`compiled_nk_apply_candidate.py` as SHA-256-bound artifacts. The hashes match
+the Git blobs at the recorded clean commit. The runner constructs only the
+stock method/layer and pins both reference-control flags off.
 
-The original compact runtime audit reports a private runner and one actual
-compiled-NK leaf hit for each bucket. More decisively, every retained eager and
-graph profile encodes dynamic `N=0,K=0` in the stock GEMM and fixed
+The task callable constructs and caches a distinct method/layer, configures
+only that candidate, and shares the exact BF16 input, packed weight, and
+packed scale tensor objects. It enters
+`attn_o_direct_nk_context(ForwardMode.DECODE, M)` around production
+`Fp8LinearMethod.apply` and cannot call `runtime.reference`.
+
+The runtime audit explicitly proves separate method/layer/runner objects,
+shared tensor pointers, the exact stock function pointer, the bound candidate
+weight/scale identities, and one actual compiled-N/K hit for each bucket.
+`TARGET_VERIFY` and prefill produce zero hits. Every retained eager and graph
+profile encodes dynamic `N=0,K=0` in the stock GEMM and fixed
 `N=6144,K=16384` in the candidate GEMM. Stock versus stock cannot produce
-those different device launch identities.
+those different launch identities.
 
-The follow-up live audit in
-`evidence/harness-identity-audit-20260728-v1/` expands the compact assertion
-into every constituent pointer/tensor/context check and passes on B200 for
-both buckets.
+The Git-bound source/runtime/kernel audit is
+`evidence/gpu-bundle-20260728-v6/harness_identity_audit.json`.

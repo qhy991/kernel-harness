@@ -7,11 +7,13 @@ intentionally **non-MTP**: no EAGLE/speculative arguments are present, and
 
 ## Exact command
 
-Run from the task SGLang checkout at final focused-test commit
-`e57b4048a0b823e51baa48cd02a44290e4a3e9ea`. The measured implementation is
-unchanged from source commit
-`17629734140c2a0de24c09cdca897a5746785b59`; the two later commits add only the
-manual acceptance test and the real-MLA-call CPU reachability test:
+Run from the task SGLang checkout at the measured/final commit
+`150469614f69829c91b3493efcf51a6e12f54e8b`. The fixed-N/K implementation was
+bound after weight loading at
+`17629734140c2a0de24c09cdca897a5746785b59`; the later commits add the manual
+acceptance test, the real-MLA-call CPU reachability test, and the
+semantics-preserving low-overhead private context used by the accepted v6
+bundle:
 
 ```bash
 cd /home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-direct-nk/sglang
