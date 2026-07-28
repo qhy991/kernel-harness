@@ -97,7 +97,7 @@ run_one() {
     --candidate "${candidate}" \
     --execution-mode "${execution}" \
     --warmup 5 \
-    --repeat 20 \
+    --repeat 50 \
     --series 3 \
     --output "${output}" \
     > "${OUT}/logs/apply_m${m}_${mode}.log" 2>&1
