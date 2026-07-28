@@ -562,6 +562,19 @@ class ContractV2AuditTest(unittest.TestCase):
         )
         self.assertTrue(report["valid"], report)
 
+    def test_exact_apply_workloads_are_canonical_in_eager_and_graph(self) -> None:
+        for task in (
+            "linear_attn_o_apply_decode_m16",
+            "linear_attn_o_apply_decode_m32",
+        ):
+            for mode in ("eager", "cuda_graph"):
+                with self.subTest(task=task, mode=mode):
+                    report = audit_document(
+                        self._valid_fixture(mode, task=task),
+                        verify_files=True,
+                    )
+                    self.assertTrue(report["valid"], report)
+
     def test_runner_owned_config_api_can_carry_a_valid_win(self) -> None:
         result = self._valid_fixture(
             "eager",

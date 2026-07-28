@@ -27,8 +27,10 @@ def main() -> int:
     )
 
     names = set(WORKLOADS)
-    assert len(names) == 40
+    assert len(names) == 42
     assert "linear_attn_o_prefill_m4096" in names
+    assert "linear_attn_o_apply_decode_m16" in names
+    assert "linear_attn_o_apply_decode_m32" in names
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
     assert "indexer_wk_weights_decode_m16" in names
@@ -70,6 +72,20 @@ def main() -> int:
     } == {
         "linear_attn_o_decode_m16",
         "linear_attn_o_decode_m32",
+        "linear_attn_o_apply_decode_m16",
+        "linear_attn_o_apply_decode_m32",
+    }
+    assert {
+        (
+            workload.params["m"],
+            workload.params["n"],
+            workload.params["k"],
+        )
+        for workload in WORKLOADS.values()
+        if workload.family == "fp8_linear_apply"
+    } == {
+        (16, 6144, 16384),
+        (32, 6144, 16384),
     }
     assert {
         workload.params["batch"]
@@ -96,6 +112,11 @@ def main() -> int:
     source_checks = {
         "python/sglang/kernels/ops/quantization/fp8_kernel.py": (
             "def w8a8_block_fp8_matmul_deepgemm",
+            "def w8a8_block_fp8_matmul_deepgemm_compiled_nk",
+        ),
+        "python/sglang/srt/layers/quantization/fp8.py": (
+            "class Fp8LinearMethod",
+            "def configure_glm52_attn_o_decode_direct_nk",
         ),
         "python/sglang/srt/layers/attention/dsa/dsa_indexer.py": (
             "self.wq_b = ReplicatedLinear",
