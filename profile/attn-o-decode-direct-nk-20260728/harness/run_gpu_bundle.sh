@@ -4,9 +4,32 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 SGLANG_ROOT="$(cd "${ROOT}/../sglang" && pwd)"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PY="${KERNEL_HARNESS_PYTHON:-${ROOT}/.venv/bin/python}"
-OUT="${1:?usage: run_gpu_bundle.sh OUTPUT_DIRECTORY}"
+PY="${KERNEL_HARNESS_PYTHON:-/home/qinhaiyan/Kernel-Harness/.venv/bin/python}"
 EXPECTED_CACHE="/home/qinhaiyan/glm52-v2-goal-runs/cache/27-attn_o_decode_direct_nk"
+OUT="$(realpath -m "${1:?usage: run_gpu_bundle.sh OUTPUT_DIRECTORY}")"
+
+if [[ ! -x "${PY}" ]]; then
+  echo "KERNEL_HARNESS_PYTHON is not executable: ${PY}" >&2
+  exit 3
+fi
+case "${OUT}" in
+  "${EXPECTED_CACHE}/evidence/"*) ;;
+  *)
+    echo "output must be a new directory under ${EXPECTED_CACHE}/evidence" >&2
+    exit 3
+    ;;
+esac
+if [[ -e "${OUT}" ]]; then
+  echo "refusing to reuse an existing evidence path: ${OUT}" >&2
+  exit 3
+fi
+
+mkdir -p "${EXPECTED_CACHE}/locks"
+exec 9> "${EXPECTED_CACHE}/locks/gpu-bundle.lock"
+if ! flock -n 9; then
+  echo "another Task-27 evidence bundle is active" >&2
+  exit 75
+fi
 
 check_disk() {
   local available_kb
@@ -61,7 +84,8 @@ export SGLANG_GLM52_ENV_FILE="${HERE}/empty_glm52.env"
      /^SGLANG_ENABLE_JIT_DEEPGEMM=/p;
      /^SGLANG_JIT_DEEPGEMM_PRECOMPILE=/p;
      /^SGLANG_GLM52_OPT=/p;
-     /^SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK=/p'
+     /^SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK=/p;
+     /^SGLANG_GLM52_ENV_FILE=/p'
   nvidia-smi --query-gpu=index,uuid,name,clocks.sm,clocks.mem,pstate \
     --format=csv,noheader
   df -h /
@@ -81,6 +105,9 @@ run_one() {
   if [[ "${boundary}" == "leaf" ]]; then
     task="linear_attn_o_decode_m${m}"
     candidate="${HERE}/compiled_nk_leaf_candidate.py"
+  elif [[ "${mode}" == "eager" ]]; then
+    task="linear_attn_o_apply_decode_m${m}"
+    candidate="${ROOT}/serving_native/candidates/reference.py"
   else
     task="linear_attn_o_apply_decode_m${m}"
     candidate="${HERE}/compiled_nk_apply_candidate.py"
@@ -110,6 +137,10 @@ for m in 16 32; do
   run_one leaf "${m}" graph
   run_one apply "${m}" graph
 done
+
+"${PY}" "${HERE}/write_bundle_manifest.py" "${OUT}" \
+  --output "${OUT}/manifest.json" \
+  > "${OUT}/logs/manifest.log" 2>&1
 
 "${PY}" "${HERE}/analyze_bundle.py" "${OUT}" \
   --output "${OUT}/summary.json" \

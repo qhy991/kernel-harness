@@ -18,7 +18,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType, SimpleNamespace
+from types import ModuleType
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
@@ -207,7 +207,7 @@ class CallAccounting:
 
 
 class Runtime:
-    def __init__(self, workload: Workload):
+    def __init__(self, workload: Workload, *, execution_mode: str = "eager"):
         import torch
 
         # A stale side-channel glm52_opt.env must not turn the reference into
@@ -217,9 +217,11 @@ class Runtime:
 
         ensure_glm52_env()
         os.environ["SGLANG_GLM52_OPT"] = "0"
+        os.environ["SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK"] = "0"
 
         self.torch = torch
         self.workload = workload
+        self.execution_mode = execution_mode
         self.rank = int(os.environ.get("RANK", "0"))
         self.local_rank = int(os.environ.get("LOCAL_RANK", "0"))
         self.world_size = int(os.environ.get("WORLD_SIZE", "1"))
@@ -405,22 +407,33 @@ class Runtime:
         )
         stock_method = Fp8LinearMethod(config)
         candidate_method = Fp8LinearMethod(config)
-        common = {
-            "weight": weight_fp8,
-            "weight_scale_inv": weight_scale,
-            "prefix": "model.layers.0.self_attn.o_proj",
-            "input_size_per_partition": 16384,
-        }
-        stock_layer = SimpleNamespace(
-            **common,
-            quant_method=stock_method,
-        )
-        candidate_layer = SimpleNamespace(
-            **common,
-            quant_method=candidate_method,
-        )
+        stock_layer = self.torch.nn.Module()
+        candidate_layer = self.torch.nn.Module()
+        for layer, method in (
+            (stock_layer, stock_method),
+            (candidate_layer, candidate_method),
+        ):
+            layer.weight = weight_fp8
+            layer.weight_scale_inv = weight_scale
+            layer.prefix = "model.layers.0.self_attn.o_proj"
+            layer.input_size_per_partition = 16384
+            layer.quant_method = method
+
         if not configure_glm52_attn_o_decode_direct_nk(candidate_layer):
-            raise RuntimeError("exact attention O task could not install candidate runner")
+            raise RuntimeError("exact attention O task could not mark candidate layer")
+        from sglang.srt.layers.quantization.fp8_utils import (
+            deepgemm_w8a8_block_fp8_linear_with_fallback,
+        )
+
+        if (
+            stock_method.w8a8_block_fp8_linear
+            is not deepgemm_w8a8_block_fp8_linear_with_fallback
+            or candidate_method.w8a8_block_fp8_linear
+            is not deepgemm_w8a8_block_fp8_linear_with_fallback
+        ):
+            raise RuntimeError("graph-only policy must leave both runners exactly stock")
+        candidate_model = self.torch.nn.Module()
+        candidate_model.add_module("o_proj", candidate_layer)
 
         return {
             "x": x,
@@ -428,6 +441,7 @@ class Runtime:
             "weight_scale": weight_scale,
             "stock_layer": stock_layer,
             "candidate_layer": candidate_layer,
+            "candidate_model": candidate_model,
         }
 
     def _build_bf16_linear(self) -> dict[str, Any]:
@@ -1678,7 +1692,7 @@ def run_task(args: argparse.Namespace) -> int:
         started_utc.replace("-", "").replace(":", "").replace(".", "")
         + f"-{uuid.uuid4().hex[:8]}"
     )
-    runtime = Runtime(workload)
+    runtime = Runtime(workload, execution_mode=execution_mode)
     runtime._active_inputs = None
     try:
         hardware = collect_hardware_provenance(runtime.torch, runtime.device)
