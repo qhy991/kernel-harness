@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "id": "glm52--o_proj_decode--b200--20260728a",
+  "date": "2026-07-28",
+  "model": "glm52",
+  "task": "glm52/o_proj_decode",
+  "op": "Attention O Projection",
+  "family": "gemm",
+  "phase": "decode",
+  "shapes": {
+    "K": 16384,
+    "N": 6144,
+    "M_sweep": [
+      16,
+      32
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "176297341",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.2"
+  },
+  "baseline_kernel": "deep_gemm.fp8_gemm_nt f32-blockwise-scale frozen reference",
+  "bottleneck": {
+    "kind": "launch-overhead",
+    "evidence": "No current evaluate_task result was produced because this was a production packed-ABI serving-native session; schema-incompatible serving measurements are intentionally excluded, while the retained experiment ledger attributes the rejected first integration to candidate-side host dispatch."
+  },
+  "approaches": [
+    {
+      "technique": "per-call-static-abi-dispatch",
+      "summary": "Selected fixed-N/K DeepGEMM after repeating packed-weight and scale ABI checks on every exact attention-O call.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The device kernel improved but repeated candidate-side Python guards erased the gain at the exact eager layer boundary."
+    },
+    {
+      "technique": "post-load-bound-fixed-nk-runner",
+      "summary": "Validated and packed the marked O weight through the stock lifecycle, then bound immutable weight/build metadata to a layer-private fixed-N/K runner.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The source is retained default-off as an external-acceptance-candidate, but production promotion is withheld because the checkpoint-backed TP8/DP8/EP8 server gate is unavailable."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "not-run",
+    "shapes_won": 0,
+    "shapes_regressed": 0
+  },
+  "lesson": "For tiny-M production FP8 paths, bind immutable weight and build ABI metadata after the real weight-processing lifecycle instead of revalidating it on every call. Publish task-local mode and M through a dedicated context so an optimization cannot accidentally activate unrelated legacy registries.",
+  "transfers_to": [
+    "production FP8 linear layers with immutable post-load packed weights",
+    "small-M CUDA Graph paths where Python dispatch can erase a device-kernel gain",
+    "model-specific dispatch layered beside older context-driven registries"
+  ],
+  "caveats": [
+    "This entry has no frozen evaluate_task numeric result; production serving-native evidence is recorded only in the task report and schema-v2 bundle.",
+    "The production packed-int32 UE8M0 ABI differs from the frozen task's float32 block-scale baseline.",
+    "Checkpoint-backed TP8/DP8/EP8 non-MTP server validation remains external, and TARGET_VERIFY is not covered."
+  ],
+  "agent": "Codex"
+}

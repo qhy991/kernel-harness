@@ -81,6 +81,14 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## per-call-static-abi-dispatch
+
+- `glm52--o_proj_decode--b200--20260728a` [no-win] Attention O Projection/decode — For tiny-M production FP8 paths, bind immutable weight and build ABI metadata after the real weight-processing lifecycle instead of revalidating it on every call. Publish task-local mode and M through a dedicated context so an optimization cannot accidentally activate unrelated legacy registries.
+
+## post-load-bound-fixed-nk-runner
+
+- `glm52--o_proj_decode--b200--20260728a` [no-win] Attention O Projection/decode — For tiny-M production FP8 paths, bind immutable weight and build ABI metadata after the real weight-processing lifecycle instead of revalidating it on every call. Publish task-local mode and M through a dedicated context so an optimization cannot accidentally activate unrelated legacy registries.
+
 ## preserve-device-tensor-scales
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.

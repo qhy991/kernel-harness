@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -265,6 +265,44 @@
       ],
       "whys": [
         "The quick no-baseline sweep showed no credible dual-shape direction: lower SM counts hurt M=16 or only tied M=32 within noise, so no setting justified a final merge."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::post-load-bound-fixed-nk-runner",
+      "bottleneck": "launch-overhead",
+      "technique": "post-load-bound-fixed-nk-runner",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Attention O Projection"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The source is retained default-off as an external-acceptance-candidate, but production promotion is withheld because the checkpoint-backed TP8/DP8/EP8 server gate is unavailable."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::per-call-static-abi-dispatch",
+      "bottleneck": "launch-overhead",
+      "technique": "per-call-static-abi-dispatch",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Attention O Projection"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The device kernel improved but repeated candidate-side Python guards erased the gain at the exact eager layer boundary."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

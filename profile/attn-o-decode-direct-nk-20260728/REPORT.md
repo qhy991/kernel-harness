@@ -1,0 +1,195 @@
+# GLM-5.2 attention O decode direct fixed-N/K
+
+**Disposition: external-acceptance-candidate; production default remains off.**
+
+The normal SGLang FP8 layer path now has a layer-private, post-load bound
+DeepGEMM runner for the exact GLM-5.2 DSA O projection. It replaces only the
+DeepGEMM template identity with `compiled_dims="nk"` for exact non-speculative
+`DECODE` M16/M32. It does not use the archived GLM52 registry, mutate global
+forward-mode state, repack inside the timed call, or add a CUDA node or
+allocation.
+
+All locally runnable task-27 gates pass. The checkpoint-backed
+TP8/DP8/EP8 server lane is impossible on this four-B200 host, so the feature
+stays opt-in and this is not a production win.
+
+## Enable and fallback policy
+
+The default is
+`SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK=0`.
+
+| Condition | Direct fixed-N/K | Result |
+|---|---:|---|
+| Flag on; exact GLM-5.2 target DSA O layer; attention TP1; local `[M,16384]`; M16/M32; exact `ForwardMode.DECODE`; packed FP8/int32 UE8M0 ABI; SM100/JIT build | yes | quantize once, then `fp8_gemm_nt(..., compiled_dims="nk")` |
+| `TARGET_VERIFY`, prefill/extend, M other than 16/32 | no | unchanged stock path |
+| GLM-5.1, next-N/MTP layer, non-DSA model, or another FP8 linear | no | unchanged stock path |
+| attention TP8 / local K2048, wrong N/K/dtype/layout/scale/device/block recipe, bias/static activation scale, stale weight identity/version, or unsupported build | no | immediate stock fallback |
+| Feature flag absent or false | no | stock callable and behavior |
+
+This task does not claim general EAGLE/MTP coverage. In particular,
+`TARGET_VERIFY` is classified as extend by SGLang and remains stock. The
+external gate is explicitly non-MTP.
+
+## Real reachability and weight lifecycle
+
+The marked path is:
+
+```text
+GlmMoeDsaForCausalLM
+  -> DeepseekV2AttentionMLA.forward_mla
+  -> RowParallelLinear(o_proj)
+  -> Fp8LinearMethod.apply
+  -> dynamic BF16 -> FP8 activation quantization with packed UE8M0 scale
+  -> layer-private Glm52AttnODecodeDirectNkRunner
+  -> deep_gemm.fp8_gemm_nt(..., compiled_dims="nk")
+  -> BF16 [M,6144]
+```
+
+Construction is limited by the stable GLM-5.2 fingerprint:
+`architectures=("GlmMoeDsaForCausalLM",)`,
+`model_type="glm_moe_dsa"`, `head_dim=192`,
+`max_position_embeddings=1048576`,
+`index_share_for_mtp_iteration=true`, hidden size 6144, DSA, target layer,
+attention TP size 1, and `o_proj.input_size_per_partition=16384`.
+
+The pre-load task runner is deliberately recognized by
+`process_weights_after_loading_block_quant`, so the ordinary DeepGEMM UE8M0
+packing still occurs. After packing, the runner binds the immutable weight and
+scale identities plus the validated build ABI. A real constructor-to-weight
+processing test starts with float32 block scales and proves the resulting
+int32 scale is shape `(6144,32)` with stride `(1,6144)`. This closes the
+weight-lifecycle hole without changing unmarked `Fp8LinearMethod` instances.
+
+## Paired B200 result
+
+One scheduler invocation held the complete eight-workload AB/BA portfolio,
+all three independent series, and the profiler captures on physical GPU 2
+(`GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99`). Stock and candidate therefore
+used the same device. Every result is schema V2, retains raw ordered samples,
+and has a clean auditor result.
+
+| Boundary | Bucket | Mode | Three paired median speedups | Task-27 threshold | Result |
+|---|---:|---|---|---:|---|
+| exact `Fp8LinearMethod.apply` | M16 | eager | 1.0315 / 1.0431 / 1.0204 | 1.00 | pass |
+| exact `Fp8LinearMethod.apply` | M16 | CUDA Graph | 1.3627 / 1.3633 / 1.3752 | 1.03 | pass |
+| exact `Fp8LinearMethod.apply` | M32 | eager | 1.0161 / 1.0323 / 1.0309 | 1.00 | pass |
+| exact `Fp8LinearMethod.apply` | M32 | CUDA Graph | 1.2081 / 1.1943 / 1.1914 | 1.03 | pass |
+| packed GEMM leaf | M16 | eager | 1.1817 / 1.1970 / 1.1865 | 1.03 | pass |
+| packed GEMM leaf | M16 | CUDA Graph | 1.4034 / 1.3864 / 1.4045 | 1.03 | pass |
+| packed GEMM leaf | M32 | eager | 1.0854 / 1.1098 / 1.1137 | 1.03 | pass |
+| packed GEMM leaf | M32 | CUDA Graph | 1.2126 / 1.2079 / 1.2433 | 1.03 | pass |
+
+The task-specific stop rule requires exact-layer eager non-regression
+(`>=1.00x`) and graph `>=1.03x`; all eight lanes pass. The generic V2
+`1.03x in every series` promotion signal is intentionally also recorded:
+it is **false** because exact-layer eager M16 series 3 is 1.0204x and M32
+series 1 is 1.0161x. This is another reason the candidate is not enabled by
+default and no production performance claim is made.
+
+## Fairness, graph, and fallback audits
+
+- Stock `Fp8LinearMethod.apply` and
+  `deepgemm_w8a8_block_fp8_linear_with_fallback` remain structurally identical
+  to the parent checkout. Candidate selection is inside the same existing
+  `op_context` boundary.
+- Exact-layer eager stock and candidate each launch exactly two kernels:
+  the same activation quantizer followed by one DeepGEMM GEMM. The candidate
+  GEMM name encodes fixed `N=6144,K=16384`; stock encodes dynamic `N=0,K=0`.
+- CUDA Graph captures are independent. Exact-layer graphs contain two nodes
+  on both sides; leaf graphs contain one. Node types/counts are unchanged,
+  only the expected GEMM identity differs.
+- M16 allocation deltas are identical at 196608 live / 460800 peak bytes;
+  M32 deltas are identical at 393216 / 921600 bytes. Residual delta is zero.
+- M16 and M32 outputs are exact, finite, BF16, shape/stride correct, and exact
+  on a nondefault stream. Capture/replay input mutation and output poisoning
+  pass.
+- Supported decode records one direct hit. `TARGET_VERIFY` and prefill record
+  zero direct hits and exact stock output. Task-local and legacy contexts are
+  restored.
+- Static tensor/device/scale ABI checks occur before quantization. The
+  defensive post-quant miss performs registry-first stock dispatch and then
+  stock DeepGEMM/bias with exactly one quantization.
+- The compiled-N/K operation has a separate precompile/cache identity and only
+  M16/M32 are prewarmed. The audit detects no JIT during capture or timing.
+
+Machine-readable details are in
+[`evidence/gpu-bundle-20260728-v2/summary.json`](evidence/gpu-bundle-20260728-v2/summary.json)
+and
+[`evidence/gpu-bundle-20260728-v2/runtime_contract.json`](evidence/gpu-bundle-20260728-v2/runtime_contract.json).
+
+## Review-blocker closure
+
+- The incorrect `Glm4MoeAttention` marker is absent. Positive reachability is
+  through `GlmMoeDsaForCausalLM` and `DeepseekV2AttentionMLA.o_proj`.
+- GLM-5.1 and attention-TP8/local-K2048 constructor tests are negative.
+- No task-27 diff remains in `ModelRunner`, `BaseRunner`, or
+  `DecodeCudaGraphRunner`.
+- The dedicated ContextVar carries only `(mode,local_m)`. It never writes or
+  nests legacy GLM52 `_forward_mode`/`_forward_m`; unsupported modes and sizes
+  are strict no-ops.
+- `TARGET_VERIFY` is excluded even when M is 16/32.
+- The stock denominator is unchanged. A disabled/unmarked hot-path test and
+  the post-load bound runner prevent the earlier denominator-only Python tax.
+- FakeTensor/meta and `torch.compile` custom-op coverage pass.
+- Constructor, true weight processing, UE8M0 packing, post-load binding, and
+  stale-weight fail-closed tests pass.
+
+## Source and validation identity
+
+- SGLang base: `0a723222c`
+- Initial source/test commit: `88c3fef15`
+- Validated post-load binding commit:
+  `17629734140c2a0de24c09cdca897a5746785b59`
+- Manual non-MTP TP8/DP8/EP8 acceptance-test commit:
+  `a65ac517b7e3923ae425a44abca7fde6784f66b6`
+- Frozen Kernel-Harness V2 dependency:
+  `c1c48c3d1e826c243727ed45d52ef8dbfeb3f701`
+- Local dependency integration: `77d872e`
+- Exact-apply V2 extension: `19f84fd`
+- Runtime-contract audit used by the GPU bundle:
+  `4679e483b4489da7d32a524d1c2451f1816c4730`
+
+CPU validation after the final source change:
+
+- focused attention-O task tests: 33/33;
+- existing GLM52 registry tests: 11/11;
+- existing MoE-overlap tests: 4/4;
+- serving-native V2 adversarial tests: 30/30;
+- serving-native selftest: 42 workloads;
+- testbench structural selftest: 24 tasks, 0 problems;
+- harness verification with the documented CPU-only
+  `--skip-task-projection` lane: pass;
+- Python/shell compilation, targeted lint, diff checks, stock AST identity,
+  and generic-runner zero-diff checks: pass.
+
+The unskipped task-projection check requires the configured GPU environment to
+render generated tensor tables; on this CPU lane it reports all generated
+files stale. No forbidden generated task or oracle file was modified.
+
+## External boundary and artifacts
+
+The local host has four B200s and no GLM-5.2 checkpoint shards. It cannot run
+the immutable TP8/DP8/EP8 checkpoint server gate. A manual SGLang acceptance
+test has been added at
+`test/manual/8-gpu-models/test_glm52_attn_o_decode_direct_nk.py`; it contains
+only non-MTP launches, uses global B128/B256 for DP8 local M16/M32, alternates
+stock/candidate over three series, and keeps the feature disabled on the stock
+side. The exact command and trace checks are in
+[`EXTERNAL_ACCEPTANCE.md`](EXTERNAL_ACCEPTANCE.md).
+
+Artifact map:
+
+- raw V2 results and audits:
+  [`evidence/gpu-bundle-20260728-v2/`](evidence/gpu-bundle-20260728-v2/);
+- artifact hashes:
+  [`evidence/gpu-bundle-20260728-v2/SHA256SUMS`](evidence/gpu-bundle-20260728-v2/SHA256SUMS);
+- experiment history:
+  [`analysis/experiment_ledger.md`](analysis/experiment_ledger.md);
+- pre-GPU blocker audit:
+  [`analysis/pre_gpu_review.md`](analysis/pre_gpu_review.md);
+- reproducible local harness:
+  [`harness/`](harness/).
+
+The earlier per-call ABI-dispatch bundle is retained under the task cache as
+`evidence/gpu-bundle-20260728-v1`; it is negative evidence, not a performance
+claim. No remote state or installed package was modified.
