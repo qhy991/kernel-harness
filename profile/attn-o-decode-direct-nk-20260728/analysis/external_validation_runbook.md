@@ -2,26 +2,43 @@
 
 ## Local one-B200 evidence bundle
 
-Run only from a clean Kernel-Harness documentation descendant containing code
-commit `d8a6e069aa7457c43b57b520b680eb86b606d9f0` and exact SGLang
+Run exactly once from a clean Kernel-Harness documentation descendant
+containing code commit
+`23f2c6782803ec126e3fbf8bffc1fd3da0674960` and exact SGLang
 `f49d21dc6cf1a459eb7b5a76552be6ac3953726b`. The output directory must not
-already exist.
+already exist. The quarantined v5 path must never be reused.
 
 ```bash
 set -euo pipefail
 
 export KERNEL_HARNESS_PYTHON=/home/qinhaiyan/Kernel-Harness/.venv/bin/python
 export TASK27_CACHE=/home/qinhaiyan/glm52-v2-goal-runs/cache/27-attn_o_decode_direct_nk
-export TASK27_OUT="${TASK27_CACHE}/evidence/gpu-bundle-20260728-v5"
+export TASK27_CODE_SHA=23f2c6782803ec126e3fbf8bffc1fd3da0674960
+export TASK27_RUN_STAMP=20260728T194236Z
+export TASK27_OUT="${TASK27_CACHE}/evidence/gpu-bundle-20260728-v6-${TASK27_CODE_SHA:0:12}-${TASK27_RUN_STAMP}"
+export TASK27_ATTEMPT_SENTINEL="${TASK27_CACHE}/locks/gpu-bundle-v6-attempt-consumed"
 export DG_JIT_CACHE_DIR="${TASK27_OUT}/cache/deepgemm"
 export SGLANG_DG_CACHE_DIR="${TASK27_OUT}/cache/deepgemm"
 export TRITON_CACHE_DIR="${TASK27_OUT}/cache/triton"
 export TORCH_EXTENSIONS_DIR="${TASK27_OUT}/cache/torch_extensions"
 
 test ! -e "${TASK27_OUT}"
+test ! -e "${TASK27_OUT}.COMPLETE"
+test ! -e "${TASK27_OUT}.COMPLETE.tmp"
+test ! -e "${TASK27_ATTEMPT_SENTINEL}"
 git -C /home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-graph-only-root/kernel-harness \
   merge-base --is-ancestor \
-  d8a6e069aa7457c43b57b520b680eb86b606d9f0 HEAD
+  "${TASK27_CODE_SHA}" HEAD
+test "$(
+  git -C /home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-graph-only-root/kernel-harness \
+    diff --name-only "${TASK27_CODE_SHA}..HEAD" | LC_ALL=C sort
+)" = "$(
+  printf '%s\n' \
+    profile/attn-o-decode-direct-nk-20260728/analysis/external_validation_runbook.md \
+    profile/attn-o-decode-direct-nk-20260728/analysis/pre_gpu_review.md \
+    profile/attn-o-decode-direct-nk-20260728/analysis/v5_contamination_postmortem.md |
+    LC_ALL=C sort
+)"
 test "$(git -C /home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-graph-only-root/sglang rev-parse HEAD)" = \
   f49d21dc6cf1a459eb7b5a76552be6ac3953726b
 test -z "$(git -C /home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-graph-only-root/kernel-harness status --porcelain)"
@@ -30,11 +47,36 @@ test -z "$(git -C /home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-
 /home/qinhaiyan/glm52-goal-runs/with_flexible_gpu.sh -- \
   bash /home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-graph-only-root/kernel-harness/profile/attn-o-decode-direct-nk-20260728/harness/run_gpu_bundle.sh \
   "${TASK27_OUT}"
+
+test -f "${TASK27_OUT}.COMPLETE"
+test ! -e "${TASK27_OUT}.COMPLETE.tmp"
+test -f "${TASK27_ATTEMPT_SENTINEL}/attempt.txt"
+test "$(sed -n '1p' "${TASK27_ATTEMPT_SENTINEL}/attempt.txt")" = \
+  task27-v6-attempt-consumed
+test "$(sed -n '2p' "${TASK27_ATTEMPT_SENTINEL}/attempt.txt")" = \
+  "output=${TASK27_OUT}"
+test "$(sed -n '3p' "${TASK27_ATTEMPT_SENTINEL}/attempt.txt")" = \
+  "kernel_harness_head=$(git -C /home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-graph-only-root/kernel-harness rev-parse HEAD)"
+test "$(sed -n '4p' "${TASK27_ATTEMPT_SENTINEL}/attempt.txt")" = \
+  "sglang_head=f49d21dc6cf1a459eb7b5a76552be6ac3953726b"
+test "$(wc -l < "${TASK27_OUT}.COMPLETE")" -eq 3
+test "$(sed -n '1p' "${TASK27_OUT}.COMPLETE")" = task27-v6-complete
+test "$(sed -n '2p' "${TASK27_OUT}.COMPLETE")" = \
+  "$(sha256sum "${TASK27_OUT}/manifest.json")"
+test "$(sed -n '3p' "${TASK27_OUT}.COMPLETE")" = \
+  "$(sha256sum "${TASK27_OUT}/summary.json")"
+test -z "$(find "${TASK27_OUT}" -perm /222 -print -quit)"
+test ! -w "${TASK27_OUT}.COMPLETE"
+test -z "$(find "${TASK27_ATTEMPT_SENTINEL}" -perm /222 -print -quit)"
 ```
 
 The wrapper invocation must contain the runtime audit and all eight AB/BA
 results. Exit 75 means no lease was available; it does not authorize bypassing
-the scheduler.
+the scheduler. Any owned attempted bundle is finalized read-only, including a
+failed one. Exit 78 means the one schema-wide v6 owned attempt was already
+consumed and does not authorize another nonce. Only the read-only sibling
+`.COMPLETE` marker means success. Never chmod an attempted bundle back to
+writable and never rerun with either the same or a new path.
 
 ## External eight-B200 checkpoint lane
 
