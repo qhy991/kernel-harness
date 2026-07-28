@@ -100,6 +100,13 @@ Execution modes are workload allowlists, not an unchecked global switch.
 `linear_attn_o_prefill_m4096` workload is eager-only. Other workloads remain
 eager until their own graph semantics are implemented and tested.
 
+Task 27 additionally defines
+`linear_attn_o_apply_decode_m16/m32`. These preserve the same fixed packed
+weight ABI while moving the measured boundary up to the real BF16
+`Fp8LinearMethod.apply` call, including dynamic activation quantization. They
+allow eager and `cuda_graph`; the original `linear_attn_o_decode_*` workloads
+remain the independently audited packed-GEMM leaf controls.
+
 The runner pins the reference process to `SGLANG_GLM52_OPT=0` after consuming
 any worker side-channel env file, so a stale deployment configuration cannot
 silently replace the baseline.

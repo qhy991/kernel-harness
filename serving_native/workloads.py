@@ -142,6 +142,22 @@ def _add_decode_bucket(m: int) -> None:
             ),
         )
 
+    name = f"linear_attn_o_apply_decode_{suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "fp8_linear_apply",
+        "decode",
+        1,
+        "sglang.srt.layers.quantization.fp8.Fp8LinearMethod.apply",
+        dict(m=m, n=6144, k=16384),
+        (
+            "Exact GLM-5.2 attention O layer boundary: BF16 activation, "
+            "dynamic packed-UE8M0 activation quantization, and packed-FP8 "
+            "O-projection GEMM in one Fp8LinearMethod.apply call."
+        ),
+        ("eager", "cuda_graph"),
+    )
+
     name = f"indexer_wk_weights_decode_{suffix}"
     WORKLOADS[name] = Workload(
         name,

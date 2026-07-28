@@ -18,7 +18,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
@@ -304,6 +304,8 @@ class Runtime:
         family = self.workload.family
         if family == "packed_fp8_gemm":
             return self._build_packed_fp8_gemm()
+        if family == "fp8_linear_apply":
+            return self._build_fp8_linear_apply()
         if family == "bf16_linear":
             return self._build_bf16_linear()
         if family == "moe_grouped_masked":
@@ -355,6 +357,77 @@ class Runtime:
             "x_scale": x_scale,
             "weight_scale": weight_scale,
             "block_size": [128, 128],
+        }
+
+    def _build_fp8_linear_apply(self) -> dict[str, Any]:
+        """Build the exact BF16 -> packed quant -> O-projection layer boundary."""
+        import deep_gemm
+        from sglang.srt.layers.quantization.fp8 import (
+            Fp8Config,
+            Fp8LinearMethod,
+            configure_glm52_attn_o_decode_direct_nk,
+        )
+        from sglang.srt.layers.quantization.fp8_utils import transform_scale_ue8m0
+
+        p = self.workload.params
+        m, n, k = p["m"], p["n"], p["k"]
+        x = self.torch.randn(
+            (m, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(21),
+        )
+        weight_bf16 = self.torch.randn(
+            (n, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(22),
+        )
+        weight_fp8, weight_scale_blocks = deep_gemm.utils.math.per_block_cast_to_fp8(
+            weight_bf16,
+            use_ue8m0=True,
+            gran_k=128,
+        )
+        weight_scale = transform_scale_ue8m0(weight_scale_blocks, mn=n)
+        del weight_bf16, weight_scale_blocks
+        if (
+            weight_fp8.dtype != self.torch.float8_e4m3fn
+            or weight_scale.dtype != self.torch.int32
+            or tuple(weight_scale.shape) != (6144, 32)
+            or tuple(weight_scale.stride()) != (1, 6144)
+        ):
+            raise RuntimeError("exact attention O task requires packed UE8M0 weights")
+
+        config = Fp8Config(
+            is_checkpoint_fp8_serialized=True,
+            activation_scheme="dynamic",
+            weight_block_size=[128, 128],
+        )
+        stock_method = Fp8LinearMethod(config)
+        candidate_method = Fp8LinearMethod(config)
+        common = {
+            "weight": weight_fp8,
+            "weight_scale_inv": weight_scale,
+            "prefix": "model.layers.0.self_attn.o_proj",
+            "input_size_per_partition": 16384,
+        }
+        stock_layer = SimpleNamespace(
+            **common,
+            quant_method=stock_method,
+        )
+        candidate_layer = SimpleNamespace(
+            **common,
+            quant_method=candidate_method,
+        )
+        if not configure_glm52_attn_o_decode_direct_nk(candidate_layer):
+            raise RuntimeError("exact attention O task could not install candidate runner")
+
+        return {
+            "x": x,
+            "weight_fp8": weight_fp8,
+            "weight_scale": weight_scale,
+            "stock_layer": stock_layer,
+            "candidate_layer": candidate_layer,
         }
 
     def _build_bf16_linear(self) -> dict[str, Any]:
@@ -682,6 +755,9 @@ class Runtime:
                 self.torch.bfloat16,
             )
             return TaskResult(out)
+        if family == "fp8_linear_apply":
+            layer = inputs["stock_layer"]
+            return TaskResult(layer.quant_method.apply(layer, inputs["x"]))
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
         if family == "moe_grouped_masked":
@@ -1294,11 +1370,16 @@ def _validate_graph_replicas(
     reference_snapshot: TaskResult,
     replicas: list[GraphReplica],
 ) -> None:
-    if runtime.workload.family != "packed_fp8_gemm":
+    if runtime.workload.family not in ("packed_fp8_gemm", "fp8_linear_apply"):
         raise RuntimeError(
-            "schema-v2 graph validation currently supports packed_fp8_gemm only"
+            "schema-v2 graph validation currently supports packed FP8 GEMM "
+            "and exact FP8 linear apply only"
         )
-    mutation_target = inputs["x_fp8"]
+    mutation_target = (
+        inputs["x_fp8"]
+        if runtime.workload.family == "packed_fp8_gemm"
+        else inputs["x"]
+    )
     original = mutation_target.clone()
     runtime.accounting.phase = "graph_validation"
     mutation_target.zero_()

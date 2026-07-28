@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+SGLANG_ROOT="$(cd "${ROOT}/../sglang" && pwd)"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY="${KERNEL_HARNESS_PYTHON:-${ROOT}/.venv/bin/python}"
+OUT="${1:?usage: run_gpu_bundle.sh OUTPUT_DIRECTORY}"
+EXPECTED_CACHE="/home/qinhaiyan/glm52-v2-goal-runs/cache/27-attn_o_decode_direct_nk"
+
+check_disk() {
+  local available_kb
+  available_kb="$(df -Pk / | awk 'NR == 2 {print $4}')"
+  if (( available_kb < 8 * 1024 * 1024 )); then
+    echo "resource gate: root free space is below 8 GiB" >&2
+    exit 76
+  fi
+  df -h /
+}
+
+for variable in SGLANG_DG_CACHE_DIR DG_JIT_CACHE_DIR TRITON_CACHE_DIR TORCH_EXTENSIONS_DIR; do
+  value="${!variable:-}"
+  case "${value}" in
+    "${EXPECTED_CACHE}"/*) ;;
+    *)
+      echo "${variable} is outside the task-local cache: ${value}" >&2
+      exit 3
+      ;;
+  esac
+done
+
+if [[ -n "$(git -C "${ROOT}" status --porcelain)" ]]; then
+  echo "kernel-harness must be clean before audited GPU evidence" >&2
+  exit 3
+fi
+if [[ -n "$(git -C "${SGLANG_ROOT}" status --porcelain)" ]]; then
+  echo "sglang must be clean before audited GPU evidence" >&2
+  exit 3
+fi
+
+mkdir -p "${OUT}/logs" "${OUT}/audits"
+export KERNEL_HARNESS_PYTHON="${PY}"
+export SGLANG_ROOT
+export PYTHONPATH="${SGLANG_ROOT}/python:${ROOT}:${PYTHONPATH:-}"
+export SGLANG_ENABLE_JIT_DEEPGEMM=1
+export SGLANG_JIT_DEEPGEMM_PRECOMPILE=0
+export SGLANG_GLM52_OPT=0
+export SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK=0
+export SGLANG_GLM52_ENV_FILE="${HERE}/empty_glm52.env"
+
+{
+  date -u +"%Y-%m-%dT%H:%M:%SZ"
+  git -C "${ROOT}" rev-parse HEAD
+  git -C "${SGLANG_ROOT}" rev-parse HEAD
+  env | sort | sed -n \
+    '/^CUDA_VISIBLE_DEVICES=/p;
+     /^DG_JIT_CACHE_DIR=/p;
+     /^SGLANG_DG_CACHE_DIR=/p;
+     /^TRITON_CACHE_DIR=/p;
+     /^TORCH_EXTENSIONS_DIR=/p;
+     /^SGLANG_ENABLE_JIT_DEEPGEMM=/p;
+     /^SGLANG_JIT_DEEPGEMM_PRECOMPILE=/p;
+     /^SGLANG_GLM52_OPT=/p;
+     /^SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK=/p'
+  nvidia-smi --query-gpu=index,uuid,name,clocks.sm,clocks.mem,pstate \
+    --format=csv,noheader
+  df -h /
+} > "${OUT}/environment.txt"
+
+check_disk
+"${PY}" "${HERE}/runtime_contract_audit.py" \
+  --output "${OUT}/runtime_contract.json" \
+  > "${OUT}/logs/runtime_contract.log" 2>&1
+
+run_one() {
+  local boundary="$1"
+  local m="$2"
+  local mode="$3"
+  local task candidate execution output
+  check_disk
+  if [[ "${boundary}" == "leaf" ]]; then
+    task="linear_attn_o_decode_m${m}"
+    candidate="${HERE}/compiled_nk_leaf_candidate.py"
+  else
+    task="linear_attn_o_apply_decode_m${m}"
+    candidate="${HERE}/compiled_nk_apply_candidate.py"
+  fi
+  if [[ "${mode}" == "graph" ]]; then
+    execution="cuda_graph"
+  else
+    execution="eager"
+  fi
+  output="${OUT}/${boundary}_m${m}_${mode}.json"
+  "${ROOT}/serving_native/run.sh" "${task}" \
+    --candidate "${candidate}" \
+    --execution-mode "${execution}" \
+    --warmup 5 \
+    --repeat 20 \
+    --series 3 \
+    --output "${output}" \
+    > "${OUT}/logs/${boundary}_m${m}_${mode}.log" 2>&1
+  "${PY}" "${ROOT}/serving_native/audit_result.py" \
+    "${output}" --json \
+    > "${OUT}/audits/${boundary}_m${m}_${mode}.json"
+}
+
+for m in 16 32; do
+  run_one leaf "${m}" eager
+  run_one apply "${m}" eager
+  run_one leaf "${m}" graph
+  run_one apply "${m}" graph
+done
+
+"${PY}" "${HERE}/analyze_bundle.py" "${OUT}" \
+  --output "${OUT}/summary.json" \
+  > "${OUT}/logs/analyze.log" 2>&1
