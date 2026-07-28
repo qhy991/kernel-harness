@@ -27,7 +27,7 @@ def main() -> int:
     )
 
     names = set(WORKLOADS)
-    assert len(names) == 40
+    assert len(names) == 44
     assert "linear_attn_o_prefill_m4096" in names
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
@@ -44,6 +44,10 @@ def main() -> int:
     assert "ep4_deepep_ll_dispatch_decode_m16" in names
     assert "ep4_deepep_ll_combine_decode_m32" in names
     assert "ep4_deepep_normal_dispatch_prefill" in names
+    assert "router_logit_gemm_decode_m16_leaf" in names
+    assert "router_logit_gemm_decode_m16_region" in names
+    assert "router_logit_gemm_decode_m32_leaf" in names
+    assert "router_logit_gemm_decode_m32_region" in names
     assert not any("index_k_proj" in name for name in names)
     assert not any("moe_gate" in name or "moe_up" in name for name in names)
 
@@ -70,6 +74,10 @@ def main() -> int:
     } == {
         "linear_attn_o_decode_m16",
         "linear_attn_o_decode_m32",
+        "router_logit_gemm_decode_m16_leaf",
+        "router_logit_gemm_decode_m16_region",
+        "router_logit_gemm_decode_m32_leaf",
+        "router_logit_gemm_decode_m32_region",
     }
     assert {
         workload.params["batch"]
@@ -123,6 +131,16 @@ def main() -> int:
         "python/sglang/srt/distributed/parallel_state.py": (
             "def all_gather_into_tensor",
             "def all_reduce",
+        ),
+        "python/sglang/jit_kernel/cutedsl_glm52_router_logit_gemm.py": (
+            "ROUTER_LOGIT_TACTICS",
+            "dtype=torch.float32",
+            "use_2cta=False",
+            "use_pdl=False",
+        ),
+        "python/sglang/jit_kernel/dsv4/gemm.py": (
+            "def router_linear_bf16_fp32",
+            "SGLANG_GLM52_ROUTER_LOGIT_GEMM_TACTICS",
         ),
     }
     for relative, needles in source_checks.items():

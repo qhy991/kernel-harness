@@ -651,6 +651,143 @@ def _expected_order(start_order: str, pair_index: int) -> str:
     return "BA" if start_order == "AB" else "AB"
 
 
+def _recompute_performance_estimates(
+    raw_samples: list[Any],
+) -> dict[str, Any]:
+    """Independently close the runner's four-estimator contract."""
+
+    if not raw_samples or len(raw_samples) % 2:
+        raise ValueError("incomplete ordered sample pairs")
+    reference_values: list[float] = []
+    candidate_values: list[float] = []
+    by_order: dict[str, list[float]] = {"AB": [], "BA": []}
+    for offset in range(0, len(raw_samples), 2):
+        pair = raw_samples[offset : offset + 2]
+        if not all(_mapping(sample) for sample in pair):
+            raise ValueError("sample pair is not object-valued")
+        order = pair[0].get("order")
+        if order not in by_order or pair[1].get("order") != order:
+            raise ValueError("sample pair order mismatch")
+        values: dict[str, float] = {}
+        for sample in pair:
+            implementation = sample.get("implementation")
+            latency = sample.get("latency_ms")
+            if (
+                implementation not in ("reference", "candidate")
+                or implementation in values
+                or not _number(latency)
+                or not math.isfinite(float(latency))
+                or float(latency) <= 0.0
+            ):
+                raise ValueError("sample pair latency/implementation invalid")
+            values[implementation] = float(latency)
+        if set(values) != {"reference", "candidate"}:
+            raise ValueError("sample pair is incomplete")
+        ratio = values["reference"] / values["candidate"]
+        if not math.isfinite(ratio) or ratio <= 0.0:
+            raise ValueError("sample pair ratio is non-finite")
+        reference_values.append(values["reference"])
+        candidate_values.append(values["candidate"])
+        by_order[order].append(ratio)
+    if not by_order["AB"] or not by_order["BA"]:
+        raise ValueError("both AB and BA observations are required")
+
+    pooled = statistics.median(reference_values) / statistics.median(
+        candidate_values
+    )
+    ab_estimate = statistics.median(by_order["AB"])
+    ba_estimate = statistics.median(by_order["BA"])
+    order_balanced = math.sqrt(ab_estimate * ba_estimate)
+    if not all(
+        math.isfinite(value) and value > 0.0
+        for value in (pooled, order_balanced, ab_estimate, ba_estimate)
+    ):
+        raise ValueError("performance estimate is non-finite")
+    return {
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "pair_count": len(raw_samples) // 2,
+        "pooled_speedup": pooled,
+        "order_balanced_speedup": order_balanced,
+        "ab_median_speedup": ab_estimate,
+        "ba_median_speedup": ba_estimate,
+        "all_finite": True,
+    }
+
+
+def _four_estimator_gate_passes(estimates: dict[str, Any]) -> bool:
+    return all(
+        _number(estimates.get(field))
+        and math.isfinite(float(estimates[field]))
+        and float(estimates[field]) >= PERFORMANCE_THRESHOLD
+        for field in (
+            "pooled_speedup",
+            "order_balanced_speedup",
+            "ab_median_speedup",
+            "ba_median_speedup",
+        )
+    )
+
+
+def _audit_frozen_stock_environment(
+    findings: Findings,
+    execution: dict[str, Any],
+    canonical_params: dict[str, Any],
+) -> None:
+    if canonical_params.get("stock_algorithm") != "cublas":
+        return
+    findings.require(
+        execution.get("frozen_environment")
+        == {"SGLANG_OPT_BF16_FP32_GEMM_ALGO": "cublas"},
+        "frozen cublas environment does not close against the workload",
+    )
+
+
+def _audit_performance_estimates(
+    findings: Findings,
+    recorded: Any,
+    raw_samples: list[Any],
+    *,
+    prefix: str,
+    required: bool,
+) -> bool:
+    if not required and recorded is None:
+        return True
+    if not findings.require(
+        _mapping(recorded),
+        f"{prefix} performance estimates are missing",
+    ):
+        return False
+    try:
+        expected = _recompute_performance_estimates(raw_samples)
+    except ValueError as exc:
+        findings.require(False, f"{prefix} estimates cannot be recomputed: {exc}")
+        return False
+    findings.require(
+        set(recorded) == set(expected),
+        f"{prefix} performance-estimate fields do not close",
+    )
+    valid = True
+    for field, expected_value in expected.items():
+        if isinstance(expected_value, float):
+            matches = _close(recorded.get(field), expected_value)
+        elif field == "pair_count":
+            matches = (
+                recorded.get(field) == expected_value
+                and isinstance(recorded.get(field), int)
+                and not isinstance(recorded.get(field), bool)
+            )
+        elif field == "all_finite":
+            matches = recorded.get(field) is True
+        else:
+            matches = recorded.get(field) == expected_value
+        findings.require(
+            matches,
+            f"{prefix}.performance_estimates.{field} mismatch",
+        )
+        valid = bool(valid and matches)
+    return valid
+
+
 def _audit_one_series(
     findings: Findings,
     series: dict[str, Any],
@@ -661,6 +798,7 @@ def _audit_one_series(
     expected_repeat: int,
     expected_warmup: int,
     capture_pools: dict[str, list[str]] | None,
+    require_estimates: bool,
 ) -> tuple[float | None, bool | None, list[float], list[float]]:
     prefix = f"series[{index}]"
     findings.require(series.get("series_index") == index, f"{prefix}.series_index mismatch")
@@ -794,10 +932,32 @@ def _audit_one_series(
         _close(series.get("median_speedup"), median_speedup),
         f"{prefix}.median_speedup mismatch",
     )
-    passed = median_speedup >= PERFORMANCE_THRESHOLD
+    uses_strict_estimator_gate = bool(
+        require_estimates or _mapping(series.get("performance_estimates"))
+    )
+    if uses_strict_estimator_gate:
+        try:
+            recomputed_estimates = _recompute_performance_estimates(samples)
+        except ValueError as exc:
+            findings.require(
+                False,
+                f"{prefix} strict estimates cannot be recomputed: {exc}",
+            )
+            passed = False
+        else:
+            passed = _four_estimator_gate_passes(recomputed_estimates)
+    else:
+        passed = median_speedup >= PERFORMANCE_THRESHOLD
     findings.require(
         series.get("passes_3pct_gate") is passed,
         f"{prefix}.passes_3pct_gate mismatch",
+    )
+    _audit_performance_estimates(
+        findings,
+        series.get("performance_estimates"),
+        samples,
+        prefix=prefix,
+        required=require_estimates,
     )
     return median_speedup, passed, reference_values, candidate_values
 
@@ -809,6 +969,8 @@ def _audit_graph_series(
     index: int,
     identity_control: bool,
     candidate_api: str | None,
+    exact_target_substitution: bool = False,
+    boundary: str | None = None,
 ) -> dict[str, list[str]] | None:
     prefix = f"series[{index}].graph"
     graph = series.get("graph")
@@ -1027,6 +1189,52 @@ def _audit_graph_series(
             all(signature == canonical for signature in reference_signatures + candidate_signatures),
             f"{prefix} identity A/B graph signatures differ",
         )
+    if exact_target_substitution and reference_signatures and candidate_signatures:
+        findings.require(
+            all(signature == reference_signatures[0] for signature in reference_signatures),
+            f"{prefix} reference graph node sequence is unstable",
+        )
+        findings.require(
+            all(signature == candidate_signatures[0] for signature in candidate_signatures),
+            f"{prefix} candidate graph node sequence is unstable",
+        )
+        reference_signature = reference_signatures[0]
+        candidate_signature = candidate_signatures[0]
+        if boundary == "leaf":
+            findings.require(
+                len(reference_signature) == 1
+                and "KERNEL" in str(reference_signature[0][0]),
+                f"{prefix} leaf reference is not exactly one GEMM node",
+            )
+            findings.require(
+                len(candidate_signature) == 1
+                and "KERNEL" in str(candidate_signature[0][0]),
+                f"{prefix} leaf candidate is not exactly one GEMM node",
+            )
+        elif boundary == "region":
+            findings.require(
+                len(reference_signature) == len(candidate_signature),
+                f"{prefix} region node counts differ",
+            )
+            differences: list[int] = []
+            for offset, (reference_node, candidate_node) in enumerate(
+                zip(reference_signature, candidate_signature)
+            ):
+                findings.require(
+                    reference_node[0] == candidate_node[0],
+                    f"{prefix} region node type differs at {offset}",
+                )
+                if reference_node[1] != candidate_node[1]:
+                    differences.append(offset)
+                else:
+                    findings.require(
+                        reference_node == candidate_node,
+                        f"{prefix} non-target region node differs at {offset}",
+                    )
+            findings.require(
+                len(differences) == (0 if identity_control else 1),
+                f"{prefix} region must substitute exactly one GEMM node",
+            )
     return {
         "reference": [pools["reference"][0], pools["reference"][1]]
         if len(pools["reference"]) == 2
@@ -1042,11 +1250,14 @@ def _audit_kernel_profiles(
     execution: dict[str, Any],
     *,
     identity_control: bool,
+    exact_target_substitution: bool = False,
+    boundary: str | None = None,
 ) -> None:
     profiles = execution.get("kernel_profiles")
     if not findings.require(_mapping(profiles), "eager execution lacks kernel profiler capture"):
         return
     identities: dict[str, list[str]] = {}
+    ordered_events: dict[str, list[str]] = {}
     for implementation in ("reference", "candidate"):
         profile = profiles.get(implementation)
         prefix = f"execution.kernel_profiles.{implementation}"
@@ -1088,11 +1299,48 @@ def _audit_kernel_profiles(
         )
         if recomputed:
             identities[implementation] = recomputed
+        if _list(events):
+            ordered_events[implementation] = [
+                str(event["name"])
+                for event in events
+                if _mapping(event) and isinstance(event.get("name"), str)
+            ]
     if identity_control and set(identities) == {"reference", "candidate"}:
         findings.require(
             identities["reference"] == identities["candidate"],
             "identity A/B eager kernel identities differ",
         )
+    if exact_target_substitution and set(ordered_events) == {
+        "reference",
+        "candidate",
+    }:
+        reference_events = ordered_events["reference"]
+        candidate_events = ordered_events["candidate"]
+        if boundary == "leaf":
+            findings.require(
+                len(reference_events) == 1,
+                "leaf eager reference is not exactly one GEMM event",
+            )
+            findings.require(
+                len(candidate_events) == 1,
+                "leaf eager candidate is not exactly one GEMM event",
+            )
+        elif boundary == "region":
+            findings.require(
+                len(reference_events) == len(candidate_events),
+                "region eager event counts differ",
+            )
+            differences = [
+                index
+                for index, (reference_name, candidate_name) in enumerate(
+                    zip(reference_events, candidate_events)
+                )
+                if reference_name != candidate_name
+            ]
+            findings.require(
+                len(differences) == (0 if identity_control else 1),
+                "region eager sequence must substitute exactly one GEMM event",
+            )
 
 
 def audit_document(
@@ -1171,6 +1419,16 @@ def audit_document(
     execution_value = result.get("execution")
     execution: dict[str, Any] = execution_value if _mapping(execution_value) else {}
     mode: str | None = None
+    canonical_params = (
+        canonical_workload.get("params", {})
+        if _mapping(canonical_workload)
+        else {}
+    )
+    require_estimates = (
+        _mapping(canonical_params)
+        and canonical_params.get("performance_estimator_contract")
+        == "strict_four_estimator_every_series_1p03_v1"
+    )
     if findings.require(bool(execution), "missing execution contract"):
         mode = execution.get("mode")
         findings.require(mode in ("eager", "cuda_graph"), "execution.mode invalid")
@@ -1210,6 +1468,11 @@ def audit_document(
                 and execution.get("graph_capture_policy") is None,
                 "eager execution carries a CUDA Graph contract",
             )
+        _audit_frozen_stock_environment(
+            findings,
+            execution,
+            canonical_params,
+        )
 
     requested_series = run.get("requested_series")
     expected_jit_phases: list[str] = []
@@ -1294,6 +1557,19 @@ def audit_document(
             candidate_record.get("api") == candidate_api,
             "candidate API fields disagree",
         )
+        configuration = candidate_record.get("configuration")
+        if (
+            canonical_workload is not None
+            and canonical_workload.get("family") == "router_logit_gemm"
+            and not identity_control
+        ):
+            findings.require(
+                _mapping(configuration)
+                and configuration.get("tactic") in ("A", "B", "C", "D")
+                and configuration.get("stock_algorithm") == "cublas"
+                and set(configuration) == {"tactic", "stock_algorithm"},
+                "Task 31 candidate configuration is missing or ambiguous",
+            )
         candidate_artifact = by_role.get("candidate")
         if candidate_artifact is not None:
             findings.require(
@@ -1311,6 +1587,7 @@ def audit_document(
     series_medians: list[float] = []
     all_reference: list[float] = []
     all_candidate: list[float] = []
+    all_raw_samples: list[Any] = []
     series_ids: set[str] = set()
     exact_series_count = (
         isinstance(requested_series, int)
@@ -1334,6 +1611,11 @@ def audit_document(
                     index=index,
                     identity_control=identity_control,
                     candidate_api=candidate_api,
+                    exact_target_substitution=(
+                        canonical_params.get("graph_node_contract")
+                        == "exact_target_substitution_v1"
+                    ),
+                    boundary=canonical_params.get("boundary"),
                 )
             else:
                 findings.require(
@@ -1349,6 +1631,7 @@ def audit_document(
                 expected_repeat=int(run.get("repeat", 0)),
                 expected_warmup=int(run.get("warmup", 0)),
                 capture_pools=capture_pools,
+                require_estimates=require_estimates,
             )
             if passed is not None:
                 series_passes.append(passed)
@@ -1356,11 +1639,19 @@ def audit_document(
                 series_medians.append(median)
             all_reference.extend(reference_values)
             all_candidate.extend(candidate_values)
+            raw_samples = item.get("raw_ordered_samples")
+            if _list(raw_samples):
+                all_raw_samples.extend(raw_samples)
         if mode == "eager" and _mapping(execution):
             _audit_kernel_profiles(
                 findings,
                 execution,
                 identity_control=identity_control,
+                exact_target_substitution=(
+                    canonical_params.get("graph_node_contract")
+                    == "exact_target_substitution_v1"
+                ),
+                boundary=canonical_params.get("boundary"),
             )
 
     if all_reference:
@@ -1427,8 +1718,27 @@ def audit_document(
             aggregate.get("every_series_passes_3pct") is every_passes,
             "aggregate all-series gate mismatch",
         )
+        if require_estimates:
+            findings.require(
+                aggregate.get("series_gate_contract")
+                == "all_four_estimates_each_series_gte_1p03_v1",
+                "aggregate strict four-estimator gate contract mismatch",
+            )
+        estimates_finite = _audit_performance_estimates(
+            findings,
+            aggregate.get("performance_estimates"),
+            all_raw_samples,
+            prefix="aggregate",
+            required=require_estimates,
+        )
+        if require_estimates or "required_estimates_finite" in aggregate:
+            findings.require(
+                aggregate.get("required_estimates_finite") is estimates_finite,
+                "aggregate required-estimates disposition mismatch",
+            )
         expected_gate = (
             every_passes
+            and (estimates_finite if require_estimates else True)
             and not identity_control
             and fallback_count == 0
             and (

@@ -99,6 +99,51 @@ WORKLOADS: dict[str, Workload] = {
 def _add_decode_bucket(m: int) -> None:
     """Add the two production CUDA-graph decode buckets (M=16 and M=32)."""
     suffix = f"m{m}"
+    router_contract = dict(
+        m=m,
+        n=256,
+        k=6144,
+        input_dtype="bfloat16",
+        output_dtype="float32",
+        stored_weight_layout="N_K_contiguous",
+        topk=8,
+        scoring_func="sigmoid",
+        correction_bias=True,
+        renormalize=True,
+        routed_scaling_factor=2.5,
+        apply_routed_scaling_factor_on_output=False,
+        stock_algorithm="cublas",
+        performance_estimator_contract=(
+            "strict_four_estimator_every_series_1p03_v1"
+        ),
+        graph_node_contract="exact_target_substitution_v1",
+    )
+    for boundary in ("leaf", "region"):
+        name = f"router_logit_gemm_decode_{suffix}_{boundary}"
+        WORKLOADS[name] = Workload(
+            name,
+            "router_logit_gemm",
+            "decode",
+            1,
+            (
+                "sglang.jit_kernel.dsv4.gemm.linear_bf16_fp32"
+                if boundary == "leaf"
+                else (
+                    "sglang.jit_kernel.dsv4.gemm.linear_bf16_fp32 -> "
+                    "sglang.srt.layers.moe.topk.fused_topk"
+                )
+            ),
+            dict(**router_contract, boundary=boundary),
+            (
+                "Exact GLM-5.2 BF16 router logits with FP32 output; "
+                + (
+                    "one GEMM node only."
+                    if boundary == "leaf"
+                    else "containing GEMM-to-stock-sigmoid/noaux-TopK region."
+                )
+            ),
+            ("eager", "cuda_graph"),
+        )
     packed_symbol = (
         "sglang.kernels.ops.quantization.fp8_kernel."
         "w8a8_block_fp8_matmul_deepgemm"

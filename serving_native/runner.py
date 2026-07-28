@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import os
 import socket
 import statistics
@@ -101,8 +102,12 @@ def _load_candidate(path: str | None) -> ModuleType | None:
         candidate_api = TRUSTED_CONFIG_CANDIDATE_API
     else:
         raise TypeError(f"{candidate_path}: unsupported CANDIDATE_API={declared_api!r}")
+    candidate_configuration = getattr(module, "CANDIDATE_CONFIGURATION", {})
+    if not isinstance(candidate_configuration, dict):
+        raise TypeError(f"{candidate_path}: CANDIDATE_CONFIGURATION must be a dict")
     module.__candidate_path__ = str(candidate_path)
     module.__candidate_api__ = candidate_api
+    module.__candidate_configuration__ = dict(candidate_configuration)
     artifact_paths: list[str] = []
     for value in getattr(module, "ARTIFACT_PATHS", ()):
         artifact = Path(value).expanduser()
@@ -302,6 +307,8 @@ class Runtime:
 
     def build_inputs(self) -> dict[str, Any]:
         family = self.workload.family
+        if family == "router_logit_gemm":
+            return self._build_router_logit_gemm()
         if family == "packed_fp8_gemm":
             return self._build_packed_fp8_gemm()
         if family == "bf16_linear":
@@ -319,6 +326,72 @@ class Runtime:
         if family.startswith("deepep_"):
             return self._build_deepep()
         raise NotImplementedError(f"unsupported family: {family}")
+
+    def _build_router_logit_gemm(self) -> dict[str, Any]:
+        p = self.workload.params
+        return {
+            "x": self.torch.randn(
+                (p["m"], p["k"]),
+                device=self.device,
+                dtype=self.torch.bfloat16,
+                generator=self._generator(31),
+            ),
+            "weight": self.torch.randn(
+                (p["n"], p["k"]),
+                device=self.device,
+                dtype=self.torch.bfloat16,
+                generator=self._generator(32),
+            )
+            * (p["k"] ** -0.5),
+            "correction_bias": self.torch.randn(
+                (p["n"],),
+                device=self.device,
+                dtype=self.torch.float32,
+                generator=self._generator(33),
+            )
+            * 0.01,
+        }
+
+    def finish_router_result(
+        self,
+        inputs: dict[str, Any],
+        logits: Any,
+    ) -> TaskResult:
+        p = self.workload.params
+        if (
+            logits.dtype != self.torch.float32
+            or tuple(logits.shape) != (p["m"], p["n"])
+            or tuple(logits.stride()) != (p["n"], 1)
+        ):
+            raise RuntimeError("router candidate violated the FP32 output ABI")
+        if p["boundary"] == "leaf":
+            return TaskResult(logits)
+
+        from sglang.srt.layers.moe.topk import fused_topk
+
+        topk_weights, topk_ids = fused_topk(
+            hidden_states=inputs["x"],
+            gating_output=logits,
+            topk=p["topk"],
+            renormalize=p["renormalize"],
+            correction_bias=inputs["correction_bias"],
+            scoring_func=p["scoring_func"],
+            routed_scaling_factor=p["routed_scaling_factor"],
+            apply_routed_scaling_factor_on_output=p[
+                "apply_routed_scaling_factor_on_output"
+            ],
+        )
+        if topk_weights.dtype != self.torch.float32:
+            raise RuntimeError("stock TopK route weights must be FP32")
+        if topk_ids.dtype != self.torch.int32:
+            raise RuntimeError("stock TopK expert IDs must be int32")
+        return TaskResult(
+            {
+                "router_logits": logits,
+                "topk_weights": topk_weights,
+                "topk_ids": topk_ids,
+            }
+        )
 
     def _build_packed_fp8_gemm(self) -> dict[str, Any]:
         import deep_gemm
@@ -668,6 +741,11 @@ class Runtime:
         else:
             self.accounting.reference()
         family = self.workload.family
+        if family == "router_logit_gemm":
+            from sglang.jit_kernel.dsv4.gemm import linear_bf16_fp32
+
+            logits = linear_bf16_fp32(inputs["x"], inputs["weight"])
+            return self.finish_router_result(inputs, logits)
         if family == "packed_fp8_gemm":
             from sglang.kernels.ops.quantization.fp8_kernel import (
                 w8a8_block_fp8_matmul_deepgemm,
@@ -1294,11 +1372,15 @@ def _validate_graph_replicas(
     reference_snapshot: TaskResult,
     replicas: list[GraphReplica],
 ) -> None:
-    if runtime.workload.family != "packed_fp8_gemm":
+    if runtime.workload.family not in {"packed_fp8_gemm", "router_logit_gemm"}:
         raise RuntimeError(
-            "schema-v2 graph validation currently supports packed_fp8_gemm only"
+            "schema-v2 graph validation does not support this workload family"
         )
-    mutation_target = inputs["x_fp8"]
+    mutation_target = (
+        inputs["x_fp8"]
+        if runtime.workload.family == "packed_fp8_gemm"
+        else inputs["x"]
+    )
     original = mutation_target.clone()
     runtime.accounting.phase = "graph_validation"
     mutation_target.zero_()
@@ -1421,6 +1503,76 @@ def _series_order(start_order: str, pair_index: int) -> str:
     return "BA" if start_order == "AB" else "AB"
 
 
+def _performance_estimates(
+    raw_samples: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Compute the four promotion estimators from complete ordered pairs."""
+
+    if not raw_samples or len(raw_samples) % 2:
+        raise RuntimeError("performance estimates require complete ordered pairs")
+    reference_values: list[float] = []
+    candidate_values: list[float] = []
+    by_order: dict[str, list[float]] = {"AB": [], "BA": []}
+    for offset in range(0, len(raw_samples), 2):
+        pair = raw_samples[offset : offset + 2]
+        order = pair[0].get("order")
+        if order not in by_order or pair[1].get("order") != order:
+            raise RuntimeError("performance estimate pair order is malformed")
+        values = {
+            str(sample.get("implementation")): float(sample["latency_ms"])
+            for sample in pair
+        }
+        if set(values) != {"reference", "candidate"}:
+            raise RuntimeError("performance estimate pair is incomplete")
+        reference_ms = values["reference"]
+        candidate_ms = values["candidate"]
+        if not all(
+            math.isfinite(value) and value > 0.0
+            for value in (reference_ms, candidate_ms)
+        ):
+            raise RuntimeError("performance estimate latency is non-finite")
+        ratio = reference_ms / candidate_ms
+        if not math.isfinite(ratio) or ratio <= 0.0:
+            raise RuntimeError("performance estimate ratio is non-finite")
+        reference_values.append(reference_ms)
+        candidate_values.append(candidate_ms)
+        by_order[order].append(ratio)
+    if not by_order["AB"] or not by_order["BA"]:
+        raise RuntimeError("both AB and BA samples are required")
+
+    pooled = statistics.median(reference_values) / statistics.median(
+        candidate_values
+    )
+    ab_estimate = statistics.median(by_order["AB"])
+    ba_estimate = statistics.median(by_order["BA"])
+    order_balanced = math.sqrt(ab_estimate * ba_estimate)
+    estimates = (pooled, order_balanced, ab_estimate, ba_estimate)
+    if not all(math.isfinite(value) and value > 0.0 for value in estimates):
+        raise RuntimeError("required performance estimate is non-finite")
+    return {
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "pair_count": len(raw_samples) // 2,
+        "pooled_speedup": pooled,
+        "order_balanced_speedup": order_balanced,
+        "ab_median_speedup": ab_estimate,
+        "ba_median_speedup": ba_estimate,
+        "all_finite": True,
+    }
+
+
+def _four_estimator_gate_passes(estimates: dict[str, Any]) -> bool:
+    return all(
+        math.isfinite(float(estimates[field]))
+        and float(estimates[field]) >= PERFORMANCE_THRESHOLD
+        for field in (
+            "pooled_speedup",
+            "order_balanced_speedup",
+            "ab_median_speedup",
+            "ba_median_speedup",
+        )
+    )
+
+
 def _measure_series(
     runtime: Runtime,
     reference_pool: ExecutionPool,
@@ -1499,6 +1651,7 @@ def _measure_series(
         )
     ]
     median_speedup = statistics.median(paired_speedups)
+    performance_estimates = _performance_estimates(raw_samples)
     series = {
         "series_index": series_index,
         "series_id": series_id,
@@ -1512,7 +1665,9 @@ def _measure_series(
         "candidate": latency_summary(candidate_values),
         "paired_speedups": paired_speedups,
         "median_speedup": median_speedup,
-        "passes_3pct_gate": median_speedup >= PERFORMANCE_THRESHOLD,
+        "performance_estimates": performance_estimates,
+        # Paired median remains diagnostic; every independent estimator gates.
+        "passes_3pct_gate": _four_estimator_gate_passes(performance_estimates),
     }
     if graph_record is not None:
         series["graph"] = graph_record
@@ -1571,9 +1726,26 @@ def _write_result(path: Path, rendered: str) -> None:
     os.replace(temporary, path)
 
 
+def _freeze_router_stock_algorithm(workload: Workload) -> None:
+    if workload.family != "router_logit_gemm":
+        return
+    module_name = "sglang.jit_kernel.dsv4.gemm"
+    loaded = sys.modules.get(module_name)
+    if loaded is not None and getattr(
+        loaded,
+        "_linear_bf16_fp32_algo",
+        None,
+    ) != "cublas":
+        raise RuntimeError(
+            "linear_bf16_fp32 was imported before the Task 31 cublas freeze"
+        )
+    os.environ["SGLANG_OPT_BF16_FP32_GEMM_ALGO"] = "cublas"
+
+
 def run_task(args: argparse.Namespace) -> int:
     started_utc = utc_now()
     workload = get_workload(args.task)
+    _freeze_router_stock_algorithm(workload)
     execution_mode = args.execution_mode or "eager"
     if execution_mode not in workload.execution_modes:
         raise RuntimeError(
@@ -1759,18 +1931,29 @@ def run_task(args: argparse.Namespace) -> int:
 
         clock_samples.append(clock_sample())
         workload_record = as_dict(workload)
-        all_reference = [
-            float(sample["latency_ms"])
+        all_raw_samples = [
+            sample
             for series in series_results
             for sample in series["raw_ordered_samples"]
+        ]
+        all_reference = [
+            float(sample["latency_ms"])
+            for sample in all_raw_samples
             if sample["implementation"] == "reference"
         ]
         all_candidate = [
             float(sample["latency_ms"])
-            for series in series_results
-            for sample in series["raw_ordered_samples"]
+            for sample in all_raw_samples
             if sample["implementation"] == "candidate"
         ]
+        aggregate_estimates = _performance_estimates(all_raw_samples)
+        required_estimates_finite = bool(
+            aggregate_estimates["all_finite"]
+            and all(
+                series["performance_estimates"]["all_finite"]
+                for series in series_results
+            )
+        )
         every_series_passes = all(
             series["passes_3pct_gate"] for series in series_results
         )
@@ -1785,6 +1968,7 @@ def run_task(args: argparse.Namespace) -> int:
         candidate_api = implementation_record["candidate"]["api"]
         performance_gate_passed = (
             every_series_passes
+            and required_estimates_finite
             and not identity_control
             and fallback_count == 0
             and (
@@ -1810,6 +1994,11 @@ def run_task(args: argparse.Namespace) -> int:
                 else None
             ),
             "kernel_profiles": kernel_profiles,
+            "frozen_environment": (
+                {"SGLANG_OPT_BF16_FP32_GEMM_ALGO": "cublas"}
+                if workload.family == "router_logit_gemm"
+                else {}
+            ),
         }
         result: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
@@ -1887,6 +2076,7 @@ def run_task(args: argparse.Namespace) -> int:
                 "path": candidate_module.__candidate_path__,
                 "api": candidate_api,
                 "identity_control": identity_control,
+                "configuration": candidate_module.__candidate_configuration__,
                 "series_median_speedups": [
                     series["median_speedup"] for series in series_results
                 ],
@@ -1897,6 +2087,11 @@ def run_task(args: argparse.Namespace) -> int:
                 "completed_series": len(series_results),
                 "threshold": PERFORMANCE_THRESHOLD,
                 "every_series_passes_3pct": every_series_passes,
+                "series_gate_contract": (
+                    "all_four_estimates_each_series_gte_1p03_v1"
+                ),
+                "required_estimates_finite": required_estimates_finite,
+                "performance_estimates": aggregate_estimates,
                 "performance_gate_passed": performance_gate_passed,
                 "identity_control_forced_non_win": identity_control,
             },
