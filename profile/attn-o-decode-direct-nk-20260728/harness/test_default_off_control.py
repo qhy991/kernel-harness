@@ -6,6 +6,7 @@ import copy
 import unittest
 from pathlib import Path
 
+import audit_default_off_control as independent_audit
 import default_off_control as control
 
 
@@ -47,6 +48,47 @@ def _cpu_document() -> dict:
     }
 
 
+def _raw_series() -> dict:
+    return {
+        "start_order": "AB",
+        "repeat": 2,
+        "raw_ordered_samples": [
+            {
+                "sequence": 0,
+                "pair_index": 0,
+                "position": 0,
+                "order": "AB",
+                "implementation": "head",
+                "latency": 10.0,
+            },
+            {
+                "sequence": 1,
+                "pair_index": 0,
+                "position": 1,
+                "order": "AB",
+                "implementation": "patched_default_off",
+                "latency": 12.0,
+            },
+            {
+                "sequence": 2,
+                "pair_index": 1,
+                "position": 0,
+                "order": "BA",
+                "implementation": "patched_default_off",
+                "latency": 11.0,
+            },
+            {
+                "sequence": 3,
+                "pair_index": 1,
+                "position": 1,
+                "order": "BA",
+                "implementation": "head",
+                "latency": 10.0,
+            },
+        ],
+    }
+
+
 class DefaultOffControlTest(unittest.TestCase):
     def test_exact_source_contract(self):
         root = Path(__file__).resolve().parents[4] / "sglang"
@@ -55,6 +97,59 @@ class DefaultOffControlTest(unittest.TestCase):
         self.assertTrue(sources["fp8"]["stock_apply_ast_equal"])
         self.assertTrue(sources["fp8_utils"]["stock_fallback_ast_equal"])
         self.assertEqual(base_weight.name, "process_weights_after_loading_block_quant")
+
+    def test_independent_source_audit_recomputes_committed_contract(self):
+        kh_root = Path(__file__).resolve().parents[3]
+        sglang_root = kh_root.parent / "sglang"
+        sources, _ = control._source_contract(sglang_root)
+        errors = independent_audit._source_errors(
+            sources,
+            sglang_root=sglang_root,
+            sglang_head=control._git(sglang_root, "rev-parse", "HEAD"),
+            kh_root=kh_root,
+            kh_head=control._git(kh_root, "rev-parse", "HEAD"),
+        )
+        self.assertEqual(errors, [])
+
+        tampered = copy.deepcopy(sources)
+        tampered["forward_mla"]["patched_sha256"] = "0" * 64
+        errors = independent_audit._source_errors(
+            tampered,
+            sglang_root=sglang_root,
+            sglang_head=control._git(sglang_root, "rev-parse", "HEAD"),
+            kh_root=kh_root,
+            kh_head=control._git(kh_root, "rev-parse", "HEAD"),
+        )
+        self.assertIn(
+            f"patched source hash mismatch: {control.FORWARD_PATH}",
+            errors,
+        )
+
+    def test_independent_pair_audit_recomputes_raw_metrics(self):
+        series = _raw_series()
+        deltas, errors = independent_audit._paired_metric(
+            series,
+            value_key="latency",
+            ratio=False,
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(deltas, [2.0, 1.0])
+
+        speedups, errors = independent_audit._paired_metric(
+            series,
+            value_key="latency",
+            ratio=True,
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(speedups, [10.0 / 12.0, 10.0 / 11.0])
+
+        series["raw_ordered_samples"][2]["order"] = "AB"
+        _, errors = independent_audit._paired_metric(
+            series,
+            value_key="latency",
+            ratio=True,
+        )
+        self.assertIn("raw sample 2 order mismatch", errors)
 
     def test_cpu_auditor_accepts_complete_control(self):
         report = control.audit_result(_cpu_document(), verify_files=False)
