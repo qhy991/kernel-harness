@@ -94,21 +94,28 @@ def _audit_bucket(m: int) -> dict[str, Any]:
     from sglang.srt.layers.quantization import fp8_utils
     from sglang.srt.model_executor.forward_batch_info import ForwardMode
 
-    from serving_native.runner import Runtime
+    from serving_native.runner import Runtime, _load_candidate
     from serving_native.workloads import get_workload
 
     runtime = Runtime(get_workload(f"linear_attn_o_apply_decode_m{m}"))
     torch = runtime.torch
     inputs = runtime.build_inputs()
     stock_layer = inputs["stock_layer"]
-    candidate_layer = inputs["candidate_layer"]
-    stock_input = inputs["x"]
-    candidate_input = inputs["x"]
+    candidate_module = _load_candidate(
+        str(Path(__file__).resolve().parent / "compiled_nk_apply_candidate.py")
+    )
+    if candidate_module is None:
+        raise AssertionError("task candidate did not load")
+    candidate_layer = candidate_module.get_candidate_layer(inputs, runtime)
+    stock_input = inputs["x_bf16"]
+    candidate_input = inputs["x_bf16"]
 
     def stock():
         return stock_layer.quant_method.apply(stock_layer, stock_input)
 
     def candidate(mode=ForwardMode.DECODE):
+        if mode is ForwardMode.DECODE:
+            return candidate_module.run(inputs, runtime)
         with attn_o_direct_nk_context(mode, m):
             return candidate_layer.quant_method.apply(candidate_layer, candidate_input)
 
@@ -211,7 +218,7 @@ def _audit_bucket(m: int) -> dict[str, Any]:
             "methods_distinct": (
                 stock_layer.quant_method is not candidate_layer.quant_method
             ),
-            "input_shared": stock_input is candidate_input is inputs["x"],
+            "input_shared": stock_input is candidate_input is inputs["x_bf16"],
             "weight_shared": (
                 stock_layer.weight
                 is candidate_layer.weight
@@ -242,6 +249,14 @@ def _audit_bucket(m: int) -> dict[str, Any]:
             "candidate_marker": (
                 candidate_layer._glm52_attn_o_decode_direct_nk is True
             ),
+            "candidate_callable_cached_layer": (
+                candidate_module.get_candidate_layer(inputs, runtime)
+                is candidate_layer
+            ),
+            "candidate_callable_has_no_reference_api": (
+                "runtime.reference"
+                not in Path(candidate_module.__candidate_path__).read_text()
+            ),
         }
         runner_identity["pass"] = all(runner_identity.values())
         decode_launch_identity = bool(
@@ -259,7 +274,7 @@ def _audit_bucket(m: int) -> dict[str, Any]:
         result = {
             "shape": {"m": m, "n": 6144, "k": 16384},
             "packed_tensors": {
-                "input_bf16": _tensor_meta(inputs["x"]),
+                "input_bf16": _tensor_meta(inputs["x_bf16"]),
                 "weight_fp8": _tensor_meta(inputs["weight_fp8"]),
                 "weight_scale": _tensor_meta(inputs["weight_scale"]),
             },

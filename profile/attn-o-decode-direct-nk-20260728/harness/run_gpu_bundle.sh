@@ -68,29 +68,31 @@ export SGLANG_GLM52_ENV_FILE="${HERE}/empty_glm52.env"
 } > "${OUT}/environment.txt"
 
 check_disk
+"${PY}" "${ROOT}/testbench/bin/check_env.py" \
+  > "${OUT}/logs/check_env.log" 2>&1
+
+check_disk
+"${PY}" "${ROOT}/testbench/bin/verify_harness.py" \
+  > "${OUT}/logs/verify_harness.log" 2>&1
+
+check_disk
 "${PY}" "${HERE}/runtime_contract_audit.py" \
   --output "${OUT}/runtime_contract.json" \
   > "${OUT}/logs/runtime_contract.log" 2>&1
 
 run_one() {
-  local boundary="$1"
-  local m="$2"
-  local mode="$3"
+  local m="$1"
+  local mode="$2"
   local task candidate execution output
   check_disk
-  if [[ "${boundary}" == "leaf" ]]; then
-    task="linear_attn_o_decode_m${m}"
-    candidate="${HERE}/compiled_nk_leaf_candidate.py"
-  else
-    task="linear_attn_o_apply_decode_m${m}"
-    candidate="${HERE}/compiled_nk_apply_candidate.py"
-  fi
+  task="linear_attn_o_apply_decode_m${m}"
+  candidate="${HERE}/compiled_nk_apply_candidate.py"
   if [[ "${mode}" == "graph" ]]; then
     execution="cuda_graph"
   else
     execution="eager"
   fi
-  output="${OUT}/${boundary}_m${m}_${mode}.json"
+  output="${OUT}/apply_m${m}_${mode}.json"
   "${ROOT}/serving_native/run.sh" "${task}" \
     --candidate "${candidate}" \
     --execution-mode "${execution}" \
@@ -98,17 +100,15 @@ run_one() {
     --repeat 20 \
     --series 3 \
     --output "${output}" \
-    > "${OUT}/logs/${boundary}_m${m}_${mode}.log" 2>&1
+    > "${OUT}/logs/apply_m${m}_${mode}.log" 2>&1
   "${PY}" "${ROOT}/serving_native/audit_result.py" \
     "${output}" --json \
-    > "${OUT}/audits/${boundary}_m${m}_${mode}.json"
+    > "${OUT}/audits/apply_m${m}_${mode}.json"
 }
 
 for m in 16 32; do
-  run_one leaf "${m}" eager
-  run_one apply "${m}" eager
-  run_one leaf "${m}" graph
-  run_one apply "${m}" graph
+  run_one "${m}" eager
+  run_one "${m}" graph
 done
 
 "${PY}" "${HERE}/analyze_bundle.py" "${OUT}" \

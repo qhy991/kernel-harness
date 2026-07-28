@@ -50,27 +50,22 @@ class HarnessIdentityTest(unittest.TestCase):
         audit = _source_contract(runner, candidate)
         self.assertTrue(audit["valid"], audit["errors"])
 
-    def test_accepted_v3_is_canonical_and_not_stock_vs_stock(self) -> None:
+    def test_v3_pre_callable_owned_design_is_not_promotable(self) -> None:
         audit = audit_bundle(self.bundle)
-        self.assertTrue(audit["valid"], audit["errors"])
-        # Its Git-bound source creates two methods; runtime and profiler
-        # evidence independently prove distinct runner and launch paths.
-        for m in ("16", "32"):
-            self.assertEqual(
-                audit["runtime_contract"]["buckets"][m]["identity_detail"],
-                "compact-v2 corroborated by Git source and kernel identity",
-            )
-        kernel_audit = audit["results"]["apply_m16_eager"]["kernel_identity"]
-        self.assertNotEqual(
-            kernel_audit["reference_gemms"],
-            kernel_audit["candidate_gemms"],
+        self.assertFalse(audit["valid"])
+        self.assertTrue(
+            any(error.startswith("source:") for error in audit["errors"]),
+            audit["errors"],
         )
 
-    def test_all_retained_results_pass_inherited_v2_schema_audit(self) -> None:
+    def test_historical_v3_documents_pass_inherited_v2_schema(self) -> None:
         for name, (filename, _workload, _boundary, _mode) in RESULTS.items():
             with self.subTest(result=name):
                 document = json.loads((self.bundle / filename).read_text())
-                audit = audit_document(document, verify_files=True)
+                # File identity is deliberately checked against the recorded
+                # Git commit by audit_bundle; current files now implement the
+                # stricter callable-owned design.
+                audit = audit_document(document, verify_files=False)
                 self.assertTrue(audit["valid"], audit["errors"])
                 self.assertEqual(
                     audit["performance_gate_passed"],
@@ -157,8 +152,11 @@ class HarnessIdentityTest(unittest.TestCase):
             '"stock_runner_is_exact_stock"',
             '"candidate_runner_is_private"',
             '"runner_callables_distinct"',
+            '"candidate_callable_cached_layer"',
+            '"candidate_callable_has_no_reference_api"',
             "w8a8_block_fp8_matmul_deepgemm_compiled_nk",
             '"compiled_nk_launch_identity"',
+            'inputs["x_bf16"]',
         ):
             self.assertIn(required, runtime_audit)
 

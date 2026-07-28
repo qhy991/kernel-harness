@@ -32,13 +32,12 @@ STALE_TOKENS = {
     "_should_use_glm52_attn_o_decode_direct_nk",
 }
 RESULTS = {
-    f"{boundary}_m{m}_{mode}": (
-        f"{boundary}_m{m}_{mode}.json",
-        f"linear_attn_o_{'apply_' if boundary == 'apply' else ''}decode_m{m}",
-        boundary,
+    f"apply_m{m}_{mode}": (
+        f"apply_m{m}_{mode}.json",
+        f"linear_attn_o_apply_decode_m{m}",
+        "apply",
         mode,
     )
-    for boundary in ("leaf", "apply")
     for m in (16, 32)
     for mode in ("eager", "graph")
 }
@@ -114,53 +113,95 @@ def _source_contract(runner_source: str, candidate_source: str) -> dict[str, Any
             "Runtime",
             "_build_fp8_linear_apply",
         )
+        pin_flags = _function_source(
+            runner_source,
+            None,
+            "_pin_glm52_reference_flags",
+        )
         reference = _function_source(runner_source, "Runtime", "reference")
-        candidate = _function_source(candidate_source, None, "run")
+        candidate_build = _function_source(
+            candidate_source,
+            None,
+            "_build_candidate_layer",
+        )
+        candidate_run = _function_source(candidate_source, None, "run")
     except (AssertionError, SyntaxError) as exc:
         return {"valid": False, "errors": [str(exc)]}
 
     required_build = {
-        "two method constructors": (
-            build.count("Fp8LinearMethod(config)") == 2
+        "runner constructs only stock method": (
+            build.count("Fp8LinearMethod(config)") == 1
             and "stock_method = Fp8LinearMethod(config)" in build
-            and "candidate_method = Fp8LinearMethod(config)" in build
+            and "candidate_method" not in build
         ),
-        "separate layer objects": (
+        "runner owns only stock layer": (
             "stock_layer = SimpleNamespace(" in build
-            and "candidate_layer = SimpleNamespace(" in build
             and "quant_method=stock_method" in build
-            and "quant_method=candidate_method" in build
+            and "candidate_layer" not in build
         ),
-        "shared weight dictionary": (
-            '"weight": weight_fp8' in build
-            and '"weight_scale_inv": weight_scale' in build
-            and build.count("**common") == 2
+        "runner exports exact shared state": (
+            '"x_bf16": x_bf16' in build
+            and '"weight_fp8": weight_fp8' in build
+            and '"weight_scale": weight_scale' in build
+            and '"fp8_config": config' in build
+            and '"stock_layer": stock_layer' in build
         ),
-        "production candidate configuration": (
-            "configure_glm52_attn_o_decode_direct_nk(candidate_layer)" in build
+        "runner never configures candidate": (
+            "configure_glm52_attn_o_decode_direct_nk" not in build
         ),
-        "both layers exported": (
-            '"stock_layer": stock_layer' in build
-            and '"candidate_layer": candidate_layer' in build
+        "both reference flags pinned off": (
+            'os.environ["SGLANG_GLM52_OPT"] = "0"' in pin_flags
+            and 'os.environ[GLM52_ATTN_O_DIRECT_NK_FLAG] = "0"' in pin_flags
         ),
     }
     required_reference = {
         "reference selects stock layer": 'inputs["stock_layer"]' in reference,
-        "reference never selects candidate layer": (
-            'inputs["candidate_layer"]' not in reference
+        "reference consumes BF16 activation": (
+            'layer.quant_method.apply(layer, inputs["x_bf16"])' in reference
         ),
+        "reference has no candidate state": "candidate_layer" not in reference,
     }
     required_candidate = {
-        "candidate selects candidate layer": (
-            'layer = inputs["candidate_layer"]' in candidate
+        "candidate constructs distinct method": (
+            "candidate_method = Fp8LinearMethod(config)" in candidate_build
+            and "candidate_method is not stock_method" in candidate_build
         ),
-        "candidate never selects stock layer": 'inputs["stock_layer"]' not in candidate,
-        "private task context": "attn_o_direct_nk_context(" in candidate,
-        "exact decode mode": "ForwardMode.DECODE" in candidate,
-        "same input object": (
-            'layer.quant_method.apply(layer, inputs["x"])' in candidate
+        "candidate constructs distinct layer": (
+            "candidate_layer = SimpleNamespace(" in candidate_build
+            and "candidate_layer is not stock_layer" in candidate_build
         ),
-        "no legacy context": "set_forward_mode" not in candidate,
+        "candidate shares runner tensors": (
+            "weight=weight" in candidate_build
+            and "weight_scale_inv=weight_scale" in candidate_build
+            and 'x_bf16 = inputs["x_bf16"]' in candidate_build
+        ),
+        "candidate invokes production configure": (
+            "configure_glm52_attn_o_decode_direct_nk(candidate_layer)"
+            in candidate_build
+        ),
+        "candidate checks exact build and runner identity": (
+            "_is_glm52_attn_o_decode_direct_nk_build_supported()"
+            in candidate_build
+            and "Glm52AttnODecodeDirectNkRunner" in candidate_build
+            and "deepgemm_w8a8_block_fp8_linear_with_fallback"
+            in candidate_build
+        ),
+        "candidate checks exact workload": (
+            'workload.family == "fp8_linear_apply"' in candidate_build
+            and 'workload.phase == "decode"' in candidate_build
+            and "_ALLOWED_WORKLOADS.get(m) == workload.name" in candidate_build
+            and "(m, 6144, 16384)" in candidate_build
+        ),
+        "candidate cache owns configured layer": (
+            "layer = get_candidate_layer(inputs, runtime)" in candidate_run
+        ),
+        "private task context": "attn_o_direct_nk_context(" in candidate_run,
+        "exact decode mode": "ForwardMode.DECODE" in candidate_run,
+        "same BF16 input object": (
+            "layer.quant_method.apply(layer, x_bf16)" in candidate_run
+        ),
+        "no reference delegation": "runtime.reference" not in candidate_source,
+        "no legacy context": "set_forward_mode" not in candidate_source,
     }
     checks = {
         **required_build,
@@ -428,6 +469,8 @@ def _runtime_contract(route: dict[str, Any]) -> dict[str, Any]:
                 "candidate_runner_weight_bound",
                 "candidate_runner_weight_scale_bound",
                 "candidate_marker",
+                "candidate_callable_cached_layer",
+                "candidate_callable_has_no_reference_api",
                 "pass",
             }
             for key in sorted(required):

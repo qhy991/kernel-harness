@@ -18,11 +18,10 @@ from audit_harness_identity import audit_bundle
 from serving_native.audit_result import audit_document
 
 RESULTS = {
-    f"{boundary}_m{m}_{mode}": (
-        f"{boundary}_m{m}_{mode}.json",
-        1.00 if boundary == "apply" and mode == "eager" else 1.03,
+    f"apply_m{m}_{mode}": (
+        f"apply_m{m}_{mode}.json",
+        1.00 if mode == "eager" else 1.03,
     )
-    for boundary in ("leaf", "apply")
     for m in (16, 32)
     for mode in ("eager", "graph")
 }

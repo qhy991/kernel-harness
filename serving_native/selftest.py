@@ -77,15 +77,41 @@ def main() -> int:
     }
     assert {
         (
+            workload.name,
+            workload.family,
+            workload.phase,
+            workload.world_size,
+            workload.source_symbol,
             workload.params["m"],
             workload.params["n"],
             workload.params["k"],
+            workload.execution_modes,
         )
         for workload in WORKLOADS.values()
         if workload.family == "fp8_linear_apply"
     } == {
-        (16, 6144, 16384),
-        (32, 6144, 16384),
+        (
+            "linear_attn_o_apply_decode_m16",
+            "fp8_linear_apply",
+            "decode",
+            1,
+            "sglang.srt.layers.quantization.fp8.Fp8LinearMethod.apply",
+            16,
+            6144,
+            16384,
+            ("eager", "cuda_graph"),
+        ),
+        (
+            "linear_attn_o_apply_decode_m32",
+            "fp8_linear_apply",
+            "decode",
+            1,
+            "sglang.srt.layers.quantization.fp8.Fp8LinearMethod.apply",
+            32,
+            6144,
+            16384,
+            ("eager", "cuda_graph"),
+        ),
     }
     assert {
         workload.params["batch"]

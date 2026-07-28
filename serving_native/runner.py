@@ -31,6 +31,7 @@ SGLANG_ROOT = Path(os.environ.get("SGLANG_ROOT", DEFAULT_SGLANG_ROOT)).resolve()
 SGLANG_PYTHON = SGLANG_ROOT / "python"
 CALLABLE_CANDIDATE_API = "callable_v1"
 TRUSTED_CONFIG_CANDIDATE_API = "reference_with_config_v1"
+GLM52_ATTN_O_DIRECT_NK_FLAG = "SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK"
 if str(SGLANG_PYTHON) not in sys.path:
     sys.path.insert(0, str(SGLANG_PYTHON))
 if str(REPO_ROOT) not in sys.path:
@@ -55,6 +56,12 @@ from serving_native.contract_v2 import (
     utc_now,
 )
 from serving_native.workloads import WORKLOADS, Workload, as_dict, get_workload
+
+
+def _pin_glm52_reference_flags() -> None:
+    """Keep the runner-owned reference on the production-default stock path."""
+    os.environ["SGLANG_GLM52_OPT"] = "0"
+    os.environ[GLM52_ATTN_O_DIRECT_NK_FLAG] = "0"
 
 
 @dataclass
@@ -181,7 +188,9 @@ class CallAccounting:
         identity_control = bool(getattr(candidate_module, "IDENTITY_CONTROL", False))
         return {
             "reference": {
-                "identity": "SGLANG_GLM52_OPT=0 production path",
+                "identity": (
+                    "SGLANG_GLM52_OPT=0 and task flag=0 production path"
+                ),
                 "call_count": self.reference_calls,
             },
             "candidate": {
@@ -216,7 +225,7 @@ class Runtime:
         from sglang.srt.layers.glm52_opt.config import ensure_glm52_env
 
         ensure_glm52_env()
-        os.environ["SGLANG_GLM52_OPT"] = "0"
+        _pin_glm52_reference_flags()
 
         self.torch = torch
         self.workload = workload
@@ -365,13 +374,12 @@ class Runtime:
         from sglang.srt.layers.quantization.fp8 import (
             Fp8Config,
             Fp8LinearMethod,
-            configure_glm52_attn_o_decode_direct_nk,
         )
         from sglang.srt.layers.quantization.fp8_utils import transform_scale_ue8m0
 
         p = self.workload.params
         m, n, k = p["m"], p["n"], p["k"]
-        x = self.torch.randn(
+        x_bf16 = self.torch.randn(
             (m, k),
             device=self.device,
             dtype=self.torch.bfloat16,
@@ -404,30 +412,20 @@ class Runtime:
             weight_block_size=[128, 128],
         )
         stock_method = Fp8LinearMethod(config)
-        candidate_method = Fp8LinearMethod(config)
-        common = {
-            "weight": weight_fp8,
-            "weight_scale_inv": weight_scale,
-            "prefix": "model.layers.0.self_attn.o_proj",
-            "input_size_per_partition": 16384,
-        }
         stock_layer = SimpleNamespace(
-            **common,
+            weight=weight_fp8,
+            weight_scale_inv=weight_scale,
+            prefix="model.layers.0.self_attn.o_proj",
+            input_size_per_partition=16384,
             quant_method=stock_method,
         )
-        candidate_layer = SimpleNamespace(
-            **common,
-            quant_method=candidate_method,
-        )
-        if not configure_glm52_attn_o_decode_direct_nk(candidate_layer):
-            raise RuntimeError("exact attention O task could not install candidate runner")
 
         return {
-            "x": x,
+            "x_bf16": x_bf16,
             "weight_fp8": weight_fp8,
             "weight_scale": weight_scale,
+            "fp8_config": config,
             "stock_layer": stock_layer,
-            "candidate_layer": candidate_layer,
         }
 
     def _build_bf16_linear(self) -> dict[str, Any]:
@@ -757,7 +755,7 @@ class Runtime:
             return TaskResult(out)
         if family == "fp8_linear_apply":
             layer = inputs["stock_layer"]
-            return TaskResult(layer.quant_method.apply(layer, inputs["x"]))
+            return TaskResult(layer.quant_method.apply(layer, inputs["x_bf16"]))
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
         if family == "moe_grouped_masked":
@@ -1363,6 +1361,17 @@ def _replay_for_validation(
     return result, poison_visible
 
 
+def _graph_mutation_target(runtime: Runtime, inputs: dict[str, Any]) -> Any:
+    """Select only the mutable activation owned by each graph-capable family."""
+    if runtime.workload.family == "packed_fp8_gemm":
+        return inputs["x_fp8"]
+    if runtime.workload.family == "fp8_linear_apply":
+        return inputs["x_bf16"]
+    raise RuntimeError(
+        f"no graph mutation target for family {runtime.workload.family}"
+    )
+
+
 def _validate_graph_replicas(
     runtime: Runtime,
     inputs: dict[str, Any],
@@ -1375,11 +1384,7 @@ def _validate_graph_replicas(
             "schema-v2 graph validation currently supports packed FP8 GEMM "
             "and exact FP8 linear apply only"
         )
-    mutation_target = (
-        inputs["x_fp8"]
-        if runtime.workload.family == "packed_fp8_gemm"
-        else inputs["x"]
-    )
+    mutation_target = _graph_mutation_target(runtime, inputs)
     original = mutation_target.clone()
     runtime.accounting.phase = "graph_validation"
     mutation_target.zero_()

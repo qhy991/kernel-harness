@@ -689,7 +689,7 @@ def _gpu_mode(
             projection = _GpuProjection(layer)
             if hasattr(projection, MARKER):
                 raise AssertionError("default-off projection unexpectedly marked")
-            x = inputs["x"]
+            x = inputs["x_bf16"]
 
             def head_call(projection: Any = projection, x: Any = x) -> Any:
                 return _head_o_call(projection, x)
