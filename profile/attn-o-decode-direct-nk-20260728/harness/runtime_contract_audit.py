@@ -18,6 +18,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from kernel_identity import parse_deep_gemm_kernel
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -569,11 +571,14 @@ def _audit_bucket(m: int, tracked_artifacts: list[Path]) -> dict[str, Any]:
     candidate_model = inputs["candidate_model"]
     stock_method = stock_layer.quant_method
     candidate_method = candidate_layer.quant_method
+    apply_call_counts = {"stock": 0, "candidate": 0}
 
     def stock():
+        apply_call_counts["stock"] += 1
         return stock_method.apply(stock_layer, inputs["x"])
 
     def resting_candidate():
+        apply_call_counts["candidate"] += 1
         return candidate_method.apply(candidate_layer, inputs["x"])
 
     try:
@@ -595,10 +600,15 @@ def _audit_bucket(m: int, tracked_artifacts: list[Path]) -> dict[str, Any]:
             )
         )
 
+        eager_apply_before = dict(apply_call_counts)
         with _route_counters(fp8_module, fp8_utils) as eager_counts:
             eager_reference = stock()
             eager_candidate = resting_candidate()
             eager_counts = dict(eager_counts)
+        eager_apply_counts = {
+            key: apply_call_counts[key] - eager_apply_before[key]
+            for key in apply_call_counts
+        }
         eager_comparison = _compare(torch, eager_reference, eager_candidate)
         resting_identity_after_eager = (
             candidate_method.w8a8_block_fp8_linear is stock_runner
@@ -648,22 +658,21 @@ def _audit_bucket(m: int, tracked_artifacts: list[Path]) -> dict[str, Any]:
         )
         graph_details = inspect_cuda_graph(int(graph.raw_cuda_graph()))
         graph_kernels = graph_details["kernel_identities"]
+        parsed_graph_kernels = [
+            parsed
+            for name in graph_kernels
+            if (parsed := parse_deep_gemm_kernel(name)) is not None
+        ]
         graph_shape_valid = bool(
             graph_details["node_count"] == 2
             and graph_details["node_type_counts"]
             == {"CU_GRAPH_NODE_TYPE_KERNEL": 2}
             and len(graph_details["nodes"]) == 2
             and graph_details["node_count"] == len(graph_details["nodes"])
-            and sum(
-                "sm100_fp8_fp4_gemm" in name
-                and "ELj6144ELj16384E" in name
-                for name in graph_kernels
-            )
-            == 1
-            and not any(
-                "sm100_fp8_fp4_gemm" in name and "ELj0ELj0E" in name
-                for name in graph_kernels
-            )
+            and len(parsed_graph_kernels) == 1
+            and parsed_graph_kernels[0]["compiled_dims"] == (0, 6144, 16384)
+            and parsed_graph_kernels[0]["representation"]
+            == "cuda_driver_mangled"
         )
         # CUDA stream capture records operations without executing them.  The
         # graph output buffer therefore has no correctness semantics until a
@@ -743,9 +752,14 @@ def _audit_bucket(m: int, tracked_artifacts: list[Path]) -> dict[str, Any]:
         replay_live = int(torch.cuda.memory_allocated(runtime.device))
         replay_peak = int(torch.cuda.max_memory_allocated(runtime.device))
 
+        post_eager_apply_before = dict(apply_call_counts)
         with _route_counters(fp8_module, fp8_utils) as post_eager_counts:
             post_eager_candidate = resting_candidate()
             post_eager_counts = dict(post_eager_counts)
+        post_eager_apply_counts = {
+            key: apply_call_counts[key] - post_eager_apply_before[key]
+            for key in apply_call_counts
+        }
         post_eager_comparison = _compare(
             torch,
             restored_reference,
@@ -757,7 +771,8 @@ def _audit_bucket(m: int, tracked_artifacts: list[Path]) -> dict[str, Any]:
 
         eager = {
             **eager_counts,
-            "stock_runner_call_count": 1,
+            "stock_apply_call_count": eager_apply_counts["stock"],
+            "candidate_apply_call_count": eager_apply_counts["candidate"],
             "stock_callable_identity": bool(
                 resting_identity_before
                 and resting_identity_after_eager
@@ -765,6 +780,10 @@ def _audit_bucket(m: int, tracked_artifacts: list[Path]) -> dict[str, Any]:
             ),
             "output": eager_comparison,
             "post_capture_counts": post_eager_counts,
+            "post_capture_stock_apply_call_count": post_eager_apply_counts["stock"],
+            "post_capture_candidate_apply_call_count": post_eager_apply_counts[
+                "candidate"
+            ],
             "post_capture_output": post_eager_comparison,
         }
         graph_capture = {
@@ -818,10 +837,14 @@ def _audit_bucket(m: int, tracked_artifacts: list[Path]) -> dict[str, Any]:
             and eager["direct_hit_count"] == 0
             and eager["compiled_nk_hit_count"] == 0
             and eager["postquant_fallback_hit_count"] == 0
+            and eager["stock_apply_call_count"] == 1
+            and eager["candidate_apply_call_count"] == 1
             and _exact_comparison(eager_comparison)
             and post_eager_counts["direct_hit_count"] == 0
             and post_eager_counts["compiled_nk_hit_count"] == 0
             and post_eager_counts["postquant_fallback_hit_count"] == 0
+            and eager["post_capture_stock_apply_call_count"] == 0
+            and eager["post_capture_candidate_apply_call_count"] == 1
             and _exact_comparison(post_eager_comparison)
             and armed_identity
             and runner_restored_after_capture
@@ -940,7 +963,7 @@ def main() -> int:
         "sglang": _git_state(sglang_root),
     }
     payload = {
-        "schema": "glm52-goal27-runtime-contract-v5",
+        "schema": "glm52-goal27-runtime-contract-v6",
         "policy": "graph_only",
         "repositories": repositories,
         "scheduler_lock": scheduler_lock,

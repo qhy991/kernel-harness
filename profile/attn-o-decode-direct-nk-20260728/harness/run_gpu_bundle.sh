@@ -6,9 +6,13 @@ SGLANG_ROOT="$(cd "${ROOT}/../sglang" && pwd)"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PY="${KERNEL_HARNESS_PYTHON:-/home/qinhaiyan/Kernel-Harness/.venv/bin/python}"
 EXPECTED_CACHE="/home/qinhaiyan/glm52-v2-goal-runs/cache/27-attn_o_decode_direct_nk"
+EXPECTED_SGLANG_SHA="f49d21dc6cf1a459eb7b5a76552be6ac3953726b"
 EXPECTED_NVCC_SHA256="02afd6a20bd29fae33bf278fa847a4e9711db25afec4a1bf648be81a3b210af0"
 OUT="$(realpath -m "${1:?usage: run_gpu_bundle.sh OUTPUT_DIRECTORY}")"
 BUNDLE_CACHE="${OUT}/cache"
+COMPLETE_MARKER="${OUT}.COMPLETE"
+COMPLETE_MARKER_TMP="${OUT}.COMPLETE.tmp"
+BUNDLE_OWNED=0
 
 if [[ ! -x "${PY}" ]]; then
   echo "KERNEL_HARNESS_PYTHON is not executable: ${PY}" >&2
@@ -25,10 +29,50 @@ case "${OUT}" in
     exit 3
     ;;
 esac
-if [[ -e "${OUT}" ]]; then
-  echo "refusing to reuse an existing evidence path: ${OUT}" >&2
+if [[ ! "$(basename "${OUT}")" =~ ^gpu-bundle-20260728-v6-[0-9a-f]{12}-[0-9]{8}T[0-9]{6}Z$ ]]; then
+  echo "output basename does not satisfy the unique Task-27 v6 contract" >&2
   exit 3
 fi
+if [[ -e "${OUT}" || -e "${COMPLETE_MARKER}" || -e "${COMPLETE_MARKER_TMP}" ]]; then
+  echo "refusing to reuse an existing evidence path or marker: ${OUT}" >&2
+  exit 3
+fi
+if [[ "${TASK27_CACHE:-}" != "${EXPECTED_CACHE}" ]]; then
+  echo "TASK27_CACHE does not match the exact task cache" >&2
+  exit 3
+fi
+if [[ "${TASK27_OUT:-}" != "${OUT}" ]]; then
+  echo "TASK27_OUT does not match the exact output argument" >&2
+  exit 3
+fi
+
+finalize_read_only() {
+  local status=$?
+  trap - EXIT
+  if (( BUNDLE_OWNED == 1 )) && [[ -d "${OUT}" ]]; then
+    if ! chmod -R a-w "${OUT}"; then
+      echo "failed to finalize evidence read-only: ${OUT}" >&2
+      if (( status == 0 )); then
+        status=77
+      fi
+    fi
+  fi
+  if (( status == 0 )); then
+    if (( BUNDLE_OWNED != 1 )); then
+      echo "successful process does not own the evidence bundle" >&2
+      status=77
+    elif [[ ! -f "${COMPLETE_MARKER_TMP}" ]]; then
+      echo "validated completion marker was not staged" >&2
+      status=77
+    elif ! mv -T "${COMPLETE_MARKER_TMP}" "${COMPLETE_MARKER}"; then
+      echo "failed to publish the completion marker" >&2
+      status=77
+    fi
+  elif (( BUNDLE_OWNED == 1 )) && [[ -e "${COMPLETE_MARKER_TMP}" ]]; then
+    chmod a-w "${COMPLETE_MARKER_TMP}" || true
+  fi
+  exit "${status}"
+}
 
 mkdir -p "${EXPECTED_CACHE}/locks"
 exec 9> "${EXPECTED_CACHE}/locks/gpu-bundle.lock"
@@ -36,6 +80,7 @@ if ! flock -n 9; then
   echo "another Task-27 evidence bundle is active" >&2
   exit 75
 fi
+trap finalize_read_only EXIT
 
 check_disk() {
   local available_kb
@@ -83,7 +128,13 @@ if [[ -n "$(git -C "${SGLANG_ROOT}" status --porcelain)" ]]; then
   echo "sglang must be clean before audited GPU evidence" >&2
   exit 3
 fi
+if [[ "$(git -C "${SGLANG_ROOT}" rev-parse HEAD)" != "${EXPECTED_SGLANG_SHA}" ]]; then
+  echo "sglang HEAD is not the exact audited graph-only implementation" >&2
+  exit 3
+fi
 
+mkdir "${OUT}"
+BUNDLE_OWNED=1
 mkdir -p \
   "${OUT}/logs" \
   "${OUT}/audits" \
@@ -212,3 +263,15 @@ verify_frozen_cache final
 "${PY}" "${HERE}/analyze_bundle.py" "${OUT}" \
   --output "${OUT}/summary.json" \
   > "${OUT}/logs/analyze.log" 2>&1
+
+{
+  printf 'task27-v6-complete\n'
+  sha256sum "${OUT}/manifest.json" "${OUT}/summary.json"
+} > "${COMPLETE_MARKER_TMP}"
+if [[ "$(wc -l < "${COMPLETE_MARKER_TMP}")" -ne 3 ]] \
+  || [[ "$(sed -n '1p' "${COMPLETE_MARKER_TMP}")" != "task27-v6-complete" ]]; then
+  echo "completion marker does not satisfy the exact three-line contract" >&2
+  exit 3
+fi
+tail -n +2 "${COMPLETE_MARKER_TMP}" | sha256sum --check --strict -
+chmod a-w "${COMPLETE_MARKER_TMP}"

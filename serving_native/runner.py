@@ -1534,6 +1534,10 @@ def _measure_series(
         "candidate": candidate_pool,
     }
     start_order = "AB" if series_index % 2 == 0 else "BA"
+    # Freeze the observable runtime state before exercising the exact timed
+    # path.  The discarded timed warmups below are therefore covered by the
+    # same no-JIT/no-cache-mutation delta as the retained samples.
+    before = runtime_state_snapshot(candidate_artifacts)
     runtime.accounting.phase = f"{series_id}:warmup"
     for pair_index in range(warmup):
         order = _series_order(start_order, pair_index)
@@ -1543,11 +1547,10 @@ def _measure_series(
             else ("candidate", "reference")
         )
         for implementation in implementations:
-            _invoke_sync(runtime, pools[implementation])
+            _time_one(runtime, pools[implementation])
     reference_pool.reset()
     candidate_pool.reset()
 
-    before = runtime_state_snapshot(candidate_artifacts)
     runtime.accounting.phase = f"{series_id}:timing"
     raw_samples: list[dict[str, Any]] = []
     reference_values: list[float] = []

@@ -26,8 +26,41 @@ assert VERIFY_SPEC is not None and VERIFY_SPEC.loader is not None
 VERIFY_CACHE = importlib.util.module_from_spec(VERIFY_SPEC)
 VERIFY_SPEC.loader.exec_module(VERIFY_CACHE)
 
-DYNAMIC_NK = "sm100_fp8_fp4_gemm_ELj0ELj0E"
-COMPILED_NK = "sm100_fp8_fp4_gemm_ELj6144ELj16384E"
+MANGLED_PREFIX = (
+    "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implI"
+    "LN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj"
+)
+MANGLED_SUFFIX = (
+    "ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12"
+    "ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0"
+    "ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tE"
+    "NS_8epilogue9transform16EpilogueIdentityEEEvPijjj"
+    "14CUtensorMap_stSC_SC_SC_SC_"
+)
+DYNAMIC_NK = f"{MANGLED_PREFIX}0ELj0ELj0{MANGLED_SUFFIX}"
+COMPILED_NK = f"{MANGLED_PREFIX}0ELj6144ELj16384{MANGLED_SUFFIX}"
+DEMANGLED_PREFIX = (
+    "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<"
+    "(cute::UMMA::Major)0, (cute::UMMA::Major)0, "
+)
+DEMANGLED_SUFFIX = (
+    "16u, 128u, 128u, 1u, 128u, 128u, 128u, 12u, "
+    "128u, 128u, 2u, true, 148u, true, true, "
+    "(deep_gemm::GemmType)0, false, cutlass::float_e4m3_t, "
+    "cutlass::float_e4m3_t, cutlass::bfloat16_t, "
+    "deep_gemm::epilogue::transform::EpilogueIdentity>"
+    "(int*, unsigned int, unsigned int, unsigned int, "
+    "CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, "
+    "CUtensorMap_st, CUtensorMap_st)"
+)
+DEMANGLED_DYNAMIC_NK = (
+    f"{DEMANGLED_PREFIX}128u, 128u, 128u, 0u, 0u, 0u, "
+    f"{DEMANGLED_SUFFIX}"
+)
+DEMANGLED_COMPILED_NK = (
+    f"{DEMANGLED_PREFIX}128u, 128u, 128u, 0u, 6144u, 16384u, "
+    f"{DEMANGLED_SUFFIX}"
+)
 
 
 def _event(kernel: str) -> dict:
@@ -45,6 +78,7 @@ def _capture(implementation: str, kernel: str) -> dict:
         "node_type_counts": {"CU_GRAPH_NODE_TYPE_KERNEL": 1},
         "forbidden_nodes": [],
         "kernel_identities": [kernel],
+        "nodes": [_graph_node(0, kernel)],
     }
 
 
@@ -59,6 +93,35 @@ def _graph_series(index: int, candidate_kernel: str = COMPILED_NK) -> dict:
                 _capture("reference", DYNAMIC_NK),
             ]
         },
+    }
+
+
+def _timing_series(index: int, ab_speedup: float, ba_speedup: float) -> dict:
+    raw_samples = []
+    for pair_index, (order, speedup) in enumerate(
+        (("AB", ab_speedup), ("BA", ba_speedup))
+    ):
+        implementations = (
+            ("reference", "candidate")
+            if order == "AB"
+            else ("candidate", "reference")
+        )
+        latencies = {"reference": speedup, "candidate": 1.0}
+        for position, implementation in enumerate(implementations):
+            raw_samples.append(
+                {
+                    "sequence": len(raw_samples),
+                    "pair_index": pair_index,
+                    "position": position,
+                    "order": order,
+                    "implementation": implementation,
+                    "latency_ms": latencies[implementation],
+                }
+            )
+    return {
+        "series_index": index,
+        "raw_ordered_samples": raw_samples,
+        "median_speedup": (ab_speedup + ba_speedup) / 2.0,
     }
 
 
@@ -177,7 +240,8 @@ class RouteFixture:
                 "direct_hit_count": 0,
                 "compiled_nk_hit_count": 0,
                 "postquant_fallback_hit_count": 0,
-                "stock_runner_call_count": 1,
+                "stock_apply_call_count": 1,
+                "candidate_apply_call_count": 1,
                 "stock_callable_identity": True,
                 "output": _comparison(exact=True),
                 "post_capture_counts": {
@@ -185,6 +249,8 @@ class RouteFixture:
                     "compiled_nk_hit_count": 0,
                     "postquant_fallback_hit_count": 0,
                 },
+                "post_capture_stock_apply_call_count": 0,
+                "post_capture_candidate_apply_call_count": 1,
                 "post_capture_output": _comparison(exact=True),
             }
             graph = {
@@ -514,6 +580,149 @@ class Task27AnalyzerPolicyTest(unittest.TestCase):
         )
         self.assertTrue(accepted["pass"], accepted)
 
+    def test_kernel_parser_accepts_exact_mangled_and_demangled_dimensions(
+        self,
+    ) -> None:
+        for dynamic, compiled, representation in (
+            (DYNAMIC_NK, COMPILED_NK, "cuda_driver_mangled"),
+            (
+                DEMANGLED_DYNAMIC_NK,
+                DEMANGLED_COMPILED_NK,
+                "torch_profiler_demangled",
+            ),
+        ):
+            dynamic_record = ANALYZER._parse_deep_gemm_kernel(dynamic)
+            compiled_record = ANALYZER._parse_deep_gemm_kernel(compiled)
+            self.assertEqual(dynamic_record["compiled_dims"], (0, 0, 0))
+            self.assertEqual(compiled_record["compiled_dims"], (0, 6144, 16384))
+            self.assertEqual(dynamic_record["representation"], representation)
+            self.assertEqual(compiled_record["representation"], representation)
+            replacement = ANALYZER._single_kernel_replacement(
+                [dynamic],
+                [compiled],
+            )
+            self.assertTrue(replacement["pass"], replacement)
+
+        demangled_result = {
+            "execution": {
+                "kernel_profiles": {
+                    "reference": {
+                        "events": [_event(DEMANGLED_DYNAMIC_NK)],
+                        "kernel_identities": [DEMANGLED_DYNAMIC_NK],
+                    },
+                    "candidate": {
+                        "events": [_event(DEMANGLED_COMPILED_NK)],
+                        "kernel_identities": [DEMANGLED_COMPILED_NK],
+                    },
+                }
+            }
+        }
+        accepted = ANALYZER._eager_profile_contract(
+            demangled_result,
+            require_identity_delta=True,
+        )
+        self.assertTrue(accepted["pass"], accepted)
+
+    def test_kernel_parser_rejects_spoofs_and_non_dimension_deltas(self) -> None:
+        wrong_m = DEMANGLED_COMPILED_NK.replace(
+            "128u, 128u, 128u, 0u, 6144u, 16384u",
+            "128u, 128u, 128u, 16u, 6144u, 16384u",
+        )
+        wrong_nk = DEMANGLED_COMPILED_NK.replace(
+            "6144u, 16384u",
+            "16384u, 6144u",
+        )
+        changed_tile = DEMANGLED_COMPILED_NK.replace(
+            "128u, 128u, 128u, 0u",
+            "64u, 128u, 128u, 0u",
+        )
+        truncated = DEMANGLED_COMPILED_NK.rsplit(", true, true,", 1)[0]
+        for candidate in (wrong_m, wrong_nk, changed_tile, truncated):
+            replacement = ANALYZER._single_kernel_replacement(
+                [DEMANGLED_DYNAMIC_NK],
+                [candidate],
+            )
+            self.assertFalse(replacement["pass"], replacement)
+
+        mixed = ANALYZER._single_kernel_replacement(
+            [DYNAMIC_NK],
+            [DEMANGLED_COMPILED_NK],
+        )
+        self.assertFalse(mixed["pass"], mixed)
+        for spoof in (
+            f"spoof::{DYNAMIC_NK}",
+            f"spoof::{DEMANGLED_DYNAMIC_NK}",
+            DEMANGLED_DYNAMIC_NK.replace(
+                "true, 148u",
+                "true, attacker, 148u",
+            ),
+        ):
+            self.assertIsNone(ANALYZER._parse_deep_gemm_kernel(spoof))
+
+        self.assertEqual(
+            ANALYZER._parse_deep_gemm_kernel(DYNAMIC_NK)["compiled_dims"],
+            (0, 0, 0),
+        )
+        self.assertEqual(
+            ANALYZER._parse_deep_gemm_kernel(DEMANGLED_COMPILED_NK)[
+                "compiled_dims"
+            ],
+            (0, 6144, 16384),
+        )
+
+    def test_identity_health_is_symmetric_and_order_stratified(self) -> None:
+        identity_spec = ANALYZER.EXPECTED_RESULTS["apply_m16_eager"]
+        accepted = ANALYZER._series_performance_contract(
+            {"series": [_timing_series(0, 1.02, 0.99)]},
+            identity_spec,
+        )
+        self.assertTrue(accepted["pass"], accepted)
+
+        order_masked_regression = ANALYZER._series_performance_contract(
+            {"series": [_timing_series(0, 1.04, 0.96)]},
+            identity_spec,
+        )
+        self.assertFalse(order_masked_regression["pass"], order_masked_regression)
+
+        directional_bias = ANALYZER._series_performance_contract(
+            {"series": [_timing_series(0, 1.04, 1.04)]},
+            identity_spec,
+        )
+        self.assertFalse(directional_bias["pass"], directional_bias)
+
+        win_spec = ANALYZER.EXPECTED_RESULTS["apply_m16_graph"]
+        accepted_win = ANALYZER._series_performance_contract(
+            {"series": [_timing_series(0, 1.04, 1.05)]},
+            win_spec,
+        )
+        self.assertTrue(accepted_win["pass"], accepted_win)
+        order_dependent_win = ANALYZER._series_performance_contract(
+            {"series": [_timing_series(0, 1.08, 1.02)]},
+            win_spec,
+        )
+        self.assertFalse(order_dependent_win["pass"], order_dependent_win)
+
+    def test_performance_contract_rejects_non_finite_timings(self) -> None:
+        spec = ANALYZER.EXPECTED_RESULTS["apply_m16_graph"]
+        for field, value in (
+            ("raw_reference", float("inf")),
+            ("raw_candidate", float("nan")),
+            ("reported_median", float("inf")),
+        ):
+            with self.subTest(field=field):
+                series = _timing_series(0, 1.04, 1.05)
+                if field == "raw_reference":
+                    series["raw_ordered_samples"][0]["latency_ms"] = value
+                elif field == "raw_candidate":
+                    series["raw_ordered_samples"][1]["latency_ms"] = value
+                else:
+                    series["median_speedup"] = value
+                rejected = ANALYZER._series_performance_contract(
+                    {"series": [series]},
+                    spec,
+                )
+                self.assertFalse(rejected["pass"], rejected)
+
     def test_every_graph_series_must_have_candidate_identity_delta(self) -> None:
         result = {
             "series": [
@@ -521,24 +730,43 @@ class Task27AnalyzerPolicyTest(unittest.TestCase):
                 _graph_series(1),
             ]
         }
-        self.assertTrue(ANALYZER._graph_contract(result)["pass"])
+        self.assertTrue(
+            ANALYZER._graph_contract(result, expected_kernel_nodes=1)["pass"]
+        )
         result["series"][1]["graph"]["captures"][1]["kernel_identities"] = [
             DYNAMIC_NK
         ]
-        rejected = ANALYZER._graph_contract(result)
+        rejected = ANALYZER._graph_contract(result, expected_kernel_nodes=1)
         self.assertFalse(rejected["pass"], rejected)
         self.assertFalse(
             rejected["every_series_exact_single_kernel_replacement"]
         )
 
-    def test_graph_rejects_an_extra_adapter_kernel(self) -> None:
+    def test_graph_rejects_launch_geometry_drift(self) -> None:
         result = {"series": [_graph_series(0)]}
         for capture in result["series"][0]["graph"]["captures"]:
             if capture["implementation"] == "candidate":
-                capture["kernel_identities"].insert(0, "adapter")
-                capture["node_count"] = 2
-                capture["node_type_counts"] = {"CU_GRAPH_NODE_TYPE_KERNEL": 2}
-        rejected = ANALYZER._graph_contract(result)
+                capture["nodes"][0]["block"] = [256, 1, 1]
+        rejected = ANALYZER._graph_contract(result, expected_kernel_nodes=1)
+        self.assertFalse(rejected["pass"], rejected)
+
+    def test_graph_rejects_an_extra_adapter_kernel(self) -> None:
+        result = {"series": [_graph_series(0)]}
+        for capture in result["series"][0]["graph"]["captures"]:
+            original = capture["nodes"][0]
+            original["index"] = 1
+            capture["nodes"] = [_graph_node(0, "adapter"), original]
+            capture["kernel_identities"] = ANALYZER.graph_kernel_identities(
+                capture["nodes"]
+            )
+            capture["node_count"] = 2
+            capture["node_type_counts"] = ANALYZER.graph_node_type_counts(
+                capture["nodes"]
+            )
+        rejected = ANALYZER._graph_contract(
+            result,
+            expected_kernel_nodes=1,
+        )
         self.assertFalse(rejected["pass"], rejected)
 
     def test_route_requires_low_level_compiled_hit_and_zero_fallback(self) -> None:
@@ -561,6 +789,12 @@ class Task27AnalyzerPolicyTest(unittest.TestCase):
                 "eager candidate": lambda value: value["buckets"]["16"][
                     "eager"
                 ].update(compiled_nk_hit_count=1),
+                "forged eager apply count": lambda value: value["buckets"]["16"][
+                    "eager"
+                ].update(candidate_apply_call_count=0),
+                "forged restored apply count": lambda value: value["buckets"]["32"][
+                    "eager"
+                ].update(post_capture_candidate_apply_call_count=0),
                 "forged scheduler pass": lambda value: value[
                     "scheduler_lock"
                 ].update(inherited_lock_fds=[]),

@@ -9,6 +9,7 @@ import importlib.metadata
 import json
 import math
 import re
+import statistics
 import subprocess
 import sys
 from collections import Counter
@@ -23,6 +24,8 @@ EXPECTED_REPOSITORY_PATHS = {
 }
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+
+from kernel_identity import parse_deep_gemm_kernel as _parse_deep_gemm_kernel
 
 from serving_native.audit_result import audit_document
 from serving_native.contract_v2 import (
@@ -57,10 +60,13 @@ EXPECTED_NVCC = Path("/usr/local/cuda/bin/nvcc")
 EXPECTED_NVCC_SHA256 = (
     "02afd6a20bd29fae33bf278fa847a4e9711db25afec4a1bf648be81a3b210af0"
 )
-RUNTIME_SCHEMA = "glm52-goal27-runtime-contract-v5"
-MANIFEST_SCHEMA = "glm52-goal27-evidence-manifest-v5"
-SUMMARY_SCHEMA = "glm52-goal27-graph-only-bundle-summary-v5"
+RUNTIME_SCHEMA = "glm52-goal27-runtime-contract-v6"
+MANIFEST_SCHEMA = "glm52-goal27-evidence-manifest-v6"
+SUMMARY_SCHEMA = "glm52-goal27-graph-only-bundle-summary-v6"
 CACHE_CHECK_SCHEMA = "glm52-goal27-cache-check-v1"
+PERFORMANCE_RATIO = 1.03
+IDENTITY_HEALTH_LOWER = 1.0 / PERFORMANCE_RATIO
+IDENTITY_HEALTH_UPPER = PERFORMANCE_RATIO
 
 COMPARISON_FIELDS = {
     "exact",
@@ -97,16 +103,21 @@ for boundary in ("leaf", "apply"):
             name = f"{boundary}_m{m}_{short_mode}"
             if boundary == "leaf":
                 role = "leaf_mechanism"
-                threshold = 1.03
                 candidate = LEAF_CANDIDATE
             elif execution_mode == "eager":
                 role = "eager_stock_safety"
-                threshold = 1.00
                 candidate = IDENTITY_CANDIDATE
             else:
                 role = "graph_promotion"
-                threshold = 1.03
                 candidate = APPLY_CANDIDATE
+            if role == "eager_stock_safety":
+                performance_policy = "identity_negative_control_health"
+                minimum_speedup = IDENTITY_HEALTH_LOWER
+                maximum_speedup = IDENTITY_HEALTH_UPPER
+            else:
+                performance_policy = "stable_win"
+                minimum_speedup = PERFORMANCE_RATIO
+                maximum_speedup = None
             EXPECTED_RESULTS[name] = {
                 "filename": f"{name}.json",
                 "workload": (
@@ -119,7 +130,10 @@ for boundary in ("leaf", "apply"):
                 "boundary": boundary,
                 "m": m,
                 "role": role,
-                "threshold": threshold,
+                "expected_graph_kernel_nodes": 1 if boundary == "leaf" else 2,
+                "performance_policy": performance_policy,
+                "minimum_speedup": minimum_speedup,
+                "maximum_speedup": maximum_speedup,
             }
 
 PROMOTED_BUCKETS = {
@@ -575,14 +589,13 @@ def _cuda_event_count(result: dict[str, Any], implementation: str) -> int:
 
 
 def _is_compiled_nk_kernel(name: str) -> bool:
-    return "sm100_fp8_fp4_gemm" in name and (
-        "ELj6144ELj16384E" in name
-        or ("6144" in name and "16384" in name and "compiled" in name.casefold())
-    )
+    parsed = _parse_deep_gemm_kernel(name)
+    return bool(parsed is not None and parsed["compiled_dims"] == (0, 6144, 16384))
 
 
 def _is_dynamic_nk_kernel(name: str) -> bool:
-    return "sm100_fp8_fp4_gemm" in name and "ELj0ELj0E" in name
+    parsed = _parse_deep_gemm_kernel(name)
+    return bool(parsed is not None and parsed["compiled_dims"] == (0, 0, 0))
 
 
 def _single_kernel_replacement(
@@ -597,10 +610,32 @@ def _single_kernel_replacement(
     removed_names = list(removed.elements())
     added_names = list(added.elements())
     exact_one = len(removed_names) == 1 and len(added_names) == 1
+    removed_parsed = (
+        _parse_deep_gemm_kernel(removed_names[0]) if exact_one else None
+    )
+    added_parsed = _parse_deep_gemm_kernel(added_names[0]) if exact_one else None
+    same_representation = bool(
+        removed_parsed is not None
+        and added_parsed is not None
+        and removed_parsed["representation"] == added_parsed["representation"]
+    )
+    normalized_identity_equal = bool(
+        same_representation
+        and removed_parsed["normalized_identity"]
+        == added_parsed["normalized_identity"]
+    )
     return {
         "removed": removed_names,
         "added": added_names,
         "exactly_one_kernel_replaced": exact_one,
+        "removed_compiled_dims": (
+            None if removed_parsed is None else list(removed_parsed["compiled_dims"])
+        ),
+        "added_compiled_dims": (
+            None if added_parsed is None else list(added_parsed["compiled_dims"])
+        ),
+        "same_representation": same_representation,
+        "normalized_identity_equal": normalized_identity_equal,
         "dynamic_nk_removed": (
             exact_one and _is_dynamic_nk_kernel(removed_names[0])
         ),
@@ -611,6 +646,8 @@ def _single_kernel_replacement(
             exact_one
             and _is_dynamic_nk_kernel(removed_names[0])
             and _is_compiled_nk_kernel(added_names[0])
+            and same_representation
+            and normalized_identity_equal
         ),
     }
 
@@ -657,10 +694,60 @@ def _eager_profile_contract(
     }
 
 
-def _graph_contract(result: dict[str, Any]) -> dict[str, Any]:
+def _graph_node_replacement(
+    reference_nodes: list[dict[str, Any]],
+    candidate_nodes: list[dict[str, Any]],
+) -> dict[str, Any]:
+    node_fields = {
+        "index",
+        "type",
+        "kernel",
+        "grid",
+        "block",
+        "shared_memory_bytes",
+    }
+    errors: list[str] = []
+    replacements: list[dict[str, Any]] = []
+    if len(reference_nodes) != len(candidate_nodes):
+        errors.append("node counts differ")
+    for index, (reference, candidate) in enumerate(
+        zip(reference_nodes, candidate_nodes)
+    ):
+        if set(reference) != node_fields or set(candidate) != node_fields:
+            errors.append(f"node {index} fields differ from the exact schema")
+            continue
+        for field in node_fields - {"kernel"}:
+            if reference[field] != candidate[field]:
+                errors.append(f"node {index} launch field {field} differs")
+        if reference["kernel"] != candidate["kernel"]:
+            replacements.append(
+                _single_kernel_replacement(
+                    [str(reference["kernel"])],
+                    [str(candidate["kernel"])],
+                )
+            )
+    exact_replacement = len(replacements) == 1 and replacements[0]["pass"]
+    if not exact_replacement:
+        errors.append("nodes do not contain exactly one dimension-only replacement")
+    return {
+        "errors": errors,
+        "replacement_count": len(replacements),
+        "single_kernel_replacement": (
+            replacements[0] if len(replacements) == 1 else None
+        ),
+        "pass": not errors,
+    }
+
+
+def _graph_contract(
+    result: dict[str, Any],
+    *,
+    expected_kernel_nodes: int,
+) -> dict[str, Any]:
     records = []
     all_equal = True
     every_series_exact_replacement = True
+    expected_types = {"CU_GRAPH_NODE_TYPE_KERNEL": expected_kernel_nodes}
     for series in result["series"]:
         captures = series["graph"]["captures"]
         reference = [
@@ -670,14 +757,26 @@ def _graph_contract(result: dict[str, Any]) -> dict[str, Any]:
             capture for capture in captures if capture["implementation"] == "candidate"
         ]
         exact_capture_set = len(captures) == 4 and len(reference) == len(candidate) == 2
-        canonical_count = reference[0]["node_count"] if reference else -1
-        canonical_types = reference[0]["node_type_counts"] if reference else {}
-        equal = bool(
+        capture_node_contract = bool(
             exact_capture_set
             and all(
-                capture["node_count"] == canonical_count
-                and capture["node_type_counts"] == canonical_types
-                and not capture["forbidden_nodes"]
+                capture["node_count"] == expected_kernel_nodes
+                and len(capture["nodes"]) == expected_kernel_nodes
+                and capture["node_type_counts"] == expected_types
+                and capture["kernel_identities"]
+                == [
+                    node["kernel"]
+                    for node in capture["nodes"]
+                    if node.get("type") == "CU_GRAPH_NODE_TYPE_KERNEL"
+                ]
+                for capture in reference + candidate
+            )
+        )
+        equal = bool(
+            exact_capture_set
+            and capture_node_contract
+            and all(
+                not capture["forbidden_nodes"]
                 for capture in reference + candidate
             )
         )
@@ -687,6 +786,8 @@ def _graph_contract(result: dict[str, Any]) -> dict[str, Any]:
         candidate_kernel_lists = [
             list(capture["kernel_identities"]) for capture in candidate
         ]
+        reference_node_lists = [list(capture["nodes"]) for capture in reference]
+        candidate_node_lists = [list(capture["nodes"]) for capture in candidate]
         stable_within_role = bool(
             reference_kernel_lists
             and candidate_kernel_lists
@@ -698,19 +799,19 @@ def _graph_contract(result: dict[str, Any]) -> dict[str, Any]:
                 kernels == candidate_kernel_lists[0]
                 for kernels in candidate_kernel_lists
             )
+            and all(nodes == reference_node_lists[0] for nodes in reference_node_lists)
+            and all(nodes == candidate_node_lists[0] for nodes in candidate_node_lists)
         )
-        replacement = (
-            _single_kernel_replacement(
-                reference_kernel_lists[0],
-                candidate_kernel_lists[0],
+        node_replacement = (
+            _graph_node_replacement(
+                reference_node_lists[0],
+                candidate_node_lists[0],
             )
             if stable_within_role
             else {
-                "removed": [],
-                "added": [],
-                "exactly_one_kernel_replaced": False,
-                "dynamic_nk_removed": False,
-                "compiled_nk_added": False,
+                "errors": ["capture nodes are not stable within each role"],
+                "replacement_count": 0,
+                "single_kernel_replacement": None,
                 "pass": False,
             }
         )
@@ -718,13 +819,16 @@ def _graph_contract(result: dict[str, Any]) -> dict[str, Any]:
         every_series_exact_replacement = (
             every_series_exact_replacement
             and stable_within_role
-            and replacement["pass"]
+            and node_replacement["pass"]
         )
         records.append(
             {
                 "series_index": series["series_index"],
                 "exact_four_capture_set": exact_capture_set,
-                "reference_node_count": canonical_count,
+                "expected_kernel_node_count": expected_kernel_nodes,
+                "reference_node_count": (
+                    reference[0]["node_count"] if reference else -1
+                ),
                 "candidate_node_counts": [
                     capture["node_count"] for capture in candidate
                 ],
@@ -736,7 +840,7 @@ def _graph_contract(result: dict[str, Any]) -> dict[str, Any]:
                     candidate_kernel_lists[0] if candidate_kernel_lists else []
                 ),
                 "stable_within_role": stable_within_role,
-                "single_kernel_replacement": replacement,
+                "node_launch_contract": node_replacement,
             }
         )
     return {
@@ -746,6 +850,128 @@ def _graph_contract(result: dict[str, Any]) -> dict[str, Any]:
             every_series_exact_replacement
         ),
         "pass": all_equal and every_series_exact_replacement,
+    }
+
+
+def _order_balanced_series_speedup(series: dict[str, Any]) -> dict[str, Any]:
+    pairs: dict[int, dict[str, Any]] = {}
+    errors: list[str] = []
+    for sample in series["raw_ordered_samples"]:
+        pair_index = sample.get("pair_index")
+        implementation = sample.get("implementation")
+        if not isinstance(pair_index, int) or implementation not in {
+            "reference",
+            "candidate",
+        }:
+            errors.append("raw sample has an invalid pair or implementation")
+            continue
+        pair = pairs.setdefault(pair_index, {"order": sample.get("order")})
+        if pair["order"] != sample.get("order") or implementation in pair:
+            errors.append(f"pair {pair_index} is not a unique stable-order pair")
+            continue
+        latency = float(sample["latency_ms"])
+        if not math.isfinite(latency) or latency <= 0.0:
+            errors.append(f"pair {pair_index} has a non-finite/non-positive latency")
+            continue
+        pair[implementation] = latency
+    by_order: dict[str, list[float]] = {"AB": [], "BA": []}
+    for pair_index in sorted(pairs):
+        pair = pairs[pair_index]
+        if set(pair) != {"order", "reference", "candidate"}:
+            errors.append(f"pair {pair_index} is incomplete")
+            continue
+        order = pair["order"]
+        if order not in by_order:
+            errors.append(f"pair {pair_index} has an invalid order or latency")
+            continue
+        ratio = pair["reference"] / pair["candidate"]
+        if not math.isfinite(ratio) or ratio <= 0.0:
+            errors.append(f"pair {pair_index} has a non-finite speedup")
+            continue
+        by_order[order].append(ratio)
+    if not by_order["AB"] or not by_order["BA"]:
+        errors.append("both AB and BA order strata are required")
+    elif len(by_order["AB"]) != len(by_order["BA"]):
+        errors.append("AB and BA order strata are not balanced")
+    order_speedups = {
+        order: (
+            math.exp(statistics.median([math.log(value) for value in values]))
+            if values
+            and all(math.isfinite(value) and value > 0.0 for value in values)
+            else None
+        )
+        for order, values in by_order.items()
+    }
+    if any(value is None for value in order_speedups.values()):
+        errors.append("order-stratum speedups are invalid")
+        balanced = None
+    else:
+        balanced = math.exp(
+            (
+                math.log(order_speedups["AB"])
+                + math.log(order_speedups["BA"])
+            )
+            / 2.0
+        )
+        if not math.isfinite(balanced) or balanced <= 0.0:
+            errors.append("order-balanced speedup is non-finite")
+    reported_median = float(series["median_speedup"])
+    if not math.isfinite(reported_median) or reported_median <= 0.0:
+        errors.append("reported median speedup is non-finite/non-positive")
+    return {
+        "series_index": series["series_index"],
+        "reported_median_speedup": reported_median,
+        "order_speedups": order_speedups,
+        "order_balanced_speedup": balanced,
+        "errors": errors,
+        "pass": not errors,
+    }
+
+
+def _series_performance_contract(
+    result: dict[str, Any],
+    spec: dict[str, Any],
+) -> dict[str, Any]:
+    lower = float(spec["minimum_speedup"])
+    upper_raw = spec["maximum_speedup"]
+    upper = None if upper_raw is None else float(upper_raw)
+    records = [_order_balanced_series_speedup(series) for series in result["series"]]
+    errors = [
+        f"series {record['series_index']}: {error}"
+        for record in records
+        for error in record["errors"]
+    ]
+    for record in records:
+        values = [
+            record["reported_median_speedup"],
+            record["order_balanced_speedup"],
+            *record["order_speedups"].values(),
+        ]
+        if any(value is None for value in values):
+            continue
+        if any(not math.isfinite(value) or value <= 0.0 for value in values):
+            errors.append(
+                f"series {record['series_index']}: a performance estimate "
+                "is non-finite/non-positive"
+            )
+            continue
+        if any(value < lower for value in values):
+            errors.append(
+                f"series {record['series_index']}: a pooled/order-balanced "
+                f"estimate is below {lower:.9f}x"
+            )
+        if upper is not None and any(value > upper for value in values):
+            errors.append(
+                f"series {record['series_index']}: a negative-control estimate "
+                f"is above {upper:.9f}x"
+            )
+    return {
+        "policy": spec["performance_policy"],
+        "minimum_speedup": lower,
+        "maximum_speedup": upper,
+        "series": records,
+        "errors": errors,
+        "pass": not errors,
     }
 
 
@@ -1707,10 +1933,13 @@ def _route_contract(
             "direct_hit_count",
             "compiled_nk_hit_count",
             "postquant_fallback_hit_count",
-            "stock_runner_call_count",
+            "stock_apply_call_count",
+            "candidate_apply_call_count",
             "stock_callable_identity",
             "output",
             "post_capture_counts",
+            "post_capture_stock_apply_call_count",
+            "post_capture_candidate_apply_call_count",
             "post_capture_output",
         }
         if _exact_keys(
@@ -1726,8 +1955,11 @@ def _route_contract(
             ):
                 if eager[key] != 0:
                     errors.append(f"M{m}.eager.{key}: candidate path was reached")
-            if eager["stock_runner_call_count"] != 1:
-                errors.append(f"M{m}.eager: stock runner count mismatch")
+            if (
+                eager["stock_apply_call_count"] != 1
+                or eager["candidate_apply_call_count"] != 1
+            ):
+                errors.append(f"M{m}.eager: observed apply call counts mismatch")
             if eager["stock_callable_identity"] is not True:
                 errors.append(f"M{m}.eager: callable is not exact stock")
             _comparison_contract(
@@ -1749,6 +1981,13 @@ def _route_contract(
                 errors=errors,
             ) and any(post_counts[key] != 0 for key in count_fields):
                 errors.append(f"M{m}.eager: post-capture candidate path was reached")
+            if (
+                eager["post_capture_stock_apply_call_count"] != 0
+                or eager["post_capture_candidate_apply_call_count"] != 1
+            ):
+                errors.append(
+                    f"M{m}.eager: post-capture observed apply counts mismatch"
+                )
             _comparison_contract(
                 eager["post_capture_output"],
                 label=f"M{m}.eager.post_capture_output",
@@ -2125,11 +2364,10 @@ def audit_bundle(bundle: Path) -> dict[str, Any]:
         }:
             errors.append(f"{name}: shape mapping mismatch")
 
-        speeds = [float(series["median_speedup"]) for series in result["series"]]
-        threshold_pass = all(speed >= spec["threshold"] for speed in speeds)
-        if not threshold_pass:
-            errors.append(
-                f"{name}: not every series clears {spec['threshold']:.2f}x"
+        performance_contract = _series_performance_contract(result, spec)
+        if not performance_contract["pass"]:
+            errors.extend(
+                f"{name}: {error}" for error in performance_contract["errors"]
             )
 
         require_v2_win = spec["role"] != "eager_stock_safety"
@@ -2142,7 +2380,10 @@ def audit_bundle(bundle: Path) -> dict[str, Any]:
             errors.append(f"{name}: V2 performance gate did not pass")
 
         if result["execution"]["mode"] == "cuda_graph":
-            execution_contract = _graph_contract(result)
+            execution_contract = _graph_contract(
+                result,
+                expected_kernel_nodes=spec["expected_graph_kernel_nodes"],
+            )
         else:
             execution_contract = _eager_profile_contract(
                 result,
@@ -2178,9 +2419,7 @@ def audit_bundle(bundle: Path) -> dict[str, Any]:
             "execution_mode": result["execution"]["mode"],
             "run_id": result["run"]["run_id"],
             "audit": audit,
-            "required_threshold": spec["threshold"],
-            "series_median_speedups": speeds,
-            "threshold_pass": threshold_pass,
+            "performance_contract": performance_contract,
             "v2_performance_gate_required": require_v2_win,
             "v2_performance_gate_passed": bool(
                 result["aggregate"]["performance_gate_passed"]

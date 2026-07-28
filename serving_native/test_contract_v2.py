@@ -8,6 +8,7 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from serving_native.audit_result import audit_document
 from serving_native.contract_v2 import (
@@ -16,7 +17,7 @@ from serving_native.contract_v2 import (
     latency_summary,
     module_path_snapshot,
 )
-from serving_native.runner import _load_candidate
+from serving_native.runner import _load_candidate, _measure_series
 from serving_native.workloads import as_dict, get_workload
 
 HERE = Path(__file__).resolve().parent
@@ -50,6 +51,154 @@ class ContractV2AuditTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
+
+    def test_timed_path_warmup_is_inside_the_audited_state_boundary(self) -> None:
+        events: list[tuple] = []
+        snapshots: list[dict] = []
+        runtime = types.SimpleNamespace(
+            accounting=types.SimpleNamespace(phase="before_series")
+        )
+
+        class Pool:
+            def __init__(self, name: str) -> None:
+                self.name = name
+
+            def reset(self) -> None:
+                events.append(("reset", self.name, runtime.accounting.phase))
+
+        reference = Pool("reference")
+        candidate = Pool("candidate")
+
+        def snapshot(artifacts) -> dict:
+            events.append(
+                (
+                    "snapshot",
+                    runtime.accounting.phase,
+                    tuple(artifacts),
+                )
+            )
+            record = {"ordinal": len(events)}
+            snapshots.append(record)
+            return record
+
+        def time_one(_runtime, pool) -> tuple[float, None]:
+            events.append(("time", runtime.accounting.phase, pool.name))
+            return (1.0 if pool.name == "reference" else 0.5), None
+
+        def delta(before, after, *, phase: str) -> dict:
+            events.append(("delta", phase, before, after))
+            return {"clean": True, "phase": phase}
+
+        artifact = self.root / "candidate.cubin"
+        with (
+            mock.patch(
+                "serving_native.runner.runtime_state_snapshot",
+                side_effect=snapshot,
+            ),
+            mock.patch("serving_native.runner._time_one", side_effect=time_one),
+            mock.patch(
+                "serving_native.runner.runtime_state_delta",
+                side_effect=delta,
+            ),
+        ):
+            series, observation = _measure_series(
+                runtime,
+                reference,
+                candidate,
+                series_index=0,
+                series_id="fixture:series-01",
+                execution_mode="eager",
+                warmup=2,
+                repeat=2,
+                candidate_artifacts=[artifact],
+                graph_record=None,
+            )
+
+        self.assertEqual(
+            events[:7],
+            [
+                ("snapshot", "before_series", (artifact,)),
+                ("time", "fixture:series-01:warmup", "reference"),
+                ("time", "fixture:series-01:warmup", "candidate"),
+                ("time", "fixture:series-01:warmup", "candidate"),
+                ("time", "fixture:series-01:warmup", "reference"),
+                ("reset", "reference", "fixture:series-01:warmup"),
+                ("reset", "candidate", "fixture:series-01:warmup"),
+            ],
+        )
+        self.assertEqual(
+            [event[2] for event in events if event[0] == "time"][4:],
+            ["reference", "candidate", "candidate", "reference"],
+        )
+        self.assertEqual(
+            [event[0] for event in events],
+            [
+                "snapshot",
+                "time",
+                "time",
+                "time",
+                "time",
+                "reset",
+                "reset",
+                "time",
+                "time",
+                "time",
+                "time",
+                "snapshot",
+                "delta",
+            ],
+        )
+        self.assertEqual(len(snapshots), 2)
+        self.assertEqual(events[-2][0:2], ("snapshot", "fixture:series-01:timing"))
+        self.assertEqual(events[-1][0:2], ("delta", "fixture:series-01:timing"))
+        self.assertIs(events[-1][2], snapshots[0])
+        self.assertIs(events[-1][3], snapshots[1])
+        self.assertEqual(series["warmup_pairs"], 2)
+        self.assertEqual(series["repeat"], 2)
+        self.assertTrue(observation["clean"])
+
+    def test_real_state_delta_detects_a_warmup_artifact_mutation(self) -> None:
+        runtime = types.SimpleNamespace(
+            accounting=types.SimpleNamespace(phase="before_series")
+        )
+
+        class Pool:
+            def __init__(self, name: str) -> None:
+                self.name = name
+
+            def reset(self) -> None:
+                return None
+
+        artifact = self._file("warmup-mutated.cubin", "before")
+        mutated = False
+
+        def time_one(_runtime, pool) -> tuple[float, None]:
+            nonlocal mutated
+            if not mutated and runtime.accounting.phase.endswith(":warmup"):
+                artifact.write_text("after-warmup")
+                mutated = True
+            return (1.0 if pool.name == "reference" else 0.5), None
+
+        with mock.patch("serving_native.runner._time_one", side_effect=time_one):
+            _series, observation = _measure_series(
+                runtime,
+                Pool("reference"),
+                Pool("candidate"),
+                series_index=0,
+                series_id="fixture:series-01",
+                execution_mode="eager",
+                warmup=1,
+                repeat=2,
+                candidate_artifacts=[artifact],
+                graph_record=None,
+            )
+
+        self.assertTrue(mutated)
+        self.assertFalse(observation["clean"])
+        self.assertEqual(
+            [change["path"] for change in observation["candidate_artifact_changes"]],
+            [str(artifact.resolve())],
+        )
 
     def _file(self, name: str, contents: str) -> Path:
         path = self.root / name
@@ -554,6 +703,15 @@ class ContractV2AuditTest(unittest.TestCase):
         report = audit_document(self.valid_eager, verify_files=True)
         self.assertTrue(report["valid"], report)
         self.assertFalse(report["performance_gate_passed"])
+
+    def test_non_finite_raw_latency_is_rejected(self) -> None:
+        for value in (float("inf"), float("-inf"), float("nan")):
+            with self.subTest(value=value):
+                result = copy.deepcopy(self.valid_eager)
+                result["series"][0]["raw_ordered_samples"][0][
+                    "latency_ms"
+                ] = value
+                self.assert_invalid(result, "latency_ms invalid")
 
     def test_complete_graph_identity_artifact_is_valid_non_win(self) -> None:
         report = audit_document(

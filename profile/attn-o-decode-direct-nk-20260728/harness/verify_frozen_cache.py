@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-RUNTIME_SCHEMA = "glm52-goal27-runtime-contract-v5"
+RUNTIME_SCHEMA = "glm52-goal27-runtime-contract-v6"
 CHECK_SCHEMA = "glm52-goal27-cache-check-v1"
 FILE_FIELDS = {"path", "size_bytes", "sha256"}
 
