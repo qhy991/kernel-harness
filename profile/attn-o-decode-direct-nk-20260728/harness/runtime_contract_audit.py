@@ -9,8 +9,9 @@ import json
 import os
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
@@ -101,16 +102,19 @@ def _audit_bucket(m: int) -> dict[str, Any]:
     inputs = runtime.build_inputs()
     stock_layer = inputs["stock_layer"]
     candidate_layer = inputs["candidate_layer"]
+    stock_input = inputs["x"]
+    candidate_input = inputs["x"]
 
     def stock():
-        return stock_layer.quant_method.apply(stock_layer, inputs["x"])
+        return stock_layer.quant_method.apply(stock_layer, stock_input)
 
     def candidate(mode=ForwardMode.DECODE):
         with attn_o_direct_nk_context(mode, m):
-            return candidate_layer.quant_method.apply(candidate_layer, inputs["x"])
+            return candidate_layer.quant_method.apply(candidate_layer, candidate_input)
 
     def audited_mode(mode):
         hits = 0
+        launches = []
         compiled_original = (
             fp8_utils.w8a8_block_fp8_matmul_deepgemm_compiled_nk
         )
@@ -118,6 +122,33 @@ def _audit_bucket(m: int) -> dict[str, Any]:
         def counted(*args, **kwargs):
             nonlocal hits
             hits += 1
+            context = get_attn_o_direct_nk_context()
+            launches.append(
+                {
+                    "symbol": (
+                        "sglang.srt.layers.quantization.fp8_utils."
+                        "w8a8_block_fp8_matmul_deepgemm_compiled_nk"
+                    ),
+                    "task_mode": (
+                        None if context is None else getattr(context[0], "name", str(context[0]))
+                    ),
+                    "task_local_m": None if context is None else int(context[1]),
+                    "legacy_mode": (
+                        None
+                        if get_forward_mode() is None
+                        else getattr(
+                            get_forward_mode(),
+                            "name",
+                            str(get_forward_mode()),
+                        )
+                    ),
+                    "legacy_m": get_forward_m(),
+                    "q_input_data_ptr": int(args[0].data_ptr()),
+                    "weight_data_ptr": int(args[1].data_ptr()),
+                    "input_scale_data_ptr": int(args[2].data_ptr()),
+                    "weight_scale_data_ptr": int(args[3].data_ptr()),
+                }
+            )
             return compiled_original(*args, **kwargs)
 
         fp8_utils.w8a8_block_fp8_matmul_deepgemm_compiled_nk = counted
@@ -130,15 +161,19 @@ def _audit_bucket(m: int) -> dict[str, Any]:
             )
         comparison = _compare(torch, reference, observed)
         del reference, observed
-        return hits, comparison
+        return hits, launches, comparison
 
     previous_mode = get_forward_mode()
     previous_m = get_forward_m()
     set_forward_mode(ForwardMode.EXTEND, 777)
     try:
-        decode_hits, eager_compare = audited_mode(ForwardMode.DECODE)
-        target_hits, target_compare = audited_mode(ForwardMode.TARGET_VERIFY)
-        prefill_hits, prefill_compare = audited_mode(ForwardMode.EXTEND)
+        decode_hits, decode_launches, eager_compare = audited_mode(ForwardMode.DECODE)
+        target_hits, target_launches, target_compare = audited_mode(
+            ForwardMode.TARGET_VERIFY
+        )
+        prefill_hits, prefill_launches, prefill_compare = audited_mode(
+            ForwardMode.EXTEND
+        )
 
         default_stream = torch.cuda.current_stream()
         side_stream = torch.cuda.Stream()
@@ -169,14 +204,57 @@ def _audit_bucket(m: int) -> dict[str, Any]:
             and get_forward_mode() is ForwardMode.EXTEND
             and get_forward_m() == 777
         )
-        runner_is_private = (
-            stock_layer.quant_method.w8a8_block_fp8_linear
-            is fp8_utils.deepgemm_w8a8_block_fp8_linear_with_fallback
-            and isinstance(
-                candidate_layer.quant_method.w8a8_block_fp8_linear,
+        stock_runner = stock_layer.quant_method.w8a8_block_fp8_linear
+        candidate_runner = candidate_layer.quant_method.w8a8_block_fp8_linear
+        runner_identity = {
+            "layers_distinct": stock_layer is not candidate_layer,
+            "methods_distinct": (
+                stock_layer.quant_method is not candidate_layer.quant_method
+            ),
+            "input_shared": stock_input is candidate_input is inputs["x"],
+            "weight_shared": (
+                stock_layer.weight
+                is candidate_layer.weight
+                is inputs["weight_fp8"]
+            ),
+            "weight_scale_shared": (
+                stock_layer.weight_scale_inv
+                is candidate_layer.weight_scale_inv
+                is inputs["weight_scale"]
+            ),
+            "stock_runner_is_exact_stock": (
+                stock_runner
+                is fp8_utils.deepgemm_w8a8_block_fp8_linear_with_fallback
+            ),
+            "candidate_runner_is_private": isinstance(
+                candidate_runner,
                 fp8_utils.Glm52AttnODecodeDirectNkRunner,
-            )
-            and candidate_layer._glm52_attn_o_decode_direct_nk is True
+            ),
+            "runner_callables_distinct": candidate_runner is not stock_runner,
+            "candidate_runner_weight_bound": (
+                getattr(candidate_runner, "_weight", None)
+                is candidate_layer.weight
+            ),
+            "candidate_runner_weight_scale_bound": (
+                getattr(candidate_runner, "_weight_scale", None)
+                is candidate_layer.weight_scale_inv
+            ),
+            "candidate_marker": (
+                candidate_layer._glm52_attn_o_decode_direct_nk is True
+            ),
+        }
+        runner_identity["pass"] = all(runner_identity.values())
+        decode_launch_identity = bool(
+            decode_hits == 1
+            and len(decode_launches) == 1
+            and decode_launches[0]["task_mode"] == "DECODE"
+            and decode_launches[0]["task_local_m"] == m
+            and decode_launches[0]["legacy_mode"] == "EXTEND"
+            and decode_launches[0]["legacy_m"] == 777
+            and decode_launches[0]["weight_data_ptr"]
+            == int(inputs["weight_fp8"].data_ptr())
+            and decode_launches[0]["weight_scale_data_ptr"]
+            == int(inputs["weight_scale"].data_ptr())
         )
         result = {
             "shape": {"m": m, "n": 6144, "k": 16384},
@@ -185,18 +263,25 @@ def _audit_bucket(m: int) -> dict[str, Any]:
                 "weight_fp8": _tensor_meta(inputs["weight_fp8"]),
                 "weight_scale": _tensor_meta(inputs["weight_scale"]),
             },
-            "runner_is_layer_private": runner_is_private,
+            "runner_identity": runner_identity,
+            # Retain the compact field for compatibility with the accepted v3
+            # bundle while making every constituent assertion explicit above.
+            "runner_is_layer_private": runner_identity["pass"],
             "decode": {
                 "direct_hit_count": decode_hits,
+                "compiled_nk_launch_identity": decode_launch_identity,
+                "compiled_nk_launches": decode_launches,
                 "output": eager_compare,
             },
             "target_verify": {
                 "direct_hit_count": target_hits,
+                "compiled_nk_launches": target_launches,
                 "output": target_compare,
                 "stock_fallback": target_hits == 0 and target_compare["exact"],
             },
             "prefill": {
                 "direct_hit_count": prefill_hits,
+                "compiled_nk_launches": prefill_launches,
                 "output": prefill_compare,
                 "stock_fallback": prefill_hits == 0 and prefill_compare["exact"],
             },
@@ -215,12 +300,15 @@ def _audit_bucket(m: int) -> dict[str, Any]:
             },
         }
         result["pass"] = bool(
-            runner_is_private
+            runner_identity["pass"]
             and decode_hits == 1
+            and decode_launch_identity
             and eager_compare["exact"]
             and target_hits == 0
+            and not target_launches
             and target_compare["exact"]
             and prefill_hits == 0
+            and not prefill_launches
             and prefill_compare["exact"]
             and context_restored
             and result["nondefault_stream"]["distinct"]

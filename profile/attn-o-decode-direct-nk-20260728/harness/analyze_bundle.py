@@ -13,7 +13,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from serving_native.audit_result import audit_document  # noqa: E402
+from audit_harness_identity import audit_bundle
+
+from serving_native.audit_result import audit_document
 
 RESULTS = {
     f"{boundary}_m{m}_{mode}": (
@@ -98,7 +100,9 @@ def main() -> int:
         "runtime_contract": route,
         "results": {},
     }
-    all_valid = bool(route.get("pass"))
+    harness_identity = audit_bundle(bundle)
+    summary["harness_identity"] = harness_identity
+    all_valid = bool(route.get("pass")) and harness_identity["valid"]
     all_thresholds = True
     all_node_contracts = True
     all_profiler_contracts = True
