@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import os
 import socket
 import statistics
@@ -18,7 +19,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
@@ -31,6 +32,20 @@ SGLANG_ROOT = Path(os.environ.get("SGLANG_ROOT", DEFAULT_SGLANG_ROOT)).resolve()
 SGLANG_PYTHON = SGLANG_ROOT / "python"
 CALLABLE_CANDIDATE_API = "callable_v1"
 TRUSTED_CONFIG_CANDIDATE_API = "reference_with_config_v1"
+GLM52_FUSED_QKV_A_DIRECT_NK_FLAG = (
+    "SGLANG_OPT_GLM52_FUSED_QKV_A_DECODE_DIRECT_NK"
+)
+
+
+def _pin_glm52_reference_flags() -> None:
+    """Keep every runner-owned denominator on the stock production path."""
+    os.environ["SGLANG_GLM52_OPT"] = "0"
+    os.environ[GLM52_FUSED_QKV_A_DIRECT_NK_FLAG] = "0"
+
+
+# Pin both controls before candidate or SGLang imports. Runtime repeats this
+# after consuming the worker side-channel environment.
+_pin_glm52_reference_flags()
 if str(SGLANG_PYTHON) not in sys.path:
     sys.path.insert(0, str(SGLANG_PYTHON))
 if str(REPO_ROOT) not in sys.path:
@@ -181,7 +196,9 @@ class CallAccounting:
         identity_control = bool(getattr(candidate_module, "IDENTITY_CONTROL", False))
         return {
             "reference": {
-                "identity": "SGLANG_GLM52_OPT=0 production path",
+                "identity": (
+                    "SGLANG_GLM52_OPT=0 and task flag=0 production path"
+                ),
                 "call_count": self.reference_calls,
             },
             "candidate": {
@@ -208,6 +225,8 @@ class CallAccounting:
 
 class Runtime:
     def __init__(self, workload: Workload):
+        _pin_glm52_reference_flags()
+
         import torch
 
         # A stale side-channel glm52_opt.env must not turn the reference into
@@ -216,7 +235,7 @@ class Runtime:
         from sglang.srt.layers.glm52_opt.config import ensure_glm52_env
 
         ensure_glm52_env()
-        os.environ["SGLANG_GLM52_OPT"] = "0"
+        _pin_glm52_reference_flags()
 
         self.torch = torch
         self.workload = workload
@@ -304,6 +323,8 @@ class Runtime:
         family = self.workload.family
         if family == "packed_fp8_gemm":
             return self._build_packed_fp8_gemm()
+        if family in ("fp8_linear_apply", "fused_qkv_a_region"):
+            return self._build_fused_qkv_a_boundary()
         if family == "bf16_linear":
             return self._build_bf16_linear()
         if family == "moe_grouped_masked":
@@ -356,6 +377,165 @@ class Runtime:
             "weight_scale": weight_scale,
             "block_size": [128, 128],
         }
+
+    def _build_fused_qkv_a_boundary(self) -> dict[str, Any]:
+        """Build the exact BF16-to-packed fused-QKV-A production boundary."""
+        import deep_gemm
+        from sglang.srt.layers.layernorm import RMSNorm
+        from sglang.srt.layers.quantization.fp8 import (
+            Fp8Config,
+            Fp8LinearMethod,
+        )
+        from sglang.srt.layers.quantization.fp8_utils import transform_scale_ue8m0
+
+        p = self.workload.params
+        m, n, k = p["m"], p["n"], p["k"]
+        if (n, k) != (2624, 6144):
+            raise RuntimeError("fused-QKV-A boundary shape drift")
+
+        x_bf16 = self.torch.randn(
+            (m, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(21),
+        )
+        weight_bf16 = self.torch.randn(
+            (n, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(22),
+        )
+        weight_fp8, weight_scale_blocks = deep_gemm.utils.math.per_block_cast_to_fp8(
+            weight_bf16,
+            use_ue8m0=True,
+            gran_k=128,
+        )
+        weight_scale = transform_scale_ue8m0(weight_scale_blocks, mn=n)
+        del weight_bf16, weight_scale_blocks
+        if (
+            weight_fp8.dtype != self.torch.float8_e4m3fn
+            or tuple(weight_fp8.shape) != (2624, 6144)
+            or tuple(weight_fp8.stride()) != (6144, 1)
+            or weight_scale.dtype != self.torch.int32
+            or tuple(weight_scale.shape) != (2624, 12)
+            or tuple(weight_scale.stride()) != (1, 2624)
+        ):
+            raise RuntimeError(
+                "exact fused-QKV-A task requires row-major FP8 weights and "
+                "packed int32 UE8M0 [2624,12] scales"
+            )
+
+        config = Fp8Config(
+            is_checkpoint_fp8_serialized=True,
+            activation_scheme="dynamic",
+            weight_block_size=[128, 128],
+        )
+        stock_method = Fp8LinearMethod(config)
+        stock_layer = SimpleNamespace(
+            weight=weight_fp8,
+            weight_scale_inv=weight_scale,
+            prefix="model.layers.0.self_attn.fused_qkv_a_proj_with_mqa",
+            input_size_per_partition=6144,
+            output_size_per_partition=2624,
+            quant_method=stock_method,
+        )
+        inputs: dict[str, Any] = {
+            "x_bf16": x_bf16,
+            "weight_fp8": weight_fp8,
+            "weight_scale": weight_scale,
+            "fp8_config": config,
+            "stock_layer": stock_layer,
+            "block_size": [128, 128],
+        }
+
+        if self.workload.family == "fused_qkv_a_region":
+            q_norm = RMSNorm(
+                p["q_lora_rank"],
+                eps=1e-6,
+                weight_dtype=self.torch.bfloat16,
+            ).to(device=self.device, dtype=self.torch.bfloat16)
+            k_norm = RMSNorm(
+                p["kv_lora_rank"],
+                eps=1e-6,
+                weight_dtype=self.torch.bfloat16,
+            ).to(device=self.device, dtype=self.torch.bfloat16)
+            q_norm.weight.data.copy_(
+                self.torch.randn(
+                    (p["q_lora_rank"],),
+                    device=self.device,
+                    dtype=self.torch.bfloat16,
+                    generator=self._generator(23),
+                )
+            )
+            k_norm.weight.data.copy_(
+                self.torch.randn(
+                    (p["kv_lora_rank"],),
+                    device=self.device,
+                    dtype=self.torch.bfloat16,
+                    generator=self._generator(24),
+                )
+            )
+            inputs.update(
+                {
+                    "q_norm": q_norm,
+                    "k_norm": k_norm,
+                    # Mirrors the production graph-capture Q/K norm overlap.
+                    "norm_alt_stream": self.torch.cuda.Stream(device=self.device),
+                }
+            )
+        return inputs
+
+    def run_fused_qkv_a_boundary(
+        self,
+        inputs: dict[str, Any],
+        layer: Any,
+    ) -> TaskResult:
+        """Invoke one exact task boundary without candidate/reference delegation."""
+        projected = layer.quant_method.apply(layer, inputs["x_bf16"])
+        if self.workload.family == "fp8_linear_apply":
+            return TaskResult(projected)
+        if self.workload.family != "fused_qkv_a_region":
+            raise RuntimeError(
+                f"invalid fused-QKV-A boundary family: {self.workload.family}"
+            )
+
+        p = self.workload.params
+        q_lora, latent_cache = projected.split(
+            [
+                p["q_lora_rank"],
+                p["kv_lora_rank"] + p["qk_rope_head_dim"],
+            ],
+            dim=-1,
+        )
+        k_nope = latent_cache[..., : p["kv_lora_rank"]]
+        k_rope = latent_cache[..., p["kv_lora_rank"] :]
+        expected_stride = (p["n"], 1)
+        if (
+            tuple(q_lora.stride()) != expected_stride
+            or tuple(k_nope.stride()) != expected_stride
+            or tuple(k_rope.stride()) != expected_stride
+            or q_lora.is_contiguous()
+            or k_nope.is_contiguous()
+            or k_rope.is_contiguous()
+        ):
+            raise RuntimeError(
+                "projection split no longer preserves the production strided views"
+            )
+
+        current_stream = self.torch.cuda.current_stream(self.device)
+        alt_stream = inputs["norm_alt_stream"]
+        alt_stream.wait_stream(current_stream)
+        q_lora = inputs["q_norm"](q_lora)
+        with self.torch.cuda.stream(alt_stream):
+            k_nope = inputs["k_norm"](k_nope)
+        current_stream.wait_stream(alt_stream)
+        return TaskResult(
+            {
+                "q_lora_norm": q_lora,
+                "k_nope_norm": k_nope,
+                "k_rope_unchanged": k_rope,
+            }
+        )
 
     def _build_bf16_linear(self) -> dict[str, Any]:
         p = self.workload.params
@@ -682,6 +862,11 @@ class Runtime:
                 self.torch.bfloat16,
             )
             return TaskResult(out)
+        if family in ("fp8_linear_apply", "fused_qkv_a_region"):
+            return self.run_fused_qkv_a_boundary(
+                inputs,
+                inputs["stock_layer"],
+            )
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
         if family == "moe_grouped_masked":
@@ -852,7 +1037,19 @@ def _iter_pairs(value: Any, prefix: str = "output"):
         yield prefix, value
 
 
-def _compare(reference: TaskResult, candidate: TaskResult) -> None:
+def _requires_bitwise_stock(runtime: Runtime) -> bool:
+    return (
+        runtime.workload.params.get("correctness_contract")
+        == "bitwise_stock_v1"
+    )
+
+
+def _compare(
+    reference: TaskResult,
+    candidate: TaskResult,
+    *,
+    exact: bool = False,
+) -> None:
     import torch
 
     ref_items = list(_iter_pairs(reference))
@@ -876,7 +1073,15 @@ def _compare(reference: TaskResult, candidate: TaskResult) -> None:
             ref_f = ref_value.float() if ref_value.dtype.is_floating_point else ref_value
             cand_f = cand_value.float() if cand_value.dtype.is_floating_point else cand_value
             if ref_value.dtype.is_floating_point:
-                if not torch.allclose(ref_f, cand_f, rtol=2e-2, atol=2e-2, equal_nan=False):
+                if exact and not torch.equal(ref_value, cand_value):
+                    raise AssertionError(f"{ref_name}: tensor is not bitwise equal")
+                if not exact and not torch.allclose(
+                    ref_f,
+                    cand_f,
+                    rtol=2e-2,
+                    atol=2e-2,
+                    equal_nan=False,
+                ):
                     diff = (ref_f - cand_f).abs().max().item()
                     raise AssertionError(f"{ref_name}: max abs diff {diff}")
             elif not torch.equal(ref_value, cand_value):
@@ -1287,6 +1492,17 @@ def _replay_for_validation(
     return result, poison_visible
 
 
+def _graph_mutation_target(runtime: Runtime, inputs: dict[str, Any]) -> Any:
+    """Select only the production activation storage captured by this family."""
+    if runtime.workload.family == "packed_fp8_gemm":
+        return inputs["x_fp8"]
+    if runtime.workload.family in ("fp8_linear_apply", "fused_qkv_a_region"):
+        return inputs["x_bf16"]
+    raise RuntimeError(
+        f"no graph mutation target for family {runtime.workload.family}"
+    )
+
+
 def _validate_graph_replicas(
     runtime: Runtime,
     inputs: dict[str, Any],
@@ -1294,11 +1510,16 @@ def _validate_graph_replicas(
     reference_snapshot: TaskResult,
     replicas: list[GraphReplica],
 ) -> None:
-    if runtime.workload.family != "packed_fp8_gemm":
+    if runtime.workload.family not in (
+        "packed_fp8_gemm",
+        "fp8_linear_apply",
+        "fused_qkv_a_region",
+    ):
         raise RuntimeError(
-            "schema-v2 graph validation currently supports packed_fp8_gemm only"
+            "schema-v2 graph validation does not support family "
+            f"{runtime.workload.family}"
         )
-    mutation_target = inputs["x_fp8"]
+    mutation_target = _graph_mutation_target(runtime, inputs)
     original = mutation_target.clone()
     runtime.accounting.phase = "graph_validation"
     mutation_target.zero_()
@@ -1316,7 +1537,11 @@ def _validate_graph_replicas(
             raise AssertionError(f"{replica.capture_id}: input pointers changed")
         first_result, poison_visible = _replay_for_validation(replica, poison=True)
         first_snapshot = _clone_result(first_result)
-        _compare(mutated_reference, first_snapshot)
+        _compare(
+            mutated_reference,
+            first_snapshot,
+            exact=_requires_bitwise_stock(runtime),
+        )
         if _tensor_pointers(first_result, "output") != replica.output_pointers:
             raise AssertionError(f"{replica.capture_id}: output pointers changed")
         second_result, second_poison_visible = _replay_for_validation(
@@ -1325,7 +1550,11 @@ def _validate_graph_replicas(
         )
         second_snapshot = _clone_result(second_result)
         _exact_compare(first_snapshot, second_snapshot)
-        _compare(mutated_reference, second_snapshot)
+        _compare(
+            mutated_reference,
+            second_snapshot,
+            exact=_requires_bitwise_stock(runtime),
+        )
         replica.details.update(
             {
                 "stable_input_pointers": (
@@ -1350,10 +1579,18 @@ def _validate_graph_replicas(
         inputs,
         eager_reference_fn,
     )
-    _compare(reference_snapshot, restored_reference)
+    _compare(
+        reference_snapshot,
+        restored_reference,
+        exact=_requires_bitwise_stock(runtime),
+    )
     for replica in replicas:
         replayed, poison_visible = _replay_for_validation(replica, poison=True)
-        _compare(restored_reference, _clone_result(replayed))
+        _compare(
+            restored_reference,
+            _clone_result(replayed),
+            exact=_requires_bitwise_stock(runtime),
+        )
         replica.details["output_poison_replayed"] = (
             replica.details["output_poison_replayed"] and poison_visible
         )
@@ -1421,6 +1658,87 @@ def _series_order(start_order: str, pair_index: int) -> str:
     return "BA" if start_order == "AB" else "AB"
 
 
+def _performance_estimates(
+    raw_samples: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Compute the four independent V2 promotion estimates from raw order."""
+    if not raw_samples or len(raw_samples) % 2 != 0:
+        raise RuntimeError("performance estimates require complete ordered pairs")
+    reference_values: list[float] = []
+    candidate_values: list[float] = []
+    by_order: dict[str, list[float]] = {"AB": [], "BA": []}
+    for offset in range(0, len(raw_samples), 2):
+        pair = raw_samples[offset : offset + 2]
+        order = pair[0].get("order")
+        if order not in by_order or pair[1].get("order") != order:
+            raise RuntimeError("performance estimate pair order is malformed")
+        values: dict[str, float] = {}
+        for sample in pair:
+            implementation = sample.get("implementation")
+            latency = sample.get("latency_ms")
+            if (
+                implementation not in ("reference", "candidate")
+                or implementation in values
+                or isinstance(latency, bool)
+                or not isinstance(latency, (int, float))
+            ):
+                raise RuntimeError(
+                    "performance estimate pair latency/implementation is invalid"
+                )
+            values[implementation] = float(latency)
+        if set(values) != {"reference", "candidate"}:
+            raise RuntimeError("performance estimate pair is incomplete")
+        reference_ms = values["reference"]
+        candidate_ms = values["candidate"]
+        if not all(
+            math.isfinite(value) and value > 0.0
+            for value in (reference_ms, candidate_ms)
+        ):
+            raise RuntimeError("performance estimate latency is non-finite")
+        ratio = reference_ms / candidate_ms
+        if not math.isfinite(ratio) or ratio <= 0.0:
+            raise RuntimeError("performance estimate ratio is non-finite")
+        reference_values.append(reference_ms)
+        candidate_values.append(candidate_ms)
+        by_order[order].append(ratio)
+    if not by_order["AB"] or not by_order["BA"]:
+        raise RuntimeError("both AB and BA samples are required")
+
+    pooled = statistics.median(reference_values) / statistics.median(
+        candidate_values
+    )
+    ab_estimate = statistics.median(by_order["AB"])
+    ba_estimate = statistics.median(by_order["BA"])
+    order_balanced = math.sqrt(ab_estimate * ba_estimate)
+    estimates = (pooled, order_balanced, ab_estimate, ba_estimate)
+    if not all(math.isfinite(value) and value > 0.0 for value in estimates):
+        raise RuntimeError("required performance estimate is non-finite")
+    return {
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "pair_count": len(raw_samples) // 2,
+        "pooled_speedup": pooled,
+        "order_balanced_speedup": order_balanced,
+        "ab_median_speedup": ab_estimate,
+        "ba_median_speedup": ba_estimate,
+        "all_finite": True,
+    }
+
+
+def _four_estimator_gate_passes(estimates: dict[str, Any]) -> bool:
+    return all(
+        not isinstance(estimates.get(field), bool)
+        and isinstance(estimates.get(field), (int, float))
+        and math.isfinite(float(estimates[field]))
+        and float(estimates[field]) >= PERFORMANCE_THRESHOLD
+        for field in (
+            "pooled_speedup",
+            "order_balanced_speedup",
+            "ab_median_speedup",
+            "ba_median_speedup",
+        )
+    )
+
+
 def _measure_series(
     runtime: Runtime,
     reference_pool: ExecutionPool,
@@ -1439,6 +1757,9 @@ def _measure_series(
         "candidate": candidate_pool,
     }
     start_order = "AB" if series_index % 2 == 0 else "BA"
+    # Freeze cache/import/artifact state before the series warmup. This catches
+    # late JIT caused by warmup while keeping the timed CUDA-event interval clean.
+    before = runtime_state_snapshot(candidate_artifacts)
     runtime.accounting.phase = f"{series_id}:warmup"
     for pair_index in range(warmup):
         order = _series_order(start_order, pair_index)
@@ -1452,7 +1773,6 @@ def _measure_series(
     reference_pool.reset()
     candidate_pool.reset()
 
-    before = runtime_state_snapshot(candidate_artifacts)
     runtime.accounting.phase = f"{series_id}:timing"
     raw_samples: list[dict[str, Any]] = []
     reference_values: list[float] = []
@@ -1491,6 +1811,9 @@ def _measure_series(
         after,
         phase=f"{series_id}:timing",
     )
+    observation["snapshot_before_phase"] = f"{series_id}:warmup"
+    observation["snapshot_after_phase"] = f"{series_id}:timing"
+    observation["snapshot_before_timed_series_warmup"] = True
     paired_speedups = [
         reference_ms / candidate_ms
         for reference_ms, candidate_ms in zip(
@@ -1499,6 +1822,8 @@ def _measure_series(
         )
     ]
     median_speedup = statistics.median(paired_speedups)
+    performance_estimates = _performance_estimates(raw_samples)
+    strict_estimator_pass = _four_estimator_gate_passes(performance_estimates)
     series = {
         "series_index": series_index,
         "series_id": series_id,
@@ -1512,7 +1837,9 @@ def _measure_series(
         "candidate": latency_summary(candidate_values),
         "paired_speedups": paired_speedups,
         "median_speedup": median_speedup,
-        "passes_3pct_gate": median_speedup >= PERFORMANCE_THRESHOLD,
+        "performance_estimates": performance_estimates,
+        # The paired median is diagnostic only.
+        "passes_3pct_gate": strict_estimator_pass,
     }
     if graph_record is not None:
         series["graph"] = graph_record
@@ -1572,6 +1899,8 @@ def _write_result(path: Path, rendered: str) -> None:
 
 
 def run_task(args: argparse.Namespace) -> int:
+    _pin_glm52_reference_flags()
+
     started_utc = utc_now()
     workload = get_workload(args.task)
     execution_mode = args.execution_mode or "eager"
@@ -1579,6 +1908,14 @@ def run_task(args: argparse.Namespace) -> int:
         raise RuntimeError(
             f"{workload.name} supports execution modes "
             f"{', '.join(workload.execution_modes)}, not {execution_mode}"
+        )
+    minimum_pairs = int(
+        workload.params.get("minimum_pairs_per_series", 2)
+    )
+    if args.repeat < minimum_pairs:
+        raise RuntimeError(
+            f"{workload.name} requires at least {minimum_pairs} alternating "
+            f"A/B pairs per series, not {args.repeat}"
         )
     candidate_path = args.candidate or str(HERE / "candidates" / "reference.py")
     candidate_module = _load_candidate(candidate_path)
@@ -1622,7 +1959,11 @@ def run_task(args: argparse.Namespace) -> int:
             inputs,
             eager_candidate_fn,
         )
-        _compare(reference_snapshot, candidate_snapshot)
+        _compare(
+            reference_snapshot,
+            candidate_snapshot,
+            exact=_requires_bitwise_stock(runtime),
+        )
 
         runtime.accounting.phase = "jit_warmup"
         warmup_before = runtime_state_snapshot(artifacts_for_snapshot)
@@ -1658,6 +1999,30 @@ def run_task(args: argparse.Namespace) -> int:
             warmup_after,
             phase="jit_warmup",
         )
+        # Freeze source/import/cache provenance before any timed-series warmup.
+        frozen_provenance = {
+            "snapshot_contract": "before_timed_series_warmup_v1",
+            "captured_before_timed_series_warmup": True,
+            "captured_utc": utc_now(),
+            "workload_sha256": canonical_sha256(as_dict(workload)),
+            "artifacts": _render_artifacts(candidate_module),
+            "imports": collect_import_provenance(
+                candidate_module.__name__,
+            ),
+            "repositories": {
+                "kernel_harness": git_repository(REPO_ROOT),
+                "sglang": git_repository(SGLANG_ROOT),
+            },
+            "cache_paths": {
+                name: os.environ.get(name)
+                for name in (
+                    "DG_JIT_CACHE_DIR",
+                    "SGLANG_DG_CACHE_DIR",
+                    "TRITON_CACHE_DIR",
+                    "TORCH_EXTENSIONS_DIR",
+                )
+            },
+        }
 
         series_results: list[dict[str, Any]] = []
         jit_observations: list[dict[str, Any]] = []
@@ -1708,8 +2073,16 @@ def run_task(args: argparse.Namespace) -> int:
             candidate_pool.reset()
             post_reference, _ = _invoke_sync(runtime, reference_pool)
             post_candidate, _ = _invoke_sync(runtime, candidate_pool)
-            _compare(reference_snapshot, _clone_result(post_reference))
-            _compare(reference_snapshot, _clone_result(post_candidate))
+            _compare(
+                reference_snapshot,
+                _clone_result(post_reference),
+                exact=_requires_bitwise_stock(runtime),
+            )
+            _compare(
+                reference_snapshot,
+                _clone_result(post_candidate),
+                exact=_requires_bitwise_stock(runtime),
+            )
         else:
             post_reference = _correctness_snapshot(
                 runtime,
@@ -1721,8 +2094,16 @@ def run_task(args: argparse.Namespace) -> int:
                 inputs,
                 eager_candidate_fn,
             )
-            _compare(reference_snapshot, post_reference)
-            _compare(reference_snapshot, post_candidate)
+            _compare(
+                reference_snapshot,
+                post_reference,
+                exact=_requires_bitwise_stock(runtime),
+            )
+            _compare(
+                reference_snapshot,
+                post_candidate,
+                exact=_requires_bitwise_stock(runtime),
+            )
 
         runtime.accounting.phase = "fresh_inputs_correctness"
         fresh_inputs = runtime.build_inputs()
@@ -1740,7 +2121,11 @@ def run_task(args: argparse.Namespace) -> int:
                 runtime,
             ),
         )
-        _compare(fresh_reference, fresh_candidate)
+        _compare(
+            fresh_reference,
+            fresh_candidate,
+            exact=_requires_bitwise_stock(runtime),
+        )
 
         kernel_profiles = None
         if execution_mode == "eager":
@@ -1759,18 +2144,25 @@ def run_task(args: argparse.Namespace) -> int:
 
         clock_samples.append(clock_sample())
         workload_record = as_dict(workload)
-        all_reference = [
-            float(sample["latency_ms"])
+        all_raw_samples = [
+            sample
             for series in series_results
             for sample in series["raw_ordered_samples"]
+        ]
+        all_reference = [
+            float(sample["latency_ms"])
+            for sample in all_raw_samples
             if sample["implementation"] == "reference"
         ]
         all_candidate = [
             float(sample["latency_ms"])
-            for series in series_results
-            for sample in series["raw_ordered_samples"]
+            for sample in all_raw_samples
             if sample["implementation"] == "candidate"
         ]
+        aggregate_estimates = _performance_estimates(all_raw_samples)
+        required_estimates_finite = (
+            aggregate_estimates.get("all_finite") is True
+        )
         every_series_passes = all(
             series["passes_3pct_gate"] for series in series_results
         )
@@ -1785,6 +2177,7 @@ def run_task(args: argparse.Namespace) -> int:
         candidate_api = implementation_record["candidate"]["api"]
         performance_gate_passed = (
             every_series_passes
+            and required_estimates_finite
             and not identity_control
             and fallback_count == 0
             and (
@@ -1844,22 +2237,23 @@ def run_task(args: argparse.Namespace) -> int:
                 ),
                 "tolerance": {
                     "dtype_and_shape_exact": True,
-                    "rtol": 2e-2,
-                    "atol": 2e-2,
+                    "rtol": (
+                        0.0 if _requires_bitwise_stock(runtime) else 2e-2
+                    ),
+                    "atol": (
+                        0.0 if _requires_bitwise_stock(runtime) else 2e-2
+                    ),
+                    "floating": (
+                        "bitwise"
+                        if _requires_bitwise_stock(runtime)
+                        else "approved_fp8_tolerance"
+                    ),
                     "integer": "exact",
                     "deterministic_graph_replay": "exact",
                 },
             },
             "provenance": {
-                "workload_sha256": canonical_sha256(workload_record),
-                "artifacts": _render_artifacts(candidate_module),
-                "imports": collect_import_provenance(
-                    candidate_module.__name__,
-                ),
-                "repositories": {
-                    "kernel_harness": git_repository(REPO_ROOT),
-                    "sglang": git_repository(SGLANG_ROOT),
-                },
+                **frozen_provenance,
                 "hardware": hardware,
                 "jit": {
                     "warmup_completed": True,
@@ -1869,15 +2263,6 @@ def run_task(args: argparse.Namespace) -> int:
                         for observation in jit_observations
                     ),
                     "observations": jit_observations,
-                },
-                "cache_paths": {
-                    name: os.environ.get(name)
-                    for name in (
-                        "DG_JIT_CACHE_DIR",
-                        "SGLANG_DG_CACHE_DIR",
-                        "TRITON_CACHE_DIR",
-                        "TORCH_EXTENSIONS_DIR",
-                    )
                 },
             },
             "implementations": implementation_record,
@@ -1897,6 +2282,11 @@ def run_task(args: argparse.Namespace) -> int:
                 "completed_series": len(series_results),
                 "threshold": PERFORMANCE_THRESHOLD,
                 "every_series_passes_3pct": every_series_passes,
+                "series_gate_contract": (
+                    "all_four_estimates_each_series_gte_1p03_v1"
+                ),
+                "required_estimates_finite": required_estimates_finite,
+                "performance_estimates": aggregate_estimates,
                 "performance_gate_passed": performance_gate_passed,
                 "identity_control_forced_non_win": identity_control,
             },
@@ -1923,7 +2313,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--task", choices=tuple(WORKLOADS))
     parser.add_argument("--candidate")
     parser.add_argument("--warmup", type=int, default=3)
-    parser.add_argument("--repeat", type=int, default=10)
+    parser.add_argument("--repeat", type=int, default=50)
     parser.add_argument("--series", type=int, default=MIN_REQUIRED_SERIES)
     parser.add_argument(
         "--execution-mode",

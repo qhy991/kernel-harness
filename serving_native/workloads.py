@@ -34,6 +34,8 @@ class Workload:
 
 _COMMON = dict(hidden=6144, experts=256, topk=8)
 _DECODE_M_BUCKETS = (16, 32)
+_STRICT_FOUR_ESTIMATOR = "strict_four_estimator_every_series_1p03_v1"
+_BITWISE_STOCK = "bitwise_stock_v1"
 
 
 WORKLOADS: dict[str, Workload] = {
@@ -127,19 +129,90 @@ def _add_decode_bucket(m: int) -> None:
     }
     for base, (n, k, notes) in linear_specs.items():
         name = f"{base}_{suffix}"
+        params = dict(m=m, n=n, k=k)
+        if base == "linear_fused_qkv_a_decode":
+            params.update(
+                boundary="packed_gemm_leaf",
+                performance_estimator_contract=_STRICT_FOUR_ESTIMATOR,
+                correctness_contract=_BITWISE_STOCK,
+                expected_cuda_kernel_count=1,
+                target_cuda_kernel_index=0,
+                minimum_pairs_per_series=50,
+            )
         WORKLOADS[name] = Workload(
             name,
             "packed_fp8_gemm",
             "decode",
             1,
             packed_symbol,
-            dict(m=m, n=n, k=k),
+            params,
             notes,
             (
                 ("eager", "cuda_graph")
-                if base == "linear_attn_o_decode"
+                if base
+                in {
+                    "linear_attn_o_decode",
+                    "linear_fused_qkv_a_decode",
+                }
                 else ("eager",)
             ),
+        )
+
+    for boundary, family, source_symbol, expected_kernels, notes in (
+        (
+            "fp8_linear_apply",
+            "fp8_linear_apply",
+            "sglang.srt.layers.quantization.fp8.Fp8LinearMethod.apply",
+            2,
+            (
+                "Exact fused-QKV-A apply boundary: BF16 activation, production "
+                "per-token/group-128 quantization, packed UE8M0 scales, and "
+                "one replicated projection GEMM."
+            ),
+        ),
+        (
+            "projection_split_two_rmsnorm",
+            "fused_qkv_a_region",
+            (
+                "sglang.srt.layers.quantization.fp8.Fp8LinearMethod.apply -> "
+                "torch.Tensor.split -> sglang.srt.layers.layernorm.RMSNorm.forward"
+            ),
+            4,
+            (
+                "Exact fused-QKV-A containing region: projection, zero-copy "
+                "2048/512/64 views, Q/K RMSNorm, and unchanged rope-64."
+            ),
+        ),
+    ):
+        name = f"linear_fused_qkv_a_{boundary}_decode_{suffix}"
+        WORKLOADS[name] = Workload(
+            name,
+            family,
+            "decode",
+            1,
+            source_symbol,
+            dict(
+                m=m,
+                n=2624,
+                k=6144,
+                q_lora_rank=2048,
+                kv_lora_rank=512,
+                qk_rope_head_dim=64,
+                boundary=boundary,
+                performance_estimator_contract=_STRICT_FOUR_ESTIMATOR,
+                correctness_contract=_BITWISE_STOCK,
+                expected_cuda_kernel_count=expected_kernels,
+                target_cuda_kernel_index=1,
+                minimum_pairs_per_series=50,
+                projection_topology="replicated_no_allgather",
+                norm_topology=(
+                    "q_current_stream_k_alt_stream_during_graph_capture"
+                    if family == "fused_qkv_a_region"
+                    else "not_applicable"
+                ),
+            ),
+            notes,
+            ("eager", "cuda_graph"),
         )
 
     name = f"indexer_wk_weights_decode_{suffix}"

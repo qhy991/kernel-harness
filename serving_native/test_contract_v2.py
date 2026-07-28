@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import copy
+import math
+import statistics
 import sys
 import tempfile
 import types
@@ -16,14 +18,18 @@ from serving_native.contract_v2 import (
     latency_summary,
     module_path_snapshot,
 )
-from serving_native.runner import _load_candidate
+from serving_native.runner import (
+    _four_estimator_gate_passes,
+    _load_candidate,
+    _performance_estimates,
+)
 from serving_native.workloads import as_dict, get_workload
 
 HERE = Path(__file__).resolve().parent
 RUN_ID = "fixture-run"
 SERIES = 3
 WARMUP = 3
-REPEAT = 2
+REPEAT = 50
 CALLABLE_API = "callable_v1"
 TRUSTED_CONFIG_API = "reference_with_config_v1"
 COUNTER_FIELDS = (
@@ -115,6 +121,7 @@ class ContractV2AuditTest(unittest.TestCase):
         *,
         identity_control: bool,
         candidate_api: str,
+        kernel_names: list[str],
     ) -> dict:
         series_id = f"{RUN_ID}:series-{series_index + 1:02d}"
         is_candidate = implementation == "candidate"
@@ -122,14 +129,17 @@ class ContractV2AuditTest(unittest.TestCase):
             identity_control or candidate_api == TRUSTED_CONFIG_API
         )
         trusted_config = is_candidate and candidate_api == TRUSTED_CONFIG_API
-        node = {
-            "index": 0,
-            "type": "CU_GRAPH_NODE_TYPE_KERNEL",
-            "kernel": "fixture_kernel",
-            "grid": [1, 1, 1],
-            "block": [32, 1, 1],
-            "shared_memory_bytes": 0,
-        }
+        nodes = [
+            {
+                "index": index,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL",
+                "kernel": kernel,
+                "grid": [1, 1, 1],
+                "block": [32, 1, 1],
+                "shared_memory_bytes": 0,
+            }
+            for index, kernel in enumerate(kernel_names)
+        ]
         return {
             "capture_id": f"{series_id}:{suffix}",
             "implementation": implementation,
@@ -137,10 +147,12 @@ class ContractV2AuditTest(unittest.TestCase):
             "stream_id": 20_000 + series_index * 10 + capture_index,
             "default_stream_id": 0,
             "non_default_stream": True,
-            "node_count": 1,
-            "nodes": [node],
-            "node_type_counts": {"CU_GRAPH_NODE_TYPE_KERNEL": 1},
-            "kernel_identities": ["fixture_kernel"],
+            "node_count": len(nodes),
+            "nodes": nodes,
+            "node_type_counts": {
+                "CU_GRAPH_NODE_TYPE_KERNEL": len(nodes)
+            },
+            "kernel_identities": list(kernel_names),
             "forbidden_nodes": [],
             "stable_input_pointers": True,
             "stable_output_pointers": True,
@@ -161,6 +173,8 @@ class ContractV2AuditTest(unittest.TestCase):
         *,
         identity_control: bool,
         candidate_api: str,
+        reference_kernels: list[str],
+        candidate_kernels: list[str],
     ) -> dict:
         samples = cls._samples(index, mode)
         item = {
@@ -174,8 +188,9 @@ class ContractV2AuditTest(unittest.TestCase):
             "raw_ordered_samples": samples,
             "reference": latency_summary([1.0, 1.0]),
             "candidate": latency_summary([1.0, 1.0]),
-            "paired_speedups": [1.0, 1.0],
+            "paired_speedups": [1.0] * REPEAT,
             "median_speedup": 1.0,
+            "performance_estimates": _performance_estimates(samples),
             "passes_3pct_gate": False,
         }
         if mode == "cuda_graph":
@@ -196,6 +211,11 @@ class ContractV2AuditTest(unittest.TestCase):
                         suffix,
                         identity_control=identity_control,
                         candidate_api=candidate_api,
+                        kernel_names=(
+                            reference_kernels
+                            if implementation == "reference"
+                            else candidate_kernels
+                        ),
                     )
                     for capture_index, (implementation, suffix) in enumerate(plan)
                 ],
@@ -299,26 +319,70 @@ class ContractV2AuditTest(unittest.TestCase):
         candidate_api: str = CALLABLE_API,
     ) -> dict:
         workload = as_dict(get_workload(task))
+        params = workload["params"]
+        task01 = (
+            params.get("n") == 2624
+            and params.get("k") == 6144
+            and "boundary" in params
+        )
+        expected_kernel_count = (
+            int(params["expected_cuda_kernel_count"]) if task01 else 1
+        )
+        reference_kernels = [
+            f"fixture_kernel_{index}"
+            for index in range(expected_kernel_count)
+        ]
+        candidate_kernels = list(reference_kernels)
+        if task01 and not identity_control:
+            target_index = int(params["target_cuda_kernel_index"])
+            candidate_kernels[target_index] = "fixture_candidate_gemm"
         series = [
             self._series(
                 index,
                 mode,
                 identity_control=identity_control,
                 candidate_api=candidate_api,
+                reference_kernels=reference_kernels,
+                candidate_kernels=candidate_kernels,
             )
             for index in range(SERIES)
         ]
-        kernel_profile = {
-            "captured": True,
-            "events": [
-                {
-                    "name": "fixture_kernel",
-                    "duration_us": 1.0,
-                    "device_type": "DeviceType.CUDA",
-                }
-            ],
-            "kernel_identities": ["fixture_kernel"],
-        }
+        def kernel_profile(kernels: list[str]) -> dict:
+            return {
+                "captured": True,
+                "events": [
+                    {
+                        "name": kernel,
+                        "duration_us": 1.0,
+                        "device_type": "DeviceType.CUDA",
+                    }
+                    for kernel in kernels
+                ],
+                "kernel_identities": sorted(set(kernels)),
+            }
+
+        jit_observations = [
+            self._clean_observation(phase)
+            for phase in self._jit_phases(mode)
+        ]
+        for observation in jit_observations:
+            phase = observation["phase"]
+            if phase.endswith(":timing"):
+                observation.update(
+                    {
+                        "snapshot_before_timed_series_warmup": True,
+                        "snapshot_before_phase": (
+                            f"{phase[:-len(':timing')]}:warmup"
+                        ),
+                        "snapshot_after_phase": phase,
+                    }
+                )
+        all_raw_samples = [
+            sample
+            for item in series
+            for sample in item["raw_ordered_samples"]
+        ]
+        aggregate_estimates = _performance_estimates(all_raw_samples)
         by_phase = self._phase_counts(
             mode,
             identity_control=identity_control,
@@ -359,8 +423,8 @@ class ContractV2AuditTest(unittest.TestCase):
                     None
                     if mode == "cuda_graph"
                     else {
-                        "reference": copy.deepcopy(kernel_profile),
-                        "candidate": copy.deepcopy(kernel_profile),
+                        "reference": kernel_profile(reference_kernels),
+                        "candidate": kernel_profile(candidate_kernels),
                     }
                 ),
             },
@@ -374,13 +438,19 @@ class ContractV2AuditTest(unittest.TestCase):
                 "graph_validation": mode == "cuda_graph",
                 "tolerance": {
                     "dtype_and_shape_exact": True,
-                    "rtol": 0.02,
-                    "atol": 0.02,
+                    "rtol": 0.0 if task01 else 0.02,
+                    "atol": 0.0 if task01 else 0.02,
+                    "floating": (
+                        "bitwise" if task01 else "approved_fp8_tolerance"
+                    ),
                     "integer": "exact",
                     "deterministic_graph_replay": "exact",
                 },
             },
             "provenance": {
+                "snapshot_contract": "before_timed_series_warmup_v1",
+                "captured_before_timed_series_warmup": True,
+                "captured_utc": "2026-07-28T00:00:30Z",
                 "workload_sha256": canonical_sha256(workload),
                 "artifacts": [
                     file_artifact("runner", self.runner),
@@ -451,10 +521,7 @@ class ContractV2AuditTest(unittest.TestCase):
                     "warmup_completed": True,
                     "warmup_activity": self._clean_observation("jit_warmup"),
                     "capture_or_timing_detected": False,
-                    "observations": [
-                        self._clean_observation(phase)
-                        for phase in self._jit_phases(mode)
-                    ],
+                    "observations": jit_observations,
                 },
             },
             "implementations": {
@@ -492,26 +559,33 @@ class ContractV2AuditTest(unittest.TestCase):
                 "completed_series": SERIES,
                 "threshold": 1.03,
                 "every_series_passes_3pct": False,
+                "series_gate_contract": (
+                    "all_four_estimates_each_series_gte_1p03_v1"
+                ),
+                "required_estimates_finite": True,
+                "performance_estimates": aggregate_estimates,
                 "performance_gate_passed": False,
                 "identity_control_forced_non_win": identity_control,
             },
         }
 
     @staticmethod
-    def _apply_speedup(result: dict, candidate_ms: float = 0.9) -> None:
+    def _refresh_timing_fields(result: dict) -> None:
         all_reference: list[float] = []
         all_candidate: list[float] = []
         medians: list[float] = []
         for series in result["series"]:
-            reference_values: list[float] = []
-            candidate_values: list[float] = []
+            pairs: dict[int, dict[str, float]] = {}
             for sample in series["raw_ordered_samples"]:
-                if sample["implementation"] == "reference":
-                    sample["latency_ms"] = 1.0
-                    reference_values.append(1.0)
-                else:
-                    sample["latency_ms"] = candidate_ms
-                    candidate_values.append(candidate_ms)
+                pairs.setdefault(sample["pair_index"], {})[
+                    sample["implementation"]
+                ] = sample["latency_ms"]
+            reference_values = [
+                pairs[index]["reference"] for index in sorted(pairs)
+            ]
+            candidate_values = [
+                pairs[index]["candidate"] for index in sorted(pairs)
+            ]
             ratios = [
                 reference / candidate
                 for reference, candidate in zip(
@@ -519,12 +593,17 @@ class ContractV2AuditTest(unittest.TestCase):
                     candidate_values,
                 )
             ]
-            median = sorted(ratios)[len(ratios) // 2]
+            median = statistics.median(ratios)
             series["reference"] = latency_summary(reference_values)
             series["candidate"] = latency_summary(candidate_values)
             series["paired_speedups"] = ratios
             series["median_speedup"] = median
-            series["passes_3pct_gate"] = median >= 1.03
+            series["performance_estimates"] = _performance_estimates(
+                series["raw_ordered_samples"]
+            )
+            series["passes_3pct_gate"] = _four_estimator_gate_passes(
+                series["performance_estimates"]
+            )
             medians.append(median)
             all_reference.extend(reference_values)
             all_candidate.extend(candidate_values)
@@ -533,6 +612,14 @@ class ContractV2AuditTest(unittest.TestCase):
         result["candidate"]["series_median_speedups"] = medians
         every = all(item["passes_3pct_gate"] for item in result["series"])
         result["aggregate"]["every_series_passes_3pct"] = every
+        result["aggregate"]["performance_estimates"] = _performance_estimates(
+            [
+                sample
+                for series in result["series"]
+                for sample in series["raw_ordered_samples"]
+            ]
+        )
+        result["aggregate"]["required_estimates_finite"] = True
         candidate = result["implementations"]["candidate"]
         trusted = candidate["api"] == TRUSTED_CONFIG_API
         result["aggregate"]["performance_gate_passed"] = (
@@ -541,6 +628,54 @@ class ContractV2AuditTest(unittest.TestCase):
             and candidate["fallback_count"] == 0
             and (candidate["reference_delegations"] == 0 or trusted)
         )
+
+    @classmethod
+    def _apply_speedup(cls, result: dict, candidate_ms: float = 0.9) -> None:
+        for series in result["series"]:
+            for sample in series["raw_ordered_samples"]:
+                sample["latency_ms"] = (
+                    1.0
+                    if sample["implementation"] == "reference"
+                    else candidate_ms
+                )
+        cls._refresh_timing_fields(result)
+
+    @staticmethod
+    def _set_eager_kernels(
+        result: dict,
+        implementation: str,
+        kernels: list[str],
+    ) -> None:
+        profile = result["execution"]["kernel_profiles"][implementation]
+        profile["events"] = [
+            {
+                "name": kernel,
+                "duration_us": 1.0,
+                "device_type": "DeviceType.CUDA",
+            }
+            for kernel in kernels
+        ]
+        profile["kernel_identities"] = sorted(set(kernels))
+
+    @staticmethod
+    def _set_capture_kernels(capture: dict, kernels: list[str]) -> None:
+        capture["nodes"] = [
+            {
+                "index": index,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL",
+                "kernel": kernel,
+                "grid": [1, 1, 1],
+                "block": [32, 1, 1],
+                "shared_memory_bytes": 0,
+            }
+            for index, kernel in enumerate(kernels)
+        ]
+        capture["node_count"] = len(kernels)
+        capture["node_type_counts"] = {
+            "CU_GRAPH_NODE_TYPE_KERNEL": len(kernels)
+        }
+        capture["kernel_identities"] = list(kernels)
+        capture["forbidden_nodes"] = []
 
     def assert_invalid(self, result: dict, needle: str) -> None:
         report = audit_document(result, verify_files=True)
@@ -561,6 +696,246 @@ class ContractV2AuditTest(unittest.TestCase):
             verify_files=True,
         )
         self.assertTrue(report["valid"], report)
+
+    def test_all_twelve_task01_identity_lanes_are_valid_non_wins(self) -> None:
+        tasks = [
+            f"{base}_m{m}"
+            for m in (16, 32)
+            for base in (
+                "linear_fused_qkv_a_decode",
+                "linear_fused_qkv_a_fp8_linear_apply_decode",
+                "linear_fused_qkv_a_projection_split_two_rmsnorm_decode",
+            )
+        ]
+        for task in tasks:
+            for mode in ("eager", "cuda_graph"):
+                with self.subTest(task=task, mode=mode):
+                    report = audit_document(
+                        self._valid_fixture(mode, task=task),
+                        verify_files=True,
+                    )
+                    self.assertTrue(report["valid"], report)
+                    self.assertFalse(report["performance_gate_passed"])
+
+    def test_task01_exact_nonidentity_substitution_is_valid(self) -> None:
+        task = (
+            "linear_fused_qkv_a_projection_split_two_rmsnorm_decode_m16"
+        )
+        for mode in ("eager", "cuda_graph"):
+            with self.subTest(mode=mode):
+                result = self._valid_fixture(
+                    mode,
+                    task=task,
+                    identity_control=False,
+                )
+                self._apply_speedup(result)
+                report = audit_document(result, verify_files=True)
+                self.assertTrue(report["valid"], report)
+                self.assertTrue(report["performance_gate_passed"], report)
+
+    def test_ba_failure_is_a_valid_nonwin_and_cannot_be_forged(self) -> None:
+        result = self._valid_fixture(
+            "eager",
+            task="linear_fused_qkv_a_decode_m16",
+            identity_control=False,
+        )
+        for series in result["series"]:
+            for sample in series["raw_ordered_samples"]:
+                sample["latency_ms"] = (
+                    1.0
+                    if sample["implementation"] == "reference"
+                    else (0.9 if sample["order"] == "AB" else 1.05)
+                )
+        self._refresh_timing_fields(result)
+        report = audit_document(result, verify_files=True)
+        self.assertTrue(report["valid"], report)
+        self.assertFalse(report["performance_gate_passed"], report)
+        for series in result["series"]:
+            estimates = series["performance_estimates"]
+            self.assertGreaterEqual(estimates["ab_median_speedup"], 1.03)
+            self.assertLess(estimates["ba_median_speedup"], 1.03)
+            self.assertFalse(series["passes_3pct_gate"])
+
+        forged = copy.deepcopy(result)
+        for series in forged["series"]:
+            series["passes_3pct_gate"] = True
+        forged["aggregate"]["every_series_passes_3pct"] = True
+        forged["aggregate"]["performance_gate_passed"] = True
+        self.assert_invalid(forged, "passes_3pct_gate mismatch")
+
+    def test_task01_relaxed_bitwise_tolerance_is_rejected(self) -> None:
+        result = self._valid_fixture(
+            "eager",
+            task="linear_fused_qkv_a_decode_m16",
+        )
+        result["correctness"]["tolerance"].update(
+            rtol=0.02,
+            atol=0.02,
+            floating="approved_fp8_tolerance",
+        )
+        self.assert_invalid(
+            result,
+            "bitwise-stock workload carries a relaxed numeric tolerance",
+        )
+
+    def test_provenance_must_precede_timed_series_warmup(self) -> None:
+        result = copy.deepcopy(self.valid_eager)
+        result["provenance"].pop("snapshot_contract")
+        self.assert_invalid(result, "provenance snapshot contract mismatch")
+
+        result = copy.deepcopy(self.valid_eager)
+        timing = next(
+            observation
+            for observation in result["provenance"]["jit"]["observations"]
+            if observation["phase"].endswith(":timing")
+        )
+        timing.pop("snapshot_before_timed_series_warmup")
+        self.assert_invalid(result, "not snapshotted before series warmup")
+
+    def test_task01_requires_fifty_pairs_per_series(self) -> None:
+        result = self._valid_fixture(
+            "eager",
+            task="linear_fused_qkv_a_decode_m16",
+        )
+        result["run"]["repeat"] = 49
+        self.assert_invalid(
+            result,
+            "Task01 run.repeat is below 50 alternating pairs",
+        )
+
+    def test_task01_eager_topology_mutations_are_rejected(self) -> None:
+        task = (
+            "linear_fused_qkv_a_projection_split_two_rmsnorm_decode_m16"
+        )
+        mutations = (
+            (
+                "extra",
+                "candidate CUDA kernel count mismatch",
+                lambda reference, candidate: candidate + ["extra_kernel"],
+            ),
+            (
+                "wrong_target",
+                "not target GEMM kernel",
+                lambda reference, candidate: [
+                    "wrong_target_kernel",
+                    *reference[1:],
+                ],
+            ),
+            (
+                "non_target",
+                "substitute exactly one target GEMM kernel",
+                lambda reference, candidate: [
+                    *candidate[:2],
+                    "changed_norm",
+                    *candidate[3:],
+                ],
+            ),
+            (
+                "reordered",
+                "substitute exactly one target GEMM kernel",
+                lambda reference, candidate: [
+                    *candidate[:2],
+                    candidate[3],
+                    candidate[2],
+                ],
+            ),
+        )
+        for name, needle, mutate in mutations:
+            with self.subTest(name=name):
+                result = self._valid_fixture(
+                    "eager",
+                    task=task,
+                    identity_control=False,
+                )
+                profiles = result["execution"]["kernel_profiles"]
+                reference = [
+                    event["name"]
+                    for event in profiles["reference"]["events"]
+                ]
+                candidate = [
+                    event["name"]
+                    for event in profiles["candidate"]["events"]
+                ]
+                self._set_eager_kernels(
+                    result,
+                    "candidate",
+                    mutate(reference, candidate),
+                )
+                self.assert_invalid(result, needle)
+
+    def test_task01_graph_topology_mutations_are_rejected(self) -> None:
+        task = (
+            "linear_fused_qkv_a_projection_split_two_rmsnorm_decode_m16"
+        )
+        mutations = (
+            (
+                "extra",
+                "candidate CUDA kernel count mismatch",
+                lambda reference, candidate: candidate + ["extra_kernel"],
+            ),
+            (
+                "wrong_target",
+                "not target GEMM kernel",
+                lambda reference, candidate: [
+                    "wrong_target_kernel",
+                    *reference[1:],
+                ],
+            ),
+            (
+                "non_target",
+                "substitute exactly one target GEMM kernel",
+                lambda reference, candidate: [
+                    *candidate[:2],
+                    "changed_norm",
+                    *candidate[3:],
+                ],
+            ),
+            (
+                "reordered",
+                "substitute exactly one target GEMM kernel",
+                lambda reference, candidate: [
+                    *candidate[:2],
+                    candidate[3],
+                    candidate[2],
+                ],
+            ),
+        )
+        for name, needle, mutate in mutations:
+            with self.subTest(name=name):
+                result = self._valid_fixture(
+                    "cuda_graph",
+                    task=task,
+                    identity_control=False,
+                )
+                captures = result["series"][0]["graph"]["captures"]
+                reference = list(captures[0]["kernel_identities"])
+                for capture in captures:
+                    if capture["implementation"] != "candidate":
+                        continue
+                    candidate = list(capture["kernel_identities"])
+                    self._set_capture_kernels(
+                        capture,
+                        mutate(reference, candidate),
+                    )
+                self.assert_invalid(result, needle)
+
+        result = self._valid_fixture(
+            "cuda_graph",
+            task=task,
+            identity_control=False,
+        )
+        candidate_captures = [
+            capture
+            for capture in result["series"][0]["graph"]["captures"]
+            if capture["implementation"] == "candidate"
+        ]
+        kernels = list(candidate_captures[1]["kernel_identities"])
+        kernels[1] = "capture_order_dependent_gemm"
+        self._set_capture_kernels(candidate_captures[1], kernels)
+        self.assert_invalid(
+            result,
+            "candidate graph kernel sequence is capture-order dependent",
+        )
 
     def test_runner_owned_config_api_can_carry_a_valid_win(self) -> None:
         result = self._valid_fixture(

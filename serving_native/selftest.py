@@ -27,8 +27,15 @@ def main() -> int:
     )
 
     names = set(WORKLOADS)
-    assert len(names) == 40
+    assert len(names) == 44
     assert "linear_attn_o_prefill_m4096" in names
+    for m in (16, 32):
+        assert f"linear_fused_qkv_a_decode_m{m}" in names
+        assert f"linear_fused_qkv_a_fp8_linear_apply_decode_m{m}" in names
+        assert (
+            f"linear_fused_qkv_a_projection_split_two_rmsnorm_decode_m{m}"
+            in names
+        )
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
     assert "indexer_wk_weights_decode_m16" in names
@@ -70,7 +77,46 @@ def main() -> int:
     } == {
         "linear_attn_o_decode_m16",
         "linear_attn_o_decode_m32",
+        "linear_fused_qkv_a_decode_m16",
+        "linear_fused_qkv_a_decode_m32",
+        "linear_fused_qkv_a_fp8_linear_apply_decode_m16",
+        "linear_fused_qkv_a_fp8_linear_apply_decode_m32",
+        "linear_fused_qkv_a_projection_split_two_rmsnorm_decode_m16",
+        "linear_fused_qkv_a_projection_split_two_rmsnorm_decode_m32",
     }
+    task01 = [
+        workload
+        for workload in WORKLOADS.values()
+        if workload.params.get("n") == 2624
+        and workload.params.get("k") == 6144
+        and "boundary" in workload.params
+    ]
+    assert len(task01) == 6
+    assert {
+        (workload.params["m"], workload.params["boundary"])
+        for workload in task01
+    } == {
+        (m, boundary)
+        for m in (16, 32)
+        for boundary in (
+            "packed_gemm_leaf",
+            "fp8_linear_apply",
+            "projection_split_two_rmsnorm",
+        )
+    }
+    assert all(
+        workload.params["performance_estimator_contract"]
+        == "strict_four_estimator_every_series_1p03_v1"
+        and workload.params["correctness_contract"] == "bitwise_stock_v1"
+        and workload.params["minimum_pairs_per_series"] == 50
+        and workload.params["target_cuda_kernel_index"]
+        == (
+            0
+            if workload.params["boundary"] == "packed_gemm_leaf"
+            else 1
+        )
+        for workload in task01
+    )
     assert {
         workload.params["batch"]
         for workload in WORKLOADS.values()
@@ -96,6 +142,15 @@ def main() -> int:
     source_checks = {
         "python/sglang/kernels/ops/quantization/fp8_kernel.py": (
             "def w8a8_block_fp8_matmul_deepgemm",
+            "def w8a8_block_fp8_matmul_deepgemm_fused_qkv_a_compiled_nk",
+        ),
+        "python/sglang/srt/layers/quantization/fp8.py": (
+            "class Fp8LinearMethod",
+            "def configure_glm52_fused_qkv_a_decode_direct_nk",
+        ),
+        "python/sglang/srt/layers/layernorm.py": (
+            "class RMSNorm",
+            "needs_reshape = x.dim() != 2 and residual is None",
         ),
         "python/sglang/srt/layers/attention/dsa/dsa_indexer.py": (
             "self.wq_b = ReplicatedLinear",
