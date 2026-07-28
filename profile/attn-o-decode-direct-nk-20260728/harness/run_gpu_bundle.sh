@@ -8,6 +8,7 @@ PY="${KERNEL_HARNESS_PYTHON:-/home/qinhaiyan/Kernel-Harness/.venv/bin/python}"
 EXPECTED_CACHE="/home/qinhaiyan/glm52-v2-goal-runs/cache/27-attn_o_decode_direct_nk"
 EXPECTED_SGLANG_SHA="f49d21dc6cf1a459eb7b5a76552be6ac3953726b"
 EXPECTED_NVCC_SHA256="02afd6a20bd29fae33bf278fa847a4e9711db25afec4a1bf648be81a3b210af0"
+ATTEMPT_SENTINEL="${EXPECTED_CACHE}/locks/gpu-bundle-v6-attempt-consumed"
 OUT="$(realpath -m "${1:?usage: run_gpu_bundle.sh OUTPUT_DIRECTORY}")"
 BUNDLE_CACHE="${OUT}/cache"
 COMPLETE_MARKER="${OUT}.COMPLETE"
@@ -36,6 +37,10 @@ fi
 if [[ -e "${OUT}" || -e "${COMPLETE_MARKER}" || -e "${COMPLETE_MARKER_TMP}" ]]; then
   echo "refusing to reuse an existing evidence path or marker: ${OUT}" >&2
   exit 3
+fi
+if [[ -e "${ATTEMPT_SENTINEL}" ]]; then
+  echo "the single Task-27 v6 owned attempt has already been consumed" >&2
+  exit 78
 fi
 if [[ "${TASK27_CACHE:-}" != "${EXPECTED_CACHE}" ]]; then
   echo "TASK27_CACHE does not match the exact task cache" >&2
@@ -132,6 +137,19 @@ if [[ "$(git -C "${SGLANG_ROOT}" rev-parse HEAD)" != "${EXPECTED_SGLANG_SHA}" ]]
   echo "sglang HEAD is not the exact audited graph-only implementation" >&2
   exit 3
 fi
+
+check_disk
+if ! mkdir "${ATTEMPT_SENTINEL}"; then
+  echo "the single Task-27 v6 owned attempt was consumed concurrently" >&2
+  exit 78
+fi
+{
+  printf 'task27-v6-attempt-consumed\n'
+  printf 'output=%s\n' "${OUT}"
+  printf 'kernel_harness_head=%s\n' "$(git -C "${ROOT}" rev-parse HEAD)"
+  printf 'sglang_head=%s\n' "$(git -C "${SGLANG_ROOT}" rev-parse HEAD)"
+} > "${ATTEMPT_SENTINEL}/attempt.txt"
+chmod -R a-w "${ATTEMPT_SENTINEL}"
 
 mkdir "${OUT}"
 BUNDLE_OWNED=1
