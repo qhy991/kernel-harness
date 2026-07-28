@@ -165,6 +165,10 @@ def _source_contract(sglang_root: Path) -> tuple[dict[str, Any], ast.FunctionDef
     sources = {
         "base_commit": BASE_COMMIT,
         "patched_commit": _git(sglang_root, "rev-parse", "HEAD"),
+        "control_harness": {
+            "path": str(Path(__file__).resolve()),
+            "sha256": _sha256_path(Path(__file__).resolve()),
+        },
         "forward_mla": {
             "path": FORWARD_PATH,
             "base_sha256": _sha256_bytes(base_forward.encode()),
@@ -445,16 +449,35 @@ def _cpu_mode(args: argparse.Namespace, sources: dict[str, Any], base_node: ast.
 
     forward_max = max(max(0.0, item["median_delta_ns"]) for item in forward_series)
     weight_max = max(max(0.0, item["median_delta_ns"]) for item in weight_series)
+    repositories = {
+        "kernel_harness": {
+            "path": str(args.kernel_harness_root),
+            "head": _git(args.kernel_harness_root, "rev-parse", "HEAD"),
+            "status": _git(
+                args.kernel_harness_root, "status", "--porcelain"
+            ).splitlines(),
+        },
+        "sglang": {
+            "path": str(args.sglang_root),
+            "head": _git(args.sglang_root, "rev-parse", "HEAD"),
+            "status": _git(args.sglang_root, "status", "--porcelain").splitlines(),
+        },
+    }
+    repositories_clean = all(
+        not repository["status"] for repository in repositories.values()
+    )
     cpu_pass = (
         forward_max <= args.forward_budget_ns
         and weight_max <= args.weight_budget_ns
         and not torch.cuda.is_initialized()
+        and repositories_clean
     )
     return {
         "schema": SCHEMA,
         "mode": "cpu",
         "created_utc": _utc_now(),
         "sources": sources,
+        "repositories": repositories,
         "environment": {
             "python": sys.version,
             "platform": platform.platform(),
@@ -485,6 +508,7 @@ def _cpu_mode(args: argparse.Namespace, sources: dict[str, Any], base_node: ast.
         "aggregate": {
             "pass": cpu_pass,
             "cuda_initialized": torch.cuda.is_initialized(),
+            "repositories_clean": repositories_clean,
         },
     }
 
@@ -825,11 +849,15 @@ def audit_result(document: dict[str, Any], *, verify_files: bool = True) -> dict
     for key in ("forward_mla", "fp8", "fp8_utils"):
         if not isinstance(sources.get(key), dict):
             errors.append(f"missing source record {key}")
+    if not isinstance(sources.get("control_harness"), dict):
+        errors.append("missing control harness identity")
     if document.get("aggregate", {}).get("pass") is not True:
         errors.append("aggregate pass is false")
     if mode == "cpu":
         if document.get("environment", {}).get("cuda_initialized_after") is not False:
             errors.append("CPU control initialized CUDA")
+        if document.get("aggregate", {}).get("repositories_clean") is not True:
+            errors.append("CPU control repositories were dirty")
         controls = document.get("controls", {})
         for name in (
             "forward_mla_default_off_branch",
@@ -858,6 +886,12 @@ def audit_result(document: dict[str, Any], *, verify_files: bool = True) -> dict
             elif _sha256_path(cpu_path) != cpu.get("sha256"):
                 errors.append("CPU control artifact hash mismatch")
         repositories = document.get("repositories", {})
+        if any(
+            repository.get("status")
+            for repository in repositories.values()
+            if isinstance(repository, dict)
+        ):
+            errors.append("GPU control repositories were dirty")
         kh_head = repositories.get("kernel_harness", {}).get("head", "")
         kh_root = Path(repositories.get("kernel_harness", {}).get("path", ""))
         if (

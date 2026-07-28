@@ -30,6 +30,7 @@ def _cpu_document() -> dict:
             "forward_mla": {},
             "fp8": {},
             "fp8_utils": {},
+            "control_harness": {},
         },
         "environment": {"cuda_initialized_after": False},
         "controls": {
@@ -42,7 +43,7 @@ def _cpu_document() -> dict:
                 "series": _series(),
             },
         },
-        "aggregate": {"pass": True},
+        "aggregate": {"pass": True, "repositories_clean": True},
     }
 
 
