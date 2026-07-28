@@ -10,19 +10,19 @@
   "candidate": {
     "api": "callable_v1",
     "identity_control": false,
-    "median_ms": 0.024383999407291412,
-    "min_ms": 0.022975999861955643,
-    "p95_ms": 0.02751999907195568,
+    "median_ms": 0.0674079991877079,
+    "min_ms": 0.06220800057053566,
+    "p95_ms": 0.11212799698114395,
     "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-direct-nk/kernel-harness/profile/attn-o-decode-direct-nk-20260728/harness/compiled_nk_leaf_candidate.py",
     "series_median_speedups": [
-      1.4033644568309307,
-      1.3863870001030527,
-      1.4045036937580373
+      1.1584861995597855,
+      1.093155809376247,
+      1.1476832836745903
     ]
   },
   "correctness": {
     "fresh_inputs_post_timing": true,
-    "graph_validation": true,
+    "graph_validation": null,
     "post_timing_candidate": true,
     "post_timing_reference": true,
     "pre_timing_candidate": true,
@@ -37,221 +37,80 @@
     }
   },
   "execution": {
-    "capture_stream": "independent non-default streams",
-    "graph_capture_policy": "bidirectional_R-C_then_C-R_round_robin",
-    "kernel_profiles": null,
-    "mode": "cuda_graph",
-    "reference_candidate_captured_separately": true,
+    "capture_stream": null,
+    "graph_capture_policy": null,
+    "kernel_profiles": {
+      "candidate": {
+        "captured": true,
+        "events": [
+          {
+            "device_type": "DeviceType.CUDA",
+            "duration_us": 21.309999999999945,
+            "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 16384u, 16u, 128u, 128u, 1u, 128u, 128u, 128u, 12u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)0, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+          }
+        ],
+        "kernel_identities": [
+          "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 16384u, 16u, 128u, 128u, 1u, 128u, 128u, 128u, 12u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)0, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+        ]
+      },
+      "reference": {
+        "captured": true,
+        "events": [
+          {
+            "device_type": "DeviceType.CUDA",
+            "duration_us": 29.408000000000357,
+            "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 0u, 0u, 16u, 128u, 128u, 1u, 128u, 128u, 128u, 12u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)0, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+          }
+        ],
+        "kernel_identities": [
+          "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 0u, 0u, 16u, 128u, 128u, 1u, 128u, 128u, 128u, 12u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)0, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+        ]
+      }
+    },
+    "mode": "eager",
+    "reference_candidate_captured_separately": false,
     "timer": "CUDA events; maximum rank latency for distributed workloads"
   },
   "implementations": {
     "candidate": {
       "api": "callable_v1",
       "by_phase": {
-        "20260728T172857563905Z-19707dcb:series-01:C-after-R:capture": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 1,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 0
-        },
-        "20260728T172857563905Z-19707dcb:series-01:C-after-R:warmup": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 3,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 0
-        },
-        "20260728T172857563905Z-19707dcb:series-01:C-first:capture": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 1,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 0
-        },
-        "20260728T172857563905Z-19707dcb:series-01:C-first:warmup": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 3,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 0
-        },
-        "20260728T172857563905Z-19707dcb:series-01:R-after-C:capture": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 0,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 1
-        },
-        "20260728T172857563905Z-19707dcb:series-01:R-after-C:warmup": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 0,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 3
-        },
-        "20260728T172857563905Z-19707dcb:series-01:R-first:capture": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 0,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 1
-        },
-        "20260728T172857563905Z-19707dcb:series-01:R-first:warmup": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 0,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 3
-        },
-        "20260728T172857563905Z-19707dcb:series-01:timing": {
+        "20260728T180632424456Z-70dacbe1:series-01:timing": {
           "candidate_fallbacks": 0,
           "candidate_hits": 20,
           "candidate_reference_delegations": 0,
           "candidate_trusted_config_calls": 0,
           "reference_calls": 20
         },
-        "20260728T172857563905Z-19707dcb:series-01:warmup": {
+        "20260728T180632424456Z-70dacbe1:series-01:warmup": {
           "candidate_fallbacks": 0,
           "candidate_hits": 5,
           "candidate_reference_delegations": 0,
           "candidate_trusted_config_calls": 0,
           "reference_calls": 5
         },
-        "20260728T172857563905Z-19707dcb:series-02:C-after-R:capture": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 1,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 0
-        },
-        "20260728T172857563905Z-19707dcb:series-02:C-after-R:warmup": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 3,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 0
-        },
-        "20260728T172857563905Z-19707dcb:series-02:C-first:capture": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 1,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 0
-        },
-        "20260728T172857563905Z-19707dcb:series-02:C-first:warmup": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 3,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 0
-        },
-        "20260728T172857563905Z-19707dcb:series-02:R-after-C:capture": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 0,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 1
-        },
-        "20260728T172857563905Z-19707dcb:series-02:R-after-C:warmup": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 0,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 3
-        },
-        "20260728T172857563905Z-19707dcb:series-02:R-first:capture": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 0,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 1
-        },
-        "20260728T172857563905Z-19707dcb:series-02:R-first:warmup": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 0,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 3
-        },
-        "20260728T172857563905Z-19707dcb:series-02:timing": {
+        "20260728T180632424456Z-70dacbe1:series-02:timing": {
           "candidate_fallbacks": 0,
           "candidate_hits": 20,
           "candidate_reference_delegations": 0,
           "candidate_trusted_config_calls": 0,
           "reference_calls": 20
         },
-        "20260728T172857563905Z-19707dcb:series-02:warmup": {
+        "20260728T180632424456Z-70dacbe1:series-02:warmup": {
           "candidate_fallbacks": 0,
           "candidate_hits": 5,
           "candidate_reference_delegations": 0,
           "candidate_trusted_config_calls": 0,
           "reference_calls": 5
         },
-        "20260728T172857563905Z-19707dcb:series-03:C-after-R:capture": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 1,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 0
-        },
-        "20260728T172857563905Z-19707dcb:series-03:C-after-R:warmup": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 3,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 0
-        },
-        "20260728T172857563905Z-19707dcb:series-03:C-first:capture": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 1,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 0
-        },
-        "20260728T172857563905Z-19707dcb:series-03:C-first:warmup": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 3,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 0
-        },
-        "20260728T172857563905Z-19707dcb:series-03:R-after-C:capture": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 0,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 1
-        },
-        "20260728T172857563905Z-19707dcb:series-03:R-after-C:warmup": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 0,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 3
-        },
-        "20260728T172857563905Z-19707dcb:series-03:R-first:capture": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 0,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 1
-        },
-        "20260728T172857563905Z-19707dcb:series-03:R-first:warmup": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 0,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 3
-        },
-        "20260728T172857563905Z-19707dcb:series-03:timing": {
+        "20260728T180632424456Z-70dacbe1:series-03:timing": {
           "candidate_fallbacks": 0,
           "candidate_hits": 20,
           "candidate_reference_delegations": 0,
           "candidate_trusted_config_calls": 0,
           "reference_calls": 20
         },
-        "20260728T172857563905Z-19707dcb:series-03:warmup": {
+        "20260728T180632424456Z-70dacbe1:series-03:warmup": {
           "candidate_fallbacks": 0,
           "candidate_hits": 5,
           "candidate_reference_delegations": 0,
@@ -264,13 +123,6 @@
           "candidate_reference_delegations": 0,
           "candidate_trusted_config_calls": 0,
           "reference_calls": 1
-        },
-        "graph_validation": {
-          "candidate_fallbacks": 0,
-          "candidate_hits": 18,
-          "candidate_reference_delegations": 0,
-          "candidate_trusted_config_calls": 0,
-          "reference_calls": 24
         },
         "jit_warmup": {
           "candidate_fallbacks": 0,
@@ -292,18 +144,32 @@
           "candidate_reference_delegations": 0,
           "candidate_trusted_config_calls": 0,
           "reference_calls": 1
+        },
+        "profiler_candidate": {
+          "candidate_fallbacks": 0,
+          "candidate_hits": 1,
+          "candidate_reference_delegations": 0,
+          "candidate_trusted_config_calls": 0,
+          "reference_calls": 0
+        },
+        "profiler_reference": {
+          "candidate_fallbacks": 0,
+          "candidate_hits": 0,
+          "candidate_reference_delegations": 0,
+          "candidate_trusted_config_calls": 0,
+          "reference_calls": 1
         }
       },
       "declared_fallback": false,
       "fallback_count": 0,
-      "hit_count": 126,
+      "hit_count": 85,
       "identity": "goal27 fixed-N/K DeepGEMM packed leaf",
       "identity_control": false,
       "reference_delegations": 0,
       "trusted_config_call_count": 0
     },
     "reference": {
-      "call_count": 132,
+      "call_count": 85,
       "identity": "SGLANG_GLM52_OPT=0 production path"
     }
   },
@@ -340,20 +206,20 @@
     "hardware": {
       "clock_samples": [
         {
-          "captured_utc": "2026-07-28T17:29:03.897168Z",
+          "captured_utc": "2026-07-28T18:06:38.699927Z",
           "memory_clock_mhz": 3996,
-          "physical_index": 2,
+          "physical_index": 1,
           "pstate": "P0",
           "sm_clock_mhz": 1965,
-          "uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99"
+          "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
         },
         {
-          "captured_utc": "2026-07-28T17:29:15.857942Z",
+          "captured_utc": "2026-07-28T18:06:44.403214Z",
           "memory_clock_mhz": 3996,
-          "physical_index": 2,
+          "physical_index": 1,
           "pstate": "P0",
           "sm_clock_mhz": 1965,
-          "uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99"
+          "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
         }
       ],
       "compute_capability": [
@@ -361,18 +227,18 @@
         0
       ],
       "cuda_runtime_version": "13.0",
-      "cuda_visible_devices": "2",
+      "cuda_visible_devices": "1",
       "driver_version": "610.43.02",
       "logical_index": 0,
       "memory_clock_mhz": 3996,
       "multi_processor_count": 148,
       "name": "NVIDIA B200",
-      "physical_index": 2,
+      "physical_index": 1,
       "pstate": "P0",
       "sm_clock_mhz": 1965,
       "torch_version": "2.11.0+cu130",
       "total_memory_bytes": 191490555904,
-      "uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99"
+      "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
     },
     "imports": {
       "modules": [
@@ -9085,7 +8951,7 @@
           "clean": true,
           "new_imports": [],
           "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-01:R-first:capture"
+          "phase": "20260728T180632424456Z-70dacbe1:series-01:timing"
         },
         {
           "cache_changes": [],
@@ -9093,7 +8959,7 @@
           "clean": true,
           "new_imports": [],
           "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-01:C-after-R:capture"
+          "phase": "20260728T180632424456Z-70dacbe1:series-02:timing"
         },
         {
           "cache_changes": [],
@@ -9101,103 +8967,7 @@
           "clean": true,
           "new_imports": [],
           "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-01:C-first:capture"
-        },
-        {
-          "cache_changes": [],
-          "candidate_artifact_changes": [],
-          "clean": true,
-          "new_imports": [],
-          "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-01:R-after-C:capture"
-        },
-        {
-          "cache_changes": [],
-          "candidate_artifact_changes": [],
-          "clean": true,
-          "new_imports": [],
-          "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-01:timing"
-        },
-        {
-          "cache_changes": [],
-          "candidate_artifact_changes": [],
-          "clean": true,
-          "new_imports": [],
-          "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-02:R-first:capture"
-        },
-        {
-          "cache_changes": [],
-          "candidate_artifact_changes": [],
-          "clean": true,
-          "new_imports": [],
-          "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-02:C-after-R:capture"
-        },
-        {
-          "cache_changes": [],
-          "candidate_artifact_changes": [],
-          "clean": true,
-          "new_imports": [],
-          "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-02:C-first:capture"
-        },
-        {
-          "cache_changes": [],
-          "candidate_artifact_changes": [],
-          "clean": true,
-          "new_imports": [],
-          "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-02:R-after-C:capture"
-        },
-        {
-          "cache_changes": [],
-          "candidate_artifact_changes": [],
-          "clean": true,
-          "new_imports": [],
-          "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-02:timing"
-        },
-        {
-          "cache_changes": [],
-          "candidate_artifact_changes": [],
-          "clean": true,
-          "new_imports": [],
-          "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-03:R-first:capture"
-        },
-        {
-          "cache_changes": [],
-          "candidate_artifact_changes": [],
-          "clean": true,
-          "new_imports": [],
-          "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-03:C-after-R:capture"
-        },
-        {
-          "cache_changes": [],
-          "candidate_artifact_changes": [],
-          "clean": true,
-          "new_imports": [],
-          "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-03:C-first:capture"
-        },
-        {
-          "cache_changes": [],
-          "candidate_artifact_changes": [],
-          "clean": true,
-          "new_imports": [],
-          "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-03:R-after-C:capture"
-        },
-        {
-          "cache_changes": [],
-          "candidate_artifact_changes": [],
-          "clean": true,
-          "new_imports": [],
-          "new_shared_objects": [],
-          "phase": "20260728T172857563905Z-19707dcb:series-03:timing"
+          "phase": "20260728T180632424456Z-70dacbe1:series-03:timing"
         }
       ],
       "warmup_activity": {
@@ -9214,14 +8984,14 @@
       "kernel_harness": {
         "branch": "goal/glm52-v2-27-attn-o-direct-nk",
         "dirty": false,
-        "head": "4679e483b4489da7d32a524d1c2451f1816c4730",
+        "head": "30c5ad24d5372d907163109cbfc9cab92d2388f4",
         "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-direct-nk/kernel-harness",
         "status": []
       },
       "sglang": {
         "branch": "goal/glm52-v2-27-attn-o-direct-nk",
         "dirty": false,
-        "head": "17629734140c2a0de24c09cdca897a5746785b59",
+        "head": "e57b4048a0b823e51baa48cd02a44290e4a3e9ea",
         "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-direct-nk/sglang",
         "status": []
       }
@@ -9229,9 +8999,9 @@
     "workload_sha256": "4d2b7326ce0975946fc4734fe10445ca0a7c3c7eb4bf5075d7f62240b2981db4"
   },
   "reference": {
-    "median_ms": 0.034015998244285583,
-    "min_ms": 0.03244800120592117,
-    "p95_ms": 0.03680000081658363
+    "median_ms": 0.07654400169849396,
+    "min_ms": 0.06998399645090103,
+    "p95_ms": 0.10569600015878677
   },
   "result_kind": "serving_native_v2",
   "run": {
@@ -9243,7 +9013,7 @@
       "--candidate",
       "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-direct-nk/kernel-harness/profile/attn-o-decode-direct-nk-20260728/harness/compiled_nk_leaf_candidate.py",
       "--execution-mode",
-      "cuda_graph",
+      "eager",
       "--warmup",
       "5",
       "--repeat",
@@ -9251,22 +9021,22 @@
       "--series",
       "3",
       "--output",
-      "/home/qinhaiyan/glm52-v2-goal-runs/cache/27-attn_o_decode_direct_nk/evidence/gpu-bundle-20260728-v2/leaf_m16_graph.json"
+      "/home/qinhaiyan/glm52-v2-goal-runs/cache/27-attn_o_decode_direct_nk/evidence/gpu-bundle-20260728-v3/leaf_m16_eager.json"
     ],
     "cwd": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-direct-nk/kernel-harness",
-    "finished_utc": "2026-07-28T17:29:15.858071Z",
+    "finished_utc": "2026-07-28T18:06:44.403336Z",
     "hostname": "dry-vm-embraces-fin-03",
-    "pid": 898855,
+    "pid": 1068215,
     "repeat": 20,
     "requested_series": 3,
-    "run_id": "20260728T172857563905Z-19707dcb",
-    "started_utc": "2026-07-28T17:28:57.563905Z",
+    "run_id": "20260728T180632424456Z-70dacbe1",
+    "started_utc": "2026-07-28T18:06:32.424456Z",
     "warmup": 5
   },
   "schema_version": 2,
   "self_audit": {
     "errors": [],
-    "execution_mode": "cuda_graph",
+    "execution_mode": "eager",
     "performance_gate_passed": true,
     "schema_version": 2,
     "valid": true,
@@ -9276,610 +9046,392 @@
   "series": [
     {
       "candidate": {
-        "median_ms": 0.024255999363958836,
-        "min_ms": 0.022975999861955643,
-        "p95_ms": 0.025280000641942024
+        "median_ms": 0.06724800169467926,
+        "min_ms": 0.06220800057053566,
+        "p95_ms": 0.09222400188446045
       },
-      "execution_mode": "cuda_graph",
-      "graph": {
-        "capture_policy": "bidirectional_R-C_then_C-R_round_robin",
-        "captures": [
-          {
-            "approved_tolerance_passed": true,
-            "capture_id": "20260728T172857563905Z-19707dcb:series-01:R-first",
-            "default_stream_id": 0,
-            "deterministic_replay": true,
-            "fallback": false,
-            "forbidden_nodes": [],
-            "implementation": "reference",
-            "input_mutation_replayed": true,
-            "kernel_identities": [
-              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
-            ],
-            "node_count": 1,
-            "node_type_counts": {
-              "CU_GRAPH_NODE_TYPE_KERNEL": 1
-            },
-            "nodes": [
-              {
-                "block": [
-                  256,
-                  1,
-                  1
-                ],
-                "grid": [
-                  148,
-                  1,
-                  1
-                ],
-                "index": 0,
-                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
-                "shared_memory_bytes": 230188,
-                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
-              }
-            ],
-            "non_default_stream": true,
-            "output_poison_replayed": true,
-            "raw_graph_handle": 102415643340112,
-            "reference_delegated": false,
-            "stable_input_pointers": true,
-            "stable_output_pointers": true,
-            "stream_id": 102415096924128,
-            "trusted_config": false
-          },
-          {
-            "approved_tolerance_passed": true,
-            "capture_id": "20260728T172857563905Z-19707dcb:series-01:C-after-R",
-            "default_stream_id": 0,
-            "deterministic_replay": true,
-            "fallback": false,
-            "forbidden_nodes": [],
-            "implementation": "candidate",
-            "input_mutation_replayed": true,
-            "kernel_identities": [
-              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj16384ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
-            ],
-            "node_count": 1,
-            "node_type_counts": {
-              "CU_GRAPH_NODE_TYPE_KERNEL": 1
-            },
-            "nodes": [
-              {
-                "block": [
-                  256,
-                  1,
-                  1
-                ],
-                "grid": [
-                  148,
-                  1,
-                  1
-                ],
-                "index": 0,
-                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj16384ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
-                "shared_memory_bytes": 230188,
-                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
-              }
-            ],
-            "non_default_stream": true,
-            "output_poison_replayed": true,
-            "raw_graph_handle": 102415643670672,
-            "reference_delegated": false,
-            "stable_input_pointers": true,
-            "stable_output_pointers": true,
-            "stream_id": 102415094139872,
-            "trusted_config": false
-          },
-          {
-            "approved_tolerance_passed": true,
-            "capture_id": "20260728T172857563905Z-19707dcb:series-01:C-first",
-            "default_stream_id": 0,
-            "deterministic_replay": true,
-            "fallback": false,
-            "forbidden_nodes": [],
-            "implementation": "candidate",
-            "input_mutation_replayed": true,
-            "kernel_identities": [
-              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj16384ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
-            ],
-            "node_count": 1,
-            "node_type_counts": {
-              "CU_GRAPH_NODE_TYPE_KERNEL": 1
-            },
-            "nodes": [
-              {
-                "block": [
-                  256,
-                  1,
-                  1
-                ],
-                "grid": [
-                  148,
-                  1,
-                  1
-                ],
-                "index": 0,
-                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj16384ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
-                "shared_memory_bytes": 230188,
-                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
-              }
-            ],
-            "non_default_stream": true,
-            "output_poison_replayed": true,
-            "raw_graph_handle": 102415643680128,
-            "reference_delegated": false,
-            "stable_input_pointers": true,
-            "stable_output_pointers": true,
-            "stream_id": 102415094828160,
-            "trusted_config": false
-          },
-          {
-            "approved_tolerance_passed": true,
-            "capture_id": "20260728T172857563905Z-19707dcb:series-01:R-after-C",
-            "default_stream_id": 0,
-            "deterministic_replay": true,
-            "fallback": false,
-            "forbidden_nodes": [],
-            "implementation": "reference",
-            "input_mutation_replayed": true,
-            "kernel_identities": [
-              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
-            ],
-            "node_count": 1,
-            "node_type_counts": {
-              "CU_GRAPH_NODE_TYPE_KERNEL": 1
-            },
-            "nodes": [
-              {
-                "block": [
-                  256,
-                  1,
-                  1
-                ],
-                "grid": [
-                  148,
-                  1,
-                  1
-                ],
-                "index": 0,
-                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
-                "shared_memory_bytes": 230188,
-                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
-              }
-            ],
-            "non_default_stream": true,
-            "output_poison_replayed": true,
-            "raw_graph_handle": 102415643729184,
-            "reference_delegated": false,
-            "stable_input_pointers": true,
-            "stable_output_pointers": true,
-            "stream_id": 102415096013360,
-            "trusted_config": false
-          }
-        ],
-        "reference_candidate_captured_independently": true
-      },
+      "execution_mode": "eager",
       "independent": true,
-      "median_speedup": 1.4033644568309307,
+      "median_speedup": 1.1584861995597855,
       "paired_speedups": [
-        2.050400899425031,
-        1.4662337730078068,
-        1.451253515767061,
-        1.3642132359344845,
-        1.3929503380755606,
-        1.3960265059960446,
-        1.40810815424055,
-        1.442048508005083,
-        1.4463806771782735,
-        1.343112270182746,
-        1.4404924989353811,
-        1.348958249647192,
-        1.4152203474709821,
-        1.4233377487962782,
-        1.4362415572525453,
-        1.3534823633076027,
-        1.3986207594213114,
-        1.345663310099022,
-        1.3816299786469,
-        1.3417721668213836
+        2.8396847303650707,
+        0.9596921448283359,
+        1.0861593925233195,
+        1.1453118170529424,
+        1.1514386489475608,
+        0.908263538525759,
+        1.1416583655151396,
+        1.134432753137861,
+        1.1758974666353679,
+        1.1594649757860325,
+        1.2853413921023928,
+        1.1575074233335385,
+        1.1929114559755545,
+        1.1635248977909727,
+        0.9300642464695698,
+        0.8327550537659427,
+        1.2080343382315362,
+        1.1651507040591107,
+        1.1638257910867535,
+        1.4038817732442508
       ],
       "passes_3pct_gate": true,
       "raw_ordered_samples": [
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.05728000029921532,
+          "latency_ms": 0.4268159866333008,
           "order": "AB",
           "pair_index": 0,
           "position": 0,
           "sequence": 0
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.027936000376939774,
+          "latency_ms": 0.15030400454998016,
           "order": "AB",
           "pair_index": 0,
           "position": 1,
           "sequence": 1
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024639999493956566,
+          "latency_ms": 0.0873280018568039,
           "order": "BA",
           "pair_index": 1,
           "position": 0,
           "sequence": 2
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03612799942493439,
+          "latency_ms": 0.08380799740552902,
           "order": "BA",
           "pair_index": 1,
           "position": 1,
           "sequence": 3
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.033344000577926636,
+          "latency_ms": 0.07583999633789062,
           "order": "AB",
           "pair_index": 2,
           "position": 0,
           "sequence": 4
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.022975999861955643,
+          "latency_ms": 0.06982400268316269,
           "order": "AB",
           "pair_index": 2,
           "position": 1,
           "sequence": 5
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02521600015461445,
+          "latency_ms": 0.06518399715423584,
           "order": "BA",
           "pair_index": 3,
           "position": 0,
           "sequence": 6
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03440000116825104,
+          "latency_ms": 0.07465600222349167,
           "order": "BA",
           "pair_index": 3,
           "position": 1,
           "sequence": 7
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.034143999218940735,
+          "latency_ms": 0.0729919970035553,
           "order": "AB",
           "pair_index": 4,
           "position": 0,
           "sequence": 8
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024512000381946564,
+          "latency_ms": 0.06339199841022491,
           "order": "AB",
           "pair_index": 4,
           "position": 1,
           "sequence": 9
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024159999564290047,
+          "latency_ms": 0.08790399879217148,
           "order": "BA",
           "pair_index": 5,
           "position": 0,
           "sequence": 10
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03372799977660179,
+          "latency_ms": 0.07983999699354172,
           "order": "BA",
           "pair_index": 5,
           "position": 1,
           "sequence": 11
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.033344000577926636,
+          "latency_ms": 0.07401599735021591,
           "order": "AB",
           "pair_index": 6,
           "position": 0,
           "sequence": 12
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023679999634623528,
+          "latency_ms": 0.06483200192451477,
           "order": "AB",
           "pair_index": 6,
           "position": 1,
           "sequence": 13
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023744000121951103,
+          "latency_ms": 0.06403200328350067,
           "order": "BA",
           "pair_index": 7,
           "position": 0,
           "sequence": 14
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.0342399999499321,
+          "latency_ms": 0.07264000177383423,
           "order": "BA",
           "pair_index": 7,
           "position": 1,
           "sequence": 15
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03452799841761589,
+          "latency_ms": 0.07337599992752075,
           "order": "AB",
           "pair_index": 8,
           "position": 0,
           "sequence": 16
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023871999233961105,
+          "latency_ms": 0.06239999830722809,
           "order": "AB",
           "pair_index": 8,
           "position": 1,
           "sequence": 17
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.025087999179959297,
+          "latency_ms": 0.06220800057053566,
           "order": "BA",
           "pair_index": 9,
           "position": 0,
           "sequence": 18
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.033695999532938004,
+          "latency_ms": 0.07212799787521362,
           "order": "BA",
           "pair_index": 9,
           "position": 1,
           "sequence": 19
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.033695999532938004,
+          "latency_ms": 0.09455999732017517,
           "order": "AB",
           "pair_index": 10,
           "position": 0,
           "sequence": 20
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023391999304294586,
+          "latency_ms": 0.07356800138950348,
           "order": "AB",
           "pair_index": 10,
           "position": 1,
           "sequence": 21
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02457600086927414,
+          "latency_ms": 0.06521599739789963,
           "order": "BA",
           "pair_index": 11,
           "position": 0,
           "sequence": 22
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03315199911594391,
+          "latency_ms": 0.07548800110816956,
           "order": "BA",
           "pair_index": 11,
           "position": 1,
           "sequence": 23
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03392000123858452,
+          "latency_ms": 0.07539200037717819,
           "order": "AB",
           "pair_index": 12,
           "position": 0,
           "sequence": 24
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02396799996495247,
+          "latency_ms": 0.06319999694824219,
           "order": "AB",
           "pair_index": 12,
           "position": 1,
           "sequence": 25
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023584000766277313,
+          "latency_ms": 0.06790400296449661,
           "order": "BA",
           "pair_index": 13,
           "position": 0,
           "sequence": 26
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03356799855828285,
+          "latency_ms": 0.07900799810886383,
           "order": "BA",
           "pair_index": 13,
           "position": 1,
           "sequence": 27
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.0342399999499321,
+          "latency_ms": 0.0740479975938797,
           "order": "AB",
           "pair_index": 14,
           "position": 0,
           "sequence": 28
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023840000852942467,
+          "latency_ms": 0.0796160027384758,
           "order": "AB",
           "pair_index": 14,
           "position": 1,
           "sequence": 29
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024351999163627625,
+          "latency_ms": 0.09222400188446045,
           "order": "BA",
           "pair_index": 15,
           "position": 0,
           "sequence": 30
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03296000137925148,
+          "latency_ms": 0.07680000364780426,
           "order": "BA",
           "pair_index": 15,
           "position": 1,
           "sequence": 31
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03244800120592117,
+          "latency_ms": 0.08083199709653854,
           "order": "AB",
           "pair_index": 16,
           "position": 0,
           "sequence": 32
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02319999970495701,
+          "latency_ms": 0.06691200286149979,
           "order": "AB",
           "pair_index": 16,
           "position": 1,
           "sequence": 33
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.025087999179959297,
+          "latency_ms": 0.06684800237417221,
           "order": "BA",
           "pair_index": 17,
           "position": 0,
           "sequence": 34
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03376000002026558,
+          "latency_ms": 0.07788799703121185,
           "order": "BA",
           "pair_index": 17,
           "position": 1,
           "sequence": 35
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03417599946260452,
+          "latency_ms": 0.07865600287914276,
           "order": "AB",
           "pair_index": 18,
           "position": 0,
           "sequence": 36
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02473600022494793,
+          "latency_ms": 0.06758400052785873,
           "order": "AB",
           "pair_index": 18,
           "position": 1,
           "sequence": 37
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.025280000641942024,
+          "latency_ms": 0.06924799829721451,
           "order": "BA",
           "pair_index": 19,
           "position": 0,
           "sequence": 38
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-01:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03392000123858452,
+          "latency_ms": 0.09721600264310837,
           "order": "BA",
           "pair_index": 19,
           "position": 1,
@@ -9887,622 +9439,404 @@
         }
       ],
       "reference": {
-        "median_ms": 0.03384000062942505,
-        "min_ms": 0.03244800120592117,
-        "p95_ms": 0.03612799942493439
+        "median_ms": 0.07631999999284744,
+        "min_ms": 0.07212799787521362,
+        "p95_ms": 0.09721600264310837
       },
       "repeat": 20,
-      "series_id": "20260728T172857563905Z-19707dcb:series-01",
+      "series_id": "20260728T180632424456Z-70dacbe1:series-01",
       "series_index": 0,
       "start_order": "AB",
       "warmup_pairs": 5
     },
     {
       "candidate": {
-        "median_ms": 0.024464000016450882,
-        "min_ms": 0.02316799946129322,
-        "p95_ms": 0.027327999472618103
+        "median_ms": 0.06947200000286102,
+        "min_ms": 0.06224000081419945,
+        "p95_ms": 0.11212799698114395
       },
-      "execution_mode": "cuda_graph",
-      "graph": {
-        "capture_policy": "bidirectional_R-C_then_C-R_round_robin",
-        "captures": [
-          {
-            "approved_tolerance_passed": true,
-            "capture_id": "20260728T172857563905Z-19707dcb:series-02:R-first",
-            "default_stream_id": 0,
-            "deterministic_replay": true,
-            "fallback": false,
-            "forbidden_nodes": [],
-            "implementation": "reference",
-            "input_mutation_replayed": true,
-            "kernel_identities": [
-              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
-            ],
-            "node_count": 1,
-            "node_type_counts": {
-              "CU_GRAPH_NODE_TYPE_KERNEL": 1
-            },
-            "nodes": [
-              {
-                "block": [
-                  256,
-                  1,
-                  1
-                ],
-                "grid": [
-                  148,
-                  1,
-                  1
-                ],
-                "index": 0,
-                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
-                "shared_memory_bytes": 230188,
-                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
-              }
-            ],
-            "non_default_stream": true,
-            "output_poison_replayed": true,
-            "raw_graph_handle": 102415644149456,
-            "reference_delegated": false,
-            "stable_input_pointers": true,
-            "stable_output_pointers": true,
-            "stream_id": 102415096242384,
-            "trusted_config": false
-          },
-          {
-            "approved_tolerance_passed": true,
-            "capture_id": "20260728T172857563905Z-19707dcb:series-02:C-after-R",
-            "default_stream_id": 0,
-            "deterministic_replay": true,
-            "fallback": false,
-            "forbidden_nodes": [],
-            "implementation": "candidate",
-            "input_mutation_replayed": true,
-            "kernel_identities": [
-              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj16384ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
-            ],
-            "node_count": 1,
-            "node_type_counts": {
-              "CU_GRAPH_NODE_TYPE_KERNEL": 1
-            },
-            "nodes": [
-              {
-                "block": [
-                  256,
-                  1,
-                  1
-                ],
-                "grid": [
-                  148,
-                  1,
-                  1
-                ],
-                "index": 0,
-                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj16384ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
-                "shared_memory_bytes": 230188,
-                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
-              }
-            ],
-            "non_default_stream": true,
-            "output_poison_replayed": true,
-            "raw_graph_handle": 102415643809488,
-            "reference_delegated": false,
-            "stable_input_pointers": true,
-            "stable_output_pointers": true,
-            "stream_id": 102415096781648,
-            "trusted_config": false
-          },
-          {
-            "approved_tolerance_passed": true,
-            "capture_id": "20260728T172857563905Z-19707dcb:series-02:C-first",
-            "default_stream_id": 0,
-            "deterministic_replay": true,
-            "fallback": false,
-            "forbidden_nodes": [],
-            "implementation": "candidate",
-            "input_mutation_replayed": true,
-            "kernel_identities": [
-              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj16384ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
-            ],
-            "node_count": 1,
-            "node_type_counts": {
-              "CU_GRAPH_NODE_TYPE_KERNEL": 1
-            },
-            "nodes": [
-              {
-                "block": [
-                  256,
-                  1,
-                  1
-                ],
-                "grid": [
-                  148,
-                  1,
-                  1
-                ],
-                "index": 0,
-                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj16384ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
-                "shared_memory_bytes": 230188,
-                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
-              }
-            ],
-            "non_default_stream": true,
-            "output_poison_replayed": true,
-            "raw_graph_handle": 102415644449536,
-            "reference_delegated": false,
-            "stable_input_pointers": true,
-            "stable_output_pointers": true,
-            "stream_id": 102415094320416,
-            "trusted_config": false
-          },
-          {
-            "approved_tolerance_passed": true,
-            "capture_id": "20260728T172857563905Z-19707dcb:series-02:R-after-C",
-            "default_stream_id": 0,
-            "deterministic_replay": true,
-            "fallback": false,
-            "forbidden_nodes": [],
-            "implementation": "reference",
-            "input_mutation_replayed": true,
-            "kernel_identities": [
-              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
-            ],
-            "node_count": 1,
-            "node_type_counts": {
-              "CU_GRAPH_NODE_TYPE_KERNEL": 1
-            },
-            "nodes": [
-              {
-                "block": [
-                  256,
-                  1,
-                  1
-                ],
-                "grid": [
-                  148,
-                  1,
-                  1
-                ],
-                "index": 0,
-                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
-                "shared_memory_bytes": 230188,
-                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
-              }
-            ],
-            "non_default_stream": true,
-            "output_poison_replayed": true,
-            "raw_graph_handle": 102415644554416,
-            "reference_delegated": false,
-            "stable_input_pointers": true,
-            "stable_output_pointers": true,
-            "stream_id": 102415096610320,
-            "trusted_config": false
-          }
-        ],
-        "reference_candidate_captured_independently": true
-      },
+      "execution_mode": "eager",
       "independent": true,
-      "median_speedup": 1.3863870001030527,
+      "median_speedup": 1.093155809376247,
       "paired_speedups": [
-        0.6314168491333364,
-        1.3466042713245883,
-        1.371612793037072,
-        1.4358638428332198,
-        1.3838120394109932,
-        1.3733849160489875,
-        1.3463035001829653,
-        1.4958563621417043,
-        1.3643512782799216,
-        1.3692510563046318,
-        1.388961960795112,
-        1.4898785832176709,
-        1.4105534012977088,
-        1.3587786225623413,
-        1.4016065314763193,
-        1.3186527882110486,
-        1.413071842709966,
-        1.455902288216527,
-        1.4005235641983267,
-        1.4635487537195455
+        0.30518277571766456,
+        0.7211757947821084,
+        1.0841584308848706,
+        1.2153614456071042,
+        1.1770090761313543,
+        1.1021531878676234,
+        1.289629063076494,
+        1.166502964759891,
+        1.1676092716393187,
+        1.1056622696044762,
+        1.1411471688314885,
+        0.9056476038442804,
+        1.0461215539966477,
+        1.12384470970354,
+        1.1864094682749013,
+        0.9020109075406139,
+        1.0066142574743064,
+        1.0776340661796375,
+        1.036228692337321,
+        1.0668523330623823
       ],
       "passes_3pct_gate": true,
       "raw_ordered_samples": [
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.06233600154519081,
+          "latency_ms": 0.4482559859752655,
           "order": "BA",
           "pair_index": 0,
           "position": 0,
           "sequence": 0
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03936000168323517,
+          "latency_ms": 0.13680000603199005,
           "order": "BA",
           "pair_index": 0,
           "position": 1,
           "sequence": 1
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03680000081658363,
+          "latency_ms": 0.08086399734020233,
           "order": "AB",
           "pair_index": 1,
           "position": 0,
           "sequence": 2
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.027327999472618103,
+          "latency_ms": 0.11212799698114395,
           "order": "AB",
           "pair_index": 1,
           "position": 1,
           "sequence": 3
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024800000712275505,
+          "latency_ms": 0.07110399752855301,
           "order": "BA",
           "pair_index": 2,
           "position": 0,
           "sequence": 4
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.034015998244285583,
+          "latency_ms": 0.07708799839019775,
           "order": "BA",
           "pair_index": 2,
           "position": 1,
           "sequence": 5
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03510399907827377,
+          "latency_ms": 0.07747200131416321,
           "order": "AB",
           "pair_index": 3,
           "position": 0,
           "sequence": 6
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024447999894618988,
+          "latency_ms": 0.06374400109052658,
           "order": "AB",
           "pair_index": 3,
           "position": 1,
           "sequence": 7
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024512000381946564,
+          "latency_ms": 0.0629120022058487,
           "order": "BA",
           "pair_index": 4,
           "position": 0,
           "sequence": 8
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03392000123858452,
+          "latency_ms": 0.0740479975938797,
           "order": "BA",
           "pair_index": 4,
           "position": 1,
           "sequence": 9
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.034015998244285583,
+          "latency_ms": 0.07043199986219406,
           "order": "AB",
           "pair_index": 5,
           "position": 0,
           "sequence": 10
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024768000468611717,
+          "latency_ms": 0.06390400230884552,
           "order": "AB",
           "pair_index": 5,
           "position": 1,
           "sequence": 11
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024671999737620354,
+          "latency_ms": 0.0759039968252182,
           "order": "BA",
           "pair_index": 6,
           "position": 0,
           "sequence": 12
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.033215999603271484,
+          "latency_ms": 0.09788800030946732,
           "order": "BA",
           "pair_index": 6,
           "position": 1,
           "sequence": 13
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03465599939227104,
+          "latency_ms": 0.07599999755620956,
           "order": "AB",
           "pair_index": 7,
           "position": 0,
           "sequence": 14
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02316799946129322,
+          "latency_ms": 0.06515199691057205,
           "order": "AB",
           "pair_index": 7,
           "position": 1,
           "sequence": 15
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.0244159996509552,
+          "latency_ms": 0.06224000081419945,
           "order": "BA",
           "pair_index": 8,
           "position": 0,
           "sequence": 16
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03331200033426285,
+          "latency_ms": 0.07267200201749802,
           "order": "BA",
           "pair_index": 8,
           "position": 1,
           "sequence": 17
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.033344000577926636,
+          "latency_ms": 0.06998399645090103,
           "order": "AB",
           "pair_index": 9,
           "position": 0,
           "sequence": 18
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024351999163627625,
+          "latency_ms": 0.06329599767923355,
           "order": "AB",
           "pair_index": 9,
           "position": 1,
           "sequence": 19
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024351999163627625,
+          "latency_ms": 0.06415999680757523,
           "order": "BA",
           "pair_index": 10,
           "position": 0,
           "sequence": 20
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.033824000507593155,
+          "latency_ms": 0.07321599870920181,
           "order": "BA",
           "pair_index": 10,
           "position": 1,
           "sequence": 21
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03532800078392029,
+          "latency_ms": 0.08569599688053131,
           "order": "AB",
           "pair_index": 11,
           "position": 0,
           "sequence": 22
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023711999878287315,
+          "latency_ms": 0.09462399780750275,
           "order": "AB",
           "pair_index": 11,
           "position": 1,
           "sequence": 23
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02486399933695793,
+          "latency_ms": 0.07631999999284744,
           "order": "BA",
           "pair_index": 12,
           "position": 0,
           "sequence": 24
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.035071998834609985,
+          "latency_ms": 0.07983999699354172,
           "order": "BA",
           "pair_index": 12,
           "position": 1,
           "sequence": 25
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03417599946260452,
+          "latency_ms": 0.07782399654388428,
           "order": "AB",
           "pair_index": 13,
           "position": 0,
           "sequence": 26
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.025151999667286873,
+          "latency_ms": 0.06924799829721451,
           "order": "AB",
           "pair_index": 13,
           "position": 1,
           "sequence": 27
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023903999477624893,
+          "latency_ms": 0.06969600170850754,
           "order": "BA",
           "pair_index": 14,
           "position": 0,
           "sequence": 28
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.033504001796245575,
+          "latency_ms": 0.08268799632787704,
           "order": "BA",
           "pair_index": 14,
           "position": 1,
           "sequence": 29
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.032575998455286026,
+          "latency_ms": 0.07894399762153625,
           "order": "AB",
           "pair_index": 15,
           "position": 0,
           "sequence": 30
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02470399998128414,
+          "latency_ms": 0.08752000331878662,
           "order": "AB",
           "pair_index": 15,
           "position": 1,
           "sequence": 31
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024480000138282776,
+          "latency_ms": 0.07740800082683563,
           "order": "BA",
           "pair_index": 16,
           "position": 0,
           "sequence": 32
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.034591998904943466,
+          "latency_ms": 0.07791999727487564,
           "order": "BA",
           "pair_index": 16,
           "position": 1,
           "sequence": 33
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03433600068092346,
+          "latency_ms": 0.07462400197982788,
           "order": "AB",
           "pair_index": 17,
           "position": 0,
           "sequence": 34
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023584000766277313,
+          "latency_ms": 0.06924799829721451,
           "order": "AB",
           "pair_index": 17,
           "position": 1,
           "sequence": 35
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024447999894618988,
+          "latency_ms": 0.07331199944019318,
           "order": "BA",
           "pair_index": 18,
           "position": 0,
           "sequence": 36
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.0342399999499321,
+          "latency_ms": 0.07596799731254578,
           "order": "BA",
           "pair_index": 18,
           "position": 1,
           "sequence": 37
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03404799848794937,
+          "latency_ms": 0.07353600114583969,
           "order": "AB",
           "pair_index": 19,
           "position": 0,
           "sequence": 38
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-02:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023264000192284584,
+          "latency_ms": 0.06892800331115723,
           "order": "AB",
           "pair_index": 19,
           "position": 1,
@@ -10510,622 +9844,404 @@
         }
       ],
       "reference": {
-        "median_ms": 0.03411199897527695,
-        "min_ms": 0.032575998455286026,
-        "p95_ms": 0.03680000081658363
+        "median_ms": 0.07727999985218048,
+        "min_ms": 0.06998399645090103,
+        "p95_ms": 0.09788800030946732
       },
       "repeat": 20,
-      "series_id": "20260728T172857563905Z-19707dcb:series-02",
+      "series_id": "20260728T180632424456Z-70dacbe1:series-02",
       "series_index": 1,
       "start_order": "BA",
       "warmup_pairs": 5
     },
     {
       "candidate": {
-        "median_ms": 0.02401600033044815,
-        "min_ms": 0.023104000836610794,
-        "p95_ms": 0.02751999907195568
+        "median_ms": 0.066880002617836,
+        "min_ms": 0.06268800050020218,
+        "p95_ms": 0.08832000195980072
       },
-      "execution_mode": "cuda_graph",
-      "graph": {
-        "capture_policy": "bidirectional_R-C_then_C-R_round_robin",
-        "captures": [
-          {
-            "approved_tolerance_passed": true,
-            "capture_id": "20260728T172857563905Z-19707dcb:series-03:R-first",
-            "default_stream_id": 0,
-            "deterministic_replay": true,
-            "fallback": false,
-            "forbidden_nodes": [],
-            "implementation": "reference",
-            "input_mutation_replayed": true,
-            "kernel_identities": [
-              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
-            ],
-            "node_count": 1,
-            "node_type_counts": {
-              "CU_GRAPH_NODE_TYPE_KERNEL": 1
-            },
-            "nodes": [
-              {
-                "block": [
-                  256,
-                  1,
-                  1
-                ],
-                "grid": [
-                  148,
-                  1,
-                  1
-                ],
-                "index": 0,
-                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
-                "shared_memory_bytes": 230188,
-                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
-              }
-            ],
-            "non_default_stream": true,
-            "output_poison_replayed": true,
-            "raw_graph_handle": 102415641225520,
-            "reference_delegated": false,
-            "stable_input_pointers": true,
-            "stable_output_pointers": true,
-            "stream_id": 102415096945792,
-            "trusted_config": false
-          },
-          {
-            "approved_tolerance_passed": true,
-            "capture_id": "20260728T172857563905Z-19707dcb:series-03:C-after-R",
-            "default_stream_id": 0,
-            "deterministic_replay": true,
-            "fallback": false,
-            "forbidden_nodes": [],
-            "implementation": "candidate",
-            "input_mutation_replayed": true,
-            "kernel_identities": [
-              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj16384ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
-            ],
-            "node_count": 1,
-            "node_type_counts": {
-              "CU_GRAPH_NODE_TYPE_KERNEL": 1
-            },
-            "nodes": [
-              {
-                "block": [
-                  256,
-                  1,
-                  1
-                ],
-                "grid": [
-                  148,
-                  1,
-                  1
-                ],
-                "index": 0,
-                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj16384ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
-                "shared_memory_bytes": 230188,
-                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
-              }
-            ],
-            "non_default_stream": true,
-            "output_poison_replayed": true,
-            "raw_graph_handle": 102415643309408,
-            "reference_delegated": false,
-            "stable_input_pointers": true,
-            "stable_output_pointers": true,
-            "stream_id": 102415096810768,
-            "trusted_config": false
-          },
-          {
-            "approved_tolerance_passed": true,
-            "capture_id": "20260728T172857563905Z-19707dcb:series-03:C-first",
-            "default_stream_id": 0,
-            "deterministic_replay": true,
-            "fallback": false,
-            "forbidden_nodes": [],
-            "implementation": "candidate",
-            "input_mutation_replayed": true,
-            "kernel_identities": [
-              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj16384ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
-            ],
-            "node_count": 1,
-            "node_type_counts": {
-              "CU_GRAPH_NODE_TYPE_KERNEL": 1
-            },
-            "nodes": [
-              {
-                "block": [
-                  256,
-                  1,
-                  1
-                ],
-                "grid": [
-                  148,
-                  1,
-                  1
-                ],
-                "index": 0,
-                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj16384ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
-                "shared_memory_bytes": 230188,
-                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
-              }
-            ],
-            "non_default_stream": true,
-            "output_poison_replayed": true,
-            "raw_graph_handle": 102415643312112,
-            "reference_delegated": false,
-            "stable_input_pointers": true,
-            "stable_output_pointers": true,
-            "stream_id": 102415094740992,
-            "trusted_config": false
-          },
-          {
-            "approved_tolerance_passed": true,
-            "capture_id": "20260728T172857563905Z-19707dcb:series-03:R-after-C",
-            "default_stream_id": 0,
-            "deterministic_replay": true,
-            "fallback": false,
-            "forbidden_nodes": [],
-            "implementation": "reference",
-            "input_mutation_replayed": true,
-            "kernel_identities": [
-              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
-            ],
-            "node_count": 1,
-            "node_type_counts": {
-              "CU_GRAPH_NODE_TYPE_KERNEL": 1
-            },
-            "nodes": [
-              {
-                "block": [
-                  256,
-                  1,
-                  1
-                ],
-                "grid": [
-                  148,
-                  1,
-                  1
-                ],
-                "index": 0,
-                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
-                "shared_memory_bytes": 230188,
-                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
-              }
-            ],
-            "non_default_stream": true,
-            "output_poison_replayed": true,
-            "raw_graph_handle": 102415643706016,
-            "reference_delegated": false,
-            "stable_input_pointers": true,
-            "stable_output_pointers": true,
-            "stream_id": 102415096245840,
-            "trusted_config": false
-          }
-        ],
-        "reference_candidate_captured_independently": true
-      },
+      "execution_mode": "eager",
       "independent": true,
-      "median_speedup": 1.4045036937580373,
+      "median_speedup": 1.1476832836745903,
       "paired_speedups": [
-        2.1875669185338555,
-        1.301162860505945,
-        1.3962263706903875,
-        1.359435222793373,
-        1.40516128441096,
-        1.4038461031051148,
-        1.3464467510337954,
-        1.4552737461999878,
-        1.3903094665475564,
-        1.4065359974434282,
-        1.4611187115476059,
-        1.4293262497865271,
-        1.328165385559191,
-        1.4890109455186697,
-        1.3843137583126626,
-        1.3855421517759727,
-        1.4917126840847468,
-        1.457063628388117,
-        1.380319092530208,
-        1.4579439935056104
+        2.918480827052543,
+        0.9632459710046202,
+        1.1395792932989297,
+        1.11137561136054,
+        1.1656656386615385,
+        1.654809568219318,
+        1.202898509462119,
+        1.1010004729823266,
+        1.1892682564494372,
+        1.1015945664221292,
+        1.2011239803027713,
+        1.0240963605070201,
+        1.1803361656909643,
+        1.143700728306132,
+        1.1361410520456316,
+        0.9163043028957889,
+        1.1657087306582194,
+        1.2011230067219003,
+        1.1516658390430488,
+        1.141536906430508
       ],
       "passes_3pct_gate": true,
       "raw_ordered_samples": [
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.06531199812889099,
+          "latency_ms": 0.4204480051994324,
           "order": "AB",
           "pair_index": 0,
           "position": 0,
           "sequence": 0
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02985600009560585,
+          "latency_ms": 0.14406399428844452,
           "order": "AB",
           "pair_index": 0,
           "position": 1,
           "sequence": 1
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02751999907195568,
+          "latency_ms": 0.08793599903583527,
           "order": "BA",
           "pair_index": 1,
           "position": 0,
           "sequence": 2
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03580800071358681,
+          "latency_ms": 0.08470399677753448,
           "order": "BA",
           "pair_index": 1,
           "position": 1,
           "sequence": 3
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03315199911594391,
+          "latency_ms": 0.07628799974918365,
           "order": "AB",
           "pair_index": 2,
           "position": 0,
           "sequence": 4
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023744000121951103,
+          "latency_ms": 0.06694400310516357,
           "order": "AB",
           "pair_index": 2,
           "position": 1,
           "sequence": 5
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024927999824285507,
+          "latency_ms": 0.06723199784755707,
           "order": "BA",
           "pair_index": 3,
           "position": 0,
           "sequence": 6
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03388800099492073,
+          "latency_ms": 0.07472000271081924,
           "order": "BA",
           "pair_index": 3,
           "position": 1,
           "sequence": 7
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03484800085425377,
+          "latency_ms": 0.07452800124883652,
           "order": "AB",
           "pair_index": 4,
           "position": 0,
           "sequence": 8
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024800000712275505,
+          "latency_ms": 0.06393600255250931,
           "order": "AB",
           "pair_index": 4,
           "position": 1,
           "sequence": 9
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023296000435948372,
+          "latency_ms": 0.06387200206518173,
           "order": "BA",
           "pair_index": 5,
           "position": 0,
           "sequence": 10
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03270399942994118,
+          "latency_ms": 0.10569600015878677,
           "order": "BA",
           "pair_index": 5,
           "position": 1,
           "sequence": 11
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.033952001482248306,
+          "latency_ms": 0.08499199897050858,
           "order": "AB",
           "pair_index": 6,
           "position": 0,
           "sequence": 12
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02521600015461445,
+          "latency_ms": 0.07065600156784058,
           "order": "AB",
           "pair_index": 6,
           "position": 1,
           "sequence": 13
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02396799996495247,
+          "latency_ms": 0.06716799736022949,
           "order": "BA",
           "pair_index": 7,
           "position": 0,
           "sequence": 14
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03488000109791756,
+          "latency_ms": 0.07395199686288834,
           "order": "BA",
           "pair_index": 7,
           "position": 1,
           "sequence": 15
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.033055998384952545,
+          "latency_ms": 0.078015998005867,
           "order": "AB",
           "pair_index": 8,
           "position": 0,
           "sequence": 16
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02377600036561489,
+          "latency_ms": 0.06560000032186508,
           "order": "AB",
           "pair_index": 8,
           "position": 1,
           "sequence": 17
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024480000138282776,
+          "latency_ms": 0.07023999840021133,
           "order": "BA",
           "pair_index": 9,
           "position": 0,
           "sequence": 18
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.034432001411914825,
+          "latency_ms": 0.07737600058317184,
           "order": "BA",
           "pair_index": 9,
           "position": 1,
           "sequence": 19
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.034272000193595886,
+          "latency_ms": 0.09574399888515472,
           "order": "AB",
           "pair_index": 10,
           "position": 0,
           "sequence": 20
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023455999791622162,
+          "latency_ms": 0.07971200346946716,
           "order": "AB",
           "pair_index": 10,
           "position": 1,
           "sequence": 21
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024224000051617622,
+          "latency_ms": 0.07171200215816498,
           "order": "BA",
           "pair_index": 11,
           "position": 0,
           "sequence": 22
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.034623999148607254,
+          "latency_ms": 0.07344000041484833,
           "order": "BA",
           "pair_index": 11,
           "position": 1,
           "sequence": 23
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.032896000891923904,
+          "latency_ms": 0.07414399832487106,
           "order": "AB",
           "pair_index": 12,
           "position": 0,
           "sequence": 24
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024768000468611717,
+          "latency_ms": 0.06281600147485733,
           "order": "AB",
           "pair_index": 12,
           "position": 1,
           "sequence": 25
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023296000435948372,
+          "latency_ms": 0.0650240033864975,
           "order": "BA",
           "pair_index": 13,
           "position": 0,
           "sequence": 26
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03468799963593483,
+          "latency_ms": 0.07436800003051758,
           "order": "BA",
           "pair_index": 13,
           "position": 1,
           "sequence": 27
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03388800099492073,
+          "latency_ms": 0.07423999905586243,
           "order": "AB",
           "pair_index": 14,
           "position": 0,
           "sequence": 28
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024480000138282776,
+          "latency_ms": 0.06534399837255478,
           "order": "AB",
           "pair_index": 14,
           "position": 1,
           "sequence": 29
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023903999477624893,
+          "latency_ms": 0.08832000195980072,
           "order": "BA",
           "pair_index": 15,
           "position": 0,
           "sequence": 30
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03311999887228012,
+          "latency_ms": 0.08092799782752991,
           "order": "BA",
           "pair_index": 15,
           "position": 1,
           "sequence": 31
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03455999866127968,
+          "latency_ms": 0.07788799703121185,
           "order": "AB",
           "pair_index": 16,
           "position": 0,
           "sequence": 32
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02316799946129322,
+          "latency_ms": 0.06681600213050842,
           "order": "AB",
           "pair_index": 16,
           "position": 1,
           "sequence": 33
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.023104000836610794,
+          "latency_ms": 0.06268800050020218,
           "order": "BA",
           "pair_index": 17,
           "position": 0,
           "sequence": 34
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.033663999289274216,
+          "latency_ms": 0.07529599964618683,
           "order": "BA",
           "pair_index": 17,
           "position": 1,
           "sequence": 35
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-first",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.033215999603271484,
+          "latency_ms": 0.07411199808120728,
           "order": "AB",
           "pair_index": 18,
           "position": 0,
           "sequence": 36
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-after-R",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.024064000695943832,
+          "latency_ms": 0.06435199826955795,
           "order": "AB",
           "pair_index": 18,
           "position": 1,
           "sequence": 37
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:C-first",
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.02396799996495247,
+          "latency_ms": 0.06579200178384781,
           "order": "BA",
           "pair_index": 19,
           "position": 0,
           "sequence": 38
         },
         {
-          "graph_capture_id": "20260728T172857563905Z-19707dcb:series-03:R-after-C",
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.03494400158524513,
+          "latency_ms": 0.0751039981842041,
           "order": "BA",
           "pair_index": 19,
           "position": 1,
@@ -11133,12 +10249,12 @@
         }
       ],
       "reference": {
-        "median_ms": 0.034112000837922096,
-        "min_ms": 0.03270399942994118,
-        "p95_ms": 0.03580800071358681
+        "median_ms": 0.07579199969768524,
+        "min_ms": 0.07344000041484833,
+        "p95_ms": 0.10569600015878677
       },
       "repeat": 20,
-      "series_id": "20260728T172857563905Z-19707dcb:series-03",
+      "series_id": "20260728T180632424456Z-70dacbe1:series-03",
       "series_index": 2,
       "start_order": "AB",
       "warmup_pairs": 5

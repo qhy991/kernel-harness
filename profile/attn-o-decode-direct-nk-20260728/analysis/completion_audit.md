@@ -15,8 +15,8 @@ initialize CUDA or modify the benchmark results.
 | legacy `COMMON_RULES.md` | `0612670f26935ac16b9f6b1218d0f1579d46c21accd9d5a35ed7a78270cd3599` |
 | `ENVIRONMENT_AUDIT.md` | `b388115c80d8ec8bf98c09ad7f2eb04d3f35587c58b813792848c088963f0558` |
 | frozen V2 Kernel-Harness commit | `c1c48c3d1e826c243727ed45d52ef8dbfeb3f701` |
-| local V2 integration commit | `77d872e` |
-| frozen/local patch ID | `d3de877e6c108e8599039863fc377286dba4dee0` on both commits |
+| exact-apply task extension | `4b65c03545ae3836f25997916b49dbc46daa5409` |
+| measured Kernel-Harness commit | `30c5ad24d5372d907163109cbfc9cab92d2388f4`, with exact `c1c48c3...` ancestry |
 | SGLang benchmark source | `17629734140c2a0de24c09cdca897a5746785b59` |
 | SGLang final focused-test source | `e57b4048a0b823e51baa48cd02a44290e4a3e9ea` |
 
@@ -46,9 +46,9 @@ copied; its validated V2 contract was integrated by patch-equivalent commit.
 | Unsupported ABI/build fallback | Focused tests cover shape, scale shape/stride/dtype/device, tensor device/dtype/layout, bias/static scale, block recipe, SM/build, stale identity/version, unmarked linears, and indexer/non-target paths. All use stock. | pass |
 | Correctness, stream, eager, capture, replay | Exact finite BF16 outputs, required shape/stride, nondefault stream, independent graph capture, input mutation, output poisoning, deterministic replay, graph hits, fallback counts, and context restore all pass in raw V2 evidence. | pass |
 | No extra kernel/allocation | Exact apply has the same two kernel events on both sides; graph node counts match. Candidate/stock allocation live, peak, and residual deltas are equal for M16/M32. | pass |
-| Three alternating same-GPU series | Each of eight workloads has three same-process AB/BA/AB series, warmup 5, repeat 20, 40 ordered samples per series, on one physical B200. The complete portfolio and profiler ran in one scheduler wrapper call recorded in `evidence/gpu-bundle-20260728-v2/INVOCATION.txt`. | pass |
+| Three alternating same-GPU series | Each of eight workloads has three same-process AB/BA/AB series, warmup 5, repeat 20, 40 ordered samples per series, on one physical B200. The complete portfolio and profiler ran in one scheduler wrapper call recorded in `evidence/gpu-bundle-20260728-v3/INVOCATION.txt`. | pass |
 | Device-code identity | Captured kernel names distinguish candidate fixed N6144/K16384 from stock dynamic N0/K0 while preserving the quantizer and graph topology. Prior NCU/SASS evidence was reused; no broad new profiler portfolio was launched. | pass |
-| Frozen V2 dependency | Upstream `c1c48c3...` exists locally, local `77d872e` is an ancestor, and `git patch-id --stable` is identical for both. All eight selected results pass the schema-v2 auditor. | pass |
+| Frozen V2 dependency | Exact `c1c48c3...` is an ancestor of measured commit `30c5ad2...`. Task00's complete CPU verifier and all standalone contract gates passed before the wrapper invocation. All eight post-integration results pass the schema-v2 auditor. | pass |
 | Default-off and production gate | `SGLANG_OPT_GLM52_ATTN_O_DECODE_DIRECT_NK` defaults false. A manual, checkpoint-backed, non-MTP TP8/DP8/EP8 gate and trace checklist are committed; TARGET_VERIFY is explicitly excluded. | pass locally / external pending |
 | Source/resource discipline | Only the two authorized worktrees contain source/test/evidence changes. Installed packages and remote state are unchanged. Root remained 18 GiB free; the bundle checks the 8-GiB floor before every expanding step. | pass |
 
@@ -56,13 +56,13 @@ copied; its validated V2 contract was integrated by patch-equivalent commit.
 
 The selected exact-apply eager series are non-regressing:
 
-- M16: 1.0315x, 1.0431x, 1.0204x.
-- M32: 1.0161x, 1.0323x, 1.0309x.
+- M16: 1.0669x, 1.0716x, 1.0624x.
+- M32: 1.0395x, 1.0345x, 1.0263x.
 
 Every selected exact-apply graph series exceeds 1.03x:
 
-- M16: 1.3627x, 1.3633x, 1.3752x.
-- M32: 1.2081x, 1.1943x, 1.1914x.
+- M16: 1.3996x, 1.3599x, 1.3839x.
+- M32: 1.2050x, 1.2044x, 1.1839x.
 
 All packed-leaf eager and graph series exceed 1.03x. The task-specific stop
 rule therefore passes. The stricter generic V2 promotion signal is deliberately
@@ -70,9 +70,12 @@ false because two exact-apply eager series are below 1.03x. No production
 performance claim or default enable follows from this result.
 
 The authoritative machine-readable records are
-`evidence/gpu-bundle-20260728-v2/summary.json`,
+`evidence/gpu-bundle-20260728-v3/summary.json`,
 `runtime_contract.json`, the eight raw JSON files, and their eight auditor
 outputs. `SHA256SUMS` covers the selected bundle.
+
+The pre-ancestry v2 bundle is not accepted evidence and was removed from the
+task branch. It remains cache/history-only as a rejected integration attempt.
 
 ## CPU validation
 
@@ -90,6 +93,12 @@ After the final source-only reachability test:
 
 Every focused/compatibility CPU invocation hid CUDA and asserted
 `torch.cuda.is_initialized() == false`.
+
+Task00 defines the `--skip-task-projection` invocation as its complete CPU
+verifier because generated tensor tables require the configured GPU
+environment. The unskipped verifier was also run: every contract/harness check
+passed and only the documented 48-file no-CUDA task projection failed. No
+generated task or oracle file was rewritten.
 
 ## External boundary
 

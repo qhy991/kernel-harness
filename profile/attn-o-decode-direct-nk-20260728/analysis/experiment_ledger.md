@@ -5,8 +5,8 @@
 ### C0: inherited V2 contract
 
 - **Source:** upstream Kernel-Harness
-  `c1c48c3d1e826c243727ed45d52ef8dbfeb3f701`, integrated locally as
-  `77d872e`.
+  `c1c48c3d1e826c243727ed45d52ef8dbfeb3f701`, present as the exact ancestor
+  of the task extension.
 - **Use:** schema-v2 result writer/auditor, AB/BA ordering, graph mutation and
   poison checks, profiler contracts, provenance, and fail-closed disposition.
 - **Decision:** reused and extended for the exact `Fp8LinearMethod.apply`
@@ -61,10 +61,10 @@
   prefill and `TARGET_VERIFY` stock; context restored; packed scale shape,
   stride, and dtype verified after real weight processing.
 - **Paired exact-layer result:** eager M16
-  1.0315x/1.0431x/1.0204x, eager M32
-  1.0161x/1.0323x/1.0309x, graph M16
-  1.3627x/1.3633x/1.3752x, and graph M32
-  1.2081x/1.1943x/1.1914x.
+  1.0669x/1.0716x/1.0624x, eager M32
+  1.0395x/1.0345x/1.0263x, graph M16
+  1.3996x/1.3599x/1.3839x, and graph M32
+  1.2050x/1.2044x/1.1839x.
 - **Leaf result:** all eager/graph M16/M32 series clear 1.03x.
 - **Profiler:** exact apply has two CUDA events on both sides; graph node
   counts match; only the candidate GEMM template records fixed
@@ -98,6 +98,9 @@
   precompile portfolio for M16/M32.
 - Fixed the pre-load marker interaction with UE8M0 packing and proved a real
   constructor-to-post-load packed scale.
+- Replaced the patch-equivalent local task00 copy with the exact
+  `c1c48c3...` ancestor, reran the complete CPU contract gate, rejected the
+  pre-ancestry v2 bundle, and measured the accepted v3 bundle only afterward.
 
 ## Pending external experiment
 

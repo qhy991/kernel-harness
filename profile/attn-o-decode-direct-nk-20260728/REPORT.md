@@ -2,6 +2,11 @@
 
 **Disposition: external-acceptance-candidate; production default remains off.**
 
+The accepted performance bundle was measured only after the exact frozen
+task00 commit `c1c48c3...` became an ancestor and its complete CPU contract
+gate passed. The earlier patch-equivalent but non-ancestral bundle is excluded
+from every number below.
+
 The normal SGLang FP8 layer path now has a layer-private, post-load bound
 DeepGEMM runner for the exact GLM-5.2 DSA O projection. It replaces only the
 DeepGEMM template identity with `compiled_dims="nk"` for exact non-speculative
@@ -63,28 +68,28 @@ weight-lifecycle hole without changing unmarked `Fp8LinearMethod` instances.
 ## Paired B200 result
 
 One scheduler invocation held the complete eight-workload AB/BA portfolio,
-all three independent series, and the profiler captures on physical GPU 2
-(`GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99`). Stock and candidate therefore
+all three independent series, and the profiler captures on physical GPU 1
+(`GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54`). Stock and candidate therefore
 used the same device. Every result is schema V2, retains raw ordered samples,
 and has a clean auditor result.
 
 | Boundary | Bucket | Mode | Three paired median speedups | Task-27 threshold | Result |
 |---|---:|---|---|---:|---|
-| exact `Fp8LinearMethod.apply` | M16 | eager | 1.0315 / 1.0431 / 1.0204 | 1.00 | pass |
-| exact `Fp8LinearMethod.apply` | M16 | CUDA Graph | 1.3627 / 1.3633 / 1.3752 | 1.03 | pass |
-| exact `Fp8LinearMethod.apply` | M32 | eager | 1.0161 / 1.0323 / 1.0309 | 1.00 | pass |
-| exact `Fp8LinearMethod.apply` | M32 | CUDA Graph | 1.2081 / 1.1943 / 1.1914 | 1.03 | pass |
-| packed GEMM leaf | M16 | eager | 1.1817 / 1.1970 / 1.1865 | 1.03 | pass |
-| packed GEMM leaf | M16 | CUDA Graph | 1.4034 / 1.3864 / 1.4045 | 1.03 | pass |
-| packed GEMM leaf | M32 | eager | 1.0854 / 1.1098 / 1.1137 | 1.03 | pass |
-| packed GEMM leaf | M32 | CUDA Graph | 1.2126 / 1.2079 / 1.2433 | 1.03 | pass |
+| exact `Fp8LinearMethod.apply` | M16 | eager | 1.0669 / 1.0716 / 1.0624 | 1.00 | pass |
+| exact `Fp8LinearMethod.apply` | M16 | CUDA Graph | 1.3996 / 1.3599 / 1.3839 | 1.03 | pass |
+| exact `Fp8LinearMethod.apply` | M32 | eager | 1.0395 / 1.0345 / 1.0263 | 1.00 | pass |
+| exact `Fp8LinearMethod.apply` | M32 | CUDA Graph | 1.2050 / 1.2044 / 1.1839 | 1.03 | pass |
+| packed GEMM leaf | M16 | eager | 1.1585 / 1.0932 / 1.1477 | 1.03 | pass |
+| packed GEMM leaf | M16 | CUDA Graph | 1.4148 / 1.3567 / 1.4026 | 1.03 | pass |
+| packed GEMM leaf | M32 | eager | 1.0936 / 1.0970 / 1.0985 | 1.03 | pass |
+| packed GEMM leaf | M32 | CUDA Graph | 1.2277 / 1.1749 / 1.2220 | 1.03 | pass |
 
 The task-specific stop rule requires exact-layer eager non-regression
 (`>=1.00x`) and graph `>=1.03x`; all eight lanes pass. The generic V2
 `1.03x in every series` promotion signal is intentionally also recorded:
-it is **false** because exact-layer eager M16 series 3 is 1.0204x and M32
-series 1 is 1.0161x. This is another reason the candidate is not enabled by
-default and no production performance claim is made.
+it is **false** because exact-layer eager M32 series 3 is 1.0263x. This is
+another reason the candidate is not enabled by default and no production
+performance claim is made.
 
 ## Fairness, graph, and fallback audits
 
@@ -113,9 +118,9 @@ default and no production performance claim is made.
   M16/M32 are prewarmed. The audit detects no JIT during capture or timing.
 
 Machine-readable details are in
-[`evidence/gpu-bundle-20260728-v2/summary.json`](evidence/gpu-bundle-20260728-v2/summary.json)
+[`evidence/gpu-bundle-20260728-v3/summary.json`](evidence/gpu-bundle-20260728-v3/summary.json)
 and
-[`evidence/gpu-bundle-20260728-v2/runtime_contract.json`](evidence/gpu-bundle-20260728-v2/runtime_contract.json).
+[`evidence/gpu-bundle-20260728-v3/runtime_contract.json`](evidence/gpu-bundle-20260728-v3/runtime_contract.json).
 
 ## Review-blocker closure
 
@@ -146,10 +151,12 @@ and
   `e57b4048a0b823e51baa48cd02a44290e4a3e9ea`
 - Frozen Kernel-Harness V2 dependency:
   `c1c48c3d1e826c243727ed45d52ef8dbfeb3f701`
-- Local dependency integration: `77d872e`
-- Exact-apply V2 extension: `19f84fd`
+- Exact-apply V2 extension on the named dependency:
+  `4b65c03545ae3836f25997916b49dbc46daa5409`
 - Runtime-contract audit used by the GPU bundle:
-  `4679e483b4489da7d32a524d1c2451f1816c4730`
+  `df71ab898ad46d28a52615f75ba360e298ecac9c`
+- Kernel-Harness commit measured by the accepted bundle:
+  `30c5ad24d5372d907163109cbfc9cab92d2388f4`
 - DeepGEMM distribution: `sgl-deep-gemm 0.1.4`; loaded
   `deep_gemm/_C.so` SHA-256
   `0901459aa5687df50b030f1516d1de38afb24ed920d060583d932fb465f70a07`
@@ -184,12 +191,14 @@ side. The exact command and trace checks are in
 
 Artifact map:
 
-- raw V2 results and audits:
-  [`evidence/gpu-bundle-20260728-v2/`](evidence/gpu-bundle-20260728-v2/);
+- post-task00 V2 results and audits:
+  [`evidence/gpu-bundle-20260728-v3/`](evidence/gpu-bundle-20260728-v3/);
 - artifact hashes:
-  [`evidence/gpu-bundle-20260728-v2/SHA256SUMS`](evidence/gpu-bundle-20260728-v2/SHA256SUMS);
+  [`evidence/gpu-bundle-20260728-v3/SHA256SUMS`](evidence/gpu-bundle-20260728-v3/SHA256SUMS);
 - exact scheduler invocation:
-  [`evidence/gpu-bundle-20260728-v2/INVOCATION.txt`](evidence/gpu-bundle-20260728-v2/INVOCATION.txt);
+  [`evidence/gpu-bundle-20260728-v3/INVOCATION.txt`](evidence/gpu-bundle-20260728-v3/INVOCATION.txt);
+- exact task00 ancestry and CPU-gate record:
+  [`evidence/gpu-bundle-20260728-v3/INTEGRATION_GATE.txt`](evidence/gpu-bundle-20260728-v3/INTEGRATION_GATE.txt);
 - requirement-by-requirement completion audit:
   [`analysis/completion_audit.md`](analysis/completion_audit.md);
 - experiment history:
@@ -201,4 +210,7 @@ Artifact map:
 
 The earlier per-call ABI-dispatch bundle is retained under the task cache as
 `evidence/gpu-bundle-20260728-v1`; it is negative evidence, not a performance
-claim. No remote state or installed package was modified.
+claim. The prior v2 bundle is also cache/history-only and rejected because its
+patch-equivalent harness history did not contain the exact named task00
+commit. No performance number in this report comes from v2. No remote state
+or installed package was modified.

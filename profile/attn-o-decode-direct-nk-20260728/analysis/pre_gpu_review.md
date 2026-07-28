@@ -3,7 +3,8 @@
 ## Frozen inputs
 
 - V2 contract source commit: `c1c48c3d1e826c243727ed45d52ef8dbfeb3f701`
-- Local Kernel-Harness integration commit: `77d872e`
+- Exact task00 commit is an ancestor; task extension commit:
+  `4b65c03545ae3836f25997916b49dbc46daa5409`
 - Validated SGLang implementation commit: `88c3fef15`
 - Historical packed-ABI evidence was audited in place from
   `10-attn_o_decode_baseline/.../attn-o-decode-packed-baseline-20260723`;

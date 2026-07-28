@@ -1,0 +1,36 @@
+V2 integration gate: PASS
+
+Frozen task00 contract commit:
+  c1c48c3d1e826c243727ed45d52ef8dbfeb3f701
+
+Kernel-Harness commit measured by this bundle:
+  30c5ad24d5372d907163109cbfc9cab92d2388f4
+
+Ancestry check:
+  git merge-base --is-ancestor c1c48c3d1e826c243727ed45d52ef8dbfeb3f701 30c5ad24d5372d907163109cbfc9cab92d2388f4
+  exit 0
+
+Task-only commits replayed on the exact task00 commit:
+  4b65c03545ae3836f25997916b49dbc46daa5409  exact attention-O apply workloads
+  df71ab898ad46d28a52615f75ba360e298ecac9c  bound-runner runtime audit
+  741e3c9fa9d01fa7d93b1a6fc674246cef3cc428  initial task evidence/report
+  30c5ad24d5372d907163109cbfc9cab92d2388f4  completion audit
+
+CPU contract gate before this GPU invocation:
+  serving_native/selftest.py: 42 fixed workloads, pass
+  serving_native.test_contract_v2: 30/30, pass
+  testbench/bin/selftest.py: 24 tasks, 0 problems
+  verify_harness.py --skip-task-projection --json: ok=true
+  task00 standalone py_compile, ruff, knowledge, index, distill, and diff gates: pass
+
+The skipped generated-task projection is the exception prescribed by task00's
+own "Complete CPU verifier": it needs a configured GPU environment to render
+the generated tensor tables. The unskipped verifier was also run and failed
+only that 48-file no-CUDA projection; no generated task/oracle file was
+rewritten.
+
+The earlier gpu-bundle-20260728-v2 was produced on a patch-equivalent local
+copy whose tree matched task00 but whose history did not contain the exact
+named commit. It is rejected for performance acceptance and removed from the
+task branch. It remains only in the task cache and Git history as historical
+evidence. All accepted performance numbers come from this v3 bundle.
