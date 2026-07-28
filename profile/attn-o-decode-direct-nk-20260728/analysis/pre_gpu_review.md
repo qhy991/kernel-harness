@@ -3,15 +3,19 @@
 ## Frozen source
 
 - Kernel-Harness graph-only evidence contract:
-  `bceb588517e8e6940e97489dea825d86964a9011`.
+  `d8a6e069aa7457c43b57b520b680eb86b606d9f0`.
 - SGLang graph-only lifecycle: `f49d21dc6`.
 - SGLang fixed-N/K mechanism parent: `88c3fef15`.
 - Historical packed-ABI evidence was audited from
   `10-attn_o_decode_baseline/.../attn-o-decode-packed-baseline-20260723`.
   The old permanent-runner/ContextVar integration and its v1/v2 bundles are
   diagnostic only and are not promotion evidence.
+- The v4 attempt is also diagnostic only. It stopped before timing because it
+  incorrectly treated the undefined pre-replay CUDA Graph output buffer as an
+  executed result. It additionally exposed two DeepGEMM cache-key aliases from
+  different raw import paths; neither v4 cache role is promotion provenance.
 
-Both task worktrees must be clean at bundle entry. The v4 runtime record,
+Both task worktrees must be clean at bundle entry. The v5 runtime record,
 every raw result, and the manifest bind these exact repository states.
 
 ## Production lifecycle
@@ -40,16 +44,25 @@ every raw result, and the manifest bind these exact repository states.
   be promoted.
 - Every required winning series must be at least 1.03x. Eager apply must be
   non-regressing at 1.00x.
-- The v4 oracle recomputes graph node count/types/kernel identities/forbidden
+- The v5 oracle recomputes graph node count/types/kernel identities/forbidden
   nodes from raw nodes, JIT cleanliness from raw deltas, comparison truth from
   primitive facts, and both live and peak replay allocation deltas.
+- CUDA stream capture records nodes without executing them, so the undefined
+  pre-replay output buffer is never treated as a correctness oracle. Correctness
+  instead requires exact poisoned first replay, mutated-input replay, and
+  restored-input replay.
 - Stored audit JSON must equal a fresh `audit_document` recomputation.
 - Repository paths are pinned to this Kernel-Harness worktree and its sibling
   SGLang worktree.
 - Provenance pins `sgl-deep-gemm==0.1.4`, approved `_C.so` SHA256
   `0901459aa5687df50b030f1516d1de38afb24ed920d060583d932fb465f70a07`,
-  VERSION, and source-parsed dynamic/fixed DeepGEMM cache source/cubin hashes
-  and keys.
+  VERSION, canonical raw Python/DeepGEMM import paths, CUDA 13.2.78 nvcc, all
+  compiler-signature environment inputs, and source-parsed dynamic/fixed
+  DeepGEMM cache source/cubin hashes and keys.
+- Every attempt receives an initially empty cache inside its new evidence
+  bundle. M16/M32 dynamic and compiled-N/K paths are prewarmed before
+  provenance is frozen; the complete cache tree is rehashed after the runtime
+  audit, after each of the eight child processes, and by the final analyzer.
 - The runtime process proves the inherited scheduler lock and independent
   lock contention, one B200 UUID, task-local caches, non-default capture
   stream, exact route counts, output poison/replay, live-input mutation, and
@@ -59,7 +72,7 @@ every raw result, and the manifest bind these exact repository states.
 
 - Focused SGLang lifecycle/ABI tests: 34/34.
 - Serving-native V2 contract tests: 30/30.
-- Task-27 adversarial analyzer tests: 14/14.
+- Task-27 adversarial analyzer/cache tests: 15/15.
 - `serving_native/selftest.py`: 42 fixed workloads.
 - Python compilation, targeted Ruff, shell syntax, and `git diff --check`
   pass.

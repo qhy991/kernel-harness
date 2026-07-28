@@ -3,7 +3,7 @@
 ## Local one-B200 evidence bundle
 
 Run only from a clean Kernel-Harness documentation descendant containing code
-commit `bceb588517e8e6940e97489dea825d86964a9011` and exact SGLang
+commit `d8a6e069aa7457c43b57b520b680eb86b606d9f0` and exact SGLang
 `f49d21dc6cf1a459eb7b5a76552be6ac3953726b`. The output directory must not
 already exist.
 
@@ -12,16 +12,16 @@ set -euo pipefail
 
 export KERNEL_HARNESS_PYTHON=/home/qinhaiyan/Kernel-Harness/.venv/bin/python
 export TASK27_CACHE=/home/qinhaiyan/glm52-v2-goal-runs/cache/27-attn_o_decode_direct_nk
-export DG_JIT_CACHE_DIR="${TASK27_CACHE}/deepgemm"
-export SGLANG_DG_CACHE_DIR="${TASK27_CACHE}/deepgemm"
-export TRITON_CACHE_DIR="${TASK27_CACHE}/triton"
-export TORCH_EXTENSIONS_DIR="${TASK27_CACHE}/torch_extensions"
-export TASK27_OUT="${TASK27_CACHE}/evidence/gpu-bundle-20260728-v4"
+export TASK27_OUT="${TASK27_CACHE}/evidence/gpu-bundle-20260728-v5"
+export DG_JIT_CACHE_DIR="${TASK27_OUT}/cache/deepgemm"
+export SGLANG_DG_CACHE_DIR="${TASK27_OUT}/cache/deepgemm"
+export TRITON_CACHE_DIR="${TASK27_OUT}/cache/triton"
+export TORCH_EXTENSIONS_DIR="${TASK27_OUT}/cache/torch_extensions"
 
 test ! -e "${TASK27_OUT}"
 git -C /home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-graph-only-root/kernel-harness \
   merge-base --is-ancestor \
-  bceb588517e8e6940e97489dea825d86964a9011 HEAD
+  d8a6e069aa7457c43b57b520b680eb86b606d9f0 HEAD
 test "$(git -C /home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-graph-only-root/sglang rev-parse HEAD)" = \
   f49d21dc6cf1a459eb7b5a76552be6ac3953726b
 test -z "$(git -C /home/qinhaiyan/glm52-v2-goal-runs/worktrees/27-attn-o-decode-graph-only-root/kernel-harness status --porcelain)"
@@ -59,6 +59,21 @@ export SGLANG_JIT_DEEPGEMM_PRECOMPILE=0
 export SGLANG_GLM52_OPT=0
 export EXPECTED_DEEPGEMM_VERSION=0.1.4
 export EXPECTED_DEEPGEMM_SO_SHA256=0901459aa5687df50b030f1516d1de38afb24ed920d060583d932fb465f70a07
+export EXPECTED_NVCC_SHA256=02afd6a20bd29fae33bf278fa847a4e9711db25afec4a1bf648be81a3b210af0
+export CUDA_HOME=/usr/local/cuda
+unset CUDA_PATH
+export DG_JIT_CPP_STANDARD=20
+export DG_JIT_DEBUG=0
+export DG_JIT_PTXAS_VERBOSE=0
+export DG_JIT_PTXAS_CHECK=0
+export DG_JIT_WITH_LINEINFO=0
+export DG_JIT_USE_NVRTC=0
+export SGL_DG_USE_NVRTC=0
+export DG_JIT_NVCC_COMPILER=/usr/local/cuda/bin/nvcc
+export DG_JIT_DUMP_ASM=0
+export DG_JIT_DUMP_PTX=0
+export DG_JIT_DUMP_SASS=0
+export DG_JIT_PRINT_COMPILER_COMMAND=0
 
 test "$(git -C "${SGLANG_ROOT}" rev-parse HEAD)" = \
   f49d21dc6cf1a459eb7b5a76552be6ac3953726b
@@ -223,21 +238,52 @@ record_runtime_provenance() {
     --query-gpu=index,uuid,name,driver_version,clocks.sm,clocks.mem,pstate \
     --format=csv,noheader \
     > "${RUN_ROOT}/provenance/gpus-${label}.csv"
+  nvidia-smi \
+    --query-gpu=index,uuid,name,driver_version,persistence_mode,compute_mode,mig.mode.current,clocks.applications.gr,clocks.applications.mem,clocks.max.sm,clocks.max.mem,power.limit,enforced.power.limit \
+    --format=csv,noheader,nounits \
+    > "${RUN_ROOT}/provenance/gpu-policy-${label}.csv"
+  nvidia-smi \
+    --query-compute-apps=pid,gpu_uuid,process_name \
+    --format=csv,noheader,nounits \
+    > "${RUN_ROOT}/provenance/gpu-processes-${label}.csv"
   python3 - "${EXPECTED_DEEPGEMM_VERSION}" \
-    "${EXPECTED_DEEPGEMM_SO_SHA256}" <<'PY' \
+    "${EXPECTED_DEEPGEMM_SO_SHA256}" \
+    "${EXPECTED_NVCC_SHA256}" <<'PY' \
     > "${RUN_ROOT}/provenance/deepgemm-${label}.json"
 import hashlib
 import importlib.metadata
 import importlib.util
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 
-expected_version, expected_so_sha = sys.argv[1:]
+expected_version, expected_so_sha, expected_nvcc_sha = sys.argv[1:]
+expected_compiler_env = {
+    "CUDA_HOME": "/usr/local/cuda",
+    "CUDA_PATH": None,
+    "DG_JIT_CPP_STANDARD": "20",
+    "DG_JIT_DEBUG": "0",
+    "DG_JIT_PTXAS_VERBOSE": "0",
+    "DG_JIT_PTXAS_CHECK": "0",
+    "DG_JIT_WITH_LINEINFO": "0",
+    "DG_JIT_USE_NVRTC": "0",
+    "SGL_DG_USE_NVRTC": "0",
+    "DG_JIT_NVCC_COMPILER": "/usr/local/cuda/bin/nvcc",
+    "DG_JIT_DUMP_ASM": "0",
+    "DG_JIT_DUMP_PTX": "0",
+    "DG_JIT_DUMP_SASS": "0",
+    "DG_JIT_PRINT_COMPILER_COMMAND": "0",
+}
+compiler_env = {key: os.environ.get(key) for key in expected_compiler_env}
+if compiler_env != expected_compiler_env:
+    raise RuntimeError(f"compiler environment mismatch: {compiler_env}")
 spec = importlib.util.find_spec("deep_gemm")
 if spec is None or not spec.submodule_search_locations:
     raise RuntimeError("deep_gemm is not installed")
-package_dir = Path(next(iter(spec.submodule_search_locations))).resolve()
+raw_package_dir = Path(next(iter(spec.submodule_search_locations))).absolute()
+package_dir = raw_package_dir.resolve()
 so_path = package_dir / "_C.so"
 version_path = package_dir / "VERSION"
 if not so_path.is_file():
@@ -248,15 +294,37 @@ if version != expected_version or so_sha != expected_so_sha:
     raise RuntimeError(
         f"unexpected DeepGEMM provenance: version={version}, _C.so={so_sha}"
     )
+cuda_home = Path(os.environ["CUDA_HOME"])
+nvcc = Path(os.environ["DG_JIT_NVCC_COMPILER"])
+nvcc_sha = hashlib.sha256(nvcc.read_bytes()).hexdigest()
+nvcc_version = subprocess.check_output([str(nvcc), "--version"], text=True)
+if (
+    cuda_home.resolve() != Path("/usr/local/cuda-13.2")
+    or nvcc_sha != expected_nvcc_sha
+    or "release 13.2, V13.2.78" not in nvcc_version
+):
+    raise RuntimeError("CUDA compiler provenance mismatch")
 import deep_gemm
 document = {
     "distribution": "sgl-deep-gemm",
     "version": version,
-    "module": str(Path(deep_gemm.__file__).resolve()),
+    "python_raw": sys.executable,
+    "python_resolved": str(Path(sys.executable).resolve()),
+    "module_raw": str(Path(deep_gemm.__file__).absolute()),
+    "module_resolved": str(Path(deep_gemm.__file__).resolve()),
+    "package_raw": str(raw_package_dir),
+    "package_resolved": str(package_dir),
     "version_file": str(version_path),
     "version_sha256": hashlib.sha256(version_path.read_bytes()).hexdigest(),
     "shared_object": str(so_path),
     "shared_object_sha256": so_sha,
+    "compiler_environment": compiler_env,
+    "cuda_home_raw": str(cuda_home),
+    "cuda_home_resolved": str(cuda_home.resolve()),
+    "nvcc_raw": str(nvcc),
+    "nvcc_resolved": str(nvcc.resolve()),
+    "nvcc_sha256": nvcc_sha,
+    "nvcc_version": nvcc_version,
 }
 print(json.dumps(document, sort_keys=True, separators=(",", ":")))
 PY
@@ -279,9 +347,61 @@ assert_runtime_provenance_matches() {
   cmp \
     "${RUN_ROOT}/provenance/cache-registered-ready.sha256" \
     "${RUN_ROOT}/provenance/cache-${label}.sha256"
+  cmp \
+    "${RUN_ROOT}/provenance/gpu-policy-registered-ready.csv" \
+    "${RUN_ROOT}/provenance/gpu-policy-${label}.csv"
+}
+
+assert_gpu_processes_owned_by() {
+  local label=$1
+  local allowed_root_pid=${2:-}
+  python3 - \
+    "${RUN_ROOT}/provenance/gpu-processes-${label}.csv" \
+    "${allowed_root_pid}" <<'PY'
+from pathlib import Path
+import sys
+
+process_file = Path(sys.argv[1])
+allowed_root = int(sys.argv[2]) if sys.argv[2] else None
+pids = sorted(
+    {
+        int(line.split(",", 1)[0].strip())
+        for line in process_file.read_text().splitlines()
+        if line.strip()
+    }
+)
+
+def descends_from(pid, root):
+    seen = set()
+    while pid > 1 and pid not in seen:
+        if pid == root:
+            return True
+        seen.add(pid)
+        stat_path = Path(f"/proc/{pid}/stat")
+        if not stat_path.is_file():
+            raise RuntimeError(f"GPU process {pid} disappeared during ownership audit")
+        stat = stat_path.read_text()
+        close_paren = stat.rfind(")")
+        if close_paren < 0:
+            raise RuntimeError(f"cannot parse {stat_path}")
+        fields_after_comm = stat[close_paren + 2 :].split()
+        pid = int(fields_after_comm[1])
+    return pid == root
+
+if allowed_root is None:
+    if pids:
+        raise RuntimeError(f"unexpected active GPU processes: {pids}")
+else:
+    foreign = [pid for pid in pids if not descends_from(pid, allowed_root)]
+    if foreign:
+        raise RuntimeError(
+            f"GPU processes outside server tree {allowed_root}: {foreign}"
+        )
+PY
 }
 
 record_runtime_provenance registered-ready
+assert_gpu_processes_owned_by registered-ready
 ```
 
 Then use the verified B200 FP8 high-throughput topology. Each server restart
@@ -338,6 +458,7 @@ done
 test "${SERVER_READY}" = 1
 record_runtime_provenance "${SERIES}-${ROLE}-ready"
 assert_runtime_provenance_matches "${SERIES}-${ROLE}-ready"
+assert_gpu_processes_owned_by "${SERIES}-${ROLE}-ready" "${SERVER_PID}"
 
 for LOCAL_M in 16 32; do
   GLOBAL_CONCURRENCY=$((LOCAL_M * 8))
@@ -367,6 +488,7 @@ kill -TERM "${SERVER_PID}"
 wait "${SERVER_PID}" || test "$?" = 143
 record_runtime_provenance "${SERIES}-${ROLE}-stopped"
 assert_runtime_provenance_matches "${SERIES}-${ROLE}-stopped"
+assert_gpu_processes_owned_by "${SERIES}-${ROLE}-stopped"
 trap - EXIT INT TERM
 ```
 
@@ -412,10 +534,15 @@ PY
 done
 record_runtime_provenance final
 assert_runtime_provenance_matches final
+assert_gpu_processes_owned_by final
 ```
 
-Reject a UUID change, competing process, clock-policy change, cache mutation,
-or non-P0 timing interval.
+The raw current-clock snapshots remain diagnostic because load changes current
+clocks. The exact-comparison policy snapshots bind UUIDs, driver, persistence,
+compute/MIG modes, application/max clocks, and power limits. The process-tree
+check rejects every active GPU process outside the timed server and requires
+an empty compute-process set before and after the restart series. Reject a
+policy mismatch, competing process, cache mutation, or non-P0 timing interval.
 
 ## Acceptance
 
