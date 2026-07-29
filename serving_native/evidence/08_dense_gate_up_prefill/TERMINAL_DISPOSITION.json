@@ -1,0 +1,114 @@
+{
+  "correctness_fault_graph_binary_gates_passed": true,
+  "ncu_executed": false,
+  "ncu_reason": "The large, stable stock-to-candidate regressions answered the terminal question; no concrete profiler question remained.",
+  "performance_lanes": {
+    "b1_apply": {
+      "passed": false,
+      "series": [
+        {
+          "ab_median_speedup": 0.5007678322409226,
+          "all_finite": true,
+          "ba_median_speedup": 0.5555409592169593,
+          "contract": "finite_pooled_order_balanced_ab_ba_v1",
+          "order_balanced_speedup": 0.5274438755622436,
+          "pair_count": 10,
+          "pooled_speedup": 0.5360990058716736
+        },
+        {
+          "ab_median_speedup": 0.49122110156831644,
+          "all_finite": true,
+          "ba_median_speedup": 0.5008628969687702,
+          "contract": "finite_pooled_order_balanced_ab_ba_v1",
+          "order_balanced_speedup": 0.49601857221650225,
+          "pair_count": 10,
+          "pooled_speedup": 0.5156482922106812
+        },
+        {
+          "ab_median_speedup": 0.5323138282144546,
+          "all_finite": true,
+          "ba_median_speedup": 0.49846071859310576,
+          "contract": "finite_pooled_order_balanced_ab_ba_v1",
+          "order_balanced_speedup": 0.5151092440723852,
+          "pair_count": 10,
+          "pooled_speedup": 0.5177685015999384
+        }
+      ]
+    },
+    "b1_leaf": {
+      "passed": false,
+      "series": [
+        {
+          "ab_median_speedup": 0.4238315478279601,
+          "all_finite": true,
+          "ba_median_speedup": 0.4323136796142876,
+          "contract": "finite_pooled_order_balanced_ab_ba_v1",
+          "order_balanced_speedup": 0.4280516043400893,
+          "pair_count": 10,
+          "pooled_speedup": 0.4292690843774085
+        },
+        {
+          "ab_median_speedup": 0.4532270883517149,
+          "all_finite": true,
+          "ba_median_speedup": 0.4635012779739884,
+          "contract": "finite_pooled_order_balanced_ab_ba_v1",
+          "order_balanced_speedup": 0.45833539538579127,
+          "pair_count": 10,
+          "pooled_speedup": 0.45479145776182744
+        },
+        {
+          "ab_median_speedup": 0.43193167810388905,
+          "all_finite": true,
+          "ba_median_speedup": 0.44802630465383253,
+          "contract": "finite_pooled_order_balanced_ab_ba_v1",
+          "order_balanced_speedup": 0.439905391651221,
+          "pair_count": 10,
+          "pooled_speedup": 0.43774648192424664
+        }
+      ]
+    },
+    "b2_enlarged": {
+      "passed": false,
+      "series": [
+        {
+          "ab_median_speedup": 0.7254949600221096,
+          "all_finite": true,
+          "ba_median_speedup": 0.7545522484970256,
+          "contract": "finite_pooled_order_balanced_ab_ba_v1",
+          "order_balanced_speedup": 0.7398809724259319,
+          "pair_count": 10,
+          "pooled_speedup": 0.7511323452809171
+        },
+        {
+          "ab_median_speedup": 0.7211135695008946,
+          "all_finite": true,
+          "ba_median_speedup": 0.7457711698662927,
+          "contract": "finite_pooled_order_balanced_ab_ba_v1",
+          "order_balanced_speedup": 0.733338741873863,
+          "pair_count": 10,
+          "pooled_speedup": 0.7376383824496212
+        },
+        {
+          "ab_median_speedup": 0.7265145727309349,
+          "all_finite": true,
+          "ba_median_speedup": 0.7721967859450154,
+          "contract": "finite_pooled_order_balanced_ab_ba_v1",
+          "order_balanced_speedup": 0.7490074886174665,
+          "pair_count": 10,
+          "pooled_speedup": 0.7425179329407443
+        }
+      ]
+    }
+  },
+  "performance_predecessor_gate_passed": false,
+  "production_default": "off",
+  "promotion_lane_reason": "The Task08 staged contract vetoes downstream promotional timing after any mandatory leaf/enlarged predecessor failure; production prefill is eager, so graph timing is nonpromotional.",
+  "promotion_lanes_not_run": [
+    "standalone_shared_prefix_containing_region_eager",
+    "production_overlap_critical_path",
+    "graph_performance"
+  ],
+  "reason": "All three production-PDL mandatory predecessor timing lanes failed the 1.03 four-estimator gate in every independent series.",
+  "schema": "task08_terminal_disposition_v1",
+  "terminal_disposition": "no-replacement"
+}

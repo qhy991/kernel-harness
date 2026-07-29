@@ -1,0 +1,4813 @@
+{
+  "abi": {
+    "passed": true,
+    "tensors": {
+      "weight_fp8": {
+        "dtype": "torch.float8_e4m3fn",
+        "shape": [
+          4096,
+          6144
+        ],
+        "storage_offset": 0,
+        "stride": [
+          6144,
+          1
+        ]
+      },
+      "weight_scale": {
+        "dtype": "torch.int32",
+        "shape": [
+          4096,
+          12
+        ],
+        "storage_offset": 0,
+        "stride": [
+          1,
+          4096
+        ]
+      },
+      "x_bf16": {
+        "dtype": "torch.bfloat16",
+        "shape": [
+          4096,
+          6144
+        ],
+        "storage_offset": 0,
+        "stride": [
+          6144,
+          1
+        ]
+      },
+      "x_fp8": {
+        "dtype": "torch.float8_e4m3fn",
+        "shape": [
+          4096,
+          6144
+        ],
+        "storage_offset": 0,
+        "stride": [
+          6144,
+          1
+        ]
+      },
+      "x_scale": {
+        "dtype": "torch.int32",
+        "shape": [
+          4096,
+          12
+        ],
+        "storage_offset": 0,
+        "stride": [
+          1,
+          4096
+        ]
+      }
+    }
+  },
+  "artifacts": {
+    "b1_module": {
+      "build": {
+        "build_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/cutlass/build",
+        "build_fingerprint": "a4ab867c064636314c8745433d20f169d22a806ba4b3c88d8441ed81ced2d1d0",
+        "builder_sha256": "2bda7e9932c9d086e303569a4f79f30a7751006fb8b184613e8be2f0a5202665",
+        "cache_root": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/cutlass",
+        "cuda_version": "13.0",
+        "cutlass": {
+          "required_artifacts": {
+            "include/cute/arch/copy_sm100.hpp": "43f813e1e4541bc682112e7791a9e38d44cabbbd90875858d249b9c79df4c50e",
+            "include/cute/atom/mma_traits_sm100.hpp": "06f6ac58f8e3672b9b41bcb47e2e47c78bb8ddb2a26c68d5fb584dfc64f12631",
+            "include/cutlass/gemm/collective/sm100_blockscaled_mma_warpspecialized.hpp": "6ff8e3a43b8cd560db7b332e45c3236adcbaa98bcdafe45544dcc59e62dbc3ed",
+            "tools/util/include/cutlass/util/packed_stride.hpp": "ca7f6b722a87848a53730cf8049991dcd781a5d79b37d7cda683ab6367710650"
+          },
+          "root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/cutlass",
+          "version": "4.2.1",
+          "version_header_sha256": "471048c340f3a7d8b2bc1618919fd4368c05f357755e2445c34fda652182783d"
+        },
+        "expected_sglang_head": "32165c92ec2a80e46db99e27430c4b7554379d9a",
+        "module_name": "task08_cutlass_b1_a4ab867c06463631",
+        "module_path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/cutlass/build/task08_cutlass_b1_a4ab867c06463631.so",
+        "module_sha256": "2d7981463e1db5368443c6bf7788a955a5e499391a449a25715932626436bdb7",
+        "portfolio": {
+          "cluster": [
+            2,
+            1,
+            1
+          ],
+          "launch_with_pdl": true,
+          "overall_two_cta_tiles": [
+            [
+              256,
+              128,
+              128
+            ],
+            [
+              256,
+              256,
+              128
+            ]
+          ],
+          "per_cta_tiles": [
+            [
+              128,
+              128,
+              128
+            ],
+            [
+              128,
+              256,
+              128
+            ]
+          ],
+          "physical_transpose": false,
+          "scale_abi": "production packed int32 UE8M0 K128",
+          "scale_workspace": false,
+          "tail_strategy": "exact-divisible M4096/N4096/K6144; direct BF16 store"
+        },
+        "schema": "task08_cutlass_b1_build_v1",
+        "sglang_root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang",
+        "source": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/kernel-harness/serving_native/candidates/task08_cutlass_packed_k128.cu",
+        "source_sha256": "88db3b9e355e7e5874afad5ca0d7fef0d0f66c705215ac70066b538ab01d6f7c",
+        "torch_version": "2.11.0+cu130"
+      },
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/cutlass/build/task08_cutlass_b1_a4ab867c06463631.so",
+      "sha256": "2d7981463e1db5368443c6bf7788a955a5e499391a449a25715932626436bdb7"
+    },
+    "b2_module": {
+      "build": {
+        "build_fingerprint": "0c51d1519693befa06f895a0e777d0a31be57fc78af9204572fccf62612477f3",
+        "cuda_home": "/usr/local/cuda-13.2",
+        "cxx11_abi": 1,
+        "deep_gemm_root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52",
+        "extension": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/deep_gemm_build/0c51d1519693befa/deep_gemm/_C.so",
+        "extension_sha256": "cb4d25eaa662581a170a5d22410f4866196e3f1331d9dda4f26579ed11fea0fd",
+        "extra_cflags": [
+          "-std=c++17",
+          "-O3",
+          "-fPIC",
+          "-Wno-psabi",
+          "-Wno-deprecated-declarations",
+          "-D_GLIBCXX_USE_CXX11_ABI=1"
+        ],
+        "extra_include_paths": [
+          "/usr/local/cuda-13.2/include",
+          "/home/qinhaiyan/miniconda3/envs/sglang/include/python3.12",
+          "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include",
+          "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include",
+          "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/deep_gemm/include",
+          "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/cutlass/include",
+          "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/fmt/include",
+          "/usr/local/cuda-13.2/include/cccl"
+        ],
+        "extra_ldflags": [
+          "-L/usr/local/cuda-13.2/lib64",
+          "-L/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib",
+          "-lcudart",
+          "-lnvrtc",
+          "-lcublasLt",
+          "-lcublas",
+          "-ltorch",
+          "-ltorch_cpu",
+          "-lc10",
+          "-lc10_cuda",
+          "-ltorch_cuda"
+        ],
+        "package": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/deep_gemm_build/0c51d1519693befa/deep_gemm",
+        "schema": "task08_deep_gemm_build_v1",
+        "sglang_head": "32165c92ec2a80e46db99e27430c4b7554379d9a",
+        "sglang_root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang",
+        "source_hashes": {
+          "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/kernel-harness/serving_native/task08_build_deep_gemm.py": "16959d2c2b8c4b5d104b7c59d934b77552f4e88c3f7103b246a7e3d9f57f558f",
+          "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/csrc/apis/gemm.hpp": "11a20601361df092026e0eb1788cba824fa47173d081234edff013ff6c2e7443",
+          "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/csrc/jit_kernels/impls/sm100_fp8_fp4_gemm_1d1d.hpp": "c4b9024adc22968a444b7d71214b5c16b6f2073c5876e185e03bafb0ae38e290",
+          "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/csrc/tvm_ffi_api.cpp": "53a87ea771712e0ab754fb4192d23077f10337b478707ae4ef3852ee067f79f7",
+          "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/deep_gemm/include/deep_gemm/epilogue/sm100_store_cd_swap_ab.cuh": "c4fb577abed8e515f99b32a703e6e0352bceda8f852d3f2746ac227103797a3f",
+          "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh": "1fbd9fe34031a4757a780e6f29de9c62357e2fe26b15de532ce6107465d9c570",
+          "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/sgl_deep_gemm/VERSION": "8a3dad16d348c163566a456fcf650d85d7aeeda5e53d01ee1fa8dc15212915a7",
+          "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/sgl_deep_gemm/__init__.py": "a1127e0c0b9a49f886034b78b2027dad4fba035db2f66a426e98e3d2298dddaa",
+          "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/sgl_deep_gemm/cuda_helpers.py": "6afbea22f11214c1ff2431877ccff1f1b79b115c78d64f423df9681686700c5c"
+        },
+        "torch_cuda_version": "13.0",
+        "torch_version": "2.11.0+cu130",
+        "tvm_ffi_cuda_arch_list": "10.0"
+      },
+      "extension_path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/deep_gemm_build/0c51d1519693befa/deep_gemm/_C.so",
+      "extension_sha256": "cb4d25eaa662581a170a5d22410f4866196e3f1331d9dda4f26579ed11fea0fd",
+      "init_path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/deep_gemm_build/0c51d1519693befa/deep_gemm/__init__.py",
+      "init_sha256": "a1127e0c0b9a49f886034b78b2027dad4fba035db2f66a426e98e3d2298dddaa",
+      "module": "_task08_staged_deep_gemm"
+    },
+    "stock": {
+      "extension_path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/a1_current_source/deep_gemm/_C.so",
+      "extension_sha256": "ff0c4707948ba260826499514e505634eb0f081de89b8fd280139687667ee6a5",
+      "init_path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/a1_current_source/deep_gemm/__init__.py",
+      "init_sha256": "cb7c8a86e28590033afca3d80b5bc94f2ae5afe739bc51512e0a98fd502e4152",
+      "module": "deep_gemm"
+    }
+  },
+  "call_counts": {
+    "b1_apply:candidate": 41,
+    "b1_apply:identity_candidate": 41,
+    "b1_apply:identity_reference": 41,
+    "b1_apply:reference": 41,
+    "b1_leaf:candidate": 41,
+    "b1_leaf:identity_candidate": 41,
+    "b1_leaf:identity_reference": 41,
+    "b1_leaf:reference": 41,
+    "b2_enlarged:candidate": 41,
+    "b2_enlarged:identity_candidate": 41,
+    "b2_enlarged:identity_reference": 41,
+    "b2_enlarged:reference": 41
+  },
+  "candidate_selection": {
+    "b1_variant": "256",
+    "explicit": true,
+    "fallback_to_stock": false,
+    "post_selection_errors_propagate": true
+  },
+  "dimensions": {
+    "fused_n": 2048,
+    "k": 6144,
+    "m": 4096,
+    "merged_n": 4096
+  },
+  "environment": {
+    "clock_final": {
+      "physical_cuda_visible_devices": "2",
+      "query": [
+        "nvidia-smi",
+        "-i",
+        "2",
+        "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+        "--format=csv,noheader,nounits"
+      ],
+      "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 240.56"
+    },
+    "cuda_visible_devices": "2",
+    "device_capability": [
+      10,
+      0
+    ],
+    "device_name": "NVIDIA B200",
+    "dg_jit_cache_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/deepgemm",
+    "python": "/home/qinhaiyan/miniconda3/envs/sglang/bin/python",
+    "python_version": "3.12.13 | packaged by Anaconda, Inc. | (main, Jul  9 2026, 14:38:16) [GCC 14.3.0]",
+    "sglang_root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang",
+    "task08_deepgemm_package": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/deep_gemm_build/0c51d1519693befa/deep_gemm",
+    "timestamp_unix": 1785328447.0743341,
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "torch_extensions_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/torch_extensions"
+  },
+  "execution": {
+    "build_and_jit_before_timing": true,
+    "cuda_event_boundary": "one Python boundary invocation, submission through device completion",
+    "output_poison_outside_timing": true,
+    "production_pdl": {
+      "after_initialization": [
+        true,
+        true
+      ],
+      "before_initialization": [
+        false,
+        false
+      ],
+      "initialization_only": true,
+      "performance_sweep_or_toggle": false,
+      "source": "sglang.srt.environ.SGLANG_DEEPGEMM_PDL=EnvBool(True); update_deep_gemm_config calls set_pdl(True)"
+    },
+    "repeat_pairs": 10,
+    "same_logical_device": true,
+    "same_nondefault_stream": true,
+    "same_process": true,
+    "series_count": 3,
+    "series_initial_orders": [
+      "AB",
+      "BA",
+      "AB"
+    ],
+    "warmup_pairs": 3
+  },
+  "identity_controls": {
+    "b1_apply": {
+      "every_series_passes_3pct": false,
+      "execution_mode": "eager",
+      "identity_control": true,
+      "identity_control_forced_non_win": true,
+      "lane": "b1_apply:identity",
+      "metadata": {
+        "boundary": "bf16_caller_quantize_plus_gate_up_apply",
+        "candidate": "same stock callable with disjoint output",
+        "candidate_kernel_allocation": false,
+        "candidate_variant": "256",
+        "reference": "production BF16 quantizer + current-source DeepGEMM nk",
+        "same_quantizer": true,
+        "scale_transform_inside_target": false,
+        "shape": [
+          4096,
+          4096,
+          6144
+        ]
+      },
+      "performance_gate_passed": false,
+      "post_timing_correctness": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "pre_timing_correctness": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "series": [
+        {
+          "candidate": {
+            "max_ms": 0.16828800737857819,
+            "median_ms": 0.12028799951076508,
+            "min_ms": 0.1130559965968132
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 237.93"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 236.29"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 1.059287469855334,
+            "all_finite": true,
+            "ba_median_speedup": 1.0265556054569782,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0427931194490752,
+            "pair_count": 10,
+            "pooled_speedup": 1.0320564254134865
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.3282560110092163,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.16828800737857819,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12291199713945389,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12617599964141846,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11692799627780914,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.11692799627780914,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12537600100040436,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11779200285673141,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12464000284671783,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.11766400188207626,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1130559965968132,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12364800274372101,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11510399729013443,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1247360035777092,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.11737599968910217,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.115167997777462,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.13449600338935852,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.11609599739313126,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.13094399869441986,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.14115199446678162,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.3282560110092163,
+            "median_ms": 0.12414400279521942,
+            "min_ms": 0.11510399729013443
+          },
+          "repeat": 10,
+          "series_id": "b1_apply:identity:series-01",
+          "series_index": 0,
+          "start_order": "AB",
+          "warmup_pairs": 3
+        },
+        {
+          "candidate": {
+            "max_ms": 0.35923200845718384,
+            "median_ms": 0.1260639987885952,
+            "min_ms": 0.11539199948310852
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 240.19"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 238.44"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 1.0447389760223023,
+            "all_finite": true,
+            "ba_median_speedup": 0.9027675197213194,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9711624035864674,
+            "pair_count": 10,
+            "pooled_speedup": 0.9743622400997256
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.35923200845718384,
+              "order": "BA",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1520960032939911,
+              "order": "BA",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1820479929447174,
+              "order": "AB",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.14291200041770935,
+              "order": "AB",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.13065600395202637,
+              "order": "BA",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11795199662446976,
+              "order": "BA",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11692799627780914,
+              "order": "AB",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1302720010280609,
+              "order": "AB",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.11599999666213989,
+              "order": "BA",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.14767999947071075,
+              "order": "BA",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12105599790811539,
+              "order": "AB",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.11587200313806534,
+              "order": "AB",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.13648000359535217,
+              "order": "BA",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12025599926710129,
+              "order": "BA",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11523199826478958,
+              "order": "AB",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12185599654912949,
+              "order": "AB",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.11628799885511398,
+              "order": "BA",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12867200374603271,
+              "order": "BA",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12460800260305405,
+              "order": "AB",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.11539199948310852,
+              "order": "AB",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.1820479929447174,
+            "median_ms": 0.12283200025558472,
+            "min_ms": 0.11523199826478958
+          },
+          "repeat": 10,
+          "series_id": "b1_apply:identity:series-02",
+          "series_index": 1,
+          "start_order": "BA",
+          "warmup_pairs": 3
+        },
+        {
+          "candidate": {
+            "max_ms": 0.15775999426841736,
+            "median_ms": 0.11897599697113037,
+            "min_ms": 0.11296000331640244
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 239.23"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 240.25"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 1.0368932267078774,
+            "all_finite": true,
+            "ba_median_speedup": 1.0033993932552328,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0200088404269567,
+            "pair_count": 10,
+            "pooled_speedup": 0.9908553226163602
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.3113600015640259,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.15775999426841736,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.15190400183200836,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11615999788045883,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11580800265073776,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.13743999600410461,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1170239970088005,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12860800325870514,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11961600184440613,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.11535999923944473,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.11401599645614624,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12176000326871872,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11327999830245972,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12092799693346024,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.11296000331640244,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11334399878978729,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.13180799782276154,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1149120032787323,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12940800189971924,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11574400216341019,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.3113600015640259,
+            "median_ms": 0.11788799986243248,
+            "min_ms": 0.11327999830245972
+          },
+          "repeat": 10,
+          "series_id": "b1_apply:identity:series-03",
+          "series_index": 2,
+          "start_order": "AB",
+          "warmup_pairs": 3
+        }
+      ],
+      "series_gate_contract": "all_four_estimates_each_series_gte_1p03_v1",
+      "threshold": 1.03
+    },
+    "b1_leaf": {
+      "every_series_passes_3pct": false,
+      "execution_mode": "eager",
+      "identity_control": true,
+      "identity_control_forced_non_win": true,
+      "lane": "b1_leaf:identity",
+      "metadata": {
+        "allocation_inside_target": false,
+        "boundary": "prequantized_packed_gate_up_leaf",
+        "candidate": "same stock callable with disjoint output",
+        "candidate_variant": "256",
+        "reference": "current-source DeepGEMM compiled_dims=nk",
+        "scale_transform_inside_target": false,
+        "shape": [
+          4096,
+          4096,
+          6144
+        ]
+      },
+      "performance_gate_passed": false,
+      "post_timing_correctness": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "pre_timing_correctness": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "series": [
+        {
+          "candidate": {
+            "max_ms": 0.0939520001411438,
+            "median_ms": 0.08054400235414505,
+            "min_ms": 0.07859200239181519
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 217.38"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 41, 216.05"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 1.0325784360348933,
+            "all_finite": true,
+            "ba_median_speedup": 0.9971808082289456,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0147252827268352,
+            "pair_count": 10,
+            "pooled_speedup": 1.0198648842280416
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.14537599682807922,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.0939520001411438,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08361600339412689,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08064000308513641,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08144000172615051,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.084927998483181,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08060800284147263,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08019199967384338,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08352000266313553,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08054400235414505,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.07945600152015686,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.07923199981451035,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08316799998283386,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08054400235414505,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08054400235414505,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08374399691820145,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08003199845552444,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.07919999957084656,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.07859200239181519,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08284799754619598,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.14537599682807922,
+            "median_ms": 0.08214399963617325,
+            "min_ms": 0.07923199981451035
+          },
+          "repeat": 10,
+          "series_id": "b1_leaf:identity:series-01",
+          "series_index": 0,
+          "start_order": "AB",
+          "warmup_pairs": 3
+        },
+        {
+          "candidate": {
+            "max_ms": 0.1582079976797104,
+            "median_ms": 0.08139200136065483,
+            "min_ms": 0.08006399869918823
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 220.24"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 217.70"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 1.0031961889818362,
+            "all_finite": true,
+            "ba_median_speedup": 0.9716583319660144,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.98730133982526,
+            "pair_count": 10,
+            "pooled_speedup": 0.9994102569700555
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1582079976797104,
+              "order": "BA",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0904960036277771,
+              "order": "BA",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0809599980711937,
+              "order": "AB",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08160000294446945,
+              "order": "AB",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08006399869918823,
+              "order": "BA",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08537600189447403,
+              "order": "BA",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.07952000200748444,
+              "order": "AB",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08048000186681747,
+              "order": "AB",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08355200290679932,
+              "order": "BA",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08118399977684021,
+              "order": "BA",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08035200089216232,
+              "order": "AB",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08009599894285202,
+              "order": "AB",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08390399813652039,
+              "order": "BA",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08137600123882294,
+              "order": "BA",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09670399874448776,
+              "order": "AB",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08153600245714188,
+              "order": "AB",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08079999685287476,
+              "order": "BA",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08131200075149536,
+              "order": "BA",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08483199775218964,
+              "order": "AB",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08124800026416779,
+              "order": "AB",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.09670399874448776,
+            "median_ms": 0.08134400099515915,
+            "min_ms": 0.07952000200748444
+          },
+          "repeat": 10,
+          "series_id": "b1_leaf:identity:series-02",
+          "series_index": 1,
+          "start_order": "BA",
+          "warmup_pairs": 3
+        },
+        {
+          "candidate": {
+            "max_ms": 0.08774399757385254,
+            "median_ms": 0.0825439989566803,
+            "min_ms": 0.07993599772453308
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 224.20"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 221.04"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 1.0173947087051844,
+            "all_finite": true,
+            "ba_median_speedup": 0.9853985598496505,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.001268835406727,
+            "pair_count": 10,
+            "pooled_speedup": 0.9945725953229156
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1568319946527481,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08774399757385254,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08745600283145905,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08195199817419052,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0801599994301796,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08489599823951721,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08150400221347809,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08224000036716461,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08009599894285202,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08403199911117554,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08230400085449219,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08035200089216232,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08422400057315826,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08278399705886841,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.08108799904584885,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0799039974808693,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08265600353479385,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.081216000020504,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.07993599772453308,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08476799726486206,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.1568319946527481,
+            "median_ms": 0.08209599927067757,
+            "min_ms": 0.0799039974808693
+          },
+          "repeat": 10,
+          "series_id": "b1_leaf:identity:series-03",
+          "series_index": 2,
+          "start_order": "AB",
+          "warmup_pairs": 3
+        }
+      ],
+      "series_gate_contract": "all_four_estimates_each_series_gte_1p03_v1",
+      "threshold": 1.03
+    },
+    "b2_enlarged": {
+      "every_series_passes_3pct": false,
+      "execution_mode": "eager",
+      "identity_control": true,
+      "identity_control_forced_non_win": true,
+      "lane": "b2_enlarged:identity",
+      "metadata": {
+        "boundary": "prequantized_gate_up_plus_exact_swiglu",
+        "candidate": "same stock callable with disjoint output",
+        "candidate_activation_helper": false,
+        "candidate_allocation": false,
+        "candidate_bf16_n4096_intermediate": false,
+        "reference": "current-source DeepGEMM nk BF16 N4096 + stock sgl_kernel unclamped SwiGLU",
+        "shape": [
+          4096,
+          2048,
+          6144
+        ]
+      },
+      "performance_gate_passed": false,
+      "post_timing_correctness": {
+        "abs_tol": 0.00149375,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "pre_timing_correctness": {
+        "abs_tol": 0.00149375,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "series": [
+        {
+          "candidate": {
+            "max_ms": 0.1072319969534874,
+            "median_ms": 0.09576000273227692,
+            "min_ms": 0.09232000261545181
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 243.37"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 243.84"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 1.0020256737841418,
+            "all_finite": true,
+            "ba_median_speedup": 0.9924914897617292,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9972471878895038,
+            "pair_count": 10,
+            "pooled_speedup": 0.9948203450017078
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.19430400431156158,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1072319969534874,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.0963520035147667,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1016639992594719,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09497600048780441,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09478399902582169,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09638399630784988,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.095551997423172,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09446399658918381,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09843199700117111,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09375999867916107,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09305600076913834,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0966079980134964,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09516800194978714,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09232000261545181,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09920000284910202,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09388799965381622,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09430400282144547,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09795200079679489,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09408000111579895,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.19430400431156158,
+            "median_ms": 0.0952639989554882,
+            "min_ms": 0.09305600076913834
+          },
+          "repeat": 10,
+          "series_id": "b2_enlarged:identity:series-01",
+          "series_index": 0,
+          "start_order": "AB",
+          "warmup_pairs": 3
+        },
+        {
+          "candidate": {
+            "max_ms": 0.163455992937088,
+            "median_ms": 0.09643200039863586,
+            "min_ms": 0.09398400038480759
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 243.11"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 243.89"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 0.9771220726621537,
+            "all_finite": true,
+            "ba_median_speedup": 1.0373737079957257,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0067972723850653,
+            "pair_count": 10,
+            "pooled_speedup": 1.002322859418349
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.163455992937088,
+              "order": "BA",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11027199774980545,
+              "order": "BA",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09750399738550186,
+              "order": "AB",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.0963520035147667,
+              "order": "AB",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09504000097513199,
+              "order": "BA",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09859199821949005,
+              "order": "BA",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09436800330877304,
+              "order": "AB",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09827200323343277,
+              "order": "AB",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09481599926948547,
+              "order": "BA",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09513600170612335,
+              "order": "BA",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09430400282144547,
+              "order": "AB",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09651199728250504,
+              "order": "AB",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09398400038480759,
+              "order": "BA",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0979200005531311,
+              "order": "BA",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0944959968328476,
+              "order": "AB",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09657599776983261,
+              "order": "AB",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09452799707651138,
+              "order": "BA",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09923200309276581,
+              "order": "BA",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0958079993724823,
+              "order": "AB",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.10003200173377991,
+              "order": "AB",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.11027199774980545,
+            "median_ms": 0.09665599837899208,
+            "min_ms": 0.09430400282144547
+          },
+          "repeat": 10,
+          "series_id": "b2_enlarged:identity:series-02",
+          "series_index": 1,
+          "start_order": "BA",
+          "warmup_pairs": 3
+        },
+        {
+          "candidate": {
+            "max_ms": 0.11097600311040878,
+            "median_ms": 0.09638400003314018,
+            "min_ms": 0.09347199648618698
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 240.57"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 241.37"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 1.0412022962558851,
+            "all_finite": true,
+            "ba_median_speedup": 0.9950494672904069,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0178643280078965,
+            "pair_count": 10,
+            "pooled_speedup": 1.0044820671898065
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1711360067129135,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.11097600311040878,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09622400254011154,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09622400254011154,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09865599870681763,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.0947519987821579,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1085439994931221,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09657599776983261,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09359999746084213,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09641599655151367,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09696000069379807,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09647999703884125,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.10860799998044968,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.0963520035147667,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09391999989748001,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0942080020904541,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09705600142478943,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.09347199648618698,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.10454399883747101,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0979200005531311,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.1711360067129135,
+            "median_ms": 0.09681599959731102,
+            "min_ms": 0.09359999746084213
+          },
+          "repeat": 10,
+          "series_id": "b2_enlarged:identity:series-03",
+          "series_index": 2,
+          "start_order": "AB",
+          "warmup_pairs": 3
+        }
+      ],
+      "series_gate_contract": "all_four_estimates_each_series_gte_1p03_v1",
+      "threshold": 1.03
+    }
+  },
+  "identity_controls_neutral": true,
+  "lanes": {
+    "b1_apply": {
+      "every_series_passes_3pct": false,
+      "execution_mode": "eager",
+      "identity_control": false,
+      "identity_control_forced_non_win": false,
+      "lane": "b1_apply",
+      "metadata": {
+        "boundary": "bf16_caller_quantize_plus_gate_up_apply",
+        "candidate": "same production BF16 quantizer + CUTLASS 4.2.1 two-SM packed-scale gate-up",
+        "candidate_kernel_allocation": false,
+        "candidate_variant": "256",
+        "reference": "production BF16 quantizer + current-source DeepGEMM nk",
+        "same_quantizer": true,
+        "scale_transform_inside_target": false,
+        "shape": [
+          4096,
+          4096,
+          6144
+        ]
+      },
+      "performance_gate_passed": false,
+      "post_timing_correctness": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "pre_timing_correctness": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "series": [
+        {
+          "candidate": {
+            "max_ms": 0.29583999514579773,
+            "median_ms": 0.24953600019216537,
+            "min_ms": 0.23891200125217438
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 228.24"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 226.90"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 0.5007678322409226,
+            "all_finite": true,
+            "ba_median_speedup": 0.5555409592169593,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.5274438755622436,
+            "pair_count": 10,
+            "pooled_speedup": 0.5360990058716736
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.35574400424957275,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.29583999514579773,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2632000148296356,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.15113599598407745,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1356479972600937,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2708800137042999,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24265600740909576,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1305920034646988,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12947200238704681,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.23891200125217438,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24342399835586548,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.13523200154304504,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12479999661445618,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2502399981021881,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24076800048351288,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.14054399728775024,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12284799665212631,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2535359859466553,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24883200228214264,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.13232000172138214,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.35574400424957275,
+            "median_ms": 0.1337760016322136,
+            "min_ms": 0.12284799665212631
+          },
+          "repeat": 10,
+          "series_id": "b1_apply:series-01",
+          "series_index": 0,
+          "start_order": "AB",
+          "warmup_pairs": 3
+        },
+        {
+          "candidate": {
+            "max_ms": 0.43775999546051025,
+            "median_ms": 0.24692799896001816,
+            "min_ms": 0.23792000114917755
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 231.05"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 228.73"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 0.49122110156831644,
+            "all_finite": true,
+            "ba_median_speedup": 0.5008628969687702,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.49601857221650225,
+            "pair_count": 10,
+            "pooled_speedup": 0.5156482922106812
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.43775999546051025,
+              "order": "BA",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.21078400313854218,
+              "order": "BA",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.13158400356769562,
+              "order": "AB",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.25945600867271423,
+              "order": "AB",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.23792000114917755,
+              "order": "BA",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1334719955921173,
+              "order": "BA",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11907199770212173,
+              "order": "AB",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24486400187015533,
+              "order": "AB",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24806399643421173,
+              "order": "BA",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1295360028743744,
+              "order": "BA",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12089599668979645,
+              "order": "AB",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24579200148582458,
+              "order": "AB",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.25046399235725403,
+              "order": "BA",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12511999905109406,
+              "order": "BA",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11907199770212173,
+              "order": "AB",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24240000545978546,
+              "order": "AB",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2595840096473694,
+              "order": "BA",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1300159990787506,
+              "order": "BA",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11683200299739838,
+              "order": "AB",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2433920055627823,
+              "order": "AB",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.21078400313854218,
+            "median_ms": 0.12732800096273422,
+            "min_ms": 0.11683200299739838
+          },
+          "repeat": 10,
+          "series_id": "b1_apply:series-02",
+          "series_index": 1,
+          "start_order": "BA",
+          "warmup_pairs": 3
+        },
+        {
+          "candidate": {
+            "max_ms": 0.2831040024757385,
+            "median_ms": 0.2417760044336319,
+            "min_ms": 0.23907199501991272
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 233.51"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 231.23"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 0.5323138282144546,
+            "all_finite": true,
+            "ba_median_speedup": 0.49846071859310576,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.5151092440723852,
+            "pair_count": 10,
+            "pooled_speedup": 0.5177685015999384
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.3158400058746338,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2831040024757385,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2544640004634857,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1377280056476593,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.13260799646377563,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2415360063314438,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2422720044851303,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12054400146007538,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12809599936008453,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24063999950885773,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24201600253582,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12121599912643433,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12566399574279785,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2391359955072403,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.23907199501991272,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1191679984331131,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12470400333404541,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24076800048351288,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24432000517845154,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11993599683046341,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.3158400058746338,
+            "median_ms": 0.12518399953842163,
+            "min_ms": 0.1191679984331131
+          },
+          "repeat": 10,
+          "series_id": "b1_apply:series-03",
+          "series_index": 2,
+          "start_order": "AB",
+          "warmup_pairs": 3
+        }
+      ],
+      "series_gate_contract": "all_four_estimates_each_series_gte_1p03_v1",
+      "threshold": 1.03
+    },
+    "b1_leaf": {
+      "every_series_passes_3pct": false,
+      "execution_mode": "eager",
+      "identity_control": false,
+      "identity_control_forced_non_win": false,
+      "lane": "b1_leaf",
+      "metadata": {
+        "allocation_inside_target": false,
+        "boundary": "prequantized_packed_gate_up_leaf",
+        "candidate": "CUTLASS 4.2.1 two-SM packed-scale gate-up",
+        "candidate_variant": "256",
+        "reference": "current-source DeepGEMM compiled_dims=nk",
+        "scale_transform_inside_target": false,
+        "shape": [
+          4096,
+          4096,
+          6144
+        ]
+      },
+      "performance_gate_passed": false,
+      "post_timing_correctness": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "pre_timing_correctness": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "series": [
+        {
+          "candidate": {
+            "max_ms": 0.24505600333213806,
+            "median_ms": 0.1998559981584549,
+            "min_ms": 0.1966720074415207
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 41, 209.19"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 41, 205.69"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 0.4238315478279601,
+            "all_finite": true,
+            "ba_median_speedup": 0.4323136796142876,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.4280516043400893,
+            "pair_count": 10,
+            "pooled_speedup": 0.4292690843774085
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1868479996919632,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.24505600333213806,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.19916799664497375,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.12256000190973282,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08502399921417236,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2006080001592636,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1966720074415207,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08502399921417236,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09504000097513199,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1998080015182495,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.20745599269866943,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08659200370311737,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08089599758386612,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1987520009279251,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.19952000677585602,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08656000345945358,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08163200318813324,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2009280025959015,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.19990399479866028,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08499199897050858,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.1868479996919632,
+            "median_ms": 0.08579200133681297,
+            "min_ms": 0.08089599758386612
+          },
+          "repeat": 10,
+          "series_id": "b1_leaf:series-01",
+          "series_index": 0,
+          "start_order": "AB",
+          "warmup_pairs": 3
+        },
+        {
+          "candidate": {
+            "max_ms": 0.22137600183486938,
+            "median_ms": 0.20102400332689285,
+            "min_ms": 0.19814400374889374
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 41, 212.61"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 41, 209.97"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 0.4532270883517149,
+            "all_finite": true,
+            "ba_median_speedup": 0.4635012779739884,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.45833539538579127,
+            "pair_count": 10,
+            "pooled_speedup": 0.45479145776182744
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.22137600183486938,
+              "order": "BA",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.15039999783039093,
+              "order": "BA",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09440000355243683,
+              "order": "AB",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.20822399854660034,
+              "order": "AB",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1998720020055771,
+              "order": "BA",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0944959968328476,
+              "order": "BA",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08560000360012054,
+              "order": "AB",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.20124800503253937,
+              "order": "AB",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.19814400374889374,
+              "order": "BA",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.091839998960495,
+              "order": "BA",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08489599823951721,
+              "order": "AB",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.20201599597930908,
+              "order": "AB",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1987839937210083,
+              "order": "BA",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0894400030374527,
+              "order": "BA",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09100800007581711,
+              "order": "AB",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.20080000162124634,
+              "order": "AB",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.19871999323368073,
+              "order": "BA",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09065599739551544,
+              "order": "BA",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1021760031580925,
+              "order": "AB",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.2040639966726303,
+              "order": "AB",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.15039999783039093,
+            "median_ms": 0.09142399951815605,
+            "min_ms": 0.08489599823951721
+          },
+          "repeat": 10,
+          "series_id": "b1_leaf:series-02",
+          "series_index": 1,
+          "start_order": "BA",
+          "warmup_pairs": 3
+        },
+        {
+          "candidate": {
+            "max_ms": 0.21833600103855133,
+            "median_ms": 0.1987999975681305,
+            "min_ms": 0.1945600062608719
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 41, 214.83"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 41, 213.35"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 0.43193167810388905,
+            "all_finite": true,
+            "ba_median_speedup": 0.44802630465383253,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.439905391651221,
+            "pair_count": 10,
+            "pooled_speedup": 0.43774648192424664
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.18412800133228302,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.21833600103855133,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.19897599518299103,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.10150399804115295,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08579199761152267,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.19862399995326996,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1950719952583313,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08687999844551086,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0809599980711937,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.20019200444221497,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.19788800179958344,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08953599631786346,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08243200182914734,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.19977599382400513,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.19683200120925903,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08665599673986435,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09324800223112106,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.20000000298023224,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1945600062608719,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.08716800063848495,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.18412800133228302,
+            "median_ms": 0.08702399954199791,
+            "min_ms": 0.0809599980711937
+          },
+          "repeat": 10,
+          "series_id": "b1_leaf:series-03",
+          "series_index": 2,
+          "start_order": "AB",
+          "warmup_pairs": 3
+        }
+      ],
+      "series_gate_contract": "all_four_estimates_each_series_gte_1p03_v1",
+      "threshold": 1.03
+    },
+    "b2_enlarged": {
+      "every_series_passes_3pct": false,
+      "execution_mode": "eager",
+      "identity_control": false,
+      "identity_control_forced_non_win": false,
+      "lane": "b2_enlarged",
+      "metadata": {
+        "boundary": "prequantized_gate_up_plus_exact_swiglu",
+        "candidate": "explicit Task08 two-SM gated-dual GEMM + exact FP32 SwiGLU + direct BF16 N2048",
+        "candidate_activation_helper": false,
+        "candidate_allocation": false,
+        "candidate_bf16_n4096_intermediate": false,
+        "reference": "current-source DeepGEMM nk BF16 N4096 + stock sgl_kernel unclamped SwiGLU",
+        "shape": [
+          4096,
+          2048,
+          6144
+        ]
+      },
+      "performance_gate_passed": false,
+      "post_timing_correctness": {
+        "abs_tol": 0.00149375,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "pre_timing_correctness": {
+        "abs_tol": 0.00149375,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "series": [
+        {
+          "candidate": {
+            "max_ms": 0.1637440025806427,
+            "median_ms": 0.13070400059223175,
+            "min_ms": 0.1250240057706833
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 239.14"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 239.81"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 0.7254949600221096,
+            "all_finite": true,
+            "ba_median_speedup": 0.7545522484970256,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.7398809724259319,
+            "pair_count": 10,
+            "pooled_speedup": 0.7511323452809171
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.19628800451755524,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1637440025806427,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.15343999862670898,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1111999973654747,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09497600048780441,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.13091200590133667,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1316480040550232,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09824000298976898,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09811200201511383,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.13046400249004364,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1250240057706833,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09894400089979172,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09379199892282486,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.13049599528312683,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12828800082206726,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09679999947547913,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09331200271844864,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.13212800025939941,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12675200402736664,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09980800002813339,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.19628800451755524,
+            "median_ms": 0.0981760025024414,
+            "min_ms": 0.09331200271844864
+          },
+          "repeat": 10,
+          "series_id": "b2_enlarged:series-01",
+          "series_index": 0,
+          "start_order": "AB",
+          "warmup_pairs": 3
+        },
+        {
+          "candidate": {
+            "max_ms": 0.18326400220394135,
+            "median_ms": 0.13007999956607819,
+            "min_ms": 0.12566399574279785
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 240.31"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 239.04"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 0.7211135695008946,
+            "all_finite": true,
+            "ba_median_speedup": 0.7457711698662927,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.733338741873863,
+            "pair_count": 10,
+            "pooled_speedup": 0.7376383824496212
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.18326400220394135,
+              "order": "BA",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.11827199906110764,
+              "order": "BA",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09779199957847595,
+              "order": "AB",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.13843199610710144,
+              "order": "AB",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12566399574279785,
+              "order": "BA",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09824000298976898,
+              "order": "BA",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09385599941015244,
+              "order": "AB",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12867200374603271,
+              "order": "AB",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12863999605178833,
+              "order": "BA",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09593600034713745,
+              "order": "BA",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09254399687051773,
+              "order": "AB",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1308480054140091,
+              "order": "AB",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12617599964141846,
+              "order": "BA",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09532800316810608,
+              "order": "BA",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09673599898815155,
+              "order": "AB",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1305599957704544,
+              "order": "AB",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1302720010280609,
+              "order": "BA",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09596800059080124,
+              "order": "BA",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09366399794816971,
+              "order": "AB",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12988799810409546,
+              "order": "AB",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.11827199906110764,
+            "median_ms": 0.09595200046896935,
+            "min_ms": 0.09254399687051773
+          },
+          "repeat": 10,
+          "series_id": "b2_enlarged:series-02",
+          "series_index": 1,
+          "start_order": "BA",
+          "warmup_pairs": 3
+        },
+        {
+          "candidate": {
+            "max_ms": 0.17347200214862823,
+            "median_ms": 0.12937600165605545,
+            "min_ms": 0.125791996717453
+          },
+          "clock_after": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 242.71"
+          },
+          "clock_before": {
+            "physical_cuda_visible_devices": "2",
+            "query": [
+              "nvidia-smi",
+              "-i",
+              "2",
+              "--query-gpu=index,uuid,name,pstate,clocks.current.sm,clocks.current.memory,temperature.gpu,power.draw",
+              "--format=csv,noheader,nounits"
+            ],
+            "raw": "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, P0, 1965, 3996, 42, 239.98"
+          },
+          "execution_mode": "eager",
+          "independent": true,
+          "passes_3pct_gate": false,
+          "performance_estimates": {
+            "ab_median_speedup": 0.7265145727309349,
+            "all_finite": true,
+            "ba_median_speedup": 0.7721967859450154,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.7490074886174665,
+            "pair_count": 10,
+            "pooled_speedup": 0.7425179329407443
+          },
+          "raw_ordered_samples": [
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.1491519957780838,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 0,
+              "sequence": 0
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.17347200214862823,
+              "order": "AB",
+              "pair_index": 0,
+              "position": 1,
+              "sequence": 1
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12982399761676788,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 0,
+              "sequence": 2
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.13628800213336945,
+              "order": "BA",
+              "pair_index": 1,
+              "position": 1,
+              "sequence": 3
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09478399902582169,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 0,
+              "sequence": 4
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.13046400249004364,
+              "order": "AB",
+              "pair_index": 2,
+              "position": 1,
+              "sequence": 5
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12614400684833527,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 0,
+              "sequence": 6
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0974079966545105,
+              "order": "BA",
+              "pair_index": 3,
+              "position": 1,
+              "sequence": 7
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09241600334644318,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 0,
+              "sequence": 8
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1308480054140091,
+              "order": "AB",
+              "pair_index": 4,
+              "position": 1,
+              "sequence": 9
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12595200538635254,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 0,
+              "sequence": 10
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09577599912881851,
+              "order": "BA",
+              "pair_index": 5,
+              "position": 1,
+              "sequence": 11
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.0963520035147667,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 0,
+              "sequence": 12
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12892800569534302,
+              "order": "AB",
+              "pair_index": 6,
+              "position": 1,
+              "sequence": 13
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.125791996717453,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 0,
+              "sequence": 14
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09772799909114838,
+              "order": "BA",
+              "pair_index": 7,
+              "position": 1,
+              "sequence": 15
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09379199892282486,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 0,
+              "sequence": 16
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.1303039938211441,
+              "order": "AB",
+              "pair_index": 8,
+              "position": 1,
+              "sequence": 17
+            },
+            {
+              "implementation": "candidate",
+              "label": "B",
+              "latency_ms": 0.12880000472068787,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 0,
+              "sequence": 18
+            },
+            {
+              "implementation": "reference",
+              "label": "A",
+              "latency_ms": 0.09484799951314926,
+              "order": "BA",
+              "pair_index": 9,
+              "position": 1,
+              "sequence": 19
+            }
+          ],
+          "reference": {
+            "max_ms": 0.1491519957780838,
+            "median_ms": 0.0960640013217926,
+            "min_ms": 0.09241600334644318
+          },
+          "repeat": 10,
+          "series_id": "b2_enlarged:series-03",
+          "series_index": 2,
+          "start_order": "AB",
+          "warmup_pairs": 3
+        }
+      ],
+      "series_gate_contract": "all_four_estimates_each_series_gte_1p03_v1",
+      "threshold": 1.03
+    }
+  },
+  "passed": false,
+  "schema": "task08_same_process_performance_v1",
+  "terminal_predecessor_gate_passed": false,
+  "threshold": 1.03
+}
