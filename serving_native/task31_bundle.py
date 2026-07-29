@@ -30,12 +30,12 @@ PRODUCTION_SGLANG_ROOT = Path(
 PRODUCTION_PYTHON = Path("/home/qinhaiyan/Kernel-Harness/.venv/bin/python")
 PRODUCTION_CACHE_ROOT = Path(
     "/home/qinhaiyan/glm52-v2-goal-runs/cache/"
-    "31-router_logit_gemm_decode/cutedsl-a-d-v3"
+    "31-router_logit_gemm_decode/cutedsl-a-d-v4"
 )
 PRODUCTION_GPU_LOCK_ROOT = Path("/home/qinhaiyan/glm52-goal-runs/locks")
-EXPECTED_LEASE_SENTINEL = "glm52-task31-router-logit-cutedsl-a-d-v3-flexible-gpu-lease"
+EXPECTED_LEASE_SENTINEL = "glm52-task31-router-logit-cutedsl-a-d-v4-flexible-gpu-lease"
 PROFILE_ID = "task31-b200-cublas-noaux-v1"
-VARIANT = "cutedsl-a-d-v3"
+VARIANT = "cutedsl-a-d-v4"
 TACTICS = ("A", "B", "C", "D")
 MIN_FREE_BYTES = 8 * 1024**3
 TIMING = {"warmup": 3, "repeat": 50, "series": 3}
@@ -47,6 +47,7 @@ LANE_TIMEOUT_SECONDS = 1800
 AUDIT_TIMEOUT_SECONDS = 600
 SANITIZED_ENVIRONMENT_PREFIXES = (
     "CUTE_DSL_",
+    "CUTE_EXPERIMENTAL_DSL_",
     "CUTLASS_",
     "SGLANG_",
     "TRITON_",
@@ -72,6 +73,12 @@ CONTROLLED_ENVIRONMENT_KEYS = (
     "CUTE_DSL_ENABLE_TVM_FFI",
     "CUTE_DSL_LINEINFO",
     "CUTE_DSL_NO_CACHE",
+    "CUTE_EXPERIMENTAL_DSL_ARCH",
+    "CUTE_EXPERIMENTAL_DSL_CACHE_DIR",
+    "CUTE_EXPERIMENTAL_DSL_DISABLE_FILE_CACHING",
+    "CUTE_EXPERIMENTAL_DSL_ENABLE_TVM_FFI",
+    "CUTE_EXPERIMENTAL_DSL_LINEINFO",
+    "CUTE_EXPERIMENTAL_DSL_NO_CACHE",
     "KERNEL_HARNESS_PYTHON",
     "PYTHONPATH",
     "SGLANG_GLM52_ENV_FILE",
@@ -500,6 +507,12 @@ def _make_environment(
             "CUTE_DSL_DISABLE_FILE_CACHING": "0",
             "CUTE_DSL_ENABLE_TVM_FFI": "0",
             "CUTE_DSL_LINEINFO": "0",
+            "CUTE_EXPERIMENTAL_DSL_ARCH": "sm_100a",
+            "CUTE_EXPERIMENTAL_DSL_CACHE_DIR": str(cache / "cute_experimental"),
+            "CUTE_EXPERIMENTAL_DSL_NO_CACHE": "0",
+            "CUTE_EXPERIMENTAL_DSL_DISABLE_FILE_CACHING": "0",
+            "CUTE_EXPERIMENTAL_DSL_ENABLE_TVM_FFI": "0",
+            "CUTE_EXPERIMENTAL_DSL_LINEINFO": "0",
             "TRITON_CACHE_DIR": str(cache / "triton"),
             "TORCH_EXTENSIONS_DIR": str(cache / "torch_extensions"),
             "TORCHINDUCTOR_CACHE_DIR": str(cache / "torchinductor"),
@@ -604,8 +617,8 @@ def _run_probe(
     else:
         codegen = bundle / "codegen" / label
         command.extend(("--codegen-dir", str(codegen)))
-        child_env["CUTE_DSL_KEEP"] = "ir,ptx,cubin"
-        child_env["CUTE_DSL_DUMP_DIR"] = str(codegen)
+        child_env["CUTE_EXPERIMENTAL_DSL_KEEP"] = "ir,ptx,cubin"
+        child_env["CUTE_EXPERIMENTAL_DSL_DUMP_DIR"] = str(codegen)
     try:
         completed = _run_capture(
             command,

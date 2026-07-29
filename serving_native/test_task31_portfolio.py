@@ -26,6 +26,7 @@ from serving_native.task31_bundle import (
 from serving_native.task31_cache_manifest import freeze, verify, verify_sealed
 from serving_native.task31_probe import (
     _codegen_proof,
+    _materialize_cute_artifacts,
     _validate_substitution,
 )
 
@@ -113,6 +114,42 @@ class Task31StaticPortfolioTest(unittest.TestCase):
                 self.assertRaisesRegex(RuntimeError, "proof failed"),
             ):
                 _codegen_proof(root)
+
+    def test_compiled_object_closes_or_exports_exact_codegen_artifacts(
+        self,
+    ) -> None:
+        class FakeCompiled:
+            __mlir__ = "module { func.func @kernel(%out: !cute.ptr<f32>) }\n"
+            __ptx__ = ".target sm_100a\n// tcgen05\n"
+            __cubin__ = b"\x7fELFcompiled"
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            exported = _materialize_cute_artifacts(
+                root,
+                compile_cache={("fixture",): FakeCompiled()},
+            )
+            self.assertEqual(
+                {record["source"] for record in exported.values()},
+                {"compiled-object-export"},
+            )
+            verified = _materialize_cute_artifacts(
+                root,
+                compile_cache={("fixture",): FakeCompiled()},
+            )
+            self.assertEqual(
+                {record["source"] for record in verified.values()},
+                {"compiler-dump-verified-against-object"},
+            )
+            (root / "kernel.ptx").write_text("mutated")
+            with self.assertRaisesRegex(
+                RuntimeError,
+                "PTX dump differs from compiled object",
+            ):
+                _materialize_cute_artifacts(
+                    root,
+                    compile_cache={("fixture",): FakeCompiled()},
+                )
 
     def test_cache_manifest_rejects_content_and_mode_drift(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -276,6 +313,9 @@ def event(kind, **fields):
 event(
     "ready",
     cute_poison=os.environ.get("CUTE_DSL_TEST_POISON"),
+    cute_experimental_poison=os.environ.get(
+        "CUTE_EXPERIMENTAL_DSL_TEST_POISON"
+    ),
     pythonpath=os.environ.get("PYTHONPATH"),
     sglang_poison=os.environ.get("SGLANG_TEST_POISON"),
 )
@@ -283,7 +323,7 @@ if os.environ.get("TASK31_TEST_FAIL_READY") == "1":
     raise SystemExit(7)
 print(json.dumps({
     "status": "READY",
-    "variant": "cutedsl-a-d-v3",
+    "variant": "cutedsl-a-d-v4",
     "contract_sha256": "c" * 64,
     "kernel_harness": {"head": "fixture"},
     "sglang": {"head": "fixture"},
@@ -310,9 +350,9 @@ event(
     m=args.m,
     tactic=args.tactic,
     warm=args.warm_cache,
-    keep=os.environ.get("CUTE_DSL_KEEP"),
-    dump=os.environ.get("CUTE_DSL_DUMP_DIR"),
-    arch=os.environ.get("CUTE_DSL_ARCH"),
+    keep=os.environ.get("CUTE_EXPERIMENTAL_DSL_KEEP"),
+    dump=os.environ.get("CUTE_EXPERIMENTAL_DSL_DUMP_DIR"),
+    arch=os.environ.get("CUTE_EXPERIMENTAL_DSL_ARCH"),
     profile=os.environ.get("SGLANG_GLM52_ROUTER_LOGIT_GEMM_PROFILE"),
     tactics=os.environ.get("SGLANG_GLM52_ROUTER_LOGIT_GEMM_TACTICS"),
 )
@@ -324,7 +364,7 @@ if (
 if not args.warm_cache:
     args.codegen_dir.mkdir()
     (args.codegen_dir / "proof.txt").write_text("one-sm\\n")
-    cache = Path(os.environ["CUTE_DSL_CACHE_DIR"])
+    cache = Path(os.environ["CUTE_EXPERIMENTAL_DSL_CACHE_DIR"])
     cache.mkdir(parents=True, exist_ok=True)
     (cache / f"m{args.m}_{args.tactic}.cubin").write_bytes(b"cache")
 status = "WARM_CACHE_PASS" if args.warm_cache else "GPU_PROBE_PASS"
@@ -381,6 +421,10 @@ event(
             "CUTE_DSL_CACHE_DIR",
             "CUTE_DSL_KEEP",
             "CUTE_DSL_TEST_POISON",
+            "CUTE_EXPERIMENTAL_DSL_ARCH",
+            "CUTE_EXPERIMENTAL_DSL_CACHE_DIR",
+            "CUTE_EXPERIMENTAL_DSL_KEEP",
+            "CUTE_EXPERIMENTAL_DSL_TEST_POISON",
             "KERNEL_HARNESS_PYTHON",
             "PYTHONPATH",
             "SGLANG_GLM52_ROUTER_LOGIT_GEMM_PROFILE",
@@ -527,6 +571,7 @@ print("3, GPU-fixture, NVIDIA B200, 999.0, 1000 MHz, 2000 MHz, P0")
         poisoned = {
             "CUDA_PATH": "poison",
             "CUTE_DSL_TEST_POISON": "poison",
+            "CUTE_EXPERIMENTAL_DSL_TEST_POISON": "poison",
             "KERNEL_HARNESS_PYTHON": "poison",
             "PYTHONPATH": "poison",
             "SGLANG_TEST_POISON": "poison",
@@ -590,9 +635,15 @@ print("3, GPU-fixture, NVIDIA B200, 999.0, 1000 MHz, 2000 MHz, P0")
             self.assertIsNone(child["CUDA_PATH"])
             self.assertIsNone(child["CUTE_DSL_KEEP"])
             self.assertIsNone(child["CUTE_DSL_TEST_POISON"])
+            self.assertIsNone(child["CUTE_EXPERIMENTAL_DSL_KEEP"])
+            self.assertIsNone(child["CUTE_EXPERIMENTAL_DSL_TEST_POISON"])
             self.assertIsNone(child["SGLANG_TEST_POISON"])
             self.assertIsNone(child["TRITON_TEST_POISON"])
             self.assertEqual(child["CUTE_DSL_ARCH"], "sm_100a")
+            self.assertEqual(
+                child["CUTE_EXPERIMENTAL_DSL_ARCH"],
+                "sm_100a",
+            )
             self.assertEqual(
                 child["PYTHONPATH"],
                 f"{self.sglang / 'python'}:{self.kernel_harness}",

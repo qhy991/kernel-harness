@@ -101,3 +101,28 @@ GEMM, and every containing-region node after those prefixes must match exactly
 in order and launch signature. Leaf timing still includes the whole production
 call in both arms. V2 remains sealed with no timing, and V3 uses another new
 variant, cache root, sentinel, commit, and READY record.
+
+## V3 immutable outcome and V4 compiler-artifact correction
+
+The third immutable GPU attempt,
+`cutedsl-a-d-v3/evidence/20260729T012509Z-731d2aae71b6`, cleared numeric,
+TopK, eager-substitution, CUDA Graph substitution, mutation, poison, and
+replay checks for every `(M, tactic)` combination. It then closed before
+timing because each code-generation directory contained zero MLIR, PTX, and
+CUBIN files.
+
+Source inspection identified an evidence-control namespace mismatch. The
+kernel entry points use `cute.experimental.jit`, whose CuTe-DSL 4.5.2 runtime
+reads `CUTE_EXPERIMENTAL_DSL_*`; V3 set artifact retention under
+`CUTE_DSL_*`. V4 freezes both runtime namespaces, applies
+`KEEP=ir,ptx,cubin` and the per-proof dump directory to the experimental
+namespace, and closes each retained file byte-for-byte against the sole
+in-memory compiled object's `__mlir__`, `__ptx__`, and `__cubin__` payloads.
+If the compiler does not emit a file, the exact retained payload is exported
+into the immutable proof directory; multiple compiled objects, missing
+payloads, duplicates, or content mismatch fail closed.
+
+V4 changes no production kernel, tactic, shape, baseline, workload boundary,
+timing rule, or promotion threshold. V3 remains sealed as a no-replacement
+harness result; V4 uses a distinct variant, cache root, sentinel, source
+commit, and content-addressed READY record.

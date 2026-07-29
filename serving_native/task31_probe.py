@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +90,11 @@ def _require_environment(
         "CUTE_DSL_DISABLE_FILE_CACHING": "0",
         "CUTE_DSL_ENABLE_TVM_FFI": "0",
         "CUTE_DSL_LINEINFO": "0",
+        "CUTE_EXPERIMENTAL_DSL_ARCH": "sm_100a",
+        "CUTE_EXPERIMENTAL_DSL_NO_CACHE": "0",
+        "CUTE_EXPERIMENTAL_DSL_DISABLE_FILE_CACHING": "0",
+        "CUTE_EXPERIMENTAL_DSL_ENABLE_TVM_FFI": "0",
+        "CUTE_EXPERIMENTAL_DSL_LINEINFO": "0",
     }
     mismatches = {
         name: {"expected": value, "actual": os.environ.get(name)}
@@ -99,6 +105,7 @@ def _require_environment(
         raise RuntimeError(f"Task31 controlled environment drifted: {mismatches}")
     for name in (
         "CUTE_DSL_CACHE_DIR",
+        "CUTE_EXPERIMENTAL_DSL_CACHE_DIR",
         "TRITON_CACHE_DIR",
         "TORCH_EXTENSIONS_DIR",
         "TORCHINDUCTOR_CACHE_DIR",
@@ -107,20 +114,26 @@ def _require_environment(
         value = os.environ.get(name)
         if not value or not Path(value).is_absolute():
             raise RuntimeError(f"Task31 {name} is not an absolute local cache path")
-    keep = os.environ.get("CUTE_DSL_KEEP", "")
-    dump = os.environ.get("CUTE_DSL_DUMP_DIR")
+    keep = os.environ.get("CUTE_EXPERIMENTAL_DSL_KEEP", "")
+    dump = os.environ.get("CUTE_EXPERIMENTAL_DSL_DUMP_DIR")
     if warm_cache:
         if keep or dump:
             raise RuntimeError("Task31 warm-cache mode forbids CuTe dump/keep controls")
     else:
         if set(keep.split(",")) != {"ir", "ptx", "cubin"}:
-            raise RuntimeError("Task31 proof requires CUTE_DSL_KEEP=ir,ptx,cubin")
+            raise RuntimeError(
+                "Task31 proof requires CUTE_EXPERIMENTAL_DSL_KEEP=ir,ptx,cubin"
+            )
         if codegen_dir is None or not dump:
             raise RuntimeError("Task31 proof requires an exact CuTe dump directory")
         if Path(dump).resolve() != codegen_dir.resolve():
             raise RuntimeError(
                 "Task31 CuTe dump directory does not match --codegen-dir"
             )
+    if os.environ.get("CUTE_DSL_KEEP") or os.environ.get("CUTE_DSL_DUMP_DIR"):
+        raise RuntimeError(
+            "Task31 proof forbids artifact controls on the non-experimental DSL"
+        )
     if "sglang.jit_kernel.dsv4.gemm" in sys.modules:
         raise RuntimeError("Task31 SGLang GEMM was imported before environment freeze")
 
@@ -458,9 +471,8 @@ def _is_stock_splitk_reduce(name: str) -> bool:
 
 def _is_candidate_gemm(name: str) -> bool:
     lowered = name.lower()
-    return (
-        any(token in lowered for token in ("cutlass", "cute", "tgv"))
-        and any(token in lowered for token in ("gemm", "kernel"))
+    return any(token in lowered for token in ("cutlass", "cute", "tgv")) and any(
+        token in lowered for token in ("gemm", "kernel")
     )
 
 
@@ -482,8 +494,7 @@ def _validate_substitution(
         )
     if not candidate or not _is_candidate_gemm(candidate[0]):
         raise RuntimeError(
-            f"Task31 {label} candidate target is not one CuTe/CUTLASS GEMM: "
-            f"{candidate}"
+            f"Task31 {label} candidate target is not one CuTe/CUTLASS GEMM: {candidate}"
         )
     if boundary == "leaf":
         if len(reference) != 2 or len(candidate) != 1:
@@ -491,10 +502,7 @@ def _validate_substitution(
                 f"Task31 {label} leaf target-subgraph counts drifted: "
                 f"{len(reference)} != 2 and {len(candidate)} != 1"
             )
-    elif (
-        len(reference) != len(candidate) + 1
-        or reference[2:] != candidate[1:]
-    ):
+    elif len(reference) != len(candidate) + 1 or reference[2:] != candidate[1:]:
         raise RuntimeError(
             f"Task31 {label} non-target region suffix drifted: "
             f"{reference[2:]} != {candidate[1:]}"
@@ -600,9 +608,7 @@ def _boundary_proof(
     if eager_targets != graph_targets:
         raise RuntimeError("Task31 eager and graph target subgraphs differ")
     if reference_signature[2:] != candidate_signature[1:]:
-        raise RuntimeError(
-            f"Task31 {boundary} non-target graph suffix drifted"
-        )
+        raise RuntimeError(f"Task31 {boundary} non-target graph suffix drifted")
     return (
         {
             "boundary": boundary,
@@ -620,6 +626,72 @@ def _boundary_proof(
         },
         graph_preflight,
     )
+
+
+def _materialize_cute_artifacts(
+    codegen_dir: Path,
+    *,
+    compile_cache: Mapping[object, object] | None = None,
+) -> dict[str, Any]:
+    """Close compiler dumps against the one in-memory CuTe compiled object."""
+
+    if compile_cache is None:
+        module = sys.modules.get("sglang.jit_kernel.cutedsl_glm52_router_logit_gemm")
+        if module is None:
+            raise RuntimeError("Task31 CuTe implementation module is not loaded")
+        compile_cache = getattr(module, "_COMPILE_CACHE", None)
+    if not isinstance(compile_cache, Mapping) or len(compile_cache) != 1:
+        count = len(compile_cache) if isinstance(compile_cache, Mapping) else -1
+        raise RuntimeError(
+            f"Task31 requires exactly one compiled CuTe object, found {count}"
+        )
+    compiled = next(iter(compile_cache.values()))
+    payloads = {
+        "mlir": getattr(compiled, "__mlir__", None),
+        "ptx": getattr(compiled, "__ptx__", None),
+        "cubin": getattr(compiled, "__cubin__", None),
+    }
+    if (
+        not isinstance(payloads["mlir"], str)
+        or not payloads["mlir"]
+        or not isinstance(payloads["ptx"], str)
+        or not payloads["ptx"]
+        or not isinstance(payloads["cubin"], bytes)
+        or not payloads["cubin"]
+    ):
+        types = {
+            name: type(payload).__name__ if payload is not None else None
+            for name, payload in payloads.items()
+        }
+        raise RuntimeError(
+            "Task31 compiled CuTe object did not retain non-empty "
+            f"MLIR/PTX/CUBIN payloads: {types}"
+        )
+
+    records: dict[str, Any] = {}
+    for suffix, payload in payloads.items():
+        encoded = payload if isinstance(payload, bytes) else payload.encode()
+        existing = sorted(codegen_dir.glob(f"*.{suffix}"))
+        if len(existing) > 1:
+            raise RuntimeError(
+                f"Task31 compiler emitted multiple {suffix.upper()} artifacts"
+            )
+        if existing:
+            path = existing[0]
+            if path.read_bytes() != encoded:
+                raise RuntimeError(
+                    f"Task31 {suffix.upper()} dump differs from compiled object"
+                )
+            source = "compiler-dump-verified-against-object"
+        else:
+            path = codegen_dir / f"kernel.{suffix}"
+            path.write_bytes(encoded)
+            source = "compiled-object-export"
+        records[suffix] = {
+            "source": source,
+            **_file_record(path),
+        }
+    return records
 
 
 def _codegen_proof(codegen_dir: Path) -> dict[str, Any]:
@@ -799,6 +871,7 @@ def run_probe(
                 boundaries.append(record)
             finally:
                 runtime.close()
+        compiled_artifacts = _materialize_cute_artifacts(codegen_dir)
         result = {
             "schema_version": 1,
             "task": "31",
@@ -813,6 +886,7 @@ def run_probe(
             "candidate_configuration": candidate.__candidate_configuration__,
             "patterns": patterns,
             "boundaries": boundaries,
+            "compiled_artifacts": compiled_artifacts,
             "codegen": _codegen_proof(codegen_dir),
             "artifacts": {
                 "candidate": file_artifact(
