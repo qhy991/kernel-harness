@@ -150,6 +150,62 @@ def _add_router_prefill_bucket() -> None:
 _add_router_prefill_bucket()
 
 
+def _add_router_topk_prefill_bucket() -> None:
+    """Add the exact balanced GLM-5.2 local prefill router TopK bucket."""
+    contract = dict(
+        m=4096,
+        hidden=_COMMON["hidden"],
+        experts=_COMMON["experts"],
+        topk=_COMMON["topk"],
+        n_group=1,
+        topk_group=1,
+        num_fused_shared_experts=0,
+        renormalize=True,
+        routed_scaling_factor=2.5,
+        apply_routed_scaling_factor_on_output=False,
+        input_dtype="float32",
+        bias_dtype="float32",
+        weight_dtype="float32",
+        index_dtype="int32",
+        stock_gemm_algorithm="cublas",
+        performance_estimator_contract=(
+            "strict_four_estimator_every_series_1p03_v1"
+        ),
+        minimum_pairs_per_series=50,
+        graph_node_contract="exact_target_substitution_v1",
+    )
+    for boundary in ("leaf", "region"):
+        name = f"router_sigmoid_topk_prefill_m4096_{boundary}"
+        WORKLOADS[name] = Workload(
+            name,
+            "router_sigmoid_topk",
+            "prefill",
+            1,
+            (
+                "sglang.srt.layers.moe.topk.biased_grouped_topk_gpu"
+                if boundary == "leaf"
+                else (
+                    "sglang.jit_kernel.dsv4.gemm.linear_bf16_fp32 -> "
+                    "sglang.srt.layers.moe.topk.biased_grouped_topk_gpu"
+                )
+            ),
+            dict(**contract, boundary=boundary),
+            (
+                "Exact GLM-5.2 M4096 sigmoid no-aux TopK. FlashInfer is "
+                "rejected by 1*1<8; stock reaches the unified Triton gate."
+                if boundary == "leaf"
+                else (
+                    "Unchanged stock cublas BF16-to-FP32 router GEMM followed "
+                    "by stock-or-candidate sigmoid no-aux TopK."
+                )
+            ),
+            ("eager", "cuda_graph"),
+        )
+
+
+_add_router_topk_prefill_bucket()
+
+
 def _add_decode_bucket(m: int) -> None:
     """Add the two production CUDA-graph decode buckets (M=16 and M=32)."""
     suffix = f"m{m}"
