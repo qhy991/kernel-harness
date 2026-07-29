@@ -1,7 +1,8 @@
 """Task 31 exact CuTe-DSL candidate adapter.
 
 ``TASK31_ROUTER_TACTIC`` is mandatory and must be one of A-D.  The adapter
-never delegates to ``runtime.reference`` and intentionally has no fallback.
+enters through SGLang's production ``router_linear_bf16_fp32`` dispatcher,
+never delegates to ``runtime.reference``, and intentionally has no fallback.
 """
 
 from __future__ import annotations
@@ -19,10 +20,7 @@ _SGLANG_ROOT = Path(
     os.environ.get("SGLANG_ROOT", _KERNEL_HARNESS_ROOT.parent / "sglang")
 ).resolve()
 ARTIFACT_PATHS = (
-    str(
-        _SGLANG_ROOT
-        / "python/sglang/jit_kernel/cutedsl_glm52_router_logit_gemm.py"
-    ),
+    str(_SGLANG_ROOT / "python/sglang/jit_kernel/cutedsl_glm52_router_logit_gemm.py"),
     str(_SGLANG_ROOT / "python/sglang/jit_kernel/cutedsl_bf16_gemm.py"),
     str(_SGLANG_ROOT / "python/sglang/jit_kernel/dsv4/gemm.py"),
     str(_SGLANG_ROOT / "python/sglang/srt/models/deepseek_v2.py"),
@@ -32,6 +30,7 @@ ARTIFACT_PATHS = (
 _SELECTED_TACTIC = os.environ.get("TASK31_ROUTER_TACTIC")
 if _SELECTED_TACTIC not in ("A", "B", "C", "D"):
     raise RuntimeError("TASK31_ROUTER_TACTIC must explicitly select A, B, C, or D")
+_PROFILE_ID = "task31-b200-cublas-noaux-v1"
 _EXPECTED_DISTRIBUTION_TREES = {
     "nvidia-cutlass-dsl": {
         "version": "4.5.2",
@@ -53,8 +52,7 @@ _EXPECTED_DISTRIBUTION_TREES = {
     },
 }
 _DISTRIBUTION_TREES = {
-    name: distribution_tree_record(name)
-    for name in _EXPECTED_DISTRIBUTION_TREES
+    name: distribution_tree_record(name) for name in _EXPECTED_DISTRIBUTION_TREES
 }
 if _DISTRIBUTION_TREES != _EXPECTED_DISTRIBUTION_TREES:
     raise RuntimeError(
@@ -72,13 +70,24 @@ def run(inputs, runtime):
     if runtime.workload.family != "router_logit_gemm":
         raise RuntimeError("Task 31 candidate used with a non-router workload")
 
-    from sglang.jit_kernel.cutedsl_glm52_router_logit_gemm import (
-        cutedsl_glm52_router_logit_gemm,
+    from sglang.jit_kernel.dsv4.gemm import (
+        _ROUTER_PROFILE_ID,
+        _linear_bf16_fp32_algo,
+        _router_profile,
+        _router_tactics,
+        router_linear_bf16_fp32,
     )
 
-    logits = cutedsl_glm52_router_logit_gemm(
-        inputs["x"],
-        inputs["weight"],
-        tactic=_SELECTED_TACTIC,
-    )
+    m = int(runtime.workload.params["m"])
+    if (
+        _ROUTER_PROFILE_ID != _PROFILE_ID
+        or _router_profile != _PROFILE_ID
+        or _linear_bf16_fp32_algo != "cublas"
+        or _router_tactics != {m: _SELECTED_TACTIC}
+    ):
+        raise RuntimeError(
+            "Task 31 production router profile/tactic map was not frozen "
+            "before SGLang import"
+        )
+    logits = router_linear_bf16_fp32(inputs["x"], inputs["weight"])
     return runtime.finish_router_result(inputs, logits)

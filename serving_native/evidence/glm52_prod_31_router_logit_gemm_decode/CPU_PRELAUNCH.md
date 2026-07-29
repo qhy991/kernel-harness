@@ -1,0 +1,57 @@
+# Task 31 CPU prelaunch record
+
+Task 31 measures the exact GLM-5.2 decode router-logit production interface:
+contiguous BF16 `[M, 6144]` times stored contiguous BF16 `[256, 6144]`, with
+newly allocated contiguous FP32 `[M, 256]` output for independent `M=16` and
+`M=32` buckets. The stock denominator is frozen before SGLang import as
+`torch.mm(x, weight.t(), out_dtype=torch.float32)` through
+`linear_bf16_fp32`; candidate measurements enter through the production
+`router_linear_bf16_fp32` dispatcher and never call the CuTe kernel directly.
+
+The default-off candidate portfolio is deliberately bounded to four one-SM
+CuTe-DSL tactics:
+
+| Tactic | CTA tile | AB stages |
+|---|---|---:|
+| A | `64x8x128` | 8 |
+| B | `64x16x128` | 8 |
+| C | `64x32x128` | 6 |
+| D | `128x8x128` | 6 |
+
+Every `(M, tactic)` must first pass eight adversarial input patterns, a CPU
+FP64 oracle comparison, exact TopK ID/order comparison, exact-tie
+lowest-expert-ID ordering, output ownership/layout checks, eager leaf and
+GEMM-to-stock-TopK event substitution, independent CUDA Graph captures,
+changed-input replay, poisoned-output replay, deterministic replay, and
+generated MLIR/PTX/CUBIN topology inspection. The topology gate requires
+SM100, one-CTA-group tcgen05, no two-CTA attribute, TMA loads/stores, and an
+FP32 store path. A failed proof receives no candidate timing.
+
+The immutable portfolio driver then freezes the complete task-local compiler
+cache, runs eight stock-versus-stock identity lanes, and evaluates each
+eligible tactic over leaf eager, leaf graph, containing-region eager, and
+containing-region graph lanes. Each lane uses exactly three independent
+series of 50 alternating AB/BA pairs. Pooled, order-balanced, AB-median, and
+BA-median estimates must all be finite and at least `1.03x` in every series.
+The winner for each M bucket is the passing tactic with the largest minimum
+estimate across all four lanes and all series.
+
+CPU-only validation before the source freeze:
+
+- 28 focused Task 31 tests passed, including fake end-to-end fault injection;
+- the central verifier passed 29 contract tests, 18 router tests, 10 portfolio
+  tests, both harness self-tests, source compilation, task projection,
+  knowledge checks, and diff checks;
+- the central verifier's non-strict historical pointer audit reported only
+  the expected absence of `runs/index.jsonl` in this isolated worktree;
+- Ruff and `git diff --check` passed for the Task 31 source set;
+- SGLang source head is
+  `68794cddacc21a92215a7d51b8b8d2680662991c` and is clean.
+
+The content-addressed READY record is created only after the final
+Kernel-Harness commit is clean. It binds both repository heads, every source
+listed by the driver, the exact Python and CUDA tools, and complete
+distribution-tree identities for CuTe-DSL 4.5.2 and CUDA Python 13.3.1. GPU
+work is allowed only under the inherited scheduler lock and the exact Task 31
+lease sentinel. Production dispatch remains off unless the evidence bundle
+passes local audit and later checkpoint-backed external acceptance.

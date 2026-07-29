@@ -266,6 +266,9 @@ class Task31SourceContractTest(unittest.TestCase):
             "cta_group = tcgen05.CtaGroup.ONE",
             (SGLANG_ROOT / "python/sglang/jit_kernel/cutedsl_bf16_gemm.py").read_text(),
         )
+        probe_source = (HERE / "task31_probe.py").read_text()
+        self.assertIn("lowest-expert-ID order", probe_source)
+        self.assertIn('"output_poison_replayed"', probe_source)
 
     def test_cache_key_binds_output_layout_sm_and_build(self) -> None:
         source = ROUTER_SOURCE.read_text()

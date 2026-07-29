@@ -38,7 +38,13 @@ PY_FILES = [
     "serving_native/launch.py",
     "serving_native/runner.py",
     "serving_native/selftest.py",
+    "serving_native/task31_bundle.py",
+    "serving_native/task31_cache_manifest.py",
+    "serving_native/task31_probe.py",
+    "serving_native/task31_ready.py",
     "serving_native/test_contract_v2.py",
+    "serving_native/test_task31_portfolio.py",
+    "serving_native/test_task31_router.py",
     "serving_native/workloads.py",
 ]
 
@@ -484,6 +490,8 @@ def main() -> int:
         [sys.executable, "testbench/bin/selftest.py"],
         [sys.executable, "serving_native/selftest.py"],
         [sys.executable, "-m", "unittest", "serving_native.test_contract_v2"],
+        [sys.executable, "-m", "unittest", "serving_native.test_task31_router"],
+        [sys.executable, "-m", "unittest", "serving_native.test_task31_portfolio"],
         [sys.executable, "testbench/bin/knowledge.py", "lint"],
         [sys.executable, "testbench/bin/knowledge.py", "index", "--check"],
         [sys.executable, "testbench/bin/knowledge.py", "distill", "--check"],
