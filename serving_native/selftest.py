@@ -27,7 +27,7 @@ def main() -> int:
     )
 
     names = set(WORKLOADS)
-    assert len(names) == 46
+    assert len(names) == 52
     assert "linear_attn_o_prefill_m4096" in names
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
@@ -39,6 +39,12 @@ def main() -> int:
     assert "moe_w13_grouped_decode_m32_em9" in names
     assert "moe_w13_region_decode_m16_em4" in names
     assert "moe_w13_region_decode_m32_em9" in names
+    assert "moe_swiglu_quant_decode_m16_em4" in names
+    assert "moe_swiglu_quant_decode_m16_em5" in names
+    assert "moe_swiglu_quant_decode_m32_em8" in names
+    assert "moe_swiglu_quant_decode_m32_em9" in names
+    assert "moe_swiglu_region_decode_m16_em4" in names
+    assert "moe_swiglu_region_decode_m32_em9" in names
     assert "moe_w2_grouped_decode_m32" in names
     assert "deepep_normal_dispatch_prefill" in names
     assert "deepep_ll_combine_decode_m16" in names
@@ -83,6 +89,14 @@ def main() -> int:
         "moe_w13_region_decode_m16_em5",
         "moe_w13_region_decode_m32_em8",
         "moe_w13_region_decode_m32_em9",
+        "moe_swiglu_quant_decode_m16_em4",
+        "moe_swiglu_quant_decode_m16_em5",
+        "moe_swiglu_quant_decode_m32_em8",
+        "moe_swiglu_quant_decode_m32_em9",
+        "moe_swiglu_region_decode_m16_em4",
+        "moe_swiglu_region_decode_m16_em5",
+        "moe_swiglu_region_decode_m32_em8",
+        "moe_swiglu_region_decode_m32_em9",
     }
     assert {
         workload.params["batch"]
@@ -98,12 +112,20 @@ def main() -> int:
         if workload.family in (
             "moe_grouped_masked",
             "moe_swiglu_quant",
+            "moe_swiglu_region",
             "moe_w13_region",
         ):
             m = workload.params["decode_m"]
             assert m in decode_ms
             assert workload.params["valid_assignments"] == m * 8
-            if workload.name.startswith(("moe_w13_grouped", "moe_w13_region")):
+            if workload.name.startswith(
+                (
+                    "moe_w13_grouped",
+                    "moe_w13_region",
+                    "moe_swiglu_quant",
+                    "moe_swiglu_region",
+                )
+            ):
                 expected = {16: {4, 5}, 32: {8, 9}}[m]
                 assert workload.params["expected_m"] in expected
             else:
@@ -126,6 +148,25 @@ def main() -> int:
         (16, 5, "moe_w13_region"),
         (32, 8, "moe_w13_region"),
         (32, 9, "moe_w13_region"),
+    }
+
+    assert {
+        (
+            workload.params["decode_m"],
+            workload.params["expected_m"],
+            workload.family,
+        )
+        for workload in WORKLOADS.values()
+        if workload.name.startswith(("moe_swiglu_quant", "moe_swiglu_region"))
+    } == {
+        (16, 4, "moe_swiglu_quant"),
+        (16, 5, "moe_swiglu_quant"),
+        (32, 8, "moe_swiglu_quant"),
+        (32, 9, "moe_swiglu_quant"),
+        (16, 4, "moe_swiglu_region"),
+        (16, 5, "moe_swiglu_region"),
+        (32, 8, "moe_swiglu_region"),
+        (32, 9, "moe_swiglu_region"),
     }
 
     paired_sglang = REPO_ROOT.parent / "sglang"

@@ -1361,7 +1361,12 @@ def _audit_graph_series(
                 capture.get(field) is True,
                 f"{capture_prefix}.{field} did not pass",
             )
-        if workload_family in ("moe_grouped_masked", "moe_w13_region"):
+        if workload_family in (
+            "moe_grouped_masked",
+            "moe_w13_region",
+            "moe_swiglu_quant",
+            "moe_swiglu_region",
+        ):
             for field in (
                 "masked_m_mutation_replayed",
                 "untouched_masked_regions_preserved",
@@ -1380,13 +1385,31 @@ def _audit_graph_series(
                 _mapping(store_observation),
                 f"{capture_prefix}.masked_store_observation missing",
             ):
-                expected_outputs = {"out"}
-                if workload_family == "moe_w13_region":
-                    expected_outputs.add("down_out")
-                findings.require(
-                    set(store_observation) == expected_outputs,
-                    f"{capture_prefix}.masked_store_observation outputs mismatch",
-                )
+                if workload_family == "moe_swiglu_quant":
+                    expected_fields = {
+                        "inactive_output_rows_checked",
+                        "inactive_scale_rows_checked",
+                    }
+                    findings.require(
+                        set(store_observation) == expected_fields,
+                        f"{capture_prefix}.masked_store_observation fields mismatch",
+                    )
+                    for field in expected_fields:
+                        findings.require(
+                            isinstance(store_observation.get(field), int)
+                            and not isinstance(store_observation.get(field), bool)
+                            and store_observation[field] > 0,
+                            f"{capture_prefix}.masked_store_observation.{field} invalid",
+                        )
+                    expected_outputs: set[str] = set()
+                else:
+                    expected_outputs = {"out"}
+                    if workload_family in ("moe_w13_region", "moe_swiglu_region"):
+                        expected_outputs.add("down_out")
+                    findings.require(
+                        set(store_observation) == expected_outputs,
+                        f"{capture_prefix}.masked_store_observation outputs mismatch",
+                    )
                 for output_name in expected_outputs:
                     output = store_observation.get(output_name)
                     output_prefix = (
@@ -1399,7 +1422,8 @@ def _audit_graph_series(
                         continue
                     expected_block_m = 128
                     if (
-                        output_name == "out"
+                        workload_family in ("moe_grouped_masked", "moe_w13_region")
+                        and output_name == "out"
                         and capture.get("implementation") == "candidate"
                         and capture.get("reference_delegated") is False
                     ):

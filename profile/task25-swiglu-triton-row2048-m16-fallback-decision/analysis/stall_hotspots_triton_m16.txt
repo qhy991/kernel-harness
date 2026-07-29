@@ -1,0 +1,78 @@
+===== Stall hotspots for triton_m16 =====
+Total distinct (file, line) entries: 18
+
+Rank      Total File                            Line  Breakdown (stall: count)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+   0         28 swiglu_quant.py                   88  long_scoreboard: 27, selected: 1
+   1         25 standard.py                      343  long_scoreboard: 23, short_scoreboard: 1, wait: 1
+   2         20 swiglu_quant.py                   56  no_instructions: 20
+   3         10 standard.py                      293  barrier: 8, short_scoreboard: 1, wait: 1
+   4          8 swiglu_quant.py                   91  selected: 3, not_selected: 2, dispatch_stall: 2, mio_throttle: 1
+   5          7 swiglu_quant.py                  136  short_scoreboard: 2, wait: 2, barrier: 2, selected: 1
+   6          5 swiglu_quant.py                   89  long_scoreboard: 4, selected: 1
+   7          3 standard.py                      170  short_scoreboard: 2, selected: 1
+   8          2 swiglu_quant.py                   62  short_scoreboard: 1, wait: 1
+   9          1 swiglu_quant.py                  102  short_scoreboard: 1
+  10          1 standard.py                      263  short_scoreboard: 1
+  11          1 swiglu_quant.py                   82  wait: 1
+  12          1 standard.py                      191  wait: 1
+  13          1 swiglu_quant.py                  100  math_pipe_throttle: 1
+  14          1 swiglu_quant.py                   85  not_selected: 1
+  15          1 swiglu_quant.py                   65  selected: 1
+  16          1 swiglu_quant.py                  108  selected: 1
+  17          1 swiglu_quant.py                  117  selected: 1
+
+
+===== Per-stall-type top lines =====
+
+--- long_scoreboard ---
+        27  swiglu_quant.py:88
+        23  standard.py:343
+         4  swiglu_quant.py:89
+
+--- short_scoreboard ---
+         2  standard.py:170
+         2  swiglu_quant.py:136
+         1  standard.py:343
+         1  swiglu_quant.py:62
+         1  swiglu_quant.py:102
+         1  standard.py:293
+         1  standard.py:263
+
+--- wait ---
+         2  swiglu_quant.py:136
+         1  standard.py:343
+         1  swiglu_quant.py:62
+         1  standard.py:293
+         1  swiglu_quant.py:82
+         1  standard.py:191
+
+--- math_pipe_throttle ---
+         1  swiglu_quant.py:100
+
+--- mio_throttle ---
+         1  swiglu_quant.py:91
+
+--- not_selected ---
+         2  swiglu_quant.py:91
+         1  swiglu_quant.py:85
+
+--- dispatch_stall ---
+         2  swiglu_quant.py:91
+
+--- no_instructions ---
+        20  swiglu_quant.py:56
+
+--- selected ---
+         3  swiglu_quant.py:91
+         1  swiglu_quant.py:88
+         1  swiglu_quant.py:89
+         1  standard.py:170
+         1  swiglu_quant.py:136
+         1  swiglu_quant.py:65
+         1  swiglu_quant.py:108
+         1  swiglu_quant.py:117
+
+--- barrier ---
+         8  standard.py:293
+         2  swiglu_quant.py:136

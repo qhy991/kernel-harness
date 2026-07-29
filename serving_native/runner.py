@@ -350,6 +350,8 @@ class Runtime:
             return self._build_moe_w13_region()
         if family == "moe_swiglu_quant":
             return self._build_moe_swiglu_quant()
+        if family == "moe_swiglu_region":
+            return self._build_moe_swiglu_region()
         if family == "dsa_trtllm":
             return self._build_dsa_trtllm()
         if family == "allgather":
@@ -576,7 +578,6 @@ class Runtime:
     def _build_moe_swiglu_quant(self) -> dict[str, Any]:
         p = self.workload.params
         experts, slab, gate_up = p["experts_per_rank"], p["expert_slab"], p["gate_up"]
-        masked_m = self._fixed_decode_masked_m(p)
         return {
             "gateup_output": self.torch.randn(
                 (experts, slab, gate_up),
@@ -584,10 +585,16 @@ class Runtime:
                 dtype=self.torch.bfloat16,
                 generator=self._generator(5),
             ),
-            "masked_m": masked_m,
             "group_size": p["group_size"],
             "topk": p["topk"],
+            "num_real_tokens": p["decode_m"],
+            **self._decode_mask_metadata(p),
         }
+
+    def _build_moe_swiglu_region(self) -> dict[str, Any]:
+        inputs = self._build_moe_w13_region()
+        inputs["num_real_tokens"] = self.workload.params["decode_m"]
+        return inputs
 
     def _build_dsa_trtllm(self) -> dict[str, Any]:
         p = self.workload.params
@@ -668,9 +675,13 @@ class Runtime:
         """Restore destructive collective inputs outside the timed window."""
         if self.workload.family == "allreduce":
             inputs["local"].copy_(inputs["source"])
-        if self.workload.family in ("moe_grouped_masked", "moe_w13_region"):
+        if self.workload.family in (
+            "moe_grouped_masked",
+            "moe_w13_region",
+            "moe_swiglu_region",
+        ):
             inputs["out"].fill_(MOE_OUTPUT_POISON)
-            if self.workload.family == "moe_w13_region":
+            if self.workload.family in ("moe_w13_region", "moe_swiglu_region"):
                 inputs["down_out"].fill_(MOE_OUTPUT_POISON)
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
@@ -874,6 +885,103 @@ class Runtime:
             raise RuntimeError("masked W2 no-overlap launcher must return exactly None")
         return TaskResult(self._observe_masked_output(inputs, "down_out"))
 
+    def _run_swiglu_activation(
+        self,
+        gateup_output: Any,
+        inputs: dict[str, Any],
+        *,
+        variant: str | None,
+    ) -> tuple[Any, Any]:
+        if variant is None:
+            from sglang.srt.layers.moe.moe_runner.deep_gemm import (
+                _varlen_deep_gemm_silu_mul_quant,
+            )
+
+            return _varlen_deep_gemm_silu_mul_quant(
+                gateup_output,
+                inputs["masked_m"],
+                group_size=self.workload.params["group_size"],
+                topk=self.workload.params["topk"],
+            )
+
+        from sglang.srt.layers.glm52_opt.swiglu_quant import (
+            silu_mul_quant_packed_explicit,
+        )
+
+        return silu_mul_quant_packed_explicit(
+            gateup_output,
+            inputs["masked_m"],
+            group_size=self.workload.params["group_size"],
+            topk=self.workload.params["topk"],
+            num_real_tokens=inputs["num_real_tokens"],
+            variant=variant,
+        )
+
+    def run_swiglu_leaf(
+        self,
+        inputs: dict[str, Any],
+        *,
+        variant: str | None,
+    ) -> TaskResult:
+        return TaskResult(
+            self._run_swiglu_activation(
+                inputs["gateup_output"],
+                inputs,
+                variant=variant,
+            )
+        )
+
+    def run_swiglu_region(
+        self,
+        inputs: dict[str, Any],
+        *,
+        variant: str | None,
+    ) -> TaskResult:
+        from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
+            grouped_gemm_nt_f8f8bf16_masked,
+        )
+
+        self.run_w13_leaf(inputs, launcher=self._production_w13_launcher)
+        down_input, down_input_scale = self._run_swiglu_activation(
+            inputs["out"],
+            inputs,
+            variant=variant,
+        )
+        if down_input.dtype != self.torch.float8_e4m3fn:
+            raise RuntimeError("Task-25 region activation did not return FP8 E4M3")
+        if (
+            down_input_scale.dtype != self.torch.int32
+            or tuple(down_input_scale.shape) != (32, 1024, 4)
+            or tuple(down_input_scale.stride()) != (4096, 1, 1024)
+        ):
+            raise RuntimeError(
+                "Task-25 region activation did not preserve packed-int32 ABI"
+            )
+        returned = grouped_gemm_nt_f8f8bf16_masked(
+            (down_input, down_input_scale),
+            (inputs["w2_weight_fp8"], inputs["w2_weight_scale"]),
+            inputs["down_out"],
+            inputs["masked_m"],
+            inputs["expected_m"],
+        )
+        if returned is not None:
+            raise RuntimeError("masked W2 no-overlap launcher must return exactly None")
+        return TaskResult(self._observe_masked_output(inputs, "down_out"))
+
+    def candidate_swiglu(
+        self,
+        inputs: dict[str, Any],
+        *,
+        variant: str,
+    ) -> TaskResult:
+        if self.workload.family == "moe_swiglu_quant":
+            return self.run_swiglu_leaf(inputs, variant=variant)
+        if self.workload.family == "moe_swiglu_region":
+            return self.run_swiglu_region(inputs, variant=variant)
+        raise RuntimeError(
+            f"Task-25 candidate cannot run workload family {self.workload.family}"
+        )
+
     def reference(self, inputs: dict[str, Any], *, config: Any = None) -> TaskResult:
         if self._inside_candidate:
             self._candidate_reference_calls += 1
@@ -909,18 +1017,9 @@ class Runtime:
                 launcher=self._production_w13_launcher,
             )
         if family == "moe_swiglu_quant":
-            from sglang.srt.layers.moe.moe_runner.deep_gemm import (
-                _varlen_deep_gemm_silu_mul_quant,
-            )
-
-            return TaskResult(
-                _varlen_deep_gemm_silu_mul_quant(
-                    inputs["gateup_output"],
-                    inputs["masked_m"],
-                    group_size=inputs["group_size"],
-                    topk=inputs["topk"],
-                )
-            )
+            return self.run_swiglu_leaf(inputs, variant=None)
+        if family == "moe_swiglu_region":
+            return self.run_swiglu_region(inputs, variant=None)
         if family == "dsa_trtllm":
             import flashinfer.decode
 
@@ -1147,6 +1246,92 @@ def _compare_masked(
         )
 
 
+def _compare_moe_swiglu_quant(
+    inputs: dict[str, Any],
+    reference: TaskResult,
+    candidate: TaskResult,
+    counts: tuple[int, ...],
+) -> None:
+    """Validate the packed ABI and compare only live masked activation rows."""
+
+    import torch
+
+    ref = reference.observed
+    cand = candidate.observed
+    if not (
+        isinstance(ref, tuple)
+        and isinstance(cand, tuple)
+        and len(ref) == 2
+        and len(cand) == 2
+    ):
+        raise AssertionError("SwiGLU+quant output must be exactly (fp8, packed_scale)")
+    ref_output, ref_scale = ref
+    cand_output, cand_scale = cand
+    expected_output_shape = (32, 1024, 2048)
+    expected_scale_shape = (32, 1024, 4)
+    for name, value, shape, dtype, stride in (
+        (
+            "reference output",
+            ref_output,
+            expected_output_shape,
+            torch.float8_e4m3fn,
+            (1024 * 2048, 2048, 1),
+        ),
+        (
+            "candidate output",
+            cand_output,
+            expected_output_shape,
+            torch.float8_e4m3fn,
+            (1024 * 2048, 2048, 1),
+        ),
+        (
+            "reference scale",
+            ref_scale,
+            expected_scale_shape,
+            torch.int32,
+            (4096, 1, 1024),
+        ),
+        (
+            "candidate scale",
+            cand_scale,
+            expected_scale_shape,
+            torch.int32,
+            (4096, 1, 1024),
+        ),
+    ):
+        if not torch.is_tensor(value):
+            raise AssertionError(f"{name} is not a tensor")
+        if tuple(value.shape) != shape:
+            raise AssertionError(f"{name} shape {tuple(value.shape)} != {shape}")
+        if value.dtype != dtype:
+            raise AssertionError(f"{name} dtype {value.dtype} != {dtype}")
+        if tuple(value.stride()) != stride:
+            raise AssertionError(f"{name} stride {tuple(value.stride())} != {stride}")
+        if value.storage_offset() != 0:
+            raise AssertionError(f"{name} must have storage_offset=0")
+        if value.device != inputs["gateup_output"].device:
+            raise AssertionError(f"{name} is on the wrong device")
+    if cand_output.untyped_storage().data_ptr() == cand_scale.untyped_storage().data_ptr():
+        raise AssertionError("candidate output and scale unexpectedly alias")
+    if cand_output.untyped_storage().data_ptr() == inputs[
+        "gateup_output"
+    ].untyped_storage().data_ptr():
+        raise AssertionError("candidate output aliases its read-only input")
+    if len(counts) != expected_output_shape[0]:
+        raise AssertionError("masked count metadata does not cover all experts")
+    for expert, count in enumerate(counts):
+        if count < 0 or count > expected_output_shape[1]:
+            raise AssertionError(f"invalid masked_m[{expert}]={count}")
+        _compare(
+            TaskResult(ref_output[expert, :count]),
+            TaskResult(cand_output[expert, :count]),
+        )
+        _compare(
+            TaskResult(ref_scale[expert, :count]),
+            TaskResult(cand_scale[expert, :count]),
+        )
+
+
 def _compare_for_workload(
     runtime: Runtime,
     inputs: dict[str, Any],
@@ -1155,7 +1340,19 @@ def _compare_for_workload(
     *,
     counts: tuple[int, ...] | None = None,
 ) -> None:
-    if runtime.workload.family in {"moe_grouped_masked", "moe_w13_region"}:
+    if runtime.workload.family == "moe_swiglu_quant":
+        _compare_moe_swiglu_quant(
+            inputs,
+            reference,
+            candidate,
+            counts if counts is not None else inputs["masked_m_initial_cpu"],
+        )
+        return
+    if runtime.workload.family in {
+        "moe_grouped_masked",
+        "moe_w13_region",
+        "moe_swiglu_region",
+    }:
         _compare_masked(
             reference,
             candidate,
@@ -1515,13 +1712,25 @@ def _capture_one_graph(
         "input_mutation_replayed": False,
         "masked_m_mutation_replayed": (
             False
-            if runtime.workload.family in ("moe_grouped_masked", "moe_w13_region")
+            if runtime.workload.family
+            in (
+                "moe_grouped_masked",
+                "moe_w13_region",
+                "moe_swiglu_quant",
+                "moe_swiglu_region",
+            )
             else None
         ),
         "output_poison_replayed": False,
         "untouched_masked_regions_preserved": (
             False
-            if runtime.workload.family in ("moe_grouped_masked", "moe_w13_region")
+            if runtime.workload.family
+            in (
+                "moe_grouped_masked",
+                "moe_w13_region",
+                "moe_swiglu_quant",
+                "moe_swiglu_region",
+            )
             else None
         ),
         "deterministic_replay": False,
@@ -1562,6 +1771,7 @@ def _replay_for_validation(
             if replica.runtime.workload.family in (
                 "moe_grouped_masked",
                 "moe_w13_region",
+                "moe_swiglu_region",
             ):
                 replica.runtime.prepare_inputs(inputs)
             else:
@@ -1573,9 +1783,13 @@ def _replay_for_validation(
         if replica.runtime.workload.family in (
             "moe_grouped_masked",
             "moe_w13_region",
+            "moe_swiglu_region",
         ):
             output_names = ["out"]
-            if replica.runtime.workload.family == "moe_w13_region":
+            if replica.runtime.workload.family in (
+                "moe_w13_region",
+                "moe_swiglu_region",
+            ):
                 output_names.append("down_out")
             poison_visible = all(
                 bool(inputs[name].eq(MOE_OUTPUT_POISON).all().item())
@@ -1609,12 +1823,16 @@ def _masked_store_blocks(
     # store_block_m=128 for these exact shapes. The tracked candidates select
     # BM32. MGroupedMasked predicates CTA scheduling, then stores whole tiles.
     w13_block_m = 128
-    if implementation == "candidate" and not reference_delegated:
+    if (
+        runtime.workload.family in ("moe_grouped_masked", "moe_w13_region")
+        and implementation == "candidate"
+        and not reference_delegated
+    ):
         if runtime.w13_runtime is None:
             raise AssertionError("candidate W13 store envelope has no runtime")
         w13_block_m = int(runtime.w13_runtime.config[0])
     blocks = {"out": w13_block_m}
-    if runtime.workload.family == "moe_w13_region":
+    if runtime.workload.family in ("moe_w13_region", "moe_swiglu_region"):
         blocks["down_out"] = 128
     return blocks
 
@@ -1663,6 +1881,69 @@ def _assert_untouched_masked_regions(
     return observations
 
 
+def _assert_swiglu_inactive_regions(
+    result: TaskResult,
+    counts: tuple[int, ...],
+) -> dict[str, int]:
+    """Require the fused leaf to leave every inactive output/scale row poisoned."""
+
+    import torch
+
+    observed = result.observed
+    if not isinstance(observed, tuple) or len(observed) != 2:
+        raise AssertionError("SwiGLU graph output must be (fp8, packed_scale)")
+    output, scale = observed
+    inactive_output_rows = 0
+    inactive_scale_rows = 0
+    for expert, count in enumerate(counts):
+        output_tail = output[expert, count:]
+        scale_tail = scale[expert, count:]
+        inactive_output_rows += int(output_tail.shape[0])
+        inactive_scale_rows += int(scale_tail.shape[0])
+        if output_tail.numel() and not bool(torch.isnan(output_tail).all().item()):
+            raise AssertionError(
+                f"candidate output[{expert}, {count}:] changed outside masked rows"
+            )
+        if scale_tail.numel() and not bool(
+            scale_tail.eq(torch.iinfo(scale.dtype).max).all().item()
+        ):
+            raise AssertionError(
+                f"candidate scale[{expert}, {count}:] changed outside masked rows"
+            )
+    return {
+        "inactive_output_rows_checked": inactive_output_rows,
+        "inactive_scale_rows_checked": inactive_scale_rows,
+    }
+
+
+def _exact_compare_swiglu_live(
+    left: TaskResult,
+    right: TaskResult,
+    counts: tuple[int, ...],
+) -> None:
+    """Exact deterministic replay comparison over all semantically live bytes."""
+
+    import torch
+
+    left_output, left_scale = left.observed
+    right_output, right_scale = right.observed
+    for expert, count in enumerate(counts):
+        if not torch.equal(
+            left_output[expert, :count],
+            right_output[expert, :count],
+        ):
+            raise AssertionError(
+                f"output[{expert}, :{count}] changed across graph replays"
+            )
+        if not torch.equal(
+            left_scale[expert, :count],
+            right_scale[expert, :count],
+        ):
+            raise AssertionError(
+                f"scale[{expert}, :{count}] changed across graph replays"
+            )
+
+
 def _validate_graph_replicas(
     runtime: Runtime,
     inputs: dict[str, Any],
@@ -1674,6 +1955,8 @@ def _validate_graph_replicas(
         "packed_fp8_gemm",
         "moe_grouped_masked",
         "moe_w13_region",
+        "moe_swiglu_quant",
+        "moe_swiglu_region",
     }
     if runtime.workload.family not in supported_families:
         raise RuntimeError(
@@ -1682,8 +1965,15 @@ def _validate_graph_replicas(
     is_masked = runtime.workload.family in {
         "moe_grouped_masked",
         "moe_w13_region",
+        "moe_swiglu_quant",
+        "moe_swiglu_region",
     }
-    mutation_target = inputs["activation_fp8"] if is_masked else inputs["x_fp8"]
+    if runtime.workload.family == "moe_swiglu_quant":
+        mutation_target = inputs["gateup_output"]
+    elif is_masked:
+        mutation_target = inputs["activation_fp8"]
+    else:
+        mutation_target = inputs["x_fp8"]
     original = mutation_target.clone()
     original_mask = inputs["masked_m"].clone() if is_masked else None
     runtime.accounting.phase = "graph_validation"
@@ -1716,7 +2006,12 @@ def _validate_graph_replicas(
             counts=inputs["masked_m_replay_cpu"] if is_masked else None,
         )
         masked_store_observation = None
-        if is_masked:
+        if runtime.workload.family == "moe_swiglu_quant":
+            masked_store_observation = _assert_swiglu_inactive_regions(
+                first_snapshot,
+                inputs["masked_m_replay_cpu"],
+            )
+        elif is_masked:
             masked_store_observation = _assert_untouched_masked_regions(
                 runtime,
                 inputs,
@@ -1732,7 +2027,14 @@ def _validate_graph_replicas(
             poison=True,
         )
         second_snapshot = _clone_result(second_result)
-        _exact_compare(first_snapshot, second_snapshot)
+        if runtime.workload.family == "moe_swiglu_quant":
+            _exact_compare_swiglu_live(
+                first_snapshot,
+                second_snapshot,
+                inputs["masked_m_replay_cpu"],
+            )
+        else:
+            _exact_compare(first_snapshot, second_snapshot)
         _compare_for_workload(
             runtime,
             inputs,
@@ -1740,7 +2042,16 @@ def _validate_graph_replicas(
             second_snapshot,
             counts=inputs["masked_m_replay_cpu"] if is_masked else None,
         )
-        if is_masked:
+        if runtime.workload.family == "moe_swiglu_quant":
+            second_masked_store_observation = _assert_swiglu_inactive_regions(
+                second_snapshot,
+                inputs["masked_m_replay_cpu"],
+            )
+            if second_masked_store_observation != masked_store_observation:
+                raise AssertionError(
+                    f"{replica.capture_id}: inactive-row envelope changed on replay"
+                )
+        elif is_masked:
             second_masked_store_observation = _assert_untouched_masked_regions(
                 runtime,
                 inputs,
@@ -1803,7 +2114,12 @@ def _validate_graph_replicas(
             restored_reference,
             _clone_result(replayed),
         )
-        if is_masked:
+        if runtime.workload.family == "moe_swiglu_quant":
+            _assert_swiglu_inactive_regions(
+                _clone_result(replayed),
+                inputs["masked_m_initial_cpu"],
+            )
+        elif is_masked:
             _assert_untouched_masked_regions(
                 runtime,
                 inputs,

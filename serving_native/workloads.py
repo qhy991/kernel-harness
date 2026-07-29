@@ -164,27 +164,66 @@ def _add_decode_bucket(m: int) -> None:
     grouped_symbol = (
         "sglang.srt.layers.deep_gemm_wrapper.entrypoint.grouped_gemm_nt_f8f8bf16_masked"
     )
-    for base, family, params, symbol, notes in (
-        (
-            "moe_swiglu_quant_decode",
-            "moe_swiglu_quant",
-            dict(**moe, gate_up=4096),
-            "sglang.srt.layers.moe.moe_runner.deep_gemm._varlen_deep_gemm_silu_mul_quant",
-            "Real fused SwiGLU+quant stage between W13 and W2.",
-        ),
-        (
-            "moe_w2_grouped_decode",
-            "moe_grouped_masked",
-            dict(**moe, k=2048, n=6144),
-            grouped_symbol,
-            "Real W2 grouped GEMM before DeepEP low-latency combine.",
-        ),
-    ):
-        name = f"{base}_{suffix}"
-        WORKLOADS[name] = Workload(name, family, "decode", 1, symbol, params, notes)
+    name = f"moe_w2_grouped_decode_{suffix}"
+    WORKLOADS[name] = Workload(
+        name,
+        "moe_grouped_masked",
+        "decode",
+        1,
+        grouped_symbol,
+        dict(**moe, k=2048, n=6144),
+        "Real W2 grouped GEMM before DeepEP low-latency combine.",
+    )
 
     required_expected_m = (4, 5) if m == 16 else (8, 9)
     for expected_m in required_expected_m:
+        swiglu = {**moe, "expected_m": expected_m, "gate_up": 4096}
+        activation_name = f"moe_swiglu_quant_decode_{suffix}_em{expected_m}"
+        WORKLOADS[activation_name] = Workload(
+            activation_name,
+            "moe_swiglu_quant",
+            "decode",
+            1,
+            (
+                "sglang.srt.layers.moe.moe_runner.deep_gemm."
+                "_varlen_deep_gemm_silu_mul_quant"
+            ),
+            swiglu,
+            (
+                "Task-25 activation leaf. Expected-M is retained as a routed "
+                "attribution label although it is not a kernel argument."
+            ),
+            ("eager", "cuda_graph"),
+        )
+
+        swiglu_region_name = (
+            f"moe_swiglu_region_decode_{suffix}_em{expected_m}"
+        )
+        WORKLOADS[swiglu_region_name] = Workload(
+            swiglu_region_name,
+            "moe_swiglu_region",
+            "decode",
+            1,
+            (
+                f"{grouped_symbol} -> "
+                "sglang.srt.layers.moe.moe_runner.deep_gemm."
+                "_varlen_deep_gemm_silu_mul_quant -> "
+                f"{grouped_symbol}"
+            ),
+            dict(
+                **swiglu,
+                k=6144,
+                n=4096,
+                w2_k=2048,
+                w2_n=6144,
+            ),
+            (
+                "Task-25 containing region: unchanged stock W13 and W2 with "
+                "only the SwiGLU+packed-quant helper selected."
+            ),
+            ("eager", "cuda_graph"),
+        )
+
         w13 = {**moe, "expected_m": expected_m, "k": 6144, "n": 4096}
         leaf_name = f"moe_w13_grouped_decode_{suffix}_em{expected_m}"
         WORKLOADS[leaf_name] = Workload(

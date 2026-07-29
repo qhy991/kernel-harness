@@ -1,0 +1,692 @@
+{
+  "stock_m16": {
+    "kernel": "silu_mul_quant_varlen_kernel",
+    "metrics": {
+      "gpu__time_duration.sum": 9920.0,
+      "launch__grid_size": 8192,
+      "launch__block_size": 256,
+      "launch__waves_per_multiprocessor": 6.918918918918919,
+      "launch__registers_per_thread": 30,
+      "launch__shared_mem_per_block": 1168,
+      "sm__maximum_warps_per_active_cycle_pct": 100.0,
+      "sm__warps_active.avg.pct_of_peak_sustained_active": 71.62240930541458,
+      "sm__throughput.avg.pct_of_peak_sustained_elapsed": 39.67625746853681,
+      "gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed": 42.371851914629154,
+      "dram__bytes_read.sum": 1054720.0,
+      "dram__bytes_write.sum": 0.0,
+      "dram__bytes_read.sum.pct_of_peak_sustained_elapsed": 1.3933982683982684,
+      "dram__bytes_write.sum.pct_of_peak_sustained_elapsed": 0.0,
+      "dram__bytes_read.sum.per_second": 106322580645.1613,
+      "l1tex__t_sector_hit_rate.pct": 43.62291309931507,
+      "lts__t_sector_hit_rate.pct": 4.010021554740644,
+      "l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum": 65536.0,
+      "l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum": 10240.0,
+      "smsp__sass_average_data_bytes_per_sector_mem_global_op_st.ratio": 28.666666666666668,
+      "smsp__sass_inst_executed_op_global_ld.sum": 10240.0,
+      "smsp__sass_inst_executed_op_global_st.sum": 2048.0,
+      "smsp__sass_inst_executed_op_local_ld.sum": 0.0,
+      "smsp__sass_inst_executed_op_local_st.sum": 0.0,
+      "smsp__sass_inst_executed_op_shared.sum": 255104.0,
+      "smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio": 0.3562822183299157,
+      "smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio": 6.821264587249373,
+      "smsp__average_warps_issue_stalled_wait_per_issue_active.ratio": 2.3287767091735017,
+      "smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio": 1.9806262816131237,
+      "smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio": 0.7800707379243563,
+      "smsp__average_warps_issue_stalled_mio_throttle_per_issue_active.ratio": 0.556218538177831,
+      "smsp__average_warps_issue_stalled_lg_throttle_per_issue_active.ratio": 0.0,
+      "smsp__average_warps_issue_stalled_not_selected_per_issue_active.ratio": 1.9650653622693095,
+      "derived_load_sectors_per_request": 6.4
+    },
+    "rules": [
+      {
+        "rule_identifier": "SOLBottleneck",
+        "name": "Bottleneck",
+        "section_identifier": "SpeedOfLight",
+        "rule_message": {
+          "title": "Latency Issue",
+          "message": "This workload exhibits low compute throughput and memory bandwidth utilization relative to the peak performance of this device. Achieved compute throughput and/or memory bandwidth below 60.0% of peak typically indicate latency issues. Look at @section:SchedulerStats:Scheduler Statistics@ and @section:WarpStateStats:Warp State Statistics@ for potential reasons.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "sm__throughput.avg.pct_of_peak_sustained_elapsed",
+            "value": 39.67625746853681,
+            "severity": 2,
+            "info": "39.676 < 80.000"
+          },
+          {
+            "name": "gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed",
+            "value": 42.371851914629154,
+            "severity": 2,
+            "info": "42.372 < 80.000"
+          }
+        ]
+      },
+      {
+        "rule_identifier": "AchievedOccupancy",
+        "name": "Achieved Occupancy",
+        "section_identifier": "Occupancy",
+        "rule_message": {
+          "title": "",
+          "message": "The difference between calculated theoretical (100.0%) and measured achieved occupancy (71.6%) can be the result of warp scheduling overheads or workload imbalances during the kernel execution. Load imbalances can occur between warps within a block as well as across blocks of the same kernel. See the @url:CUDA Best Practices Guide:https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#occupancy@ for more details on optimizing occupancy.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "sm__warps_active.avg.pct_of_peak_sustained_active",
+            "value": 71.62240930541458,
+            "severity": 0,
+            "info": "Increase the achieved occupancy towards the theoretical limit (100.0%)"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 1,
+          "speedup": 28.377590694585418
+        }
+      },
+      {
+        "rule_identifier": "CPIStall",
+        "name": "Warp Stall",
+        "section_identifier": "WarpStateStats",
+        "rule_message": {
+          "title": "Short Scoreboard Stalls",
+          "message": "On average, each warp of this workload spends 6.8 cycles being stalled waiting for a scoreboard dependency on a MIO (memory input/output) operation (not to L1TEX). The primary reason for a high number of stalls due to short scoreboards is typically memory operations to shared memory. Other reasons include frequent execution of special math instructions (e.g. MUFU) or dynamic branching (e.g. BRX, JMX). Consult the Memory Workload Analysis section to verify if there are shared memory operations and reduce bank conflicts, if reported. Assigning frequently accessed values to variables can assist the compiler in using low-latency registers instead of direct memory accesses. This stall type represents about 40.1% of the total average of 17.0 cycles between issuing two instructions.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "smsp__issue_active.avg.per_cycle_active",
+            "value": 0.650557477681641,
+            "severity": 2,
+            "info": "Increase the average number of instructions issued per cycle"
+          },
+          {
+            "name": "smsp_average_short_scoreboard",
+            "value": 6.821264587249373,
+            "severity": 0,
+            "info": "Decrease the number of cycles spent in short scoreboard stalls"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 1,
+          "speedup": 40.10094086027658
+        }
+      },
+      {
+        "rule_identifier": "CPIStall",
+        "name": "Warp Stall",
+        "section_identifier": "WarpStateStats",
+        "rule_message": {
+          "title": "",
+          "message": "Check the @section:SourceCounters:Warp Stall Sampling (All Samples)@ table for the top stall locations in your source based on sampling data. The @url:Profiling Guide:https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#metrics-reference@ provides more details on each stall reason.",
+          "type": 1
+        }
+      },
+      {
+        "rule_identifier": "FPInstructions",
+        "name": "FP32/64 Instructions",
+        "section_identifier": "InstructionStats",
+        "rule_message": {
+          "title": "FP32 Non-Fused Instructions",
+          "message": "This workload executes 0 fused and 41984 non-fused FP32 instructions. By converting pairs of non-fused instructions to their @url:fused:https://docs.nvidia.com/cuda/floating-point/#cuda-and-floating-point@, higher-throughput equivalent, the achieved FP32 performance could be increased by up to 50% (relative to its current performance).",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "sass__inst_executed_per_opcode",
+            "value": 41984.0,
+            "severity": 2,
+            "info": "Decrease the number of non-fused floating-point instructions (FADD, FMUL, DADD, DMUL)"
+          },
+          {
+            "name": "sm__pipe_fma_cycles_active.avg.pct_of_peak_sustained_active",
+            "value": 9.347288726923459,
+            "severity": 1,
+            "info": "The higher the utilization of the pipeline the more severe the issue becomes"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 4.6736443634617295
+        }
+      },
+      {
+        "rule_identifier": "MemoryCacheAccessPattern",
+        "name": "Memory Cache Access Pattern",
+        "section_identifier": "MemoryWorkloadAnalysis_Tables",
+        "rule_message": {
+          "title": "L1TEX Global Store Access Pattern",
+          "message": "The memory access pattern for global stores to L1TEX might not be optimal. On average, only 28.7 of the 32 bytes transmitted per sector are utilized by each thread. This could possibly be caused by a stride between threads. Check the @section:SourceCounters:Source Counters@ section for uncoalesced global stores.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "smsp__sass_average_data_bytes_per_sector_mem_global_op_st.ratio",
+            "value": 28.666666666666668,
+            "severity": 2,
+            "info": "Increase the average number of bytes utilized per sector towards 32 bytes"
+          },
+          {
+            "name": "l1tex__throughput.avg.pct_of_peak_sustained_elapsed",
+            "value": 42.371851914629154,
+            "severity": 1,
+            "info": "The higher the L1TEX throughput the more severe the issue becomes"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 4.413734574440535
+        }
+      },
+      {
+        "rule_identifier": "MemoryL2Compression",
+        "name": "Memory L2 Compression",
+        "section_identifier": "MemoryWorkloadAnalysis_Chart",
+        "rule_message": {
+          "title": "Low Compression Rate",
+          "message": "Out of the 297696.0 bytes sent to the L2 Compression unit only 0.00% were successfully compressed. To increase this success rate, consider marking only those memory regions as compressible that contain the most zero values and/or expose the most homogeneous values.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "lrc__average_ilc_input_sector_success_rate.pct",
+            "value": 0.0,
+            "severity": 2,
+            "info": "Increase the compression success rate"
+          },
+          {
+            "name": "lrc__ilc_input_sectors.sum",
+            "value": 9303.0,
+            "severity": 2,
+            "info": "Increase the number of compressed sectors towards all L2 input sectors (71,446)"
+          },
+          {
+            "name": "dram__bytes_read.sum.pct_of_peak_sustained_elapsed",
+            "value": 1.3933982683982684,
+            "severity": 1,
+            "info": "The higher the DRAM peak read utilization the more can be gained by compression"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 1.2119635611940989
+        }
+      },
+      {
+        "rule_identifier": "PMSamplingData",
+        "name": "PM Sampling Data",
+        "section_identifier": "PmSampling",
+        "rule_message": {
+          "title": "",
+          "message": "Sampling interval is larger than 10% of the workload duration, which likely results in very few collected samples.",
+          "type": 3
+        }
+      },
+      {
+        "rule_identifier": "SOLFPRoofline",
+        "name": "Roofline Analysis",
+        "section_identifier": "SpeedOfLight_RooflineChart",
+        "rule_message": {
+          "title": "Roofline Analysis",
+          "message": "The ratio of peak float (FP32) to double (FP64) performance on this device is 2:1. The workload achieved  close to 0% of this device's FP32 peak performance and 0% of its FP64 peak performance. See the @url:Profiling Guide:https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#roofline@ for more details on roofline analysis.",
+          "type": 1
+        }
+      }
+    ]
+  },
+  "triton_m16": {
+    "kernel": "_silu_mul_quant_packed_kernel",
+    "metrics": {
+      "gpu__time_duration.sum": 6016.0,
+      "launch__grid_size": 128,
+      "launch__block_size": 256,
+      "launch__waves_per_multiprocessor": 0.10810810810810811,
+      "launch__registers_per_thread": 30,
+      "launch__shared_mem_per_block": 1056,
+      "sm__maximum_warps_per_active_cycle_pct": 100.0,
+      "sm__warps_active.avg.pct_of_peak_sustained_active": 13.623295436815445,
+      "sm__throughput.avg.pct_of_peak_sustained_elapsed": 4.474222616442585,
+      "gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed": 2.3136463065791686,
+      "dram__bytes_read.sum": 1056000.0,
+      "dram__bytes_write.sum": 0.0,
+      "dram__bytes_read.sum.pct_of_peak_sustained_elapsed": 2.3136463065791686,
+      "dram__bytes_write.sum.pct_of_peak_sustained_elapsed": 0.0,
+      "dram__bytes_read.sum.per_second": 175531914893.61703,
+      "l1tex__t_sector_hit_rate.pct": 7.865168539325844,
+      "lts__t_sector_hit_rate.pct": 3.6074360828689325,
+      "l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum": 36864.0,
+      "l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum": 3072.0,
+      "smsp__sass_average_data_bytes_per_sector_mem_global_op_st.ratio": 30.352941176470587,
+      "smsp__sass_inst_executed_op_global_ld.sum": 3072.0,
+      "smsp__sass_inst_executed_op_global_st.sum": 1152.0,
+      "smsp__sass_inst_executed_op_local_ld.sum": 0.0,
+      "smsp__sass_inst_executed_op_local_st.sum": 0.0,
+      "smsp__sass_inst_executed_op_shared.sum": 3456.0,
+      "smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio": 5.611952451784981,
+      "smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio": 1.36205183114485,
+      "smsp__average_warps_issue_stalled_wait_per_issue_active.ratio": 0.9383431216659827,
+      "smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio": 0.4959991793188346,
+      "smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio": 0.09865485227739022,
+      "smsp__average_warps_issue_stalled_mio_throttle_per_issue_active.ratio": 0.06366049446040213,
+      "smsp__average_warps_issue_stalled_lg_throttle_per_issue_active.ratio": 0.0,
+      "smsp__average_warps_issue_stalled_not_selected_per_issue_active.ratio": 0.22140118485843246,
+      "derived_load_sectors_per_request": 12.0
+    },
+    "rules": [
+      {
+        "rule_identifier": "SOLBottleneck",
+        "name": "Bottleneck",
+        "section_identifier": "SpeedOfLight",
+        "rule_message": {
+          "title": "Small Grid",
+          "message": "This kernel grid is too small to fill the available resources on this device, resulting in only 0.11 full waves across all SMs. Look at @section:LaunchStats:Launch Statistics@ for more details.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "launch__waves_per_multiprocessor",
+            "value": 0.10810810810810811,
+            "severity": 2,
+            "info": "Increase the number of waves per SM towards 1"
+          }
+        ]
+      },
+      {
+        "rule_identifier": "IssueSlotUtilization",
+        "name": "Issue Slot Utilization",
+        "section_identifier": "SchedulerStats",
+        "rule_message": {
+          "title": "",
+          "message": "Every scheduler is capable of issuing one instruction per cycle, but for this workload each scheduler only issues an instruction every 6.0 cycles. This might leave hardware resources underutilized and may lead to less optimal performance. Out of the maximum of 16 warps per scheduler, this workload allocates an average of 2.22 active warps per scheduler, but only an average of 0.20 warps were eligible per cycle. Eligible warps are the subset of active warps that are ready to issue their next instruction. Every cycle with no eligible warp results in no instruction being issued and the issue slot remains unused. To increase the number of eligible warps, reduce the time the active warps are stalled by inspecting the top stall reasons on the @section:WarpStateStats:Warp State Statistics@ and @section:SourceCounters:Source Counters@ sections.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "smsp__issue_active.avg.per_cycle_active",
+            "value": 0.1659333779104808,
+            "severity": 0,
+            "info": "Increase the average number of instructions issued per cycle"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 1,
+          "speedup": 83.40666220895191
+        }
+      },
+      {
+        "rule_identifier": "AchievedOccupancy",
+        "name": "Achieved Occupancy",
+        "section_identifier": "Occupancy",
+        "rule_message": {
+          "title": "",
+          "message": "The difference between calculated theoretical (100.0%) and measured achieved occupancy (13.6%) can be the result of warp scheduling overheads or workload imbalances during the kernel execution. Load imbalances can occur between warps within a block as well as across blocks of the same kernel. See the @url:CUDA Best Practices Guide:https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#occupancy@ for more details on optimizing occupancy.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "sm__warps_active.avg.pct_of_peak_sustained_active",
+            "value": 13.623295436815445,
+            "severity": 0,
+            "info": "Increase the achieved occupancy towards the theoretical limit (100.0%)"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 83.40666220895191
+        }
+      },
+      {
+        "rule_identifier": "CPIStall",
+        "name": "Warp Stall",
+        "section_identifier": "WarpStateStats",
+        "rule_message": {
+          "title": "Long Scoreboard Stalls",
+          "message": "On average, each warp of this workload spends 5.6 cycles being stalled waiting for a scoreboard dependency on a L1TEX (local, global, surface, texture) operation. Find the instruction producing the data being waited upon to identify the culprit. To reduce the number of cycles waiting on L1TEX data accesses verify the memory access patterns are optimal for the target architecture, attempt to increase cache hit rates by increasing data locality (coalescing), or by changing the cache configuration. Consider moving frequently used data to shared memory. This stall type represents about 42.0% of the total average of 13.4 cycles between issuing two instructions.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "smsp__issue_active.avg.per_cycle_active",
+            "value": 0.1659333779104808,
+            "severity": 2,
+            "info": "Increase the average number of instructions issued per cycle"
+          },
+          {
+            "name": "smsp_average_long_scoreboard",
+            "value": 5.611952451784981,
+            "severity": 0,
+            "info": "Decrease the number of cycles spent in long scoreboard stalls"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 41.96178166843248
+        }
+      },
+      {
+        "rule_identifier": "CPIStall",
+        "name": "Warp Stall",
+        "section_identifier": "WarpStateStats",
+        "rule_message": {
+          "title": "",
+          "message": "Check the @section:SourceCounters:Warp Stall Sampling (All Samples)@ table for the top stall locations in your source based on sampling data. The @url:Profiling Guide:https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#metrics-reference@ provides more details on each stall reason.",
+          "type": 1
+        }
+      },
+      {
+        "rule_identifier": "HighPipeUtilization",
+        "name": "High Pipe Utilization",
+        "section_identifier": "ComputeWorkloadAnalysis",
+        "rule_message": {
+          "title": "Low Utilization",
+          "message": "All compute pipelines are under-utilized. Either this workload is very small or it doesn't issue enough warps per scheduler. Check the @section:LaunchStats:Launch Statistics@ and @section:SchedulerStats:Scheduler Statistics@ sections for further details.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "sm__pipe_alu_cycles_active.avg.pct_of_peak_sustained_elapsed",
+            "value": 3.4148765148064046,
+            "severity": 2,
+            "info": "Increase the utilization of the busiest pipeline (currently: ALU)"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 1,
+          "speedup": 96.58512348519359
+        }
+      },
+      {
+        "rule_identifier": "FPInstructions",
+        "name": "FP32/64 Instructions",
+        "section_identifier": "InstructionStats",
+        "rule_message": {
+          "title": "FP32 Non-Fused Instructions",
+          "message": "This workload executes 0 fused and 78848 non-fused FP32 instructions. By converting pairs of non-fused instructions to their @url:fused:https://docs.nvidia.com/cuda/floating-point/#cuda-and-floating-point@, higher-throughput equivalent, the achieved FP32 performance could be increased by up to 50% (relative to its current performance).",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "sass__inst_executed_per_opcode",
+            "value": 78848.0,
+            "severity": 2,
+            "info": "Decrease the number of non-fused floating-point instructions (FADD, FMUL, DADD, DMUL)"
+          },
+          {
+            "name": "sm__pipe_fma_cycles_active.avg.pct_of_peak_sustained_active",
+            "value": 1.7625169108678216,
+            "severity": 1,
+            "info": "The higher the utilization of the pipeline the more severe the issue becomes"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 0.8812584554339108
+        },
+        "result_tables": [
+          {
+            "title": "Most frequently executed non-fused FP32 instructions",
+            "description": "Source lines with the highest number of executed non-fused 32-bit floating point instructions.",
+            "headers": [
+              "Location",
+              "Opcode",
+              "Executed Instructions"
+            ],
+            "data": [
+              [
+                "@source:swiglu_quant.py:90:swiglu_quant.py, line 91@",
+                "@source:swiglu_quant.py:90:swiglu_quant.py, line 91@",
+                "@source:swiglu_quant.py:116:swiglu_quant.py, line 117@"
+              ],
+              [
+                "FMUL",
+                "FADD",
+                "FMUL"
+              ],
+              [
+                49152.0,
+                16384.0,
+                8192.0
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "rule_identifier": "LaunchConfiguration",
+        "name": "Launch Configuration",
+        "section_identifier": "LaunchStats",
+        "rule_message": {
+          "title": "Small Grid",
+          "message": "The grid for this launch is configured to execute only 128 blocks, which is less than the 148 multiprocessors used. This can underutilize some multiprocessors. If you do not intend to execute this kernel concurrently with other workloads, consider reducing the block size to have at least one block per multiprocessor or increase the size of the grid to fully utilize the available hardware resources. See the @url:Hardware Model:https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#metrics-hw-model@ description for more details on launch configurations.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "launch__grid_size",
+            "value": 128.0,
+            "severity": 2,
+            "info": "Increase the grid size towards the number of multiprocessors used (148)"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 13.513513513513514
+        }
+      },
+      {
+        "rule_identifier": "MemoryCacheAccessPattern",
+        "name": "Memory Cache Access Pattern",
+        "section_identifier": "MemoryWorkloadAnalysis_Tables",
+        "rule_message": {
+          "title": "DRAM Global Store Access Pattern",
+          "message": "The memory access pattern for global stores to DRAM might not be optimal. On average, only 30.4 of the 32 bytes transmitted per sector are utilized by each thread. This applies to the 94.8% of sectors missed in L2. This could possibly be caused by a stride between threads. Check the @section:SourceCounters:Source Counters@ section for uncoalesced global stores.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "smsp__sass_average_data_bytes_per_sector_mem_global_op_st.ratio",
+            "value": 30.352941176470587,
+            "severity": 2,
+            "info": "Increase the average number of bytes utilized per sector towards 32 bytes"
+          },
+          {
+            "name": "l1tex__t_sector_pipe_lsu_mem_global_op_st_hit_rate.pct",
+            "value": 0.0,
+            "severity": 0,
+            "info": "Try to increase the hit rate in L1TEX to benefit from its higher bandwidth"
+          },
+          {
+            "name": "lts__t_sector_op_write_hit_rate.pct",
+            "value": 5.24679657290166,
+            "severity": 0,
+            "info": "Try to increase the hit rate in L2 to benefit from its higher bandwidth"
+          },
+          {
+            "name": "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed",
+            "value": 2.3136463065791686,
+            "severity": 1,
+            "info": "The higher the DRAM throughput the more severe the issue becomes"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 0.11283660250143797
+        }
+      },
+      {
+        "rule_identifier": "MemoryL2Compression",
+        "name": "Memory L2 Compression",
+        "section_identifier": "MemoryWorkloadAnalysis_Chart",
+        "rule_message": {
+          "title": "Low Compression Rate",
+          "message": "Out of the 266240.0 bytes sent to the L2 Compression unit only 0.00% were successfully compressed. To increase this success rate, consider marking only those memory regions as compressible that contain the most zero values and/or expose the most homogeneous values.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "lrc__average_ilc_input_sector_success_rate.pct",
+            "value": 0.0,
+            "severity": 2,
+            "info": "Increase the compression success rate"
+          },
+          {
+            "name": "lrc__ilc_input_sectors.sum",
+            "value": 8320.0,
+            "severity": 2,
+            "info": "Increase the number of compressed sectors towards all L2 input sectors (70,521)"
+          },
+          {
+            "name": "dram__bytes_read.sum.pct_of_peak_sustained_elapsed",
+            "value": 2.3136463065791686,
+            "severity": 1,
+            "info": "The higher the DRAM peak read utilization the more can be gained by compression"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 2.0406845324872145
+        }
+      },
+      {
+        "rule_identifier": "PMSamplingData",
+        "name": "PM Sampling Data",
+        "section_identifier": "PmSampling",
+        "rule_message": {
+          "title": "",
+          "message": "Sampling interval is larger than 10% of the workload duration, which likely results in very few collected samples.",
+          "type": 3
+        }
+      },
+      {
+        "rule_identifier": "SOLFPRoofline",
+        "name": "Roofline Analysis",
+        "section_identifier": "SpeedOfLight_RooflineChart",
+        "rule_message": {
+          "title": "Roofline Analysis",
+          "message": "The ratio of peak float (FP32) to double (FP64) performance on this device is 2:1. The workload achieved  close to 0% of this device's FP32 peak performance and 0% of its FP64 peak performance. See the @url:Profiling Guide:https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#roofline@ for more details on roofline analysis.",
+          "type": 1
+        }
+      },
+      {
+        "rule_identifier": "UncoalescedGlobalAccess",
+        "name": "Uncoalesced Global Accesses",
+        "section_identifier": "SourceCounters",
+        "rule_message": {
+          "title": "",
+          "message": "This workload has uncoalesced global accesses resulting in a total of 384 excessive sectors (1% of the total 45568 sectors). Check the L2 Theoretical Sectors Global Excessive table for the primary source locations. The @url:CUDA Programming Guide:https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#device-memory-accesses@ has additional information on reducing uncoalesced device memory accesses.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "derived__memory_l2_theoretical_sectors_global_excessive",
+            "value": 384.0,
+            "severity": 0,
+            "info": "Reduce the number of excessive wavefronts in L2"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 0.19648192437051043
+        }
+      },
+      {
+        "rule_identifier": "UncoalescedGlobalAccess",
+        "name": "Uncoalesced Global Accesses",
+        "section_identifier": "SourceCounters",
+        "rule_message": {
+          "title": "",
+          "message": "",
+          "type": 0
+        }
+      },
+      {
+        "rule_identifier": "WorkloadImbalance",
+        "name": "Workload Imbalance",
+        "section_identifier": "WorkloadDistribution",
+        "rule_message": {
+          "title": "SMs Workload Imbalance",
+          "message": "One or more SMs have a much lower number of active cycles than the average number of active cycles. Maximum instance value is 23.45% above the average, while the minimum instance value is 100.00% below the average.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "sm__cycles_active.avg",
+            "value": 3247.939189189189,
+            "severity": 2,
+            "info": "Balancing the number of active cycles across SMs would result in a more optimized workload"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 6.467825239019423
+        }
+      },
+      {
+        "rule_identifier": "WorkloadImbalance",
+        "name": "Workload Imbalance",
+        "section_identifier": "WorkloadDistribution",
+        "rule_message": {
+          "title": "SMSPs Workload Imbalance",
+          "message": "One or more SMSPs have a much lower number of active cycles than the average number of active cycles. Maximum instance value is 27.83% above the average, while the minimum instance value is 100.00% below the average.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "smsp__cycles_active.avg",
+            "value": 3175.4847972972975,
+            "severity": 2,
+            "info": "Balancing the number of active cycles across SMSPs would result in a more optimized workload"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 7.504043439686344
+        }
+      },
+      {
+        "rule_identifier": "WorkloadImbalance",
+        "name": "Workload Imbalance",
+        "section_identifier": "WorkloadDistribution",
+        "rule_message": {
+          "title": "L1 Slices Workload Imbalance",
+          "message": "One or more L1 Slices have a much lower number of active cycles than the average number of active cycles. Maximum instance value is 23.45% above the average, while the minimum instance value is 100.00% below the average.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "l1tex__cycles_active.avg",
+            "value": 3247.939189189189,
+            "severity": 2,
+            "info": "Balancing the number of active cycles across L1 Slices would result in a more optimized workload"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 6.467825239019423
+        }
+      },
+      {
+        "rule_identifier": "WorkloadImbalance",
+        "name": "Workload Imbalance",
+        "section_identifier": "WorkloadDistribution",
+        "rule_message": {
+          "title": "L2 Slices Workload Imbalance",
+          "message": "One or more L2 Slices have a much higher number of active cycles than the average number of active cycles. Maximum instance value is 36.57% above the average, while the minimum instance value is 31.46% below the average.",
+          "type": 2
+        },
+        "focus_metrics": [
+          {
+            "name": "lts__cycles_active.avg",
+            "value": 2722.592391304348,
+            "severity": 2,
+            "info": "Balancing the number of active cycles across L2 Slices would result in a more optimized workload"
+          }
+        ],
+        "speedup_estimation": {
+          "type": 2,
+          "speedup": 8.525647781908544
+        }
+      }
+    ]
+  }
+}
