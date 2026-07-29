@@ -34,6 +34,7 @@ SGLANG_ROOT = Path(os.environ.get("SGLANG_ROOT", DEFAULT_SGLANG_ROOT)).resolve()
 SGLANG_PYTHON = SGLANG_ROOT / "python"
 CALLABLE_CANDIDATE_API = "callable_v1"
 TRUSTED_CONFIG_CANDIDATE_API = "reference_with_config_v1"
+_ACTIVE_COMPARE_FAMILY: str | None = None
 if str(SGLANG_PYTHON) not in sys.path:
     sys.path.insert(0, str(SGLANG_PYTHON))
 if str(REPO_ROOT) not in sys.path:
@@ -311,6 +312,8 @@ class Runtime:
             return self._build_packed_fp8_gemm()
         if family == "bf16_linear":
             return self._build_bf16_linear()
+        if family == "router_sigmoid_topk":
+            return self._build_router_sigmoid_topk()
         if family == "moe_grouped_masked":
             return self._build_moe_grouped_masked()
         if family == "moe_swiglu_quant":
@@ -385,6 +388,31 @@ class Runtime:
                 dtype=self.torch.bfloat16,
                 generator=self._generator(4),
             ),
+        }
+
+    def _build_router_sigmoid_topk(self) -> dict[str, Any]:
+        p = self.workload.params
+        return {
+            "hidden": self.torch.randn(
+                (p["m"], p["hidden"]),
+                device=self.device,
+                dtype=self.torch.bfloat16,
+                generator=self._generator(31),
+            ),
+            "logits": self.torch.randn(
+                (p["m"], p["experts"]),
+                device=self.device,
+                dtype=self.torch.float32,
+                generator=self._generator(32),
+            )
+            * 0.1,
+            "bias": self.torch.randn(
+                (p["experts"],),
+                device=self.device,
+                dtype=self.torch.float32,
+                generator=self._generator(33),
+            )
+            * 0.02,
         }
 
     def _fixed_decode_masked_m(self, params: dict[str, Any]):
@@ -704,6 +732,26 @@ class Runtime:
             return TaskResult(
                 self.torch.nn.functional.linear(inputs["x"], inputs["weight"])
             )
+        if family == "router_sigmoid_topk":
+            from sglang.srt.layers.moe.topk import biased_grouped_topk_gpu
+
+            weights, indices = biased_grouped_topk_gpu(
+                inputs["hidden"],
+                inputs["logits"],
+                inputs["bias"],
+                topk=self.workload.params["topk"],
+                renormalize=self.workload.params["renormalize"],
+                num_expert_group=self.workload.params["n_group"],
+                topk_group=self.workload.params["topk_group"],
+                num_fused_shared_experts=self.workload.params[
+                    "num_fused_shared_experts"
+                ],
+                routed_scaling_factor=self.workload.params["routed_scaling_factor"],
+                apply_routed_scaling_factor_on_output=self.workload.params[
+                    "apply_routed_scaling_factor_on_output"
+                ],
+            )
+            return TaskResult((weights, indices))
         if family == "moe_grouped_masked":
             from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
                 grouped_gemm_nt_f8f8bf16_masked,
@@ -917,7 +965,12 @@ def _compare(reference: TaskResult, candidate: TaskResult) -> None:
                 cand_value.float() if cand_value.dtype.is_floating_point else cand_value
             )
             if ref_value.dtype.is_floating_point:
-                if not torch.allclose(
+                if _ACTIVE_COMPARE_FAMILY == "router_sigmoid_topk":
+                    if not torch.equal(ref_value, cand_value):
+                        raise AssertionError(
+                            f"{ref_name}: floating tensor is not bit-exact"
+                        )
+                elif not torch.allclose(
                     ref_f, cand_f, rtol=2e-2, atol=2e-2, equal_nan=False
                 ):
                     diff = (ref_f - cand_f).abs().max().item()
@@ -1331,11 +1384,16 @@ def _validate_graph_replicas(
     reference_snapshot: TaskResult,
     replicas: list[GraphReplica],
 ) -> None:
-    if runtime.workload.family != "packed_fp8_gemm":
+    if runtime.workload.family not in {"packed_fp8_gemm", "router_sigmoid_topk"}:
         raise RuntimeError(
-            "schema-v2 graph validation currently supports packed_fp8_gemm only"
+            "schema-v2 graph validation currently supports packed_fp8_gemm "
+            "and router_sigmoid_topk only"
         )
-    mutation_target = inputs["x_fp8"]
+    mutation_target = (
+        inputs["x_fp8"]
+        if runtime.workload.family == "packed_fp8_gemm"
+        else inputs["logits"]
+    )
     original = mutation_target.clone()
     runtime.accounting.phase = "graph_validation"
     mutation_target.zero_()
@@ -1680,8 +1738,10 @@ def _write_result(path: Path, rendered: str) -> None:
 
 
 def run_task(args: argparse.Namespace) -> int:
+    global _ACTIVE_COMPARE_FAMILY
     started_utc = utc_now()
     workload = get_workload(args.task)
+    _ACTIVE_COMPARE_FAMILY = workload.family
     execution_mode = args.execution_mode or "eager"
     if execution_mode not in workload.execution_modes:
         raise RuntimeError(
@@ -1957,9 +2017,14 @@ def run_task(args: argparse.Namespace) -> int:
                 "graph_validation": (True if execution_mode == "cuda_graph" else None),
                 "tolerance": {
                     "dtype_and_shape_exact": True,
-                    "rtol": 2e-2,
-                    "atol": 2e-2,
+                    "rtol": (0.0 if workload.family == "router_sigmoid_topk" else 2e-2),
+                    "atol": (0.0 if workload.family == "router_sigmoid_topk" else 2e-2),
                     "integer": "exact",
+                    "router_weights": (
+                        "bit_exact"
+                        if workload.family == "router_sigmoid_topk"
+                        else None
+                    ),
                     "deterministic_graph_replay": "exact",
                 },
             },
@@ -2030,6 +2095,7 @@ def run_task(args: argparse.Namespace) -> int:
                 _write_result(Path(args.output).expanduser().resolve(), rendered)
         return 0
     finally:
+        _ACTIVE_COMPARE_FAMILY = None
         runtime.close()
 
 

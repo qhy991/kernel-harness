@@ -156,6 +156,39 @@ def _add_decode_bucket(m: int) -> None:
         "Default fused BF16 wk_weights_proj: key[128] + weights[32].",
     )
 
+    name = f"router_sigmoid_topk_decode_{suffix}_leaf"
+    WORKLOADS[name] = Workload(
+        name,
+        "router_sigmoid_topk",
+        "decode",
+        1,
+        "sglang.srt.layers.moe.topk.biased_grouped_topk_gpu",
+        dict(
+            m=m,
+            hidden=_COMMON["hidden"],
+            experts=_COMMON["experts"],
+            topk=_COMMON["topk"],
+            n_group=1,
+            topk_group=1,
+            num_fused_shared_experts=0,
+            renormalize=True,
+            routed_scaling_factor=2.5,
+            apply_routed_scaling_factor_on_output=False,
+            input_dtype="float32",
+            bias_dtype="float32",
+            weight_dtype="float32",
+            index_dtype="int32",
+            performance_estimator_contract=(
+                "strict_four_estimator_every_series_1p03_v1"
+            ),
+        ),
+        (
+            "Exact GLM-5.2 sigmoid no-aux TopK leaf. The earlier FlashInfer "
+            "branch is rejected by 1*1<8; stock reaches unified Triton."
+        ),
+        ("eager", "cuda_graph"),
+    )
+
     # DeepEP-LL allocates 128 tokens/rank * EP8 = 1024 rows per local expert.
     # With M tokens on every rank, this EP rank receives M*topk assignments in
     # expectation and SGLang selects expected_m=ceil(M*EP*topk/experts).
