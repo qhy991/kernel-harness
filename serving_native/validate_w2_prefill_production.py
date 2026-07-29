@@ -400,10 +400,13 @@ print(json.dumps({
                 runner_input, quant_info, running_state
             ).hidden_states
 
-        # DeepGemmRunnerCore transfers/disposes input ownership. Allocate the
-        # independent trace inputs before the warm call consumes its tensors.
+        # DeepGemmRunnerCore transfers/disposes input ownership. Allocate each
+        # independent invocation's inputs before the warm call consumes its
+        # tensors; reusing the traced input would fail before reaching W2.
         trace_a = torch.zeros_like(tensors["w13_a"])
         trace_a_scale = torch.zeros_like(tensors["w13_a_scale"])
+        failure_a = torch.zeros_like(tensors["w13_a"])
+        failure_a_scale = torch.zeros_like(tensors["w13_a_scale"])
         # Materialize stock W13 and stock activation before the audited trace.
         warm_output = production_region(tensors["w13_a"], tensors["w13_a_scale"])
         torch.cuda.synchronize()
@@ -479,7 +482,7 @@ print(json.dumps({
 
         candidate.m_grouped_fp8_fp4_gemm_nt_contiguous = injected_failure
         propagated = expect_runtime_error(
-            lambda: production_region(trace_a, trace_a_scale),
+            lambda: production_region(failure_a, failure_a_scale),
             "injected selected W2 failure",
         )
         torch.cuda.synchronize()
