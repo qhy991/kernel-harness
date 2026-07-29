@@ -1,0 +1,638 @@
+{
+  "all_required_series_pass": false,
+  "boundary": "stock_precise_activation_plus_stock_packed_quant",
+  "candidate": "endpoint1024_w8",
+  "created_at": "2026-07-29T07:25:29.814729Z",
+  "device": {
+    "capability": [
+      10,
+      0
+    ],
+    "logical_device": 0,
+    "name": "NVIDIA B200",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "triton": "3.6.0"
+  },
+  "explicit_candidate_never_delegates_to_stock": true,
+  "identity_control": false,
+  "profiles": {
+    "candidate": {
+      "captured": true,
+      "events": [
+        {
+          "device_type": "DeviceType.CUDA",
+          "duration_us": 144.2840000000001,
+          "name": "_silu_mul_quant_prefill_kernel"
+        }
+      ],
+      "kernel_identities": [
+        "_silu_mul_quant_prefill_kernel"
+      ]
+    },
+    "reference": {
+      "captured": true,
+      "events": [
+        {
+          "device_type": "DeviceType.CUDA",
+          "duration_us": 75.42200000000003,
+          "name": "void (anonymous namespace)::act_and_mul_kernel<__nv_bfloat16, ((anonymous namespace)::ActivationKind)0, true, false>((anonymous namespace)::ActivationParams)"
+        },
+        {
+          "device_type": "DeviceType.CUDA",
+          "duration_us": 40.128000000000156,
+          "name": "void (anonymous namespace)::per_token_group_quant_8bit_v2_kernel<(anonymous namespace)::NaiveScheduler, 128, 8, __nv_bfloat16, __nv_fp8_e4m3, true, true, false, true, unsigned int>(__nv_bfloat16 const*, __nv_fp8_e4m3*, unsigned int*, int const*, int, int, int, int, int)"
+        }
+      ],
+      "kernel_identities": [
+        "void (anonymous namespace)::act_and_mul_kernel<__nv_bfloat16, ((anonymous namespace)::ActivationKind)0, true, false>((anonymous namespace)::ActivationParams)",
+        "void (anonymous namespace)::per_token_group_quant_8bit_v2_kernel<(anonymous namespace)::NaiveScheduler, 128, 8, __nv_bfloat16, __nv_fp8_e4m3, true, true, false, true, unsigned int>(__nv_bfloat16 const*, __nv_fp8_e4m3*, unsigned int*, int const*, int, int, int, int, int)"
+      ]
+    }
+  },
+  "schema": "task29_swiglu_quant_leaf_benchmark_v1",
+  "series": [
+    {
+      "candidate": {
+        "median_ms": 0.1730239987373352,
+        "min_ms": 0.16742399334907532,
+        "p95_ms": 0.1817920058965683
+      },
+      "passes_3pct_gate": false,
+      "performance_estimates": {
+        "ab_median_speedup": 0.7633615871137633,
+        "all_finite": true,
+        "ba_median_speedup": 0.7930457668505443,
+        "order_balanced_speedup": 0.7780621281343045,
+        "pooled_speedup": 0.7764009799298003
+      },
+      "raw_ordered_samples": [
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13929599523544312,
+          "order": "AB",
+          "pair_index": 0,
+          "position": 0,
+          "sequence": 0
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.1817920058965683,
+          "order": "AB",
+          "pair_index": 0,
+          "position": 1,
+          "sequence": 1
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17209599912166595,
+          "order": "BA",
+          "pair_index": 1,
+          "position": 0,
+          "sequence": 2
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13648000359535217,
+          "order": "BA",
+          "pair_index": 1,
+          "position": 1,
+          "sequence": 3
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.12960000336170197,
+          "order": "AB",
+          "pair_index": 2,
+          "position": 0,
+          "sequence": 4
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17664000391960144,
+          "order": "AB",
+          "pair_index": 2,
+          "position": 1,
+          "sequence": 5
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17203199863433838,
+          "order": "BA",
+          "pair_index": 3,
+          "position": 0,
+          "sequence": 6
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13424000144004822,
+          "order": "BA",
+          "pair_index": 3,
+          "position": 1,
+          "sequence": 7
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.12988799810409546,
+          "order": "AB",
+          "pair_index": 4,
+          "position": 0,
+          "sequence": 8
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17347200214862823,
+          "order": "AB",
+          "pair_index": 4,
+          "position": 1,
+          "sequence": 9
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17257599532604218,
+          "order": "BA",
+          "pair_index": 5,
+          "position": 0,
+          "sequence": 10
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13619199395179749,
+          "order": "BA",
+          "pair_index": 5,
+          "position": 1,
+          "sequence": 11
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13254399597644806,
+          "order": "AB",
+          "pair_index": 6,
+          "position": 0,
+          "sequence": 12
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17363199591636658,
+          "order": "AB",
+          "pair_index": 6,
+          "position": 1,
+          "sequence": 13
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.16742399334907532,
+          "order": "BA",
+          "pair_index": 7,
+          "position": 0,
+          "sequence": 14
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13331200182437897,
+          "order": "BA",
+          "pair_index": 7,
+          "position": 1,
+          "sequence": 15
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.1345600038766861,
+          "order": "AB",
+          "pair_index": 8,
+          "position": 0,
+          "sequence": 16
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17552000284194946,
+          "order": "AB",
+          "pair_index": 8,
+          "position": 1,
+          "sequence": 17
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.1693120002746582,
+          "order": "BA",
+          "pair_index": 9,
+          "position": 0,
+          "sequence": 18
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13443200290203094,
+          "order": "BA",
+          "pair_index": 9,
+          "position": 1,
+          "sequence": 19
+        }
+      ],
+      "reference": {
+        "median_ms": 0.13433600217103958,
+        "min_ms": 0.12960000336170197,
+        "p95_ms": 0.13929599523544312
+      },
+      "repeat_pairs": 10,
+      "series_index": 0,
+      "start_order": "AB",
+      "warmup_pairs": 3
+    },
+    {
+      "candidate": {
+        "median_ms": 0.17255999892950058,
+        "min_ms": 0.1671680063009262,
+        "p95_ms": 0.17561599612236023
+      },
+      "passes_3pct_gate": false,
+      "performance_estimates": {
+        "ab_median_speedup": 0.7594752485916885,
+        "all_finite": true,
+        "ba_median_speedup": 0.7861600132860481,
+        "order_balanced_speedup": 0.7727024469504846,
+        "pooled_speedup": 0.7699582709627134
+      },
+      "raw_ordered_samples": [
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17190399765968323,
+          "order": "BA",
+          "pair_index": 0,
+          "position": 0,
+          "sequence": 0
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.1379839926958084,
+          "order": "BA",
+          "pair_index": 0,
+          "position": 1,
+          "sequence": 1
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13337600231170654,
+          "order": "AB",
+          "pair_index": 1,
+          "position": 0,
+          "sequence": 2
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17561599612236023,
+          "order": "AB",
+          "pair_index": 1,
+          "position": 1,
+          "sequence": 3
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.16787199676036835,
+          "order": "BA",
+          "pair_index": 2,
+          "position": 0,
+          "sequence": 4
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13052800297737122,
+          "order": "BA",
+          "pair_index": 2,
+          "position": 1,
+          "sequence": 5
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.14022399485111237,
+          "order": "AB",
+          "pair_index": 3,
+          "position": 0,
+          "sequence": 6
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.1743679940700531,
+          "order": "AB",
+          "pair_index": 3,
+          "position": 1,
+          "sequence": 7
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.1720000058412552,
+          "order": "BA",
+          "pair_index": 4,
+          "position": 0,
+          "sequence": 8
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13196800649166107,
+          "order": "BA",
+          "pair_index": 4,
+          "position": 1,
+          "sequence": 9
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.1318719983100891,
+          "order": "AB",
+          "pair_index": 5,
+          "position": 0,
+          "sequence": 10
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17238399386405945,
+          "order": "AB",
+          "pair_index": 5,
+          "position": 1,
+          "sequence": 11
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.1743360012769699,
+          "order": "BA",
+          "pair_index": 6,
+          "position": 0,
+          "sequence": 12
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13705599308013916,
+          "order": "BA",
+          "pair_index": 6,
+          "position": 1,
+          "sequence": 13
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.12998400628566742,
+          "order": "AB",
+          "pair_index": 7,
+          "position": 0,
+          "sequence": 14
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.1727360039949417,
+          "order": "AB",
+          "pair_index": 7,
+          "position": 1,
+          "sequence": 15
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.1671680063009262,
+          "order": "BA",
+          "pair_index": 8,
+          "position": 0,
+          "sequence": 16
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.1408960074186325,
+          "order": "BA",
+          "pair_index": 8,
+          "position": 1,
+          "sequence": 17
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13235199451446533,
+          "order": "AB",
+          "pair_index": 9,
+          "position": 0,
+          "sequence": 18
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17510400712490082,
+          "order": "AB",
+          "pair_index": 9,
+          "position": 1,
+          "sequence": 19
+        }
+      ],
+      "reference": {
+        "median_ms": 0.13286399841308594,
+        "min_ms": 0.12998400628566742,
+        "p95_ms": 0.1408960074186325
+      },
+      "repeat_pairs": 10,
+      "series_index": 1,
+      "start_order": "BA",
+      "warmup_pairs": 3
+    },
+    {
+      "candidate": {
+        "median_ms": 0.17080000042915344,
+        "min_ms": 0.16652800142765045,
+        "p95_ms": 0.1847040057182312
+      },
+      "passes_3pct_gate": false,
+      "performance_estimates": {
+        "ab_median_speedup": 0.759491299658309,
+        "all_finite": true,
+        "ba_median_speedup": 0.7921612544547999,
+        "order_balanced_speedup": 0.7756542919914982,
+        "pooled_speedup": 0.779016390753812
+      },
+      "raw_ordered_samples": [
+        {
+          "implementation": "reference",
+          "latency_ms": 0.1379839926958084,
+          "order": "AB",
+          "pair_index": 0,
+          "position": 0,
+          "sequence": 0
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.1764480024576187,
+          "order": "AB",
+          "pair_index": 0,
+          "position": 1,
+          "sequence": 1
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.1701119989156723,
+          "order": "BA",
+          "pair_index": 1,
+          "position": 0,
+          "sequence": 2
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13715200126171112,
+          "order": "BA",
+          "pair_index": 1,
+          "position": 1,
+          "sequence": 3
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.1348479986190796,
+          "order": "AB",
+          "pair_index": 2,
+          "position": 0,
+          "sequence": 4
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17446400225162506,
+          "order": "AB",
+          "pair_index": 2,
+          "position": 1,
+          "sequence": 5
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17049600183963776,
+          "order": "BA",
+          "pair_index": 3,
+          "position": 0,
+          "sequence": 6
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.1316159963607788,
+          "order": "BA",
+          "pair_index": 3,
+          "position": 1,
+          "sequence": 7
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13331200182437897,
+          "order": "AB",
+          "pair_index": 4,
+          "position": 0,
+          "sequence": 8
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.1847040057182312,
+          "order": "AB",
+          "pair_index": 4,
+          "position": 1,
+          "sequence": 9
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.16758400201797485,
+          "order": "BA",
+          "pair_index": 5,
+          "position": 0,
+          "sequence": 10
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13209599256515503,
+          "order": "BA",
+          "pair_index": 5,
+          "position": 1,
+          "sequence": 11
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.12995199859142303,
+          "order": "AB",
+          "pair_index": 6,
+          "position": 0,
+          "sequence": 12
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.17110399901866913,
+          "order": "AB",
+          "pair_index": 6,
+          "position": 1,
+          "sequence": 13
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.1698240041732788,
+          "order": "BA",
+          "pair_index": 7,
+          "position": 0,
+          "sequence": 14
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.1345279961824417,
+          "order": "BA",
+          "pair_index": 7,
+          "position": 1,
+          "sequence": 15
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.1292160004377365,
+          "order": "AB",
+          "pair_index": 8,
+          "position": 0,
+          "sequence": 16
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.1724800020456314,
+          "order": "AB",
+          "pair_index": 8,
+          "position": 1,
+          "sequence": 17
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 0.16652800142765045,
+          "order": "BA",
+          "pair_index": 9,
+          "position": 0,
+          "sequence": 18
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 0.13279999792575836,
+          "order": "BA",
+          "pair_index": 9,
+          "position": 1,
+          "sequence": 19
+        }
+      ],
+      "reference": {
+        "median_ms": 0.13305599987506866,
+        "min_ms": 0.1292160004377365,
+        "p95_ms": 0.1379839926958084
+      },
+      "repeat_pairs": 10,
+      "series_index": 2,
+      "start_order": "AB",
+      "warmup_pairs": 3
+    }
+  ],
+  "source": {
+    "candidate_cuda": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/29-moe-swiglu-quant-prefill/sglang/python/sglang/srt/layers/glm52_opt/kernels/cuda/swiglu_quant_prefill.cu",
+      "sha256": "030d084acb00d767003fed014ca0774d6b3c8515dc9d73e4962f231b1b7d40d1"
+    },
+    "kernel_harness": {
+      "branch": "goal/glm52-v2-29-moe-swiglu-quant-prefill",
+      "dirty": false,
+      "head": "91d207c7b8e5efaee236c1d6ee469d6a6a8ed8b0",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/29-moe-swiglu-quant-prefill/kernel-harness",
+      "status": []
+    },
+    "portfolio_python": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/29-moe-swiglu-quant-prefill/sglang/python/sglang/srt/layers/glm52_opt/swiglu_quant_prefill.py",
+      "sha256": "edb275f704c699607badf39b8e242b8af2b783263422cd55348f9724a27fa238"
+    },
+    "sglang": {
+      "branch": "goal/glm52-v2-29-moe-swiglu-quant-prefill",
+      "dirty": false,
+      "head": "acf614cb955ab215c467a2d786c4a94818440728",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/29-moe-swiglu-quant-prefill/sglang",
+      "status": []
+    }
+  }
+}

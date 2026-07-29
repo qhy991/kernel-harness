@@ -32,3 +32,7 @@
 ## moe_gate
 
 - `glm52--moe_gate_proj_decode--b200--20260728a` [no-win] moe_gate/decode — For small-active-M SM100 masked grouped GEMMs, leaf speedups are insufficient evidence. First close same-source runtime/cache fairness, then require every alternating-order estimator to pass in a production-shaped graph-containing region before enabling a dispatch.
+
+## moe_swiglu_quant
+
+- `glm52--moe_swiglu_quant_prefill--b200--20260729a` [no-win] moe_swiglu_quant/prefill — For exact fused activation and quantization on a large MoE slab, a strong leaf win can be too small in the W13-to-W2 boundary. Gate tuning on the complete unchanged-GEMM region, and use sector profiling only to distinguish redundant L1 traffic from real DRAM or compute savings.

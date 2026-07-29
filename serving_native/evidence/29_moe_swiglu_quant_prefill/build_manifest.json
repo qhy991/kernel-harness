@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "task": "29_moe_swiglu_quant_prefill",
+  "target": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "triton": "3.6.0"
+  },
+  "repository_provenance": {
+    "kernel_harness_required_base": "bb66300ae0f09249a7221bb7cd9204b08fb54925",
+    "kernel_harness_measurement_commit": "91d207c7b8e5efaee236c1d6ee469d6a6a8ed8b0",
+    "kernel_harness_measurement_dirty": false,
+    "sglang_required_base": "3df09d5576a5e5c153859b9d7231f93f0c9fc888",
+    "sglang_source_and_measurement_commit": "acf614cb955ab215c467a2d786c4a94818440728",
+    "sglang_measurement_dirty": false
+  },
+  "candidate": {
+    "variant": "cuda_s8_v16_b128_cgld",
+    "source": "python/sglang/srt/layers/glm52_opt/kernels/cuda/swiglu_quant_prefill.cu",
+    "source_sha256": "030d084acb00d767003fed014ca0774d6b3c8515dc9d73e4962f231b1b7d40d1",
+    "loader": "python/sglang/srt/layers/glm52_opt/swiglu_quant_prefill_cuda.py",
+    "loader_sha256": "66826a87f58b1f7f55152350fd2411e5ac33fc6d823c826814d4808dab9b4c68",
+    "portfolio_source": "python/sglang/srt/layers/glm52_opt/swiglu_quant_prefill.py",
+    "portfolio_source_sha256": "edb275f704c699607badf39b8e242b8af2b783263422cd55348f9724a27fa238",
+    "build_fingerprint": "31f18c54da65a2e9943f852bb898c618d537a029721b6e46a34047921ebbec3f",
+    "extension_name": "sglang_glm52_swiglu_quant_prefill_31f18c54da65a2e9",
+    "cxx_flags": [
+      "-O3",
+      "-std=c++20"
+    ],
+    "cuda_flags": [
+      "-O3",
+      "-std=c++20",
+      "-lineinfo",
+      "--expt-relaxed-constexpr"
+    ],
+    "retained_dso": "binaries/candidate_31f18c54da65a2e9.so",
+    "dso_sha256": "033d52cf4102beb72b52972927b6eba93f702a9fc9c5ad44c15b58856da1f088",
+    "retained_build_ninja": "binaries/candidate_build_31f18c54da65a2e9.ninja",
+    "build_ninja_sha256": "530696e2e936e00e31f6123e09185b46ec153e6c18618275cb1f2f93c9e9b1be",
+    "selected_resource_usage": {
+      "registers_per_thread": 40,
+      "stack_bytes": 0,
+      "static_shared_bytes": 0,
+      "local_bytes": 0,
+      "constant0_bytes": 936
+    },
+    "launch": {
+      "grid_blocks": 35200,
+      "threads_per_block": 128,
+      "programmatic_dependent_launch": true,
+      "stream": "current"
+    }
+  },
+  "stock_denominator": {
+    "activation": {
+      "jit_key": "sgl_kernel_jit_activation_bf16_t_true_9cfabe61e413f94d",
+      "retained_dso": "binaries/stock_activation_9cfabe61e413f94d.so",
+      "dso_sha256": "22f328aeadc52f35f4943160bc901aa5a402ea464d84addaa3bad02714806ee2",
+      "retained_build_ninja": "binaries/stock_activation_build_9cfabe61e413f94d.ninja",
+      "build_ninja_sha256": "796ce2300f225b872c0db9cd0747b82ad9282ba1f4dc1ee3275c64aea98ddbb2",
+      "selected_symbol": "act_and_mul_kernel<__nv_bfloat16, ActivationKind::Silu, true, false>",
+      "selected_resource_usage": {
+        "registers_per_thread": 32,
+        "stack_bytes": 0,
+        "static_shared_bytes": 0,
+        "local_bytes": 0,
+        "constant0_bytes": 936
+      }
+    },
+    "packed_quant": {
+      "jit_key": "sgl_kernel_jit_per_token_group_quant_8bit_v2_bf16_t_fp8_e4m3_t_true_c69bee0da5fd3d76",
+      "retained_dso": "binaries/stock_quant_c69bee0da5fd3d76.so",
+      "dso_sha256": "f782dc6aee35b322b18ee75bdd6ba32c62466fd3e60b7c09e78d8a5b3fdbbbed",
+      "retained_build_ninja": "binaries/stock_quant_build_c69bee0da5fd3d76.ninja",
+      "build_ninja_sha256": "ef02ae903fcc59eecdf80dbd4f7b076befdc68cb6005b422f9f87069acbd09b8",
+      "selected_symbol": "per_token_group_quant_8bit_v2_kernel<NaiveScheduler, 128, 8, __nv_bfloat16, __nv_fp8_e4m3, true, true, false, true, unsigned int>",
+      "selected_resource_usage": {
+        "registers_per_thread": 36,
+        "stack_bytes": 0,
+        "static_shared_bytes": 0,
+        "local_bytes": 0,
+        "constant0_bytes": 948
+      }
+    }
+  },
+  "triton_portfolio": {
+    "artifact_root": "../../../profile/task29-swiglu-quant-triton-portfolio-20260729",
+    "artifact_hash_list_sha256": "7e05aa5a0eacb1f1ca1b55637a3d4265f60d5cf8d835dd02a31f1ed3b071fe39",
+    "variants": {
+      "endpoint512_w4": {
+        "grid": [
+          35200,
+          4
+        ],
+        "block_n": 512,
+        "warps": 4,
+        "registers_per_thread": 32,
+        "shared_bytes": 1024,
+        "stack_or_local_bytes": 0
+      },
+      "endpoint1024_w8": {
+        "grid": [
+          35200,
+          2
+        ],
+        "block_n": 1024,
+        "warps": 8,
+        "registers_per_thread": 32,
+        "shared_bytes": 1024,
+        "stack_or_local_bytes": 0
+      },
+      "endpoint2048_w8": {
+        "grid": [
+          35200,
+          1
+        ],
+        "block_n": 2048,
+        "warps": 8,
+        "registers_per_thread": 44,
+        "shared_bytes": 1024,
+        "stack_or_local_bytes": 0
+      }
+    }
+  },
+  "profile_evidence": {
+    "cuda_resource_text_sha256": "c0223a682ba9231487f146ac87507688122a2a883b7253fa545649bbc3c91bc4",
+    "cuda_binary_hash_list_sha256": "76437f872fbb590527c44fd8aba5207903c1c71cb4c011b9cd6e86be2d4efe88",
+    "selected_full_ncu_report_sha256": "61eb2d3f56f64d23050dc836ce0984bb762530ad3699c4a3f5273b169592d8e2",
+    "ncu_question": "Does the coalesced 128-thread mapping remove the excessive L1 sector demand, and if so does that reduce latency?",
+    "answer": "It nearly halves L1 load sectors but leaves L1 misses, DRAM bytes, and latency effectively unchanged."
+  },
+  "validation": {
+    "all_cuda_execution_and_static_cuda_tools": "routed through /home/qinhaiyan/glm52-goal-runs/with_flexible_gpu.sh",
+    "task_local_caches": "/home/qinhaiyan/glm52-v2-goal-runs/cache/29-moe_swiglu_quant_prefill",
+    "formal_evidence_audit": "formal_evidence_audit.json",
+    "formal_evidence_audit_passed": true
+  }
+}

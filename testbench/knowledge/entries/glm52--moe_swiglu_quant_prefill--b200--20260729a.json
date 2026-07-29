@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_swiglu_quant_prefill--b200--20260729a",
+  "date": "2026-07-29",
+  "model": "glm52",
+  "task": "glm52/moe_swiglu_quant_prefill",
+  "op": "moe_swiglu_quant",
+  "family": "moe-activation-quant",
+  "phase": "prefill",
+  "shapes": {
+    "regime": "production contiguous MoE prefill activation handoff",
+    "E": 32,
+    "valid_rows": 32982,
+    "aligned_rows": 35200,
+    "input_width_bf16": 4096,
+    "output_width_fp8": 2048,
+    "quant_group": 128,
+    "packed_scale_shape": [
+      35200,
+      4
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "acf614cb9",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "triton": "3.6.0"
+  },
+  "baseline_kernel": "precise BF16 SwiGLU followed by packed-int32 UE8M0 FP8-E4M3 per-token-group quantization, with stock W13 and W2 in the containing region",
+  "bottleneck": {
+    "kind": "quantization-overhead",
+    "evidence": "Exact NCU comparison showed that correcting L1 sector inefficiency did not change L1 misses, DRAM traffic, or latency materially; the fused leaf won but its savings diluted below the mandatory threshold in one containing-region series."
+  },
+  "approaches": [
+    {
+      "technique": "triton-endpoint-grid-mx4-block512",
+      "summary": "Implemented the required endpoint-aware one-launch mapping with one program per live row and packed scale word.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Precise exp, reduction, conversion, and packing overhead made every formal estimator slower than the two stock launches."
+    },
+    {
+      "technique": "triton-bounded-block1024-block2048",
+      "summary": "Measured the only two allowed larger-width Triton specializations with exact generated-code evidence.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Wider programs improved the leaf result but still lost every required formal series."
+    },
+    {
+      "technique": "precise-cuda-single-launch",
+      "summary": "Implemented a bounded exact CUDA family preserving BF16 round-trip, FP8 bytes, packed UE8M0 words, endpoint predicates, and current-stream PDL.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The selected CUDA variant passed the leaf gate but failed the mandatory containing-region gate."
+    },
+    {
+      "technique": "coalesced-load-remap",
+      "summary": "Remapped each half-row contiguously across lanes after NCU identified excessive L1 sectors.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The remap removed redundant L1 transactions without reducing missed sectors, DRAM traffic, or the precise-exp path."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "no-recipe"
+  },
+  "lesson": "For exact fused activation and quantization on a large MoE slab, a strong leaf win can be too small in the W13-to-W2 boundary. Gate tuning on the complete unchanged-GEMM region, and use sector profiling only to distinguish redundant L1 traffic from real DRAM or compute savings.",
+  "transfers_to": [
+    "endpoint-aware MoE activation/quantization fusion on sm_100",
+    "single-launch packed UE8M0 producers feeding DeepGEMM",
+    "leaf optimizations whose cost is diluted by adjacent production GEMMs"
+  ],
+  "caveats": [
+    "Serving-native performance numbers are intentionally not copied into the frozen task-runner result fields.",
+    "Production prefill was eager; graph performance was not promotable.",
+    "Graph semantic liveness, two-batch overlap, and TP8 checkpoint acceptance were gated off after the mandatory local region failure."
+  ],
+  "agent": "Codex GPT-5"
+}

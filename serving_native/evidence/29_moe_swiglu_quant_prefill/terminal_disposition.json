@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "task": "29_moe_swiglu_quant_prefill",
+  "disposition": "no-replacement",
+  "production_default_enabled": false,
+  "candidate_preserved": true,
+  "selected_candidate": "cuda_s8_v16_b128_cgld",
+  "required_threshold": 1.03,
+  "correctness": {
+    "triton_variants_exact": true,
+    "cuda_variant_exact": true,
+    "region_w13_bf16_bit_mismatches": 0,
+    "region_activation_fp8_byte_mismatches": 0,
+    "region_activation_scale_word_mismatches": 0,
+    "region_w2_bf16_bit_mismatches": 0
+  },
+  "performance_gates": {
+    "stock_identity_control_recorded": true,
+    "triton_endpoint512_w4_all_required_series_pass": false,
+    "triton_endpoint1024_w8_all_required_series_pass": false,
+    "triton_endpoint2048_w8_all_required_series_pass": false,
+    "cuda_leaf_all_required_series_pass": true,
+    "containing_region_all_required_series_pass": false,
+    "decisive_region_series": {
+      "series_index": 0,
+      "pooled_speedup": 1.0248815131107412,
+      "order_balanced_speedup": 1.024672461624505,
+      "ab_median_speedup": 1.022874024580515,
+      "ba_median_speedup": 1.0264740607155542
+    }
+  },
+  "region_fairness": {
+    "boundary": "stock W13 -> stock-or-candidate activation/quant -> stock W2",
+    "broad_deepgemm_precompile_enabled": false,
+    "deepgemm_num_sms": 148,
+    "deepgemm_pdl": true,
+    "deepgemm_tc_util": 100,
+    "w13_w2_kernel_identity_sets_equal": true,
+    "stock_kernel_count": 4,
+    "candidate_kernel_count": 3,
+    "explicit_candidate_fallback_observed": false
+  },
+  "conditional_lanes": {
+    "production_graph_performance": {
+      "status": "not-applicable",
+      "reason": "Frozen normal-DeepEP prefill is eager."
+    },
+    "graph_semantic_liveness": {
+      "status": "gated-skipped",
+      "reason": "The user required this lane only if earlier gates permitted it; the mandatory eager containing-region gate failed first."
+    },
+    "two_batch_overlap": {
+      "status": "gated-skipped",
+      "reason": "The user required this lane only if earlier gates permitted it; the mandatory eager containing-region gate failed first."
+    },
+    "nsys": {
+      "status": "not-invoked",
+      "reason": "The overlap lane was not eligible."
+    },
+    "external_tp8_dp8_ep8": {
+      "status": "not-run",
+      "reason": "The audited host has four B200 GPUs, no target FP8 checkpoint, and the local mandatory region gate already failed."
+    }
+  },
+  "measurement_provenance": {
+    "kernel_harness_commit": "91d207c7b8e5efaee236c1d6ee469d6a6a8ed8b0",
+    "kernel_harness_dirty": false,
+    "sglang_commit": "acf614cb955ab215c467a2d786c4a94818440728",
+    "sglang_dirty": false,
+    "formal_evidence_audit_passed": true
+  }
+}

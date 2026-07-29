@@ -72,3 +72,19 @@ flat and the containing-region gate did not improve.
 The `analysis/metrics_*`, comparisons, and source-correlated stall tables were
 generated with the NCU report skill helpers. Every report collection and every
 cited CUDA binary extraction ran through the task scheduler wrapper.
+
+## Formal gate outcome
+
+The selected `cuda_s8_v16_b128_cgld` image passed all four standalone
+estimators in all three clean-source AB/BA series:
+
+| Series | Pooled | Balanced | AB | BA |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 1.333442x | 1.337971x | 1.322748x | 1.353369x |
+| 2 | 1.319310x | 1.329746x | 1.297513x | 1.362780x |
+| 3 | 1.334627x | 1.342228x | 1.322703x | 1.362041x |
+
+The exact stock-W13-to-stock-W2 containing region then failed its mandatory
+per-series gate. Series 1 measured 1.024882x pooled, 1.024672x balanced,
+1.022874x AB, and 1.026474x BA, all below 1.03. This is the terminal
+`no-replacement` result; NCU diagnostics do not override it.

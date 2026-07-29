@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 13,
+  "generated_from_entries": 14,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -151,6 +151,82 @@
       ],
       "whys": [
         "The first fair eager-leaf lane missed the required threshold in an independent series and therefore could not promote to graph or region validation."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "quantization-overhead::triton-endpoint-grid-mx4-block512",
+      "bottleneck": "quantization-overhead",
+      "technique": "triton-endpoint-grid-mx4-block512",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_swiglu_quant"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Precise exp, reduction, conversion, and packing overhead made every formal estimator slower than the two stock launches."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "quantization-overhead::triton-bounded-block1024-block2048",
+      "bottleneck": "quantization-overhead",
+      "technique": "triton-bounded-block1024-block2048",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_swiglu_quant"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Wider programs improved the leaf result but still lost every required formal series."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "quantization-overhead::precise-cuda-single-launch",
+      "bottleneck": "quantization-overhead",
+      "technique": "precise-cuda-single-launch",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_swiglu_quant"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The selected CUDA variant passed the leaf gate but failed the mandatory containing-region gate."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "quantization-overhead::coalesced-load-remap",
+      "bottleneck": "quantization-overhead",
+      "technique": "coalesced-load-remap",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_swiglu_quant"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The remap removed redundant L1 transactions without reducing missed sectors, DRAM traffic, or the precise-exp path."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

@@ -1,0 +1,696 @@
+{
+  "all_required_series_pass": false,
+  "boundary": "stock_W13 -> stock_or_candidate_activation_quant -> stock_W2",
+  "candidate": "cuda_s8_v16_b128_cgld",
+  "correctness": {
+    "activation_fp8_byte_mismatches": 0,
+    "activation_scale_word_mismatches": 0,
+    "passed": true,
+    "stock_w13_bf16_bit_mismatches": 0,
+    "stock_w2_bf16_bit_mismatches": 0,
+    "valid_rows": 32982
+  },
+  "created_at": "2026-07-29T07:27:00.491056Z",
+  "deep_gemm_state": {
+    "before_production_setup": {
+      "num_sms": 148,
+      "pdl": false,
+      "tc_util": 100
+    },
+    "broad_precompile_enabled": false,
+    "module": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/__init__.py",
+    "timed_shared_state": {
+      "num_sms": 148,
+      "pdl": true,
+      "tc_util": 100
+    }
+  },
+  "device": {
+    "capability": [
+      10,
+      0
+    ],
+    "logical_device": 0,
+    "name": "NVIDIA B200",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "triton": "3.6.0"
+  },
+  "non_activation_kernel_identity_sets": {
+    "candidate": [
+      "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 4096u, 6144u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+      "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 2048u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+    ],
+    "reference": [
+      "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 4096u, 6144u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+      "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 2048u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+    ]
+  },
+  "profile_kernel_counts": {
+    "candidate": 3,
+    "reference": 4
+  },
+  "profiles": {
+    "candidate": {
+      "captured": true,
+      "events": [
+        {
+          "device_type": "DeviceType.CUDA",
+          "duration_us": 640.9879999999998,
+          "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 4096u, 6144u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+        },
+        {
+          "device_type": "DeviceType.CUDA",
+          "duration_us": 113.98199999999997,
+          "name": "(anonymous namespace)::swiglu_quant_prefill_s8_v16_b128_cgld_kernel(__nv_bfloat16 const*, unsigned char*, int*, int const*, int const*)"
+        },
+        {
+          "device_type": "DeviceType.CUDA",
+          "duration_us": 366.0140000000001,
+          "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 2048u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+        }
+      ],
+      "kernel_identities": [
+        "(anonymous namespace)::swiglu_quant_prefill_s8_v16_b128_cgld_kernel(__nv_bfloat16 const*, unsigned char*, int*, int const*, int const*)",
+        "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 4096u, 6144u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+        "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 2048u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+      ]
+    },
+    "reference": {
+      "captured": true,
+      "events": [
+        {
+          "device_type": "DeviceType.CUDA",
+          "duration_us": 642.2069999999999,
+          "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 4096u, 6144u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+        },
+        {
+          "device_type": "DeviceType.CUDA",
+          "duration_us": 106.97500000000036,
+          "name": "void (anonymous namespace)::act_and_mul_kernel<__nv_bfloat16, ((anonymous namespace)::ActivationKind)0, true, false>((anonymous namespace)::ActivationParams)"
+        },
+        {
+          "device_type": "DeviceType.CUDA",
+          "duration_us": 45.888000000000375,
+          "name": "void (anonymous namespace)::per_token_group_quant_8bit_v2_kernel<(anonymous namespace)::NaiveScheduler, 128, 8, __nv_bfloat16, __nv_fp8_e4m3, true, true, false, true, unsigned int>(__nv_bfloat16 const*, __nv_fp8_e4m3*, unsigned int*, int const*, int, int, int, int, int)"
+        },
+        {
+          "device_type": "DeviceType.CUDA",
+          "duration_us": 358.4630000000002,
+          "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 2048u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+        }
+      ],
+      "kernel_identities": [
+        "void (anonymous namespace)::act_and_mul_kernel<__nv_bfloat16, ((anonymous namespace)::ActivationKind)0, true, false>((anonymous namespace)::ActivationParams)",
+        "void (anonymous namespace)::per_token_group_quant_8bit_v2_kernel<(anonymous namespace)::NaiveScheduler, 128, 8, __nv_bfloat16, __nv_fp8_e4m3, true, true, false, true, unsigned int>(__nv_bfloat16 const*, __nv_fp8_e4m3*, unsigned int*, int const*, int, int, int, int, int)",
+        "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 4096u, 6144u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+        "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 2048u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+      ]
+    }
+  },
+  "schema": "task29_swiglu_quant_region_benchmark_v1",
+  "series": [
+    {
+      "candidate": {
+        "median_ms": 1.178063988685608,
+        "min_ms": 1.1695359945297241,
+        "p95_ms": 1.1878080368041992
+      },
+      "passes_3pct_gate": false,
+      "performance_estimates": {
+        "ab_median_speedup": 1.022874024580515,
+        "all_finite": true,
+        "ba_median_speedup": 1.0264740607155542,
+        "order_balanced_speedup": 1.024672461624505,
+        "pooled_speedup": 1.0248815131107412
+      },
+      "raw_ordered_samples": [
+        {
+          "implementation": "reference",
+          "latency_ms": 1.196287989616394,
+          "order": "AB",
+          "pair_index": 0,
+          "position": 0,
+          "sequence": 0
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1695359945297241,
+          "order": "AB",
+          "pair_index": 0,
+          "position": 1,
+          "sequence": 1
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1878080368041992,
+          "order": "BA",
+          "pair_index": 1,
+          "position": 0,
+          "sequence": 2
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2067840099334717,
+          "order": "BA",
+          "pair_index": 1,
+          "position": 1,
+          "sequence": 3
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2065919637680054,
+          "order": "AB",
+          "pair_index": 2,
+          "position": 0,
+          "sequence": 4
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1843199729919434,
+          "order": "AB",
+          "pair_index": 2,
+          "position": 1,
+          "sequence": 5
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.176095962524414,
+          "order": "BA",
+          "pair_index": 3,
+          "position": 0,
+          "sequence": 6
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2072319984436035,
+          "order": "BA",
+          "pair_index": 3,
+          "position": 1,
+          "sequence": 7
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2075200080871582,
+          "order": "AB",
+          "pair_index": 4,
+          "position": 0,
+          "sequence": 8
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1874560117721558,
+          "order": "AB",
+          "pair_index": 4,
+          "position": 1,
+          "sequence": 9
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1759040355682373,
+          "order": "BA",
+          "pair_index": 5,
+          "position": 0,
+          "sequence": 10
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2120319604873657,
+          "order": "BA",
+          "pair_index": 5,
+          "position": 1,
+          "sequence": 11
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2067840099334717,
+          "order": "AB",
+          "pair_index": 6,
+          "position": 0,
+          "sequence": 12
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.179103970527649,
+          "order": "AB",
+          "pair_index": 6,
+          "position": 1,
+          "sequence": 13
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.177024006843567,
+          "order": "BA",
+          "pair_index": 7,
+          "position": 0,
+          "sequence": 14
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.212831974029541,
+          "order": "BA",
+          "pair_index": 7,
+          "position": 1,
+          "sequence": 15
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2078720331192017,
+          "order": "AB",
+          "pair_index": 8,
+          "position": 0,
+          "sequence": 16
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1762559413909912,
+          "order": "AB",
+          "pair_index": 8,
+          "position": 1,
+          "sequence": 17
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1802560091018677,
+          "order": "BA",
+          "pair_index": 9,
+          "position": 0,
+          "sequence": 18
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.207584023475647,
+          "order": "BA",
+          "pair_index": 9,
+          "position": 1,
+          "sequence": 19
+        }
+      ],
+      "reference": {
+        "median_ms": 1.2073760032653809,
+        "min_ms": 1.196287989616394,
+        "p95_ms": 1.212831974029541
+      },
+      "repeat_pairs": 10,
+      "series_index": 0,
+      "start_order": "AB",
+      "warmup_pairs": 3
+    },
+    {
+      "candidate": {
+        "median_ms": 1.15420800447464,
+        "min_ms": 1.150496006011963,
+        "p95_ms": 1.1684160232543945
+      },
+      "passes_3pct_gate": true,
+      "performance_estimates": {
+        "ab_median_speedup": 1.0323689569465917,
+        "all_finite": true,
+        "ba_median_speedup": 1.034722294083535,
+        "order_balanced_speedup": 1.033544955709428,
+        "pooled_speedup": 1.0327705530928746
+      },
+      "raw_ordered_samples": [
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1684160232543945,
+          "order": "BA",
+          "pair_index": 0,
+          "position": 0,
+          "sequence": 0
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.209920048713684,
+          "order": "BA",
+          "pair_index": 0,
+          "position": 1,
+          "sequence": 1
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.198815941810608,
+          "order": "AB",
+          "pair_index": 1,
+          "position": 0,
+          "sequence": 2
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1583360433578491,
+          "order": "AB",
+          "pair_index": 1,
+          "position": 1,
+          "sequence": 3
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.15392005443573,
+          "order": "BA",
+          "pair_index": 2,
+          "position": 0,
+          "sequence": 4
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.1885759830474854,
+          "order": "BA",
+          "pair_index": 2,
+          "position": 1,
+          "sequence": 5
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.1920640468597412,
+          "order": "AB",
+          "pair_index": 3,
+          "position": 0,
+          "sequence": 6
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1546880006790161,
+          "order": "AB",
+          "pair_index": 3,
+          "position": 1,
+          "sequence": 7
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1519999504089355,
+          "order": "BA",
+          "pair_index": 4,
+          "position": 0,
+          "sequence": 8
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.1920000314712524,
+          "order": "BA",
+          "pair_index": 4,
+          "position": 1,
+          "sequence": 9
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.1905920505523682,
+          "order": "AB",
+          "pair_index": 5,
+          "position": 0,
+          "sequence": 10
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1535040140151978,
+          "order": "AB",
+          "pair_index": 5,
+          "position": 1,
+          "sequence": 11
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.150496006011963,
+          "order": "BA",
+          "pair_index": 6,
+          "position": 0,
+          "sequence": 12
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.1910719871520996,
+          "order": "BA",
+          "pair_index": 6,
+          "position": 1,
+          "sequence": 13
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.1900479793548584,
+          "order": "AB",
+          "pair_index": 7,
+          "position": 0,
+          "sequence": 14
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1544959545135498,
+          "order": "AB",
+          "pair_index": 7,
+          "position": 1,
+          "sequence": 15
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1560959815979004,
+          "order": "BA",
+          "pair_index": 8,
+          "position": 0,
+          "sequence": 16
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.1929279565811157,
+          "order": "BA",
+          "pair_index": 8,
+          "position": 1,
+          "sequence": 17
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.1921600103378296,
+          "order": "AB",
+          "pair_index": 9,
+          "position": 0,
+          "sequence": 18
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1535040140151978,
+          "order": "AB",
+          "pair_index": 9,
+          "position": 1,
+          "sequence": 19
+        }
+      ],
+      "reference": {
+        "median_ms": 1.1920320391654968,
+        "min_ms": 1.1885759830474854,
+        "p95_ms": 1.209920048713684
+      },
+      "repeat_pairs": 10,
+      "series_index": 1,
+      "start_order": "BA",
+      "warmup_pairs": 3
+    },
+    {
+      "candidate": {
+        "median_ms": 1.1891679763793945,
+        "min_ms": 1.1853439807891846,
+        "p95_ms": 1.2430720329284668
+      },
+      "passes_3pct_gate": true,
+      "performance_estimates": {
+        "ab_median_speedup": 1.0332432380960168,
+        "all_finite": true,
+        "ba_median_speedup": 1.038114658837785,
+        "order_balanced_speedup": 1.0356760843103865,
+        "pooled_speedup": 1.036933369715935
+      },
+      "raw_ordered_samples": [
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2352960109710693,
+          "order": "AB",
+          "pair_index": 0,
+          "position": 0,
+          "sequence": 0
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1955519914627075,
+          "order": "AB",
+          "pair_index": 0,
+          "position": 1,
+          "sequence": 1
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.18886399269104,
+          "order": "BA",
+          "pair_index": 1,
+          "position": 0,
+          "sequence": 2
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2802239656448364,
+          "order": "BA",
+          "pair_index": 1,
+          "position": 1,
+          "sequence": 3
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2335679531097412,
+          "order": "AB",
+          "pair_index": 2,
+          "position": 0,
+          "sequence": 4
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.189471960067749,
+          "order": "AB",
+          "pair_index": 2,
+          "position": 1,
+          "sequence": 5
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1859519481658936,
+          "order": "BA",
+          "pair_index": 3,
+          "position": 0,
+          "sequence": 6
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2520960569381714,
+          "order": "BA",
+          "pair_index": 3,
+          "position": 1,
+          "sequence": 7
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2322239875793457,
+          "order": "AB",
+          "pair_index": 4,
+          "position": 0,
+          "sequence": 8
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1904959678649902,
+          "order": "AB",
+          "pair_index": 4,
+          "position": 1,
+          "sequence": 9
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1888320446014404,
+          "order": "BA",
+          "pair_index": 5,
+          "position": 0,
+          "sequence": 10
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2341439723968506,
+          "order": "BA",
+          "pair_index": 5,
+          "position": 1,
+          "sequence": 11
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2298239469528198,
+          "order": "AB",
+          "pair_index": 6,
+          "position": 0,
+          "sequence": 12
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1912000179290771,
+          "order": "AB",
+          "pair_index": 6,
+          "position": 1,
+          "sequence": 13
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.1853439807891846,
+          "order": "BA",
+          "pair_index": 7,
+          "position": 0,
+          "sequence": 14
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2270400524139404,
+          "order": "BA",
+          "pair_index": 7,
+          "position": 1,
+          "sequence": 15
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.226431965827942,
+          "order": "AB",
+          "pair_index": 8,
+          "position": 0,
+          "sequence": 16
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.188480019569397,
+          "order": "AB",
+          "pair_index": 8,
+          "position": 1,
+          "sequence": 17
+        },
+        {
+          "implementation": "candidate",
+          "latency_ms": 1.2430720329284668,
+          "order": "BA",
+          "pair_index": 9,
+          "position": 0,
+          "sequence": 18
+        },
+        {
+          "implementation": "reference",
+          "latency_ms": 1.2326079607009888,
+          "order": "BA",
+          "pair_index": 9,
+          "position": 1,
+          "sequence": 19
+        }
+      ],
+      "reference": {
+        "median_ms": 1.233087956905365,
+        "min_ms": 1.226431965827942,
+        "p95_ms": 1.2802239656448364
+      },
+      "repeat_pairs": 10,
+      "series_index": 2,
+      "start_order": "AB",
+      "warmup_pairs": 3
+    }
+  ],
+  "source": {
+    "candidate_cuda": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/29-moe-swiglu-quant-prefill/sglang/python/sglang/srt/layers/glm52_opt/kernels/cuda/swiglu_quant_prefill.cu",
+      "sha256": "030d084acb00d767003fed014ca0774d6b3c8515dc9d73e4962f231b1b7d40d1"
+    },
+    "kernel_harness": {
+      "branch": "goal/glm52-v2-29-moe-swiglu-quant-prefill",
+      "dirty": false,
+      "head": "91d207c7b8e5efaee236c1d6ee469d6a6a8ed8b0",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/29-moe-swiglu-quant-prefill/kernel-harness",
+      "status": []
+    },
+    "portfolio_python": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/29-moe-swiglu-quant-prefill/sglang/python/sglang/srt/layers/glm52_opt/swiglu_quant_prefill.py",
+      "sha256": "edb275f704c699607badf39b8e242b8af2b783263422cd55348f9724a27fa238"
+    },
+    "sglang": {
+      "branch": "goal/glm52-v2-29-moe-swiglu-quant-prefill",
+      "dirty": false,
+      "head": "acf614cb955ab215c467a2d786c4a94818440728",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/29-moe-swiglu-quant-prefill/sglang",
+      "status": []
+    }
+  }
+}
