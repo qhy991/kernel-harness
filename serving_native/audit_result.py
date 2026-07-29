@@ -1752,15 +1752,32 @@ def audit_document(
             and canonical_workload.get("family") == "router_logit_gemm"
             and not identity_control
         ):
+            params = canonical_workload.get("params")
+            is_task33 = (
+                canonical_workload.get("phase") == "prefill"
+                and _mapping(params)
+                and params.get("m") == 4096
+            )
+            expected_fields = {
+                "tactic",
+                "stock_algorithm",
+                "distribution_trees",
+            }
+            if is_task33:
+                expected_fields.add("launch_backend")
             findings.require(
                 _mapping(configuration)
                 and configuration.get("tactic") in ("A", "B", "C", "D")
                 and configuration.get("stock_algorithm") == "cublas"
                 and configuration.get("distribution_trees")
                 == TASK31_DISTRIBUTION_TREES
-                and set(configuration)
-                == {"tactic", "stock_algorithm", "distribution_trees"},
-                "Task 31 candidate configuration is missing or ambiguous",
+                and (
+                    not is_task33
+                    or configuration.get("launch_backend")
+                    in ("driver", "tvmffi")
+                )
+                and set(configuration) == expected_fields,
+                "router GEMM candidate configuration is missing or ambiguous",
             )
         candidate_artifact = by_role.get("candidate")
         if candidate_artifact is not None:
