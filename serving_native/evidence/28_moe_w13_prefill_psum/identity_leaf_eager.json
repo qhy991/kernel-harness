@@ -4,13 +4,13 @@
     "every_series_passes_3pct": false,
     "identity_control_forced_non_win": false,
     "performance_estimates": {
-      "ab_median_speedup": 1.0012921911094934,
+      "ab_median_speedup": 1.0,
       "all_finite": true,
-      "ba_median_speedup": 1.001155354726181,
+      "ba_median_speedup": 1.0027987618981127,
       "contract": "finite_pooled_order_balanced_ab_ba_v1",
-      "order_balanced_speedup": 1.0012237705801734,
+      "order_balanced_speedup": 1.0013984031833247,
       "pair_count": 30,
-      "pooled_speedup": 1.0000239360684995
+      "pooled_speedup": 1.0
     },
     "performance_gate_passed": false,
     "required_estimates_finite": true,
@@ -21,14 +21,14 @@
   "candidate": {
     "api": "callable_v1",
     "identity_control": false,
-    "median_ms": 0.6686080098152161,
-    "min_ms": 0.6563839912414551,
-    "p95_ms": 0.6922879815101624,
+    "median_ms": 0.6399999856948853,
+    "min_ms": 0.6328319907188416,
+    "p95_ms": 0.6910719871520996,
     "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/kernel-harness/serving_native/candidates/w13_prefill_stock_identity.py",
     "series_median_speedups": [
-      1.0014858081449625,
-      0.9999531445796263,
-      1.001516469278641
+      1.0016752243615745,
+      0.9999749927376489,
+      1.000025079996783
     ]
   },
   "correctness": {
@@ -56,12 +56,12 @@
         "events": [
           {
             "device_type": "DeviceType.CUDA",
-            "duration_us": 74.17600000000039,
+            "duration_us": 74.08299999999963,
             "name": "void at::native::vectorized_elementwise_kernel<8, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
           },
           {
             "device_type": "DeviceType.CUDA",
-            "duration_us": 647.672,
+            "duration_us": 626.719,
             "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 4096u, 6144u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
           }
         ],
@@ -75,12 +75,12 @@
         "events": [
           {
             "device_type": "DeviceType.CUDA",
-            "duration_us": 74.40299999999979,
+            "duration_us": 74.59100000000035,
             "name": "void at::native::vectorized_elementwise_kernel<8, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
           },
           {
             "device_type": "DeviceType.CUDA",
-            "duration_us": 648.7289999999998,
+            "duration_us": 630.3679999999999,
             "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 4096u, 6144u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
           }
         ],
@@ -98,42 +98,42 @@
     "candidate": {
       "api": "callable_v1",
       "by_phase": {
-        "20260729T043852905303Z-358ae824:series-01:timing": {
+        "20260729T045225178770Z-a35830c3:series-01:timing": {
           "candidate_fallbacks": 0,
           "candidate_hits": 10,
           "candidate_reference_delegations": 0,
           "candidate_trusted_config_calls": 0,
           "reference_calls": 10
         },
-        "20260729T043852905303Z-358ae824:series-01:warmup": {
+        "20260729T045225178770Z-a35830c3:series-01:warmup": {
           "candidate_fallbacks": 0,
           "candidate_hits": 3,
           "candidate_reference_delegations": 0,
           "candidate_trusted_config_calls": 0,
           "reference_calls": 3
         },
-        "20260729T043852905303Z-358ae824:series-02:timing": {
+        "20260729T045225178770Z-a35830c3:series-02:timing": {
           "candidate_fallbacks": 0,
           "candidate_hits": 10,
           "candidate_reference_delegations": 0,
           "candidate_trusted_config_calls": 0,
           "reference_calls": 10
         },
-        "20260729T043852905303Z-358ae824:series-02:warmup": {
+        "20260729T045225178770Z-a35830c3:series-02:warmup": {
           "candidate_fallbacks": 0,
           "candidate_hits": 3,
           "candidate_reference_delegations": 0,
           "candidate_trusted_config_calls": 0,
           "reference_calls": 3
         },
-        "20260729T043852905303Z-358ae824:series-03:timing": {
+        "20260729T045225178770Z-a35830c3:series-03:timing": {
           "candidate_fallbacks": 0,
           "candidate_hits": 10,
           "candidate_reference_delegations": 0,
           "candidate_trusted_config_calls": 0,
           "reference_calls": 10
         },
-        "20260729T043852905303Z-358ae824:series-03:warmup": {
+        "20260729T045225178770Z-a35830c3:series-03:warmup": {
           "candidate_fallbacks": 0,
           "candidate_hits": 3,
           "candidate_reference_delegations": 0,
@@ -209,8 +209,8 @@
         "kind": "python",
         "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/kernel-harness/serving_native/workloads.py",
         "role": "workloads",
-        "sha256": "ce1bd8e3d448762fba9e72fbeb98d80d3cb71da3a69bff589c75a4047ae93796",
-        "size_bytes": 16153
+        "sha256": "20c38eaa1899a77f0ae9b5b1352865920b0888248873774eb217d020cede332f",
+        "size_bytes": 16392
       },
       {
         "kind": "python",
@@ -278,20 +278,20 @@
     "hardware": {
       "clock_samples": [
         {
-          "captured_utc": "2026-07-29T04:39:00.165319Z",
+          "captured_utc": "2026-07-29T04:52:32.928405Z",
           "memory_clock_mhz": 3996,
-          "physical_index": 1,
+          "physical_index": 0,
           "pstate": "P0",
           "sm_clock_mhz": 1965,
-          "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
+          "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
         },
         {
-          "captured_utc": "2026-07-29T04:39:12.789124Z",
+          "captured_utc": "2026-07-29T04:52:50.682536Z",
           "memory_clock_mhz": 3996,
-          "physical_index": 1,
+          "physical_index": 0,
           "pstate": "P0",
           "sm_clock_mhz": 1965,
-          "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
+          "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
         }
       ],
       "compute_capability": [
@@ -299,18 +299,18 @@
         0
       ],
       "cuda_runtime_version": "13.0",
-      "cuda_visible_devices": "1",
+      "cuda_visible_devices": "0",
       "driver_version": "610.43.02",
       "logical_index": 0,
       "memory_clock_mhz": 3996,
       "multi_processor_count": 148,
       "name": "NVIDIA B200",
-      "physical_index": 1,
+      "physical_index": 0,
       "pstate": "P0",
       "sm_clock_mhz": 1965,
       "torch_version": "2.11.0+cu130",
       "total_memory_bytes": 191490555904,
-      "uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
+      "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
     },
     "imports": {
       "modules": [
@@ -7339,7 +7339,7 @@
           "clean": true,
           "new_imports": [],
           "new_shared_objects": [],
-          "phase": "20260729T043852905303Z-358ae824:series-01:timing"
+          "phase": "20260729T045225178770Z-a35830c3:series-01:timing"
         },
         {
           "cache_changes": [],
@@ -7347,7 +7347,7 @@
           "clean": true,
           "new_imports": [],
           "new_shared_objects": [],
-          "phase": "20260729T043852905303Z-358ae824:series-02:timing"
+          "phase": "20260729T045225178770Z-a35830c3:series-02:timing"
         },
         {
           "cache_changes": [],
@@ -7355,7 +7355,7 @@
           "clean": true,
           "new_imports": [],
           "new_shared_objects": [],
-          "phase": "20260729T043852905303Z-358ae824:series-03:timing"
+          "phase": "20260729T045225178770Z-a35830c3:series-03:timing"
         }
       ],
       "warmup_activity": {
@@ -7372,7 +7372,7 @@
       "kernel_harness": {
         "branch": "goal/glm52-v2-28-moe-w13-prefill-psum",
         "dirty": false,
-        "head": "80d295fd783a8b783f88f68cc16eee628f57c51b",
+        "head": "9c48984cf28eaf8b71f79518b2f9e8f1add9bc15",
         "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/kernel-harness",
         "status": []
       },
@@ -7501,9 +7501,9 @@
     "workload_sha256": "40f6c9deeddad465b24fa80194e06c266543eeaaf5ada7c0f5970550deedbb32"
   },
   "reference": {
-    "median_ms": 0.6686240136623383,
-    "min_ms": 0.6604800224304199,
-    "p95_ms": 0.8621119856834412
+    "median_ms": 0.6399999856948853,
+    "min_ms": 0.631775975227356,
+    "p95_ms": 0.8629760146141052
   },
   "result_kind": "serving_native_v2",
   "run": {
@@ -7526,13 +7526,13 @@
       "serving_native/evidence/28_moe_w13_prefill_psum/identity_leaf_eager.json"
     ],
     "cwd": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/kernel-harness",
-    "finished_utc": "2026-07-29T04:39:12.789301Z",
+    "finished_utc": "2026-07-29T04:52:50.682724Z",
     "hostname": "dry-vm-embraces-fin-03",
-    "pid": 3888745,
+    "pid": 3977081,
     "repeat": 10,
     "requested_series": 3,
-    "run_id": "20260729T043852905303Z-358ae824",
-    "started_utc": "2026-07-29T04:38:52.905303Z",
+    "run_id": "20260729T045225178770Z-a35830c3",
+    "started_utc": "2026-07-29T04:52:25.178770Z",
     "warmup": 3
   },
   "schema_version": 2,
@@ -7548,40 +7548,40 @@
   "series": [
     {
       "candidate": {
-        "median_ms": 0.6681600213050842,
-        "min_ms": 0.6563839912414551,
-        "p95_ms": 0.6922879815101624
+        "median_ms": 0.6399999856948853,
+        "min_ms": 0.6328319907188416,
+        "p95_ms": 0.6910719871520996
       },
       "execution_mode": "eager",
       "independent": true,
-      "median_speedup": 1.0014858081449625,
+      "median_speedup": 1.0016752243615745,
       "paired_speedups": [
-        1.245308323571967,
-        1.0109691929820992,
-        0.994496479238897,
-        0.9974635221972562,
-        0.9967935869957137,
-        1.001816261563744,
-        1.006017638456214,
-        1.0005280966933778,
-        1.0033069649803086,
-        1.001155354726181
+        1.2487498128384864,
+        1.0079895196068929,
+        1.0001504242852441,
+        1.006318664664377,
+        1.0035008785499482,
+        1.003200024437905,
+        0.9966605519271178,
+        1.0,
+        0.9939690329090214,
+        0.9998999809554053
       ],
       "passes_3pct_gate": false,
       "performance_estimates": {
-        "ab_median_speedup": 1.0033069649803086,
+        "ab_median_speedup": 1.0001504242852441,
         "all_finite": true,
-        "ba_median_speedup": 1.001155354726181,
+        "ba_median_speedup": 1.003200024437905,
         "contract": "finite_pooled_order_balanced_ab_ba_v1",
-        "order_balanced_speedup": 1.0022305824629922,
+        "order_balanced_speedup": 1.00167406379747,
         "pair_count": 10,
-        "pooled_speedup": 0.998180085130374
+        "pooled_speedup": 0.9999749939883127
       },
       "raw_ordered_samples": [
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.8621119856834412,
+          "latency_ms": 0.8629760146141052,
           "order": "AB",
           "pair_index": 0,
           "position": 0,
@@ -7590,7 +7590,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6922879815101624,
+          "latency_ms": 0.6910719871520996,
           "order": "AB",
           "pair_index": 0,
           "position": 1,
@@ -7599,7 +7599,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6563839912414551,
+          "latency_ms": 0.6328319907188416,
           "order": "BA",
           "pair_index": 1,
           "position": 0,
@@ -7608,7 +7608,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6635839939117432,
+          "latency_ms": 0.6378880143165588,
           "order": "BA",
           "pair_index": 1,
           "position": 1,
@@ -7617,7 +7617,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6649919748306274,
+          "latency_ms": 0.638047993183136,
           "order": "AB",
           "pair_index": 2,
           "position": 0,
@@ -7626,7 +7626,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6686720252037048,
+          "latency_ms": 0.6379520297050476,
           "order": "AB",
           "pair_index": 2,
           "position": 1,
@@ -7635,7 +7635,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6686400175094604,
+          "latency_ms": 0.6381120085716248,
           "order": "BA",
           "pair_index": 3,
           "position": 0,
@@ -7644,7 +7644,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6669440269470215,
+          "latency_ms": 0.6421440243721008,
           "order": "BA",
           "pair_index": 3,
           "position": 1,
@@ -7653,7 +7653,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6665279865264893,
+          "latency_ms": 0.6420800089836121,
           "order": "AB",
           "pair_index": 4,
           "position": 0,
@@ -7662,7 +7662,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6686720252037048,
+          "latency_ms": 0.6398400068283081,
           "order": "AB",
           "pair_index": 4,
           "position": 1,
@@ -7671,7 +7671,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6695039868354797,
+          "latency_ms": 0.6399999856948853,
           "order": "BA",
           "pair_index": 5,
           "position": 0,
@@ -7680,7 +7680,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6707199811935425,
+          "latency_ms": 0.6420480012893677,
           "order": "BA",
           "pair_index": 5,
           "position": 1,
@@ -7689,7 +7689,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6687039732933044,
+          "latency_ms": 0.6398720145225525,
           "order": "AB",
           "pair_index": 6,
           "position": 0,
@@ -7698,7 +7698,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6647040247917175,
+          "latency_ms": 0.6420159935951233,
           "order": "AB",
           "pair_index": 6,
           "position": 1,
@@ -7707,7 +7707,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.666592001914978,
+          "latency_ms": 0.6399999856948853,
           "order": "BA",
           "pair_index": 7,
           "position": 0,
@@ -7716,7 +7716,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6669440269470215,
+          "latency_ms": 0.6399999856948853,
           "order": "BA",
           "pair_index": 7,
           "position": 1,
@@ -7725,7 +7725,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6698880195617676,
+          "latency_ms": 0.6381440162658691,
           "order": "AB",
           "pair_index": 8,
           "position": 0,
@@ -7734,7 +7734,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.667680025100708,
+          "latency_ms": 0.6420159935951233,
           "order": "AB",
           "pair_index": 8,
           "position": 1,
@@ -7743,7 +7743,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6647359728813171,
+          "latency_ms": 0.6400319933891296,
           "order": "BA",
           "pair_index": 9,
           "position": 0,
@@ -7752,7 +7752,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.665503978729248,
+          "latency_ms": 0.6399679780006409,
           "order": "BA",
           "pair_index": 9,
           "position": 1,
@@ -7760,52 +7760,52 @@
         }
       ],
       "reference": {
-        "median_ms": 0.6669440269470215,
-        "min_ms": 0.6635839939117432,
-        "p95_ms": 0.8621119856834412
+        "median_ms": 0.6399839818477631,
+        "min_ms": 0.6378880143165588,
+        "p95_ms": 0.8629760146141052
       },
       "repeat": 10,
-      "series_id": "20260729T043852905303Z-358ae824:series-01",
+      "series_id": "20260729T045225178770Z-a35830c3:series-01",
       "series_index": 0,
       "start_order": "AB",
       "warmup_pairs": 3
     },
     {
       "candidate": {
-        "median_ms": 0.6676799952983856,
-        "min_ms": 0.6633920073509216,
-        "p95_ms": 0.8787199854850769
+        "median_ms": 0.6399839818477631,
+        "min_ms": 0.6347839832305908,
+        "p95_ms": 0.8855680227279663
       },
       "execution_mode": "eager",
       "independent": true,
-      "median_speedup": 0.9999531445796263,
+      "median_speedup": 0.9999749927376489,
       "paired_speedups": [
-        0.7973052014671892,
-        0.9956104612533245,
-        1.0047749764283267,
-        1.0012921911094934,
-        0.9964605554347865,
-        0.9906983248810614,
-        1.0030236249135323,
-        1.0030238255675887,
-        0.9986140980497591,
-        1.003072367488057
+        0.8047264232435278,
+        0.9952613675160387,
+        1.0031589220213626,
+        1.003701717368023,
+        0.9999499854752977,
+        1.0,
+        1.0096317645745159,
+        1.003299883450806,
+        0.9965618700961588,
+        0.9968101830542738
       ],
       "passes_3pct_gate": false,
       "performance_estimates": {
-        "ab_median_speedup": 1.0012921911094934,
+        "ab_median_speedup": 1.0,
         "all_finite": true,
-        "ba_median_speedup": 0.9986140980497591,
+        "ba_median_speedup": 0.9999499854752977,
         "contract": "finite_pooled_order_balanced_ab_ba_v1",
-        "order_balanced_speedup": 0.9999522480144108,
+        "order_balanced_speedup": 0.9999749924249595,
         "pair_count": 10,
-        "pooled_speedup": 1.0014857418373806
+        "pooled_speedup": 1.000174999891731
       },
       "raw_ordered_samples": [
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.8787199854850769,
+          "latency_ms": 0.8855680227279663,
           "order": "BA",
           "pair_index": 0,
           "position": 0,
@@ -7814,7 +7814,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.7006080150604248,
+          "latency_ms": 0.7126399874687195,
           "order": "BA",
           "pair_index": 0,
           "position": 1,
@@ -7823,7 +7823,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6604800224304199,
+          "latency_ms": 0.631775975227356,
           "order": "AB",
           "pair_index": 1,
           "position": 0,
@@ -7832,7 +7832,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6633920073509216,
+          "latency_ms": 0.6347839832305908,
           "order": "AB",
           "pair_index": 1,
           "position": 1,
@@ -7841,7 +7841,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6634560227394104,
+          "latency_ms": 0.6381760239601135,
           "order": "BA",
           "pair_index": 2,
           "position": 0,
@@ -7850,7 +7850,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6666240096092224,
+          "latency_ms": 0.6401919722557068,
           "order": "BA",
           "pair_index": 2,
           "position": 1,
@@ -7859,7 +7859,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6694719791412354,
+          "latency_ms": 0.6420800089836121,
           "order": "AB",
           "pair_index": 3,
           "position": 0,
@@ -7868,7 +7868,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6686080098152161,
+          "latency_ms": 0.6397119760513306,
           "order": "AB",
           "pair_index": 3,
           "position": 1,
@@ -7877,7 +7877,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6690239906311035,
+          "latency_ms": 0.6399679780006409,
           "order": "BA",
           "pair_index": 4,
           "position": 0,
@@ -7886,7 +7886,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6666560173034668,
+          "latency_ms": 0.6399359703063965,
           "order": "BA",
           "pair_index": 4,
           "position": 1,
@@ -7895,7 +7895,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6646080017089844,
+          "latency_ms": 0.6399999856948853,
           "order": "AB",
           "pair_index": 5,
           "position": 0,
@@ -7904,7 +7904,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.67084801197052,
+          "latency_ms": 0.6399999856948853,
           "order": "AB",
           "pair_index": 5,
           "position": 1,
@@ -7913,7 +7913,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6667519807815552,
+          "latency_ms": 0.6378880143165588,
           "order": "BA",
           "pair_index": 6,
           "position": 0,
@@ -7922,7 +7922,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6687679886817932,
+          "latency_ms": 0.6440320014953613,
           "order": "BA",
           "pair_index": 6,
           "position": 1,
@@ -7931,7 +7931,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6687039732933044,
+          "latency_ms": 0.6421440243721008,
           "order": "AB",
           "pair_index": 7,
           "position": 0,
@@ -7940,7 +7940,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6666880249977112,
+          "latency_ms": 0.6400319933891296,
           "order": "AB",
           "pair_index": 7,
           "position": 1,
@@ -7949,7 +7949,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6696320176124573,
+          "latency_ms": 0.6422079801559448,
           "order": "BA",
           "pair_index": 8,
           "position": 0,
@@ -7958,7 +7958,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6687039732933044,
+          "latency_ms": 0.6399999856948853,
           "order": "BA",
           "pair_index": 8,
           "position": 1,
@@ -7967,7 +7967,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6686400175094604,
+          "latency_ms": 0.6399999856948853,
           "order": "AB",
           "pair_index": 9,
           "position": 0,
@@ -7976,7 +7976,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.666592001914978,
+          "latency_ms": 0.6420480012893677,
           "order": "AB",
           "pair_index": 9,
           "position": 1,
@@ -7984,52 +7984,52 @@
         }
       ],
       "reference": {
-        "median_ms": 0.6686719954013824,
-        "min_ms": 0.6604800224304199,
-        "p95_ms": 0.7006080150604248
+        "median_ms": 0.640095978975296,
+        "min_ms": 0.631775975227356,
+        "p95_ms": 0.7126399874687195
       },
       "repeat": 10,
-      "series_id": "20260729T043852905303Z-358ae824:series-02",
+      "series_id": "20260729T045225178770Z-a35830c3:series-02",
       "series_index": 1,
       "start_order": "BA",
       "warmup_pairs": 3
     },
     {
       "candidate": {
-        "median_ms": 0.6686879992485046,
-        "min_ms": 0.6606079936027527,
-        "p95_ms": 0.689408004283905
+        "median_ms": 0.6402240097522736,
+        "min_ms": 0.6338559985160828,
+        "p95_ms": 0.6789439916610718
       },
       "execution_mode": "eager",
       "independent": true,
-      "median_speedup": 1.001516469278641,
+      "median_speedup": 1.000025079996783,
       "paired_speedups": [
-        1.2773857640618944,
-        1.0060065885523835,
-        1.0029853624323808,
-        1.005613584350421,
-        0.9998565070701462,
-        1.0030240601568294,
-        0.9905741242760415,
+        1.2867040828599245,
+        1.0096930331071823,
+        1.000050159993566,
         1.0,
-        0.9995215280730414,
-        1.0000475761249008
+        0.9999500761152958,
+        0.9998500570621354,
+        0.9930756256734737,
+        1.0027987618981127,
+        0.9872323355703766,
+        1.003139964451551
       ],
       "passes_3pct_gate": false,
       "performance_estimates": {
-        "ab_median_speedup": 0.9998565070701462,
+        "ab_median_speedup": 0.9999500761152958,
         "all_finite": true,
-        "ba_median_speedup": 1.0030240601568294,
+        "ba_median_speedup": 1.0027987618981127,
         "contract": "finite_pooled_order_balanced_ab_ba_v1",
-        "order_balanced_speedup": 1.0014390312424035,
+        "order_balanced_speedup": 1.0013734060221202,
         "pair_count": 10,
-        "pooled_speedup": 0.9999282449526564
+        "pooled_speedup": 0.9995751396506705
       },
       "raw_ordered_samples": [
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.8806399703025818,
+          "latency_ms": 0.8736000061035156,
           "order": "AB",
           "pair_index": 0,
           "position": 0,
@@ -8038,7 +8038,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.689408004283905,
+          "latency_ms": 0.6789439916610718,
           "order": "AB",
           "pair_index": 0,
           "position": 1,
@@ -8047,7 +8047,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6606079936027527,
+          "latency_ms": 0.6338559985160828,
           "order": "BA",
           "pair_index": 1,
           "position": 0,
@@ -8056,7 +8056,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.66457599401474,
+          "latency_ms": 0.6399999856948853,
           "order": "BA",
           "pair_index": 1,
           "position": 1,
@@ -8065,7 +8065,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6665599942207336,
+          "latency_ms": 0.6381440162658691,
           "order": "AB",
           "pair_index": 2,
           "position": 0,
@@ -8074,7 +8074,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.66457599401474,
+          "latency_ms": 0.6381120085716248,
           "order": "AB",
           "pair_index": 2,
           "position": 1,
@@ -8083,7 +8083,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6669440269470215,
+          "latency_ms": 0.6401600241661072,
           "order": "BA",
           "pair_index": 3,
           "position": 0,
@@ -8092,7 +8092,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6706879734992981,
+          "latency_ms": 0.6401600241661072,
           "order": "BA",
           "pair_index": 3,
           "position": 1,
@@ -8101,7 +8101,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6686720252037048,
+          "latency_ms": 0.6399040222167969,
           "order": "AB",
           "pair_index": 4,
           "position": 0,
@@ -8110,7 +8110,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6687679886817932,
+          "latency_ms": 0.6399359703063965,
           "order": "AB",
           "pair_index": 4,
           "position": 1,
@@ -8119,7 +8119,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6666560173034668,
+          "latency_ms": 0.6399999856948853,
           "order": "BA",
           "pair_index": 5,
           "position": 0,
@@ -8128,7 +8128,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6686720252037048,
+          "latency_ms": 0.6399040222167969,
           "order": "BA",
           "pair_index": 5,
           "position": 1,
@@ -8137,7 +8137,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6624959707260132,
+          "latency_ms": 0.6379200220108032,
           "order": "AB",
           "pair_index": 6,
           "position": 0,
@@ -8146,7 +8146,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6687999963760376,
+          "latency_ms": 0.6423680186271667,
           "order": "AB",
           "pair_index": 6,
           "position": 1,
@@ -8155,7 +8155,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6686080098152161,
+          "latency_ms": 0.6402879953384399,
           "order": "BA",
           "pair_index": 7,
           "position": 0,
@@ -8164,7 +8164,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6686080098152161,
+          "latency_ms": 0.6420800089836121,
           "order": "BA",
           "pair_index": 7,
           "position": 1,
@@ -8173,7 +8173,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6685119867324829,
+          "latency_ms": 0.6359040141105652,
           "order": "AB",
           "pair_index": 8,
           "position": 0,
@@ -8182,7 +8182,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.668832004070282,
+          "latency_ms": 0.6441280245780945,
           "order": "AB",
           "pair_index": 8,
           "position": 1,
@@ -8191,7 +8191,7 @@
         {
           "implementation": "candidate",
           "label": "B",
-          "latency_ms": 0.6727679967880249,
+          "latency_ms": 0.6420480012893677,
           "order": "BA",
           "pair_index": 9,
           "position": 0,
@@ -8200,7 +8200,7 @@
         {
           "implementation": "reference",
           "label": "A",
-          "latency_ms": 0.6728000044822693,
+          "latency_ms": 0.6440640091896057,
           "order": "BA",
           "pair_index": 9,
           "position": 1,
@@ -8208,12 +8208,12 @@
         }
       ],
       "reference": {
-        "median_ms": 0.6686400175094604,
-        "min_ms": 0.6624959707260132,
-        "p95_ms": 0.8806399703025818
+        "median_ms": 0.6399520039558411,
+        "min_ms": 0.6359040141105652,
+        "p95_ms": 0.8736000061035156
       },
       "repeat": 10,
-      "series_id": "20260729T043852905303Z-358ae824:series-03",
+      "series_id": "20260729T045225178770Z-a35830c3:series-03",
       "series_index": 2,
       "start_order": "AB",
       "warmup_pairs": 3
