@@ -35,12 +35,16 @@ TRUSTED_CONFIG_CANDIDATE_API = "reference_with_config_v1"
 GLM52_FUSED_QKV_A_DIRECT_NK_FLAG = (
     "SGLANG_OPT_GLM52_FUSED_QKV_A_DECODE_DIRECT_NK"
 )
+GLM52_FUSED_QKV_A_PREFILL_DIRECT_NK_FLAG = (
+    "SGLANG_OPT_GLM52_FUSED_QKV_A_PREFILL_DIRECT_NK"
+)
 
 
 def _pin_glm52_reference_flags() -> None:
     """Keep every runner-owned denominator on the stock production path."""
     os.environ["SGLANG_GLM52_OPT"] = "0"
     os.environ[GLM52_FUSED_QKV_A_DIRECT_NK_FLAG] = "0"
+    os.environ[GLM52_FUSED_QKV_A_PREFILL_DIRECT_NK_FLAG] = "0"
 
 
 # Pin both controls before candidate or SGLang imports. Runtime repeats this
@@ -238,7 +242,7 @@ class CallAccounting:
 
 
 class Runtime:
-    def __init__(self, workload: Workload):
+    def __init__(self, workload: Workload, execution_mode: str = "eager"):
         _pin_glm52_reference_flags()
 
         import torch
@@ -253,6 +257,7 @@ class Runtime:
 
         self.torch = torch
         self.workload = workload
+        self.execution_mode = execution_mode
         self.rank = int(os.environ.get("RANK", "0"))
         self.local_rank = int(os.environ.get("LOCAL_RANK", "0"))
         self.world_size = int(os.environ.get("WORLD_SIZE", "1"))
@@ -536,13 +541,28 @@ class Runtime:
                 "projection split no longer preserves the production strided views"
             )
 
-        current_stream = self.torch.cuda.current_stream(self.device)
-        alt_stream = inputs["norm_alt_stream"]
-        alt_stream.wait_stream(current_stream)
-        q_lora = inputs["q_norm"](q_lora)
-        with self.torch.cuda.stream(alt_stream):
+        stream_policy = p.get("norm_stream_policy", "always_alt_stream")
+        if (
+            stream_policy == "capture_only_alt_stream"
+            and self.execution_mode == "eager"
+        ):
+            q_lora = inputs["q_norm"](q_lora)
             k_nope = inputs["k_norm"](k_nope)
-        current_stream.wait_stream(alt_stream)
+        elif stream_policy in (
+            "always_alt_stream",
+            "capture_only_alt_stream",
+        ):
+            current_stream = self.torch.cuda.current_stream(self.device)
+            alt_stream = inputs["norm_alt_stream"]
+            alt_stream.wait_stream(current_stream)
+            q_lora = inputs["q_norm"](q_lora)
+            with self.torch.cuda.stream(alt_stream):
+                k_nope = inputs["k_norm"](k_nope)
+            current_stream.wait_stream(alt_stream)
+        else:
+            raise RuntimeError(
+                f"unsupported fused-QKV-A norm stream policy: {stream_policy!r}"
+            )
         return TaskResult(
             {
                 "q_lora_norm": q_lora,
@@ -1948,7 +1968,7 @@ def run_task(args: argparse.Namespace) -> int:
         started_utc.replace("-", "").replace(":", "").replace(".", "")
         + f"-{uuid.uuid4().hex[:8]}"
     )
-    runtime = Runtime(workload)
+    runtime = Runtime(workload, execution_mode)
     runtime._active_inputs = None
     try:
         hardware = collect_hardware_provenance(runtime.torch, runtime.device)

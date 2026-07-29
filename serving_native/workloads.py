@@ -98,6 +98,112 @@ WORKLOADS: dict[str, Workload] = {
 }
 
 
+def _add_fused_qkv_a_prefill_bucket() -> None:
+    """Add Goal 02's only promotional local prefill bucket."""
+    m, n, k = 4096, 2624, 6144
+    common = dict(
+        m=m,
+        n=n,
+        k=k,
+        q_lora_rank=2048,
+        kv_lora_rank=512,
+        qk_rope_head_dim=64,
+        forward_mode="extend",
+        model_architecture="GlmMoeDsaForCausalLM",
+        model_type="glm_moe_dsa",
+        model_head_dim=192,
+        model_max_position_embeddings=1048576,
+        model_index_share_for_mtp_iteration=True,
+        performance_estimator_contract=_STRICT_FOUR_ESTIMATOR,
+        correctness_contract=_BITWISE_STOCK,
+        minimum_pairs_per_series=50,
+        projection_topology="replicated_attn_tp1_no_input_scatter_no_collective",
+        production_prefill_cuda_graph_backend="disabled",
+        graph_performance_promotional=False,
+    )
+    packed_symbol = (
+        "sglang.kernels.ops.quantization.fp8_kernel."
+        "w8a8_block_fp8_matmul_deepgemm"
+    )
+    WORKLOADS["linear_fused_qkv_a_prefill_m4096"] = Workload(
+        "linear_fused_qkv_a_prefill_m4096",
+        "packed_fp8_gemm",
+        "prefill",
+        1,
+        packed_symbol,
+        dict(
+            common,
+            boundary="packed_gemm_leaf",
+            expected_cuda_kernel_count=1,
+            target_cuda_kernel_index=0,
+            norm_stream_policy="not_applicable",
+        ),
+        (
+            "Goal 02 packed-GEMM leaf at the balanced local prefill bucket. "
+            "Consumes the stock FP8 E4M3 tensors and packed int32 UE8M0 K128 "
+            "scales without a scale adapter."
+        ),
+        ("eager", "cuda_graph"),
+    )
+
+    for boundary, family, source_symbol, expected_kernels, notes in (
+        (
+            "fp8_linear_apply",
+            "fp8_linear_apply",
+            "sglang.srt.layers.quantization.fp8.Fp8LinearMethod.apply",
+            2,
+            (
+                "Exact prefill apply boundary: BF16 activation, the stock "
+                "per-token/group-128 quantizer, packed UE8M0 scales, and one "
+                "replicated projection GEMM."
+            ),
+        ),
+        (
+            "projection_split_two_rmsnorm",
+            "fused_qkv_a_region",
+            (
+                "sglang.srt.layers.communicator.AttentionInputs.fetch_qkv_latent "
+                "-> sglang.srt.models.deepseek_v2."
+                "DeepseekV2AttentionMLA.prepare_qkv_latent -> "
+                "sglang.srt.layers.quantization.fp8.Fp8LinearMethod.apply -> "
+                "torch.Tensor.split -> sglang.srt.layers.layernorm.RMSNorm.forward"
+            ),
+            4,
+            (
+                "Exact prefill containing region: projection, zero-copy "
+                "2048/512/64 views, Q/K RMSNorm, and unchanged rope-64. "
+                "Production eager keeps both norms on the current stream; "
+                "diagnostic graph capture preserves the production capture "
+                "overlap stream."
+            ),
+        ),
+    ):
+        name = f"linear_fused_qkv_a_{boundary}_prefill_m4096"
+        WORKLOADS[name] = Workload(
+            name,
+            family,
+            "prefill",
+            1,
+            source_symbol,
+            dict(
+                common,
+                boundary=boundary,
+                expected_cuda_kernel_count=expected_kernels,
+                target_cuda_kernel_index=1,
+                norm_stream_policy=(
+                    "capture_only_alt_stream"
+                    if family == "fused_qkv_a_region"
+                    else "not_applicable"
+                ),
+            ),
+            notes,
+            ("eager", "cuda_graph"),
+        )
+
+
+_add_fused_qkv_a_prefill_bucket()
+
+
 def _add_decode_bucket(m: int) -> None:
     """Add the two production CUDA-graph decode buckets (M=16 and M=32)."""
     suffix = f"m{m}"
