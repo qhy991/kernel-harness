@@ -400,6 +400,10 @@ print(json.dumps({
                 runner_input, quant_info, running_state
             ).hidden_states
 
+        # DeepGemmRunnerCore transfers/disposes input ownership. Allocate the
+        # independent trace inputs before the warm call consumes its tensors.
+        trace_a = torch.zeros_like(tensors["w13_a"])
+        trace_a_scale = torch.zeros_like(tensors["w13_a_scale"])
         # Materialize stock W13 and stock activation before the audited trace.
         warm_output = production_region(tensors["w13_a"], tensors["w13_a_scale"])
         torch.cuda.synchronize()
@@ -407,8 +411,6 @@ print(json.dumps({
             raise AssertionError("production region changed its output ABI")
         del warm_output
 
-        trace_a = torch.zeros_like(tensors["w13_a"])
-        trace_a_scale = torch.zeros_like(tensors["w13_a_scale"])
         candidate_before_region = len(candidate_calls)
         stock_before_region = len(installed_stock_calls)
         region_holder: list[torch.Tensor] = []
