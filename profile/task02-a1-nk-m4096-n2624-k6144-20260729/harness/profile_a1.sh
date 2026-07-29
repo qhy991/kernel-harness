@@ -9,7 +9,7 @@ fi
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 run_dir="$repo_root/profile/task02-a1-nk-m4096-n2624-k6144-20260729"
 cache_root="/home/qinhaiyan/glm52-v2-goal-runs/cache/02-attn_fused_qkv_a_prefill"
-kernel_regex='regex:.*sm100_fp8_fp4_gemm_1d1d_impl.*2624u.*6144u.*224u.*'
+kernel_regex='regex:.*sm100_fp8_fp4_gemm_1d1d_impl.*2624.*6144.*224.*'
 
 common_env=(
   "CUDA_CACHE_PATH=$cache_root/cuda"
