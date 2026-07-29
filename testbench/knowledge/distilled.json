@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -170,6 +170,82 @@
       ],
       "whys": [
         "The direct grid removed prefix-scan work but scalar conversion and store code measured 47.2 us on M=16, still slower than SGLang's vectorized production kernel."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "none-identified::two-sm-gated-dual-stock-semantic-epilogue",
+      "bottleneck": "none-identified",
+      "technique": "two-sm-gated-dual-stock-semantic-epilogue",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "shared_expert_gate_up_swiglu"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The bitwise-correct one-kernel fusion reached only 0.737638-0.751132x pooled versus the fair stock GEMM-plus-SwiGLU boundary."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "none-identified::two-sm-gated-dual-raw-fp32-epilogue",
+      "bottleneck": "none-identified",
+      "technique": "two-sm-gated-dual-raw-fp32-epilogue",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "shared_expert_gate_up_swiglu"
+      ],
+      "outcomes": [
+        "incorrect"
+      ],
+      "whys": [
+        "Skipping stock's BF16 gate/up round trip caused one strict mismatch and calc_diff 6.116e-6 above the 5e-6 gate."
+      ],
+      "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "none-identified::deepgemm-compiled-dimension-control",
+      "bottleneck": "none-identified",
+      "technique": "deepgemm-compiled-dimension-control",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "shared_expert_gate_up_swiglu"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Every NK and MNK series had at least one pooled, balanced, AB, or BA estimator below 1.03, so fixed dimensions did not provide stable headroom."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "none-identified::cutlass-4-2-1-packed-scale-two-sm",
+      "bottleneck": "none-identified",
+      "technique": "cutlass-4-2-1-packed-scale-two-sm",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "shared_expert_gate_up_swiglu"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The selected correct final binary reached only 0.429269-0.454791x pooled at the leaf and 0.515648-0.536099x at the production apply boundary."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

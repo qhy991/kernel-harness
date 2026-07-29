@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "id": "glm52--serving-native-dense-gate-up-prefill--b200--20260729a",
+  "date": "2026-07-29",
+  "model": "glm52",
+  "task": "glm52/serving-native-dense-gate-up-prefill",
+  "op": "shared_expert_gate_up_swiglu",
+  "family": "fp8-linear-gemm",
+  "phase": "prefill",
+  "shapes": {
+    "M_sweep": [
+      4096
+    ],
+    "physical_N": 4096,
+    "fused_N": 2048,
+    "K": 6144
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "4024710430a696b93f0d8347a2b484425aa091a7",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.2"
+  },
+  "baseline_kernel": "current-source DeepGEMM compiled-NK with production PDL=true; fused denominator includes stock sgl_kernel SwiGLU",
+  "bottleneck": {
+    "kind": "none-identified",
+    "evidence": "Same-process production-PDL timing is terminal without profiling: stock gate-up is 0.085792-0.091424 ms versus CUTLASS 0.198800-0.201024 ms, and stock gate-up plus SwiGLU is 0.095952-0.098176 ms versus gated-dual 0.129376-0.130704 ms."
+  },
+  "approaches": [
+    {
+      "technique": "deepgemm-compiled-dimension-control",
+      "summary": "Bounded dynamic versus compiled NK and exact MNK control on M4096/N4096/K6144 with production PDL initialized once.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Every NK and MNK series had at least one pooled, balanced, AB, or BA estimator below 1.03, so fixed dimensions did not provide stable headroom."
+    },
+    {
+      "technique": "cutlass-4.2.1-packed-scale-two-sm",
+      "summary": "Genuine CUTLASS SM100 2x1x1 cluster with direct packed-int32 UE8M0 K128 scales, TMA/CLC/TMEM, and direct BF16 N4096 output.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The selected correct final binary reached only 0.429269-0.454791x pooled at the leaf and 0.515648-0.536099x at the production apply boundary."
+    },
+    {
+      "technique": "two-sm-gated-dual-raw-fp32-epilogue",
+      "summary": "Reused activation tiles for disjoint gate/up TMEM accumulators and fused SwiGLU directly from FP32 accumulators.",
+      "outcome": "incorrect",
+      "geomean_speedup": null,
+      "why": "Skipping stock's BF16 gate/up round trip caused one strict mismatch and calc_diff 6.116e-6 above the 5e-6 gate."
+    },
+    {
+      "technique": "two-sm-gated-dual-stock-semantic-epilogue",
+      "summary": "Added only in-register BF16 rounding before FP32 SwiGLU and wrote BF16 N2048 directly with no N4096 intermediate/helper.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The bitwise-correct one-kernel fusion reached only 0.737638-0.751132x pooled versus the fair stock GEMM-plus-SwiGLU boundary."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": 10,
+    "integrate": "not-run"
+  },
+  "lesson": "For compute-heavy B200 prefill, eliminating a BF16 activation intermediate does not by itself beat a mature persistent DeepGEMM: first preserve the stock BF16 semantic round trip, then demand a stock-relative enlarged-boundary gate before refining the fused schedule. A genuine two-SM CUTLASS mechanism and correct final binary are feasibility evidence, not performance evidence.",
+  "transfers_to": [
+    "large-M packed-scale FP8 gate-up GEMMs on Blackwell",
+    "gated dual-GEMM epilogue fusion with BF16 activation semantics",
+    "two-SM CUTLASS versus mature persistent-library prefill comparisons"
+  ],
+  "caveats": [
+    "Exact result is limited to M4096/N4096/K6144 and BF16 fused N2048.",
+    "Checkpoint-backed TP8/DP8/EP8 and production overlap were unavailable, but local mandatory performance already failed.",
+    "No NCU diagnosis was performed because no route entered the bounded refinement window."
+  ],
+  "agent": "Codex GPT-5"
+}

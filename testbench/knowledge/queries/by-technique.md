@@ -19,11 +19,19 @@
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
 
+## cutlass-4.2.1-packed-scale-two-sm
+
+- `glm52--serving-native-dense-gate-up-prefill--b200--20260729a` [no-win] shared_expert_gate_up_swiglu/prefill — For compute-heavy B200 prefill, eliminating a BF16 activation intermediate does not by itself beat a mature persistent DeepGEMM: first preserve the stock BF16 semantic round trip, then demand a stock-relative enlarged-boundary gate before refining the fused schedule. A genuine two-SM CUTLASS mechanism and correct final binary are feasibility evidence, not performance evidence.
+
 ## decode-specialized-dispatch
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
+
+## deepgemm-compiled-dimension-control
+
+- `glm52--serving-native-dense-gate-up-prefill--b200--20260729a` [no-win] shared_expert_gate_up_swiglu/prefill — For compute-heavy B200 prefill, eliminating a BF16 activation intermediate does not by itself beat a mature persistent DeepGEMM: first preserve the stock BF16 semantic round trip, then demand a stock-relative enlarged-boundary gate before refining the fused schedule. A genuine two-SM CUTLASS mechanism and correct final binary are feasibility evidence, not performance evidence.
 
 ## deepgemm-num-sms-sweep
 
@@ -117,3 +125,11 @@
 ## triton-direct-active-row-kernel
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
+
+## two-sm-gated-dual-raw-fp32-epilogue
+
+- `glm52--serving-native-dense-gate-up-prefill--b200--20260729a` [no-win] shared_expert_gate_up_swiglu/prefill — For compute-heavy B200 prefill, eliminating a BF16 activation intermediate does not by itself beat a mature persistent DeepGEMM: first preserve the stock BF16 semantic round trip, then demand a stock-relative enlarged-boundary gate before refining the fused schedule. A genuine two-SM CUTLASS mechanism and correct final binary are feasibility evidence, not performance evidence.
+
+## two-sm-gated-dual-stock-semantic-epilogue
+
+- `glm52--serving-native-dense-gate-up-prefill--b200--20260729a` [no-win] shared_expert_gate_up_swiglu/prefill — For compute-heavy B200 prefill, eliminating a BF16 activation intermediate does not by itself beat a mature persistent DeepGEMM: first preserve the stock BF16 semantic round trip, then demand a stock-relative enlarged-boundary gate before refining the fused schedule. A genuine two-SM CUTLASS mechanism and correct final binary are feasibility evidence, not performance evidence.

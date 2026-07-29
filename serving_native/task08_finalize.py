@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 EXPECTED_HARNESS_BASE = "6b9b44b7667f2cd7132144869075d0477e45e012"
-EXPECTED_HARNESS_IMPLEMENTATION = "1c80686374577b3c773bcd8cffc24de4b4c4f14a"
+EXPECTED_HARNESS_IMPLEMENTATION = "4be148bcab06738877a4f1c1bffc314cd3d7c4ed"
 EXPECTED_SGLANG_BASE = "32165c92ec2a80e46db99e27430c4b7554379d9a"
 EXPECTED_SGLANG_IMPLEMENTATION = "4024710430a696b93f0d8347a2b484425aa091a7"
 
@@ -101,7 +101,7 @@ def _audit_sources(
         cache
         / "deep_gemm_build/0c51d1519693befa/build_manifest.json"
     )
-    b2_correctness_path = cache / "b2_correctness_graph_v2.json"
+    b2_correctness_path = cache / "b2_correctness_graph_pdl.json"
     b1 = json.loads(b1_manifest_path.read_text())
     b2 = json.loads(b2_manifest_path.read_text())
     b2_correctness = json.loads(b2_correctness_path.read_text())
@@ -164,8 +164,9 @@ def _audit_sources(
         _run(
             [
                 "git",
-                "rev-parse",
-                f"{EXPECTED_HARNESS_IMPLEMENTATION}^",
+                "merge-base",
+                EXPECTED_HARNESS_BASE,
+                EXPECTED_HARNESS_IMPLEMENTATION,
             ],
             cwd=harness,
         )
@@ -212,11 +213,12 @@ def _audit_sources(
             ]["status"],
             "sglang_status": environment["repositories"]["sglang"]["status"],
             "conclusion": (
-                "Builds and measurements were made from the disclosed task "
-                "source changes before commit. Every build-recorded candidate "
-                "source hash is byte-identical to the clean committed blobs "
-                "listed here; no unrelated source change was present in the "
-                "SGLang worktree."
+                "The initial environment record predates implementation. "
+                "Precommit B2 host-build hashes are byte-identical to the "
+                "listed clean SGLang commit; the final PDL-enabled CUTLASS "
+                "build and all final correctness/performance measurements "
+                "were run after the listed source commits. Every recorded "
+                "candidate source hash matches its committed blob."
             ),
         },
         "build_recorded_source_checks": checks,
@@ -275,6 +277,65 @@ def main() -> int:
     evidence = args.evidence_root.resolve()
     evidence.mkdir(parents=True, exist_ok=True)
 
+    final_inputs = {
+        "a1": json.loads((cache / "a1_control_pdl.json").read_text()),
+        "b1": json.loads(
+            (cache / "b1_correctness_graph_pdl.json").read_text()
+        ),
+        "b2": json.loads(
+            (cache / "b2_correctness_graph_pdl.json").read_text()
+        ),
+        "faults": json.loads((cache / "fault_matrix_pdl.json").read_text()),
+        "performance": json.loads(
+            (cache / "performance_core_pdl.json").read_text()
+        ),
+        "performance_audit": json.loads(
+            (cache / "performance_core_pdl.audit.json").read_text()
+        ),
+        "mode": json.loads(
+            (cache / "current_mode_resolution_pdl.json").read_text()
+        ),
+        "binary": json.loads(
+            (cache / "binary_audit_pdl/binary_audit.json").read_text()
+        ),
+        "stock_identity": json.loads(
+            (cache / "stock_identity_pdl/stock_identity.json").read_text()
+        ),
+    }
+    final_gate_passed = (
+        final_inputs["a1"].get("all_variants_failed_3pct_gate") is True
+        and final_inputs["a1"].get("production_pdl", {}).get(
+            "after_initialization"
+        )
+        == [True]
+        and final_inputs["b1"].get("passed") is True
+        and final_inputs["b1"].get("production_pdl", {}).get(
+            "cutlass_launch_with_pdl"
+        )
+        is True
+        and final_inputs["b2"].get("passed") is True
+        and final_inputs["b2"].get("controls", {}).get("stock_pdl") is True
+        and final_inputs["b2"].get("controls", {}).get("candidate_pdl")
+        is True
+        and final_inputs["faults"].get("passed") is True
+        and final_inputs["performance"].get(
+            "terminal_predecessor_gate_passed"
+        )
+        is False
+        and final_inputs["performance_audit"].get("passed") is True
+        and final_inputs["performance_audit"].get(
+            "required_predecessor_veto"
+        )
+        is True
+        and final_inputs["mode"].get("passed") is True
+        and final_inputs["mode"].get("resolved", {}).get("deep_gemm_pdl")
+        is True
+        and final_inputs["binary"].get("passed") is True
+        and final_inputs["stock_identity"].get("passed") is True
+    )
+    if not final_gate_passed:
+        raise RuntimeError("Task08 terminal no-replacement inputs failed audit")
+
     provenance = _audit_sources(
         harness=harness,
         sglang=sglang,
@@ -287,23 +348,22 @@ def main() -> int:
     )
 
     result_files = {
-        "a1_control.json": "results/a1_control.json",
-        "b1_correctness_graph.json": "results/b1_correctness_graph.json",
-        "b2_correctness_graph.json": (
-            "results/b2_attempt1_failed_correctness.json"
+        "a1_control_pdl.json": "results/a1_control.json",
+        "b1_correctness_graph_pdl.json": (
+            "results/b1_correctness_graph.json"
         ),
-        "b2_correctness_graph_v2.json": (
+        "b2_correctness_graph_pdl.json": (
             "results/b2_final_correctness_graph.json"
         ),
-        "fault_matrix_v2.json": "results/fault_matrix.json",
-        "performance_core_v1.json": "results/performance_core.json",
-        "performance_core_v1.audit.json": (
+        "fault_matrix_pdl.json": "results/fault_matrix.json",
+        "performance_core_pdl.json": "results/performance_core.json",
+        "performance_core_pdl.audit.json": (
             "results/performance_core.audit.json"
         ),
-        "current_mode_resolution.json": (
+        "current_mode_resolution_pdl.json": (
             "runtime/current_mode_resolution.json"
         ),
-        "environment.json": "runtime/environment.json",
+        "environment.json": "runtime/environment_preflight.json",
     }
     for source, target in result_files.items():
         _copy(cache / source, evidence / target)
@@ -332,7 +392,7 @@ def main() -> int:
         evidence / "binaries/host/task08_staged_C.so",
     )
     _copy(
-        cache / "cutlass/build/task08_cutlass_b1_d9b3245c300703bb.so",
+        cache / "cutlass/build/task08_cutlass_b1_a4ab867c06463631.so",
         evidence / "binaries/b1/task08_cutlass_b1.so",
     )
 
@@ -356,12 +416,94 @@ def main() -> int:
         )
 
     _copy_tree_compressed(
-        cache / "binary_audit",
+        cache / "binary_audit_pdl",
         evidence / "binary_audit/final_candidates",
     )
     _copy_tree_compressed(
-        cache / "stock_identity",
+        cache / "stock_identity_pdl",
         evidence / "binary_audit/stock",
+    )
+    terminal = {
+        "schema": "task08_terminal_disposition_v1",
+        "terminal_disposition": "no-replacement",
+        "production_default": "off",
+        "reason": (
+            "All three production-PDL mandatory predecessor timing lanes "
+            "failed the 1.03 four-estimator gate in every independent series."
+        ),
+        "correctness_fault_graph_binary_gates_passed": True,
+        "performance_predecessor_gate_passed": False,
+        "performance_lanes": {
+            name: {
+                "passed": lane["performance_gate_passed"],
+                "series": [
+                    series["performance_estimates"]
+                    for series in lane["series"]
+                ],
+            }
+            for name, lane in final_inputs["performance"]["lanes"].items()
+        },
+        "promotion_lanes_not_run": [
+            "standalone_shared_prefix_containing_region_eager",
+            "production_overlap_critical_path",
+            "graph_performance",
+        ],
+        "promotion_lane_reason": (
+            "The Task08 staged contract vetoes downstream promotional "
+            "timing after any mandatory leaf/enlarged predecessor failure; "
+            "production prefill is eager, so graph timing is nonpromotional."
+        ),
+        "ncu_executed": False,
+        "ncu_reason": (
+            "The large, stable stock-to-candidate regressions answered the "
+            "terminal question; no concrete profiler question remained."
+        ),
+    }
+    (evidence / "TERMINAL_DISPOSITION.json").write_text(
+        json.dumps(terminal, indent=2, sort_keys=True) + "\n"
+    )
+    preflight_environment = json.loads(
+        (cache / "environment.json").read_text()
+    )
+    final_runtime = {
+        "schema": "task08_final_runtime_context_v1",
+        "passed": True,
+        "hardware": preflight_environment["gpu"],
+        "toolchain": preflight_environment["toolchain"],
+        "cache_and_disk_preflight": preflight_environment["cache_and_disk"],
+        "production_mode": {
+            "tp": final_inputs["mode"]["resolved"]["tp_size"],
+            "dp": final_inputs["mode"]["resolved"]["dp_size"],
+            "ep": final_inputs["mode"]["resolved"]["ep_size"],
+            "deepep_mode": final_inputs["mode"]["resolved"]["deepep_mode"],
+            "prefill_execution": final_inputs["mode"]["conclusions"][
+                "production_prefill_execution"
+            ],
+            "deep_gemm_pdl": True,
+        },
+        "final_artifacts": {
+            "stock": final_inputs["stock_identity"]["final_cubin"],
+            "b1": final_inputs["b1"]["artifacts"]["module"],
+            "b2_host_extension": {
+                "path": final_inputs["b2"]["build"]["extension"],
+                "sha256": final_inputs["b2"]["build"]["extension_sha256"],
+            },
+            "b2_cubin": final_inputs["binary"]["b2"]["artifact"],
+        },
+        "preflight_environment": {
+            "path": str(cache / "environment.json"),
+            "sha256": _sha256(cache / "environment.json"),
+            "note": (
+                "Captured on the exact clean bases before implementation; "
+                "candidate artifact identities in this final context supersede "
+                "the preflight candidate artifact records."
+            ),
+        },
+    }
+    runtime_path = evidence / "runtime/final_runtime_context.json"
+    runtime_path.parent.mkdir(parents=True, exist_ok=True)
+    runtime_path.write_text(
+        json.dumps(final_runtime, indent=2, sort_keys=True) + "\n"
     )
     _refresh_manifests(evidence)
     print(
