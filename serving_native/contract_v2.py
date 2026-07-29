@@ -451,6 +451,13 @@ def inspect_cuda_graph(raw_graph: int) -> dict[str, Any]:
                 cuda_driver.cuGraphKernelNodeGetParams(node),
                 "cuGraphKernelNodeGetParams",
             )
+            cluster = _cuda_value(
+                cuda_driver.cuGraphKernelNodeGetAttribute(
+                    node,
+                    cuda_driver.CU_KERNEL_NODE_ATTRIBUTE_CLUSTER_DIMENSION,
+                ),
+                "cuGraphKernelNodeGetAttribute(cluster dimension)",
+            )
             item.update(
                 {
                     "kernel": _kernel_name(cuda_driver, params),
@@ -463,6 +470,11 @@ def inspect_cuda_graph(raw_graph: int) -> dict[str, Any]:
                         int(params.blockDimX),
                         int(params.blockDimY),
                         int(params.blockDimZ),
+                    ],
+                    "cluster": [
+                        int(cluster.clusterDim.x),
+                        int(cluster.clusterDim.y),
+                        int(cluster.clusterDim.z),
                     ],
                     "shared_memory_bytes": int(params.sharedMemBytes),
                 }
