@@ -126,3 +126,23 @@ V4 changes no production kernel, tactic, shape, baseline, workload boundary,
 timing rule, or promotion threshold. V3 remains sealed as a no-replacement
 harness result; V4 uses a distinct variant, cache root, sentinel, source
 commit, and content-addressed READY record.
+
+## V4 immutable outcome and V5 store-path correction
+
+The fourth immutable GPU attempt,
+`cutedsl-a-d-v4/evidence/20260729T013828Z-a4619809a572`, retained and
+byte-closed one MLIR/PTX/CUBIN set for every combination. Every proof reached
+the code-generation gate and confirmed SM100, one-CTA tcgen05/TMEM, TMA
+loads, FP32 IR, and `st.global.b32`. It then closed before timing because the
+gate also required `UTMASTG`.
+
+That requirement contradicted the frozen kernel source and generated code.
+The input path uses TMA (`cp.async.bulk.tensor` in PTX and `UTMALDG` in
+SASS), while the warp-specialized epilogue is explicitly
+TMEM-to-RMEM-to-GMEM through predicated direct stores (`st.global.b32` in PTX
+and `STG.E` in SASS). V5 requires this exact mechanism: TMA loads, no TMA
+store, and matching direct FP32 global-store evidence in IR, PTX, and SASS.
+
+V5 changes no production kernel or measurement contract. V4 remains sealed
+as a no-replacement harness result; V5 again uses a distinct variant, cache
+root, sentinel, source commit, and content-addressed READY record.

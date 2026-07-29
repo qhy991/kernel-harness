@@ -728,6 +728,7 @@ def _codegen_proof(codegen_dir: Path) -> dict[str, Any]:
     fp32_scalar_store = bool(
         re.search(r"st\.global[^;]*(?:\.b32|\.u32|\.f32)", ptx_text)
     )
+    direct_global_store_sass = bool(re.search(r"\bSTG(?:\.|\s)", nvdisasm))
     markers = {
         "sm100": ".target sm_100" in ptx_text,
         "tcgen05_ptx": "tcgen05" in ptx_text,
@@ -735,13 +736,14 @@ def _codegen_proof(codegen_dir: Path) -> dict[str, Any]:
         "tcgen05_2cta": "EIATTR_TCGEN05_2CTA_USED" in nvdisasm,
         "tma_load": "UTMALDG" in nvdisasm,
         "tma_store": "UTMASTG" in nvdisasm,
+        "direct_global_store_sass": direct_global_store_sass,
         "tmem_or_tcgen05": (
             "TCGEN05" in nvdisasm or "tcgen05" in ptx_text or "tmem" in ptx_text
         ),
         "fp32_ir": "f32" in mlir_text,
         "fp32_scalar_store": fp32_scalar_store,
         "fp32_store_path": (
-            "f32" in mlir_text and (fp32_scalar_store or "UTMASTG" in nvdisasm)
+            "f32" in mlir_text and fp32_scalar_store and direct_global_store_sass
         ),
     }
     if (
@@ -750,13 +752,15 @@ def _codegen_proof(codegen_dir: Path) -> dict[str, Any]:
         or not markers["tcgen05_1cta"]
         or markers["tcgen05_2cta"]
         or not markers["tma_load"]
-        or not markers["tma_store"]
+        or markers["tma_store"]
+        or not markers["direct_global_store_sass"]
         or not markers["tmem_or_tcgen05"]
         or not markers["fp32_ir"]
         or not markers["fp32_store_path"]
     ):
         raise RuntimeError(
-            f"Task31 one-SM tcgen05/TMEM/TMA/FP32-store proof failed: {markers}"
+            "Task31 one-SM tcgen05/TMEM/TMA-load/direct-FP32-store "
+            f"proof failed: {markers}"
         )
     return {
         "mlir": _file_record(mlir),

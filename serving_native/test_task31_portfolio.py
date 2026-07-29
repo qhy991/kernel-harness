@@ -94,7 +94,7 @@ class Task31StaticPortfolioTest(unittest.TestCase):
 
             def fake_check_output(command, **_kwargs):
                 if "nvdisasm" in command[0]:
-                    return "EIATTR_TCGEN05_1CTA_USED\nUTMALDG.2D\nUTMASTG.2D\n"
+                    return "EIATTR_TCGEN05_1CTA_USED\nUTMALDG.2D\nSTG.E\n"
                 return "REG:32 SHARED:1024\n"
 
             with patch(
@@ -103,6 +103,8 @@ class Task31StaticPortfolioTest(unittest.TestCase):
             ):
                 record = _codegen_proof(root)
             self.assertTrue(record["markers"]["tcgen05_1cta"])
+            self.assertTrue(record["markers"]["direct_global_store_sass"])
+            self.assertFalse(record["markers"]["tma_store"])
             self.assertTrue(record["markers"]["fp32_store_path"])
 
             (root / "cute_kernel_clean.mlir").write_text("module {}\n")
@@ -323,7 +325,7 @@ if os.environ.get("TASK31_TEST_FAIL_READY") == "1":
     raise SystemExit(7)
 print(json.dumps({
     "status": "READY",
-    "variant": "cutedsl-a-d-v4",
+    "variant": "cutedsl-a-d-v5",
     "contract_sha256": "c" * 64,
     "kernel_harness": {"head": "fixture"},
     "sglang": {"head": "fixture"},
