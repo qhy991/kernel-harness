@@ -176,8 +176,8 @@ WORKLOADS: dict[str, Workload] = {
             group_size=128,
             expert_alignment=128,
             expected_m_per_expert=1024,
-            raw_m=list(_PREFILL_RAW_M),
-            aligned_m=list(_PREFILL_ALIGNED_M),
+            raw_m=_PREFILL_RAW_M,
+            aligned_m=_PREFILL_ALIGNED_M,
         ),
         (
             "Exact selected EP8 rank-5 normal-DeepEP prefill W13 leaf: stock "
@@ -205,8 +205,8 @@ WORKLOADS: dict[str, Workload] = {
             topk=8,
             expert_alignment=128,
             expected_m_per_expert=1024,
-            raw_m=list(_PREFILL_RAW_M),
-            aligned_m=list(_PREFILL_ALIGNED_M),
+            raw_m=_PREFILL_RAW_M,
+            aligned_m=_PREFILL_ALIGNED_M,
             w2_k=2048,
             w2_n=6144,
         ),
@@ -544,6 +544,14 @@ def get_workload(name: str) -> Workload:
         ) from exc
 
 
+def _json_stable(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _json_stable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_stable(item) for item in value]
+    return value
+
+
 def as_dict(workload: Workload) -> dict[str, Any]:
     return {
         "name": workload.name,
@@ -552,7 +560,7 @@ def as_dict(workload: Workload) -> dict[str, Any]:
         "world_size": workload.world_size,
         "distributed": workload.distributed,
         "source_symbol": workload.source_symbol,
-        "params": dict(workload.params),
+        "params": _json_stable(workload.params),
         "notes": workload.notes,
         "execution_modes": list(workload.execution_modes),
     }

@@ -5,11 +5,14 @@ from __future__ import annotations
 import copy
 import json
 import statistics
+import subprocess
 import sys
 import tempfile
 import types
 import unittest
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 from serving_native.audit_result import audit_document
 from serving_native.contract_v2 import (
@@ -20,7 +23,7 @@ from serving_native.contract_v2 import (
     sha256_file,
 )
 from serving_native.runner import _load_candidate, _performance_estimates
-from serving_native.workloads import as_dict, get_workload
+from serving_native.workloads import WORKLOADS, as_dict, get_workload
 
 HERE = Path(__file__).resolve().parent
 RUN_ID = "fixture-run"
@@ -731,6 +734,62 @@ class ContractV2AuditTest(unittest.TestCase):
         report = audit_document(self.valid_eager, verify_files=True)
         self.assertTrue(report["valid"], report)
         self.assertFalse(report["performance_gate_passed"])
+
+    def test_external_auditor_accepts_reloaded_json_stable_workload(self) -> None:
+        task = "linear_attn_o_decode_m16"
+        registered = get_workload(task)
+        tuple_params = {
+            **registered.params,
+            "json_round_trip_shape": (16, 6144),
+        }
+        tuple_workload = replace(registered, params=tuple_params)
+        with patch.dict(WORKLOADS, {task: tuple_workload}):
+            result = self._valid_fixture("eager", task=task)
+        self.assertIsInstance(tuple_workload.params["json_round_trip_shape"], tuple)
+        self.assertIsInstance(
+            result["workload"]["params"]["json_round_trip_shape"],
+            list,
+        )
+        path = self.root / "persisted-result.json"
+        path.write_text(json.dumps(result, sort_keys=True))
+
+        audit_script = """
+import json
+import sys
+from dataclasses import replace
+from pathlib import Path
+from serving_native.audit_result import audit_path
+from serving_native.workloads import WORKLOADS
+
+task = "linear_attn_o_decode_m16"
+registered = WORKLOADS[task]
+WORKLOADS[task] = replace(
+    registered,
+    params={
+        **registered.params,
+        "json_round_trip_shape": (16, 6144),
+    },
+)
+report = audit_path(Path(sys.argv[1]), verify_files=True)
+print(json.dumps(report, sort_keys=True))
+raise SystemExit(0 if report["valid"] else 2)
+"""
+        completed = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                audit_script,
+                str(path),
+            ],
+            cwd=HERE.parent,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
+        report = json.loads(completed.stdout)
+        self.assertTrue(report["valid"], report)
+        self.assertEqual(report["workload"], task)
 
     def test_complete_graph_identity_artifact_is_valid_non_win(self) -> None:
         report = audit_document(
