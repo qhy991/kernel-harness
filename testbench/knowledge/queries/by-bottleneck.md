@@ -26,5 +26,6 @@
 
 ## synchronization
 
+- `glm52--attn_fused_qkv_a_prefill--b200--20260729a` [win] fused_qkv_a/prefill — For fixed large-M packed-FP8 projections on SM100, compile-time N/K can remove enough dynamic work to survive a production containing region, while exact M and useful-SM tuning still need direct candidate-to-candidate proof. Preserve the packed-scale ABI and optimize the layer-private launch path before replacing the GEMM.
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714c` [win] Routed Expert Gate+Up NVFP4/decode — For fixed-shape GLM-5.2 NVFP4 MoE decode harness tasks, do not pass small CUDA scalar tensors through .item() in solution.py. If values are fixed by task.json/definition axes, use Python constants or shape-derived Python ints so the timed call contains the real FlashInfer work instead of device-host synchronization. Validate each FlashInfer routing knob with repeat-3 because several correct API choices differ mostly by noise.

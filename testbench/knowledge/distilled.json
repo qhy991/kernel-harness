@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -75,6 +75,25 @@
       ],
       "whys": [
         "Correctness passed, but repeat-3 regressed/noised out: geomean speedup 1.002 and conservative min speedup 0.8679. Keep routing_method_type=2 for this task."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::cutlass-4-2-1-packed-scale-two-sm",
+      "bottleneck": "synchronization",
+      "technique": "cutlass-4-2-1-packed-scale-two-sm",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "fused_qkv_a"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Both bounded tiles were bitwise correct and proved two-CTA code generation, but even the faster tile was far below stock and did not qualify for B2 refinement."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,
@@ -341,6 +360,16 @@
       "median_geomean": 1.9974
     },
     {
+      "class": "synchronization::sglang-layer-private-default-off-integration",
+      "bottleneck": "synchronization",
+      "technique": "sglang-layer-private-default-off-integration",
+      "count": 1,
+      "ops": [
+        "fused_qkv_a"
+      ],
+      "median_geomean": 1.1148
+    },
+    {
       "class": "synchronization::preserve-device-tensor-scales",
       "bottleneck": "synchronization",
       "technique": "preserve-device-tensor-scales",
@@ -369,6 +398,36 @@
         "Routed Expert Gate+Up NVFP4"
       ],
       "median_geomean": 1.7089
+    },
+    {
+      "class": "synchronization::deepgemm-useful-sm-count-128",
+      "bottleneck": "synchronization",
+      "technique": "deepgemm-useful-sm-count-128",
+      "count": 1,
+      "ops": [
+        "fused_qkv_a"
+      ],
+      "median_geomean": 1.1953
+    },
+    {
+      "class": "synchronization::deepgemm-compiled-nk",
+      "bottleneck": "synchronization",
+      "technique": "deepgemm-compiled-nk",
+      "count": 1,
+      "ops": [
+        "fused_qkv_a"
+      ],
+      "median_geomean": 1.1848
+    },
+    {
+      "class": "synchronization::deepgemm-compiled-mnk",
+      "bottleneck": "synchronization",
+      "technique": "deepgemm-compiled-mnk",
+      "count": 1,
+      "ops": [
+        "fused_qkv_a"
+      ],
+      "median_geomean": 1.1717
     },
     {
       "class": "synchronization::avoid-hotpath-cuda-scalar-item",

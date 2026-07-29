@@ -19,15 +19,31 @@
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
 
+## cutlass-4.2.1-packed-scale-two-sm
+
+- `glm52--attn_fused_qkv_a_prefill--b200--20260729a` [win] fused_qkv_a/prefill — For fixed large-M packed-FP8 projections on SM100, compile-time N/K can remove enough dynamic work to survive a production containing region, while exact M and useful-SM tuning still need direct candidate-to-candidate proof. Preserve the packed-scale ABI and optimize the layer-private launch path before replacing the GEMM.
+
 ## decode-specialized-dispatch
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 
+## deepgemm-compiled-mnk
+
+- `glm52--attn_fused_qkv_a_prefill--b200--20260729a` [win] fused_qkv_a/prefill — For fixed large-M packed-FP8 projections on SM100, compile-time N/K can remove enough dynamic work to survive a production containing region, while exact M and useful-SM tuning still need direct candidate-to-candidate proof. Preserve the packed-scale ABI and optimize the layer-private launch path before replacing the GEMM.
+
+## deepgemm-compiled-nk
+
+- `glm52--attn_fused_qkv_a_prefill--b200--20260729a` [win] fused_qkv_a/prefill — For fixed large-M packed-FP8 projections on SM100, compile-time N/K can remove enough dynamic work to survive a production containing region, while exact M and useful-SM tuning still need direct candidate-to-candidate proof. Preserve the packed-scale ABI and optimize the layer-private launch path before replacing the GEMM.
+
 ## deepgemm-num-sms-sweep
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## deepgemm-useful-sm-count-128
+
+- `glm52--attn_fused_qkv_a_prefill--b200--20260729a` [win] fused_qkv_a/prefill — For fixed large-M packed-FP8 projections on SM100, compile-time N/K can remove enough dynamic work to survive a production containing region, while exact M and useful-SM tuning still need direct candidate-to-candidate proof. Preserve the packed-scale ABI and optimize the layer-private launch path before replacing the GEMM.
 
 ## direct-output-two-stage-fallback
 
@@ -109,6 +125,10 @@
 ## sgl-kernel-fused-swiglu-quant
 
 - `glm52--routed_swiglu_prefill--b200--20260714a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — For GLM-style contiguous SwiGLU+FP8 tasks where DSV4 rejects the raw row-major packed scale buffer, keep the proven two-stage fallback math but write quantization directly into the provided output tensor. The high-level sglang_per_token_group_quant_fp8 helper may hide an extra allocation and copy that costs about half the runtime on B200 for this sweep.
+
+## sglang-layer-private-default-off-integration
+
+- `glm52--attn_fused_qkv_a_prefill--b200--20260729a` [win] fused_qkv_a/prefill — For fixed large-M packed-FP8 projections on SM100, compile-time N/K can remove enough dynamic work to survive a production containing region, while exact M and useful-SM tuning still need direct candidate-to-candidate proof. Preserve the packed-scale ABI and optimize the layer-private launch path before replacing the GEMM.
 
 ## sglang-triton-w8a8-block-fp8
 

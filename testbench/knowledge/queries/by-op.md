@@ -28,3 +28,7 @@
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
+
+## fused_qkv_a
+
+- `glm52--attn_fused_qkv_a_prefill--b200--20260729a` [win] fused_qkv_a/prefill — For fixed large-M packed-FP8 projections on SM100, compile-time N/K can remove enough dynamic work to survive a production containing region, while exact M and useful-SM tuning still need direct candidate-to-candidate proof. Preserve the packed-scale ABI and optimize the layer-private launch path before replacing the GEMM.

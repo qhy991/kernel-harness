@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "id": "glm52--attn_fused_qkv_a_prefill--b200--20260729a",
+  "date": "2026-07-29",
+  "model": "glm52",
+  "task": "glm52/attn_fused_qkv_a_prefill",
+  "op": "fused_qkv_a",
+  "family": "packed_fp8_gemm",
+  "phase": "prefill",
+  "shapes": {
+    "K": 6144,
+    "N": 2624,
+    "M_sweep": [
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "811ed57af0929bebc48a1655e7e666bac8cd75cd",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.2.78 toolkit"
+  },
+  "baseline_kernel": "SGLang production packed-int32 UE8M0 DeepGEMM dynamic-M/N/K two-SM path",
+  "bottleneck": {
+    "kind": "synchronization",
+    "evidence": "Exact A1 NCU source/PC sampling found the retained two-SM kernel dominated by long-scoreboard and barrier samples around barrier/TMA work, motivating the single useful-SM-count source attempt."
+  },
+  "approaches": [
+    {
+      "technique": "deepgemm-compiled-nk",
+      "summary": "Compile N2624/K6144 while preserving the production packed UE8M0 quantizer, scales, BF16 output, PDL state and non-target region.",
+      "outcome": "win",
+      "geomean_speedup": 1.1847920228670359,
+      "why": "Removing dynamic N/K work produced a stable leaf gain that survived the private apply and split/two-RMSNorm containing-region gates."
+    },
+    {
+      "technique": "deepgemm-compiled-mnk",
+      "summary": "Compile exact M4096/N2624/K6144 and compare separately with stock and compiled-N/K.",
+      "outcome": "partial",
+      "geomean_speedup": 1.171719201990169,
+      "why": "The exact-M variant beat stock but failed to beat the simpler compiled-N/K candidate by three percent in every direct series."
+    },
+    {
+      "technique": "deepgemm-useful-sm-count-128",
+      "summary": "Use one same-source private DeepGEMM attempt with 128 useful SMs after NCU exposed barrier and persistent-wave imbalance.",
+      "outcome": "partial",
+      "geomean_speedup": 1.1953090031424263,
+      "why": "The variant remained faster than stock but did not improve on compiled-N/K by three percent in the direct comparison."
+    },
+    {
+      "technique": "cutlass-4.2.1-packed-scale-two-sm",
+      "summary": "Implement genuine TMA/TMEM/CLC two-SM CUTLASS tiles with an in-CTA packed K128 exponent loader and direct BF16 store.",
+      "outcome": "slower",
+      "geomean_speedup": 0.621299131578121,
+      "why": "Both bounded tiles were bitwise correct and proved two-CTA code generation, but even the faster tile was far below stock and did not qualify for B2 refinement."
+    },
+    {
+      "technique": "sglang-layer-private-default-off-integration",
+      "summary": "Bind compiled-N/K only to the exact GLM-5.2 replicated fused-QKV-A EXTEND-M4096 layer and retain stock for every unsupported context.",
+      "outcome": "win",
+      "geomean_speedup": 1.1147669484270093,
+      "why": "Caching one-time host-known validation and avoiding duplicate hot-path ABI checks preserved at least a three-percent gain in every leaf, apply and containing-region series."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.1147669484270093,
+    "min_speedup_conservative": 1.0785880516184518,
+    "repeat": 50,
+    "integrate": "pass"
+  },
+  "lesson": "For fixed large-M packed-FP8 projections on SM100, compile-time N/K can remove enough dynamic work to survive a production containing region, while exact M and useful-SM tuning still need direct candidate-to-candidate proof. Preserve the packed-scale ABI and optimize the layer-private launch path before replacing the GEMM.",
+  "transfers_to": [
+    "fixed-shape packed-UE8M0 FP8 prefill GEMMs on sm_100",
+    "SGLang layer-private DeepGEMM specializations with replicated attention"
+  ],
+  "caveats": [
+    "The knowledge schema's geomean_speedup field stores the serving-native pooled median from the named single-bucket result; raw series and all four estimators remain in the schema-v2 evidence.",
+    "This is an external-acceptance-candidate, not a production win: exact checkpoint-backed TP8/DP8/EP8 validation is unavailable locally.",
+    "The result does not cover decode, LoRA, target-verify, alternate model fingerprints, non-packed scales, or graph-enabled prefill routes."
+  ],
+  "agent": "codex-gpt5"
+}
