@@ -23,7 +23,7 @@ from serving_native.task01_bundle import (
     _configuration,
     _run_capture,
 )
-from serving_native.task01_cache_manifest import freeze, verify
+from serving_native.task01_cache_manifest import freeze, verify, verify_sealed
 from serving_native.task01_preflight import (
     DEEP_GEMM_TEMPLATE,
     EXPECTED_LAUNCH,
@@ -170,6 +170,39 @@ class Task01StaticContractTest(unittest.TestCase):
             artifact.chmod(0o444)
             with self.assertRaisesRegex(RuntimeError, "cache changed"):
                 verify(cache, manifest)
+
+    def test_sealed_cache_verifier_accepts_only_read_only_content_match(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            cache = root / "cache"
+            nested = cache / "nested"
+            nested.mkdir(parents=True)
+            artifact = nested / "kernel.cubin"
+            artifact.write_bytes(b"immutable")
+            manifest = root / "manifest.json"
+            expected = freeze(cache, manifest)
+            artifact.chmod(0o444)
+            nested.chmod(0o555)
+            cache.chmod(0o555)
+            try:
+                sealed = verify_sealed(cache, manifest)
+                self.assertEqual(
+                    sealed["preseal_tree_sha256"],
+                    expected["tree_sha256"],
+                )
+                self.assertEqual(
+                    sealed["seal_contract"],
+                    "directories-0555-files-0444",
+                )
+                cache.chmod(0o755)
+                with self.assertRaisesRegex(RuntimeError, "writable directory"):
+                    verify_sealed(cache, manifest)
+            finally:
+                cache.chmod(0o755)
+                nested.chmod(0o755)
+                artifact.chmod(0o644)
 
     def test_timeout_terminates_the_complete_child_process_group(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

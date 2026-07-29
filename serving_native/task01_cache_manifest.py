@@ -76,6 +76,44 @@ def verify(root: Path, manifest: Path) -> dict[str, Any]:
     return actual
 
 
+def _content_projection(record: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "schema_version": record["schema_version"],
+        "root": record["root"],
+        "files": [
+            {
+                "path": item["path"],
+                "size": item["size"],
+                "sha256": item["sha256"],
+            }
+            for item in record["files"]
+        ],
+        "file_count": record["file_count"],
+        "total_bytes": record["total_bytes"],
+    }
+
+
+def verify_sealed(root: Path, manifest: Path) -> dict[str, Any]:
+    expected = json.loads(manifest.resolve(strict=True).read_text())
+    actual = cache_tree_record(root)
+    resolved = root.resolve(strict=True)
+    directories = [
+        resolved,
+        *sorted(path for path in resolved.rglob("*") if path.is_dir()),
+    ]
+    if any(stat.S_IMODE(path.stat().st_mode) != 0o555 for path in directories):
+        raise RuntimeError("Task01 sealed JIT cache contains a writable directory")
+    if any(item["mode"] != 0o444 for item in actual["files"]):
+        raise RuntimeError("Task01 sealed JIT cache contains a writable file")
+    if _content_projection(actual) != _content_projection(expected):
+        raise RuntimeError("Task01 sealed JIT cache content differs from its manifest")
+    return {
+        **actual,
+        "seal_contract": "directories-0555-files-0444",
+        "preseal_tree_sha256": expected["tree_sha256"],
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -85,12 +123,17 @@ def main(argv: list[str] | None = None) -> int:
     verify_parser = subparsers.add_parser("verify")
     verify_parser.add_argument("--cache-root", type=Path, required=True)
     verify_parser.add_argument("--manifest", type=Path, required=True)
+    sealed_parser = subparsers.add_parser("verify-sealed")
+    sealed_parser.add_argument("--cache-root", type=Path, required=True)
+    sealed_parser.add_argument("--manifest", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "freeze":
             record = freeze(args.cache_root, args.output)
-        else:
+        elif args.command == "verify":
             record = verify(args.cache_root, args.manifest)
+        else:
+            record = verify_sealed(args.cache_root, args.manifest)
     except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"Task01 cache-manifest error: {exc}", file=sys.stderr)
         return 1
