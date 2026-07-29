@@ -9,7 +9,10 @@ Both collections use the production-packed `M=4096, N=2624, K=6144` leaf
 through the serving-native runtime. `DG_JIT_WITH_LINEINFO=1` creates a
 task-local line-info cubin. The NCU regex includes the compiled `N=2624`,
 `K=6144`, and selected `block_n=224` template arguments, so dynamic stock
-launches are excluded.
+launches are excluded. The one-shot driver intentionally does not invoke the
+serving-native eager identity profiler: NCU and `torch.profiler` are both CUPTI
+subscribers and cannot coexist in one process. Correctness and event identity
+are established by the separately audited A1 runs.
 
 Run each command only under the campaign GPU allocator:
 

@@ -19,16 +19,9 @@ common_env=(
   "DG_JIT_WITH_LINEINFO=1"
   "SGLANG_JIT_DEEPGEMM_PRECOMPILE=0"
 )
-runner=(
+driver=(
   "$repo_root/.venv/bin/python"
-  "$repo_root/serving_native/runner.py"
-  --task linear_fused_qkv_a_prefill_m4096
-  --candidate "$repo_root/serving_native/candidates/fused_qkv_a_prefill_direct_nk.py"
-  --warmup 3
-  --repeat 50
-  --series 3
-  --execution-mode eager
-  --output "$run_dir/analysis/${1}_runner_result.json"
+  "$run_dir/harness/one_shot_a1.py"
 )
 
 mkdir -p "$run_dir/reports" "$run_dir/analysis" "$run_dir/harness/deepgemm_lineinfo"
@@ -42,7 +35,7 @@ if [[ "$1" == "full" ]]; then
     -k "$kernel_regex" \
     -c 1 \
     -o "$run_dir/reports/full_a1_nk" \
-    "${runner[@]}"
+    "${driver[@]}"
 fi
 
 exec env "${common_env[@]}" ncu \
@@ -52,4 +45,4 @@ exec env "${common_env[@]}" ncu \
   -k "$kernel_regex" \
   -c 1 \
   -o "$run_dir/reports/source_a1_nk" \
-  "${runner[@]}"
+  "${driver[@]}"
