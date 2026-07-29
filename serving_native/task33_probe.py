@@ -62,15 +62,16 @@ def _require_environment(*, tactic: str, codegen_dir: Path) -> None:
     expected = {
         "SGLANG_OPT_BF16_FP32_GEMM_ALGO": "cublas",
         "TASK33_ROUTER_TACTIC": tactic,
+        "TASK33_ROUTER_LAUNCH": "tvmffi",
         "CUTE_DSL_ARCH": "sm_100a",
         "CUTE_DSL_NO_CACHE": "0",
         "CUTE_DSL_DISABLE_FILE_CACHING": "0",
-        "CUTE_DSL_ENABLE_TVM_FFI": "0",
+        "CUTE_DSL_ENABLE_TVM_FFI": "1",
         "CUTE_DSL_LINEINFO": "0",
         "CUTE_EXPERIMENTAL_DSL_ARCH": "sm_100a",
         "CUTE_EXPERIMENTAL_DSL_NO_CACHE": "0",
         "CUTE_EXPERIMENTAL_DSL_DISABLE_FILE_CACHING": "0",
-        "CUTE_EXPERIMENTAL_DSL_ENABLE_TVM_FFI": "0",
+        "CUTE_EXPERIMENTAL_DSL_ENABLE_TVM_FFI": "1",
         "CUTE_EXPERIMENTAL_DSL_LINEINFO": "0",
     }
     mismatches = {
@@ -111,6 +112,7 @@ def _load_exact_candidate(
     assert candidate is not None
     expected = {
         "tactic": tactic,
+        "launch_backend": "tvmffi",
         "stock_algorithm": "cublas",
         "distribution_trees": ready["jit_distributions"],
     }
@@ -126,6 +128,7 @@ def _load_exact_candidate(
         os.environ.get("SGLANG_GLM52_ROUTER_LOGIT_GEMM_PROFILE") != PROFILE_ID
         or os.environ.get("SGLANG_GLM52_ROUTER_LOGIT_GEMM_TACTICS")
         != f"m4096={tactic}"
+        or os.environ.get("SGLANG_GLM52_ROUTER_PREFILL_LAUNCH") != "tvmffi"
     ):
         raise RuntimeError("Task33 candidate did not freeze exact production dispatch")
     return ready, candidate

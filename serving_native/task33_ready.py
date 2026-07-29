@@ -29,7 +29,7 @@ from serving_native.runner import _load_candidate
 
 SCHEMA_VERSION = 1
 TASK = "33"
-VARIANT = "cutedsl-2sm-a-d-v1"
+VARIANT = "cutedsl-2sm-b-tvmffi-v2"
 TACTICS = ("A", "B", "C", "D")
 EXPECTED_PYTHON = Path("/home/qinhaiyan/Kernel-Harness/.venv/bin/python")
 TIMING = {"warmup": 3, "repeat": 50, "series": 3, "threshold": 1.03}
@@ -136,13 +136,18 @@ def _candidate_record() -> dict[str, Any]:
     )
     controlled = (
         "TASK33_ROUTER_TACTIC",
+        "TASK33_ROUTER_LAUNCH",
         "SGLANG_GLM52_ROUTER_LOGIT_GEMM_PROFILE",
         "SGLANG_GLM52_ROUTER_LOGIT_GEMM_TACTICS",
+        "SGLANG_GLM52_ROUTER_PREFILL_LAUNCH",
+        "CUTE_DSL_ENABLE_TVM_FFI",
+        "CUTE_EXPERIMENTAL_DSL_ENABLE_TVM_FFI",
     )
     previous = {name: os.environ.get(name) for name in controlled}
     for name in controlled:
         os.environ.pop(name, None)
     os.environ["TASK33_ROUTER_TACTIC"] = "A"
+    os.environ["TASK33_ROUTER_LAUNCH"] = "tvmffi"
     try:
         candidate = _load_candidate(str(candidate_path))
     finally:
@@ -154,6 +159,7 @@ def _candidate_record() -> dict[str, Any]:
     assert candidate is not None
     expected = {
         "tactic": "A",
+        "launch_backend": "tvmffi",
         "stock_algorithm": "cublas",
         "distribution_trees": TASK31_DISTRIBUTION_TREES,
     }

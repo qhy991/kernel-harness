@@ -58,7 +58,14 @@ class Task33WorkloadContractTest(unittest.TestCase):
             spec.loader.exec_module(module)
 
         with (
-            mock.patch.dict(os.environ, {"TASK33_ROUTER_TACTIC": "C"}, clear=True),
+            mock.patch.dict(
+                os.environ,
+                {
+                    "TASK33_ROUTER_TACTIC": "C",
+                    "TASK33_ROUTER_LAUNCH": "tvmffi",
+                },
+                clear=True,
+            ),
             mock.patch(
                 "serving_native.package_provenance.distribution_tree_record",
                 side_effect=lambda name: audit_result.TASK31_DISTRIBUTION_TREES[
@@ -76,10 +83,19 @@ class Task33WorkloadContractTest(unittest.TestCase):
                 os.environ["SGLANG_GLM52_ROUTER_LOGIT_GEMM_TACTICS"],
                 "m4096=C",
             )
+            self.assertEqual(
+                os.environ["SGLANG_GLM52_ROUTER_PREFILL_LAUNCH"],
+                "tvmffi",
+            )
+            self.assertEqual(os.environ["CUTE_DSL_ENABLE_TVM_FFI"], "1")
+            self.assertEqual(
+                os.environ["CUTE_EXPERIMENTAL_DSL_ENABLE_TVM_FFI"], "1"
+            )
         self.assertEqual(
             loaded.__candidate_configuration__,
             {
                 "tactic": "C",
+                "launch_backend": "tvmffi",
                 "stock_algorithm": "cublas",
                 "distribution_trees": audit_result.TASK31_DISTRIBUTION_TREES,
             },
@@ -139,6 +155,7 @@ class Task33SourceContractTest(unittest.TestCase):
             "use_2cta=True",
             "use_pdl=False",
             "pdl_launch=False",
+            "use_tvm_ffi_env_stream=_USE_TVM_FFI",
             "tuple(out.stride())",
             "tuple(tactic)",
         ):
@@ -171,4 +188,3 @@ class Task33SourceContractTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

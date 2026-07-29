@@ -8,7 +8,7 @@ from pathlib import Path
 
 from serving_native.package_provenance import distribution_tree_record
 
-CANDIDATE_IDENTITY = "glm52_router_logit_prefill_cutedsl_fp32_v1"
+CANDIDATE_IDENTITY = "glm52_router_logit_prefill_cutedsl_fp32_v2"
 DECLARED_FALLBACK = False
 _KERNEL_HARNESS_ROOT = Path(__file__).resolve().parents[2]
 _SGLANG_ROOT = Path(
@@ -33,6 +33,11 @@ _SELECTED_TACTIC = os.environ.get("TASK33_ROUTER_TACTIC")
 if _SELECTED_TACTIC not in ("A", "B", "C", "D"):
     raise RuntimeError("TASK33_ROUTER_TACTIC must explicitly select A, B, C, or D")
 _PROFILE_ID = "task33-b200-cublas-prefill-v1"
+_LAUNCH_BACKEND = os.environ.get("TASK33_ROUTER_LAUNCH")
+if _LAUNCH_BACKEND not in ("driver", "tvmffi"):
+    raise RuntimeError(
+        "TASK33_ROUTER_LAUNCH must explicitly select driver or tvmffi"
+    )
 if "sglang.jit_kernel.dsv4.gemm" in sys.modules:
     raise RuntimeError("Task 33 candidate was loaded after SGLang router import")
 _profile_variable = "SGLANG_GLM52_ROUTER_LOGIT_GEMM_PROFILE"
@@ -40,6 +45,15 @@ _tactics_variable = "SGLANG_GLM52_ROUTER_LOGIT_GEMM_TACTICS"
 for name, expected in (
     (_profile_variable, _PROFILE_ID),
     (_tactics_variable, f"m4096={_SELECTED_TACTIC}"),
+    ("SGLANG_GLM52_ROUTER_PREFILL_LAUNCH", _LAUNCH_BACKEND),
+    (
+        "CUTE_DSL_ENABLE_TVM_FFI",
+        "1" if _LAUNCH_BACKEND == "tvmffi" else "0",
+    ),
+    (
+        "CUTE_EXPERIMENTAL_DSL_ENABLE_TVM_FFI",
+        "1" if _LAUNCH_BACKEND == "tvmffi" else "0",
+    ),
 ):
     existing = os.environ.get(name)
     if existing not in (None, expected):
@@ -76,6 +90,7 @@ if _DISTRIBUTION_TREES != _EXPECTED_DISTRIBUTION_TREES:
     )
 CANDIDATE_CONFIGURATION = {
     "tactic": _SELECTED_TACTIC,
+    "launch_backend": _LAUNCH_BACKEND,
     "stock_algorithm": "cublas",
     "distribution_trees": _DISTRIBUTION_TREES,
 }
