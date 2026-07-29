@@ -1,0 +1,1013 @@
+{
+  "buckets": {
+    "m16": {
+      "cuda_graphs": {
+        "direct_stock_control": {
+          "forbidden_nodes": [],
+          "kernel_identities": [
+            "_router_triton_kernel"
+          ],
+          "node_count": 1,
+          "node_type_counts": {
+            "CU_GRAPH_NODE_TYPE_KERNEL": 1
+          },
+          "nodes": [
+            {
+              "block": [
+                32,
+                1,
+                1
+              ],
+              "grid": [
+                16,
+                1,
+                1
+              ],
+              "index": 0,
+              "kernel": "_router_triton_kernel",
+              "shared_memory_bytes": 32,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            }
+          ],
+          "output": [
+            {
+              "contiguous": true,
+              "data_ptr": 133562885996544,
+              "device": "cuda:0",
+              "dtype": "torch.float32",
+              "shape": [
+                16,
+                8
+              ],
+              "storage_offset": 0,
+              "stride": [
+                8,
+                1
+              ]
+            },
+            {
+              "contiguous": true,
+              "data_ptr": 133562885997056,
+              "device": "cuda:0",
+              "dtype": "torch.int32",
+              "shape": [
+                16,
+                8
+              ],
+              "storage_offset": 0,
+              "stride": [
+                8,
+                1
+              ]
+            }
+          ],
+          "raw_graph_handle": 110017481200032
+        },
+        "stock": {
+          "forbidden_nodes": [],
+          "kernel_identities": [
+            "_router_triton_kernel"
+          ],
+          "node_count": 1,
+          "node_type_counts": {
+            "CU_GRAPH_NODE_TYPE_KERNEL": 1
+          },
+          "nodes": [
+            {
+              "block": [
+                32,
+                1,
+                1
+              ],
+              "grid": [
+                16,
+                1,
+                1
+              ],
+              "index": 0,
+              "kernel": "_router_triton_kernel",
+              "shared_memory_bytes": 32,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            }
+          ],
+          "output": [
+            {
+              "contiguous": true,
+              "data_ptr": 133562885996544,
+              "device": "cuda:0",
+              "dtype": "torch.float32",
+              "shape": [
+                16,
+                8
+              ],
+              "storage_offset": 0,
+              "stride": [
+                8,
+                1
+              ]
+            },
+            {
+              "contiguous": true,
+              "data_ptr": 133562885997056,
+              "device": "cuda:0",
+              "dtype": "torch.int32",
+              "shape": [
+                16,
+                8
+              ],
+              "storage_offset": 0,
+              "stride": [
+                8,
+                1
+              ]
+            }
+          ],
+          "raw_graph_handle": 110017480856064
+        }
+      },
+      "diagnostic_timing": {
+        "first_median_ms": 0.05305599980056286,
+        "first_ms": [
+          0.12880000472068787,
+          0.05955199897289276,
+          0.05571199953556061,
+          0.06585600227117538,
+          0.05251200124621391,
+          0.05536000058054924,
+          0.05023999884724617,
+          0.050144001841545105,
+          0.04873599857091904,
+          0.07100799679756165,
+          0.054368000477552414,
+          0.05161599814891815,
+          0.04931199923157692,
+          0.049375999718904495,
+          0.05027199909090996,
+          0.07295999675989151,
+          0.07132799923419952,
+          0.053599998354911804,
+          0.05110400170087814,
+          0.05040000006556511
+        ],
+        "median_ratio_first_over_second": 1.1367843725220088,
+        "pairs": 20,
+        "second_median_ms": 0.046671999618411064,
+        "second_ms": [
+          0.06035200133919716,
+          0.054368000477552414,
+          0.048128001391887665,
+          0.07529599964618683,
+          0.047968000173568726,
+          0.04707200080156326,
+          0.04598399996757507,
+          0.04499199986457825,
+          0.0459199994802475,
+          0.06403200328350067,
+          0.04639999940991402,
+          0.04527999833226204,
+          0.045152001082897186,
+          0.0453759990632534,
+          0.04598399996757507,
+          0.04739199951291084,
+          0.04835199937224388,
+          0.04694399982690811,
+          0.04476799815893173,
+          0.04531199857592583
+        ],
+        "timer": "diagnostic CUDA events, alternating AB/BA, one call per sample"
+      },
+      "direct_stock_output": [
+        {
+          "contiguous": true,
+          "data_ptr": 133566990322688,
+          "device": "cuda:0",
+          "dtype": "torch.float32",
+          "shape": [
+            16,
+            8
+          ],
+          "storage_offset": 0,
+          "stride": [
+            8,
+            1
+          ]
+        },
+        {
+          "contiguous": true,
+          "data_ptr": 133566990323200,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            16,
+            8
+          ],
+          "storage_offset": 0,
+          "stride": [
+            8,
+            1
+          ]
+        }
+      ],
+      "eager_profiles": {
+        "direct_stock_control": {
+          "captured": true,
+          "events": [
+            {
+              "device_type": "DeviceType.CUDA",
+              "duration_us": 2.6239999999997963,
+              "name": "_router_triton_kernel"
+            }
+          ],
+          "kernel_identities": [
+            "_router_triton_kernel"
+          ]
+        },
+        "stock": {
+          "captured": true,
+          "events": [
+            {
+              "device_type": "DeviceType.CUDA",
+              "duration_us": 3.007999999999811,
+              "name": "_router_triton_kernel"
+            }
+          ],
+          "kernel_identities": [
+            "_router_triton_kernel"
+          ]
+        }
+      },
+      "fixtures": {
+        "nonfinite": {
+          "comparison": {
+            "different_weight_elements": 0,
+            "ids_exact": true,
+            "max_abs_weight_difference": 0.0,
+            "max_positive_float_bit_distance": 0,
+            "other_weights_all_finite": true,
+            "stock_weights_all_finite": true,
+            "weights_bit_exact": true
+          },
+          "direct_first_row_ids": [
+            7,
+            255,
+            254,
+            253,
+            252,
+            251,
+            250,
+            249
+          ],
+          "direct_first_row_weights": [
+            0.12504464387893677,
+            0.12500271201133728,
+            0.125,
+            0.1249971091747284,
+            0.12499402463436127,
+            0.12499074637889862,
+            0.12498725950717926,
+            0.12498355656862259
+          ],
+          "stock_first_row_ids": [
+            7,
+            255,
+            254,
+            253,
+            252,
+            251,
+            250,
+            249
+          ],
+          "stock_first_row_weights": [
+            0.12504464387893677,
+            0.12500271201133728,
+            0.125,
+            0.1249971091747284,
+            0.12499402463436127,
+            0.12499074637889862,
+            0.12498725950717926,
+            0.12498355656862259
+          ]
+        },
+        "random": {
+          "comparison": {
+            "different_weight_elements": 0,
+            "ids_exact": true,
+            "max_abs_weight_difference": 0.0,
+            "max_positive_float_bit_distance": 0,
+            "other_weights_all_finite": true,
+            "stock_weights_all_finite": true,
+            "weights_bit_exact": true
+          },
+          "direct_first_row_ids": [
+            208,
+            92,
+            241,
+            195,
+            6,
+            139,
+            135,
+            122
+          ],
+          "direct_first_row_weights": [
+            0.12477725744247437,
+            0.1300196498632431,
+            0.12796682119369507,
+            0.12411118298768997,
+            0.12372548878192902,
+            0.12681324779987335,
+            0.12510114908218384,
+            0.1174851730465889
+          ],
+          "stock_first_row_ids": [
+            208,
+            92,
+            241,
+            195,
+            6,
+            139,
+            135,
+            122
+          ],
+          "stock_first_row_weights": [
+            0.12477725744247437,
+            0.1300196498632431,
+            0.12796682119369507,
+            0.12411118298768997,
+            0.12372548878192902,
+            0.12681324779987335,
+            0.12510114908218384,
+            0.1174851730465889
+          ]
+        },
+        "ties": {
+          "comparison": {
+            "different_weight_elements": 0,
+            "ids_exact": true,
+            "max_abs_weight_difference": 0.0,
+            "max_positive_float_bit_distance": 0,
+            "other_weights_all_finite": true,
+            "stock_weights_all_finite": true,
+            "weights_bit_exact": true
+          },
+          "direct_first_row_ids": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "direct_first_row_weights": [
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125
+          ],
+          "stock_first_row_ids": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "stock_first_row_weights": [
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125
+          ]
+        }
+      },
+      "input": {
+        "bias": {
+          "contiguous": true,
+          "data_ptr": 133566990320640,
+          "device": "cuda:0",
+          "dtype": "torch.float32",
+          "shape": [
+            256
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1
+          ]
+        },
+        "hidden": {
+          "contiguous": true,
+          "data_ptr": 133566990123008,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            16,
+            6144
+          ],
+          "storage_offset": 0,
+          "stride": [
+            6144,
+            1
+          ]
+        },
+        "logits": {
+          "contiguous": true,
+          "data_ptr": 133566990336000,
+          "device": "cuda:0",
+          "dtype": "torch.float32",
+          "shape": [
+            16,
+            256
+          ],
+          "storage_offset": 0,
+          "stride": [
+            256,
+            1
+          ]
+        }
+      },
+      "production_flashinfer_hit_count": 0,
+      "production_unified_triton_hit_count": 1,
+      "random_comparison": {
+        "different_weight_elements": 0,
+        "ids_exact": true,
+        "max_abs_weight_difference": 0.0,
+        "max_positive_float_bit_distance": 0,
+        "other_weights_all_finite": true,
+        "stock_weights_all_finite": true,
+        "weights_bit_exact": true
+      },
+      "stock_output": [
+        {
+          "contiguous": true,
+          "data_ptr": 133566990319616,
+          "device": "cuda:0",
+          "dtype": "torch.float32",
+          "shape": [
+            16,
+            8
+          ],
+          "storage_offset": 0,
+          "stride": [
+            8,
+            1
+          ]
+        },
+        {
+          "contiguous": true,
+          "data_ptr": 133566990320128,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            16,
+            8
+          ],
+          "storage_offset": 0,
+          "stride": [
+            8,
+            1
+          ]
+        }
+      ]
+    },
+    "m32": {
+      "cuda_graphs": {
+        "direct_stock_control": {
+          "forbidden_nodes": [],
+          "kernel_identities": [
+            "_router_triton_kernel"
+          ],
+          "node_count": 1,
+          "node_type_counts": {
+            "CU_GRAPH_NODE_TYPE_KERNEL": 1
+          },
+          "nodes": [
+            {
+              "block": [
+                32,
+                1,
+                1
+              ],
+              "grid": [
+                32,
+                1,
+                1
+              ],
+              "index": 0,
+              "kernel": "_router_triton_kernel",
+              "shared_memory_bytes": 32,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            }
+          ],
+          "output": [
+            {
+              "contiguous": true,
+              "data_ptr": 133562885996544,
+              "device": "cuda:0",
+              "dtype": "torch.float32",
+              "shape": [
+                32,
+                8
+              ],
+              "storage_offset": 0,
+              "stride": [
+                8,
+                1
+              ]
+            },
+            {
+              "contiguous": true,
+              "data_ptr": 133562885997568,
+              "device": "cuda:0",
+              "dtype": "torch.int32",
+              "shape": [
+                32,
+                8
+              ],
+              "storage_offset": 0,
+              "stride": [
+                8,
+                1
+              ]
+            }
+          ],
+          "raw_graph_handle": 110017481225248
+        },
+        "stock": {
+          "forbidden_nodes": [],
+          "kernel_identities": [
+            "_router_triton_kernel"
+          ],
+          "node_count": 1,
+          "node_type_counts": {
+            "CU_GRAPH_NODE_TYPE_KERNEL": 1
+          },
+          "nodes": [
+            {
+              "block": [
+                32,
+                1,
+                1
+              ],
+              "grid": [
+                32,
+                1,
+                1
+              ],
+              "index": 0,
+              "kernel": "_router_triton_kernel",
+              "shared_memory_bytes": 32,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            }
+          ],
+          "output": [
+            {
+              "contiguous": true,
+              "data_ptr": 133562885996544,
+              "device": "cuda:0",
+              "dtype": "torch.float32",
+              "shape": [
+                32,
+                8
+              ],
+              "storage_offset": 0,
+              "stride": [
+                8,
+                1
+              ]
+            },
+            {
+              "contiguous": true,
+              "data_ptr": 133562885997568,
+              "device": "cuda:0",
+              "dtype": "torch.int32",
+              "shape": [
+                32,
+                8
+              ],
+              "storage_offset": 0,
+              "stride": [
+                8,
+                1
+              ]
+            }
+          ],
+          "raw_graph_handle": 110017481221104
+        }
+      },
+      "diagnostic_timing": {
+        "first_median_ms": 0.050944000482559204,
+        "first_ms": [
+          0.15804800391197205,
+          0.059167999774217606,
+          0.054496001452207565,
+          0.0506879985332489,
+          0.050175998359918594,
+          0.07180800288915634,
+          0.058111999183893204,
+          0.05087999999523163,
+          0.04995200037956238,
+          0.050464000552892685,
+          0.05008000135421753,
+          0.06483200192451477,
+          0.06563200056552887,
+          0.05135999992489815,
+          0.04841599985957146,
+          0.0498879998922348,
+          0.0490880012512207,
+          0.04806400090456009,
+          0.06169600039720535,
+          0.05100800096988678
+        ],
+        "median_ratio_first_over_second": 1.1021114693028027,
+        "pairs": 20,
+        "second_median_ms": 0.04622399993240833,
+        "second_ms": [
+          0.057792000472545624,
+          0.05382400006055832,
+          0.04678399860858917,
+          0.04649600014090538,
+          0.04521600157022476,
+          0.060736000537872314,
+          0.04620800167322159,
+          0.046879999339580536,
+          0.04524800181388855,
+          0.044256001710891724,
+          0.044895999133586884,
+          0.04531199857592583,
+          0.050175998359918594,
+          0.04543999955058098,
+          0.04623999819159508,
+          0.04447999969124794,
+          0.04428799822926521,
+          0.043136000633239746,
+          0.06070400029420853,
+          0.04944000020623207
+        ],
+        "timer": "diagnostic CUDA events, alternating AB/BA, one call per sample"
+      },
+      "direct_stock_output": [
+        {
+          "contiguous": true,
+          "data_ptr": 133566990321664,
+          "device": "cuda:0",
+          "dtype": "torch.float32",
+          "shape": [
+            32,
+            8
+          ],
+          "storage_offset": 0,
+          "stride": [
+            8,
+            1
+          ]
+        },
+        {
+          "contiguous": true,
+          "data_ptr": 133566990551040,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            32,
+            8
+          ],
+          "storage_offset": 0,
+          "stride": [
+            8,
+            1
+          ]
+        }
+      ],
+      "eager_profiles": {
+        "direct_stock_control": {
+          "captured": true,
+          "events": [
+            {
+              "device_type": "DeviceType.CUDA",
+              "duration_us": 2.655999999999949,
+              "name": "_router_triton_kernel"
+            }
+          ],
+          "kernel_identities": [
+            "_router_triton_kernel"
+          ]
+        },
+        "stock": {
+          "captured": true,
+          "events": [
+            {
+              "device_type": "DeviceType.CUDA",
+              "duration_us": 2.6239999999997963,
+              "name": "_router_triton_kernel"
+            }
+          ],
+          "kernel_identities": [
+            "_router_triton_kernel"
+          ]
+        }
+      },
+      "fixtures": {
+        "nonfinite": {
+          "comparison": {
+            "different_weight_elements": 0,
+            "ids_exact": true,
+            "max_abs_weight_difference": 0.0,
+            "max_positive_float_bit_distance": 0,
+            "other_weights_all_finite": true,
+            "stock_weights_all_finite": true,
+            "weights_bit_exact": true
+          },
+          "direct_first_row_ids": [
+            7,
+            255,
+            254,
+            253,
+            252,
+            251,
+            250,
+            249
+          ],
+          "direct_first_row_weights": [
+            0.12504464387893677,
+            0.12500271201133728,
+            0.125,
+            0.1249971091747284,
+            0.12499402463436127,
+            0.12499074637889862,
+            0.12498725950717926,
+            0.12498355656862259
+          ],
+          "stock_first_row_ids": [
+            7,
+            255,
+            254,
+            253,
+            252,
+            251,
+            250,
+            249
+          ],
+          "stock_first_row_weights": [
+            0.12504464387893677,
+            0.12500271201133728,
+            0.125,
+            0.1249971091747284,
+            0.12499402463436127,
+            0.12499074637889862,
+            0.12498725950717926,
+            0.12498355656862259
+          ]
+        },
+        "random": {
+          "comparison": {
+            "different_weight_elements": 0,
+            "ids_exact": true,
+            "max_abs_weight_difference": 0.0,
+            "max_positive_float_bit_distance": 0,
+            "other_weights_all_finite": true,
+            "stock_weights_all_finite": true,
+            "weights_bit_exact": true
+          },
+          "direct_first_row_ids": [
+            68,
+            166,
+            144,
+            169,
+            72,
+            67,
+            121,
+            211
+          ],
+          "direct_first_row_weights": [
+            0.12863652408123016,
+            0.11879410594701767,
+            0.1232600286602974,
+            0.12053726613521576,
+            0.12464690208435059,
+            0.12758104503154755,
+            0.1301397830247879,
+            0.12640438973903656
+          ],
+          "stock_first_row_ids": [
+            68,
+            166,
+            144,
+            169,
+            72,
+            67,
+            121,
+            211
+          ],
+          "stock_first_row_weights": [
+            0.12863652408123016,
+            0.11879410594701767,
+            0.1232600286602974,
+            0.12053726613521576,
+            0.12464690208435059,
+            0.12758104503154755,
+            0.1301397830247879,
+            0.12640438973903656
+          ]
+        },
+        "ties": {
+          "comparison": {
+            "different_weight_elements": 0,
+            "ids_exact": true,
+            "max_abs_weight_difference": 0.0,
+            "max_positive_float_bit_distance": 0,
+            "other_weights_all_finite": true,
+            "stock_weights_all_finite": true,
+            "weights_bit_exact": true
+          },
+          "direct_first_row_ids": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "direct_first_row_weights": [
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125
+          ],
+          "stock_first_row_ids": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "stock_first_row_weights": [
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125
+          ]
+        }
+      },
+      "input": {
+        "bias": {
+          "contiguous": true,
+          "data_ptr": 133566990327808,
+          "device": "cuda:0",
+          "dtype": "torch.float32",
+          "shape": [
+            256
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1
+          ]
+        },
+        "hidden": {
+          "contiguous": true,
+          "data_ptr": 133566990581760,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            32,
+            6144
+          ],
+          "storage_offset": 0,
+          "stride": [
+            6144,
+            1
+          ]
+        },
+        "logits": {
+          "contiguous": true,
+          "data_ptr": 133566991007744,
+          "device": "cuda:0",
+          "dtype": "torch.float32",
+          "shape": [
+            32,
+            256
+          ],
+          "storage_offset": 0,
+          "stride": [
+            256,
+            1
+          ]
+        }
+      },
+      "production_flashinfer_hit_count": 0,
+      "production_unified_triton_hit_count": 1,
+      "random_comparison": {
+        "different_weight_elements": 0,
+        "ids_exact": true,
+        "max_abs_weight_difference": 0.0,
+        "max_positive_float_bit_distance": 0,
+        "other_weights_all_finite": true,
+        "stock_weights_all_finite": true,
+        "weights_bit_exact": true
+      },
+      "stock_output": [
+        {
+          "contiguous": true,
+          "data_ptr": 133566990320640,
+          "device": "cuda:0",
+          "dtype": "torch.float32",
+          "shape": [
+            32,
+            8
+          ],
+          "storage_offset": 0,
+          "stride": [
+            8,
+            1
+          ]
+        },
+        {
+          "contiguous": true,
+          "data_ptr": 133566990323712,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            32,
+            8
+          ],
+          "storage_offset": 0,
+          "stride": [
+            8,
+            1
+          ]
+        }
+      ]
+    }
+  },
+  "created_utc": "2026-07-29T02:26:22.464678Z",
+  "diagnostic_only": true,
+  "hardware": {
+    "compute_capability": [
+      10,
+      0
+    ],
+    "cuda_runtime_version": "13.0",
+    "cuda_visible_devices": "0",
+    "driver_version": "610.43.02",
+    "logical_index": 0,
+    "memory_clock_mhz": 3996,
+    "multi_processor_count": 148,
+    "name": "NVIDIA B200",
+    "physical_index": 0,
+    "pstate": "P0",
+    "sm_clock_mhz": 1965,
+    "torch_version": "2.11.0+cu130",
+    "total_memory_bytes": 191490555904,
+    "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+  },
+  "repositories": {
+    "kernel_harness": {
+      "branch": "goal/glm52-v2-32-router-sigmoid-topk-decode-kh",
+      "dirty": true,
+      "head": "967a2b97ba37a6ebe005b5015286ec47d63f000b",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/32-router-sigmoid-topk-decode/kernel-harness",
+      "status": [
+        "?? serving_native/evidence/glm52_prod_32_router_sigmoid_topk_decode/"
+      ]
+    },
+    "sglang": {
+      "branch": "goal/glm52-v2-32-router-sigmoid-topk-decode-sglang",
+      "dirty": false,
+      "head": "9fdb9c7f7e1261302ff0642740a9b15c859674ee",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/32-router-sigmoid-topk-decode/sglang",
+      "status": []
+    }
+  },
+  "schema": "glm52_task32_stock_probe_v2",
+  "software": {
+    "flashinfer": "0.6.12",
+    "fused_topk_deepseek": "sglang.fused_topk_deepseek",
+    "python": "/home/qinhaiyan/Kernel-Harness/.venv/bin/python",
+    "stock_moe_fused_gate": "<function moe_fused_gate at 0x7979b1876340>",
+    "topk_module": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/32-router-sigmoid-topk-decode/sglang/python/sglang/srt/layers/moe/topk.py",
+    "torch": "2.11.0+cu130",
+    "triton": "3.6.0"
+  }
+}
