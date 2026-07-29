@@ -12,7 +12,6 @@ from pathlib import Path
 
 from serving_native.package_provenance import distribution_tree_record
 
-CANDIDATE_API = "callable_v1"
 CANDIDATE_IDENTITY = "glm52_router_logit_cutedsl_fp32_v1"
 DECLARED_FALLBACK = False
 _KERNEL_HARNESS_ROOT = Path(__file__).resolve().parents[2]

@@ -106,12 +106,6 @@ class Task31WorkloadContractTest(unittest.TestCase):
 
     def test_candidate_freezes_and_records_explicit_tactic(self) -> None:
         path = HERE / "candidates/router_logit_cutedsl.py"
-        spec = importlib.util.spec_from_file_location(
-            "task31_candidate_config_test",
-            path,
-        )
-        assert spec is not None and spec.loader is not None
-        module = importlib.util.module_from_spec(spec)
         with (
             mock.patch.dict(os.environ, {"TASK31_ROUTER_TACTIC": "C"}),
             mock.patch(
@@ -121,9 +115,11 @@ class Task31WorkloadContractTest(unittest.TestCase):
                 ],
             ),
         ):
-            spec.loader.exec_module(module)
+            module = runner._load_candidate(str(path))
+        assert module is not None
+        self.assertEqual(module.__candidate_api__, runner.CALLABLE_CANDIDATE_API)
         self.assertEqual(
-            module.CANDIDATE_CONFIGURATION,
+            module.__candidate_configuration__,
             {
                 "tactic": "C",
                 "stock_algorithm": "cublas",
