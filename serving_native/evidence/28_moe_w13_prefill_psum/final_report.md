@@ -10,14 +10,14 @@ estimators in every independent series. Per the task plan, that single failed
 required gate ends the campaign; aggregate values cannot override it.
 
 Authoritative containing-region result
-[`20260729T043958111642Z-bf8e614d`](stock_rowmap_vs_stock_psum_region_eager.json):
+[`20260729T045337269471Z-d8679e07`](stock_rowmap_vs_stock_psum_region_eager.json):
 
 | Series | Pooled | Balanced | AB median | BA median | All >=1.03 |
 | --- | ---: | ---: | ---: | ---: | --- |
-| 1 | 1.031680x | 1.030850x | 1.031253x | 1.030446x | yes |
-| 2 | 1.029509x | 1.027615x | 1.026781x | 1.028450x | **no** |
-| 3 | 1.029573x | 1.031386x | 1.034201x | 1.028578x | **no** |
-| Aggregate | 1.030446x | 1.031176x | 1.032230x | 1.030124x | not the promotion rule |
+| 1 | 1.033440x | 1.033229x | 1.033917x | 1.032540x | yes |
+| 2 | 1.030599x | 1.031620x | 1.029585x | 1.033660x | **no** |
+| 3 | 1.031188x | 1.031141x | 1.031526x | 1.030756x | yes |
+| Aggregate | 1.031606x | 1.031476x | 1.030566x | 1.032387x | not the promotion rule |
 
 Correctness passed before timing, after timing, and on fresh inputs. The
 candidate and reference ran in the same process with three independent
@@ -30,10 +30,10 @@ The required eager sequence was run in order from committed source:
 
 | Row | Run | Pooled | Balanced | AB | BA | Decision |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Stock identity | [`358ae824`](identity_leaf_eager.json) | 1.000024x | 1.001224x | 1.001292x | 1.001155x | Fairness control; no false win |
-| Stock row map vs stock-source PSUM | [`73f72cf6`](stock_rowmap_vs_stock_psum_leaf_eager.json) | 1.044991x | 1.044575x | 1.042911x | 1.046241x | Every estimator in every series passed |
-| Stock-source PSUM vs XOR-source PSUM | [`01907c8c`](stock_psum_vs_xor_psum_leaf_eager.json) | 0.982040x | 0.984253x | 0.984053x | 0.984453x | Reject XOR |
-| Containing region | [`bf8e614d`](stock_rowmap_vs_stock_psum_region_eager.json) | 1.030446x | 1.031176x | 1.032230x | 1.030124x | Reject replacement on per-series failure |
+| Stock identity | [`a35830c3`](identity_leaf_eager.json) | 1.000000x | 1.001398x | 1.000000x | 1.002799x | Fairness control; no false win |
+| Stock row map vs stock-source PSUM | [`e1d8d8b3`](stock_rowmap_vs_stock_psum_leaf_eager.json) | 1.052373x | 1.051907x | 1.050039x | 1.053779x | Every estimator in every series passed |
+| Stock-source PSUM vs XOR-source PSUM | [`22acc4bd`](stock_psum_vs_xor_psum_leaf_eager.json) | 0.986495x | 0.986548x | 0.986421x | 0.986674x | Reject XOR |
+| Containing region | [`d8679e07`](stock_rowmap_vs_stock_psum_region_eager.json) | 1.031606x | 1.031476x | 1.030566x | 1.032387x | Reject replacement on per-series failure |
 
 The XOR attempt changed only the packed-scale transpose in
 `MGroupedContiguousWithPsumLayout`. It did not alter activation/quant, W2,
@@ -148,14 +148,14 @@ six-dimension analysis are under
 
 [`environment_topology.json`](environment_topology.json) records both
 repositories clean at the evidence snapshot, four B200s connected by NV18,
-driver 610.43.02, CUDA 13.2, PyTorch 2.11.0+cu130, NCU 2026.1.1, and 45.78 GiB
+driver 610.43.02, CUDA 13.2, PyTorch 2.11.0+cu130, NCU 2026.1.1, and 45.76 GiB
 free—above the 8 GiB stop gate.
 
 Final validation:
 
 - `serving_native/selftest.py`: 48 fixed workloads;
 - `unittest serving_native.test_contract_v2 serving_native.test_w13_graph_contract`:
-  40 passed;
+  41 tests discovered, OK (7 environment-dependent tests skipped);
 - `testbench/bin/selftest.py`: 24 tasks, 0 problems;
 - SGLang default-off W13 contract file: 7 tests passed by direct invocation
   because this environment has no `pytest`;
@@ -171,10 +171,22 @@ unexecuted commands remain in
 
 ## Provenance and caveats
 
+The original persisted runner JSONs were invalidated after an external audit
+found that tuple-valued canonical workload parameters became lists on JSON
+serialization. `Workload.as_dict()` now recursively emits JSON-stable lists,
+and a regression test serializes a fixture and audits it in a fresh Python
+interpreter. After that source/hash change, all seven affected eager, graph,
+and smoke runner files were rerun. Each reloaded file passes
+`serving_native/audit_result.py` with zero errors and zero warnings; no pre-fix
+runner result is accepted by this report.
+
 - Kernel-Harness required base:
   `d432ea821494b591d6f5bbbf2adb4301c4ce6579`;
-  source commit: `80d295fd783a8b783f88f68cc16eee628f57c51b`;
-  refreshed evidence commit: `a0dc5b9760b21f895b50cde7855023d4e32c566d`.
+  campaign source commit: `80d295fd783a8b783f88f68cc16eee628f57c51b`;
+  JSON-stability source commit:
+  `9c48984cf28eaf8b71f79518b2f9e8f1add9bc15`;
+  regenerated runner-evidence commit:
+  `06fc3510c1a6bb18e7166eaaa71eadf0cfd8f97b`.
 - SGLang required base:
   `1c671bf3a30360100e7947c87e0c873a387ad0be`;
   integration commit: `3df09d5576a5e5c153859b9d7231f93f0c9fc888`.

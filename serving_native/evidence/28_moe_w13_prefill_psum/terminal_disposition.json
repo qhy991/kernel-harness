@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "task": "28_moe_w13_prefill_psum",
-  "recorded_utc": "2026-07-29T04:46:12Z",
+  "recorded_utc": "2026-07-29T04:57:44Z",
   "disposition": "no-replacement",
   "production_default_enabled": false,
   "authoritative_execution_mode": "eager",
@@ -9,81 +9,81 @@
     "contract": "all_four_estimates_each_series_gte_1p03_v1",
     "threshold": 1.03,
     "decisive_gate": "stock_rowmap_vs_stock_psum_containing_region_eager",
-    "reason": "Containing-region series 2 and 3 failed the mandatory per-series four-estimator threshold.",
+    "reason": "Containing-region series 2 failed the mandatory per-series four-estimator threshold because its AB estimator was 1.0295848830980492.",
     "aggregate_estimates": {
-      "pooled_speedup": 1.0304463372411397,
-      "order_balanced_speedup": 1.0311764582727814,
-      "ab_median_speedup": 1.0322303350227204,
-      "ba_median_speedup": 1.0301236574999437
+      "pooled_speedup": 1.0316055801762811,
+      "order_balanced_speedup": 1.031475869173016,
+      "ab_median_speedup": 1.0305659211562075,
+      "ba_median_speedup": 1.032386620637111
     },
     "series": [
       {
         "series_index": 0,
         "passed": true,
-        "pooled_speedup": 1.0316801284813002,
-        "order_balanced_speedup": 1.0308495478539619,
-        "ab_median_speedup": 1.031252765110783,
-        "ba_median_speedup": 1.0304464882540816
+        "pooled_speedup": 1.0334400297594526,
+        "order_balanced_speedup": 1.0332285743547012,
+        "ab_median_speedup": 1.0339171757877277,
+        "ba_median_speedup": 1.0325404315386166
       },
       {
         "series_index": 1,
         "passed": false,
-        "pooled_speedup": 1.02950880971247,
-        "order_balanced_speedup": 1.0276150261328039,
-        "ab_median_speedup": 1.0267809230406844,
-        "ba_median_speedup": 1.0284498068066283
+        "pooled_speedup": 1.0305986931634992,
+        "order_balanced_speedup": 1.0316202688086256,
+        "ab_median_speedup": 1.0295848830980492,
+        "ba_median_speedup": 1.0336596782719383
       },
       {
         "series_index": 2,
-        "passed": false,
-        "pooled_speedup": 1.029572528929708,
-        "order_balanced_speedup": 1.0313857729342268,
-        "ab_median_speedup": 1.0342009792813567,
-        "ba_median_speedup": 1.0285782298816941
+        "passed": true,
+        "pooled_speedup": 1.031187781457304,
+        "order_balanced_speedup": 1.031141136731967,
+        "ab_median_speedup": 1.0315264563464028,
+        "ba_median_speedup": 1.0307559610510233
       }
     ]
   },
   "controls": {
     "identity": {
-      "run_id": "20260729T043852905303Z-358ae824",
+      "run_id": "20260729T045225178770Z-a35830c3",
       "correct": true,
-      "pooled_speedup": 1.0000239360684995,
-      "order_balanced_speedup": 1.0012237705801734,
-      "ab_median_speedup": 1.0012921911094934,
-      "ba_median_speedup": 1.001155354726181
+      "pooled_speedup": 1.0,
+      "order_balanced_speedup": 1.0013984031833247,
+      "ab_median_speedup": 1.0,
+      "ba_median_speedup": 1.0027987618981127
     },
     "stock_rowmap_vs_stock_source_psum_leaf": {
-      "run_id": "20260729T043914989114Z-73f72cf6",
+      "run_id": "20260729T045253327414Z-e1d8d8b3",
       "correct": true,
       "passed": true,
       "every_series_passed": true,
-      "pooled_speedup": 1.0449906241797646,
-      "order_balanced_speedup": 1.0445745910814137,
-      "ab_median_speedup": 1.0429105535811012,
-      "ba_median_speedup": 1.046241283671171
+      "pooled_speedup": 1.0523725678347846,
+      "order_balanced_speedup": 1.0519072484806855,
+      "ab_median_speedup": 1.050039114090393,
+      "ba_median_speedup": 1.0537787064863113
     },
     "stock_source_psum_vs_xor_psum_leaf": {
-      "run_id": "20260729T043936564369Z-01907c8c",
+      "run_id": "20260729T045315540409Z-22acc4bd",
       "correct": true,
       "passed": false,
       "every_series_passed": false,
-      "pooled_speedup": 0.9820400766666773,
-      "order_balanced_speedup": 0.9842530883498631,
-      "ab_median_speedup": 0.9840531296673944,
-      "ba_median_speedup": 0.9844530876637504
+      "pooled_speedup": 0.9864945359683153,
+      "order_balanced_speedup": 0.9865475511438891,
+      "ab_median_speedup": 0.9864209054794157,
+      "ba_median_speedup": 0.9866742130682818
     }
   },
   "graph_liveness": {
     "production_authoritative": false,
     "reason": "AUTO prefill resolves to normal DeepEP and disables breakable prefill CUDA graph, so eager is authoritative.",
     "leaf": {
-      "run_id": "20260729T044032348857Z-76e96547",
+      "run_id": "20260729T045410868585Z-11302885",
       "correct": true,
       "graph_validation": true,
       "performance_gate_passed": false
     },
     "containing_region": {
-      "run_id": "20260729T044130402765Z-283114bb",
+      "run_id": "20260729T045508264641Z-ed9810cd",
       "correct": true,
       "graph_validation": true,
       "performance_gate_passed": false
@@ -141,10 +141,21 @@
     "xor_local_store_instructions": 211200,
     "source_line_mapping_available": false
   },
+  "persisted_evidence_audit": {
+    "workloads_sha256": "20c38eaa1899a77f0ae9b5b1352865920b0888248873774eb217d020cede332f",
+    "canonical_workload_params_json_stable": true,
+    "fresh_interpreter_reloaded_json_regression": true,
+    "affected_runner_results_regenerated": 7,
+    "externally_reloaded_results_audited": 7,
+    "all_valid": true,
+    "errors": [],
+    "warnings": []
+  },
   "provenance": {
     "kernel_harness_required_base": "d432ea821494b591d6f5bbbf2adb4301c4ce6579",
-    "kernel_harness_source_commit": "80d295fd783a8b783f88f68cc16eee628f57c51b",
-    "kernel_harness_refreshed_evidence_commit": "a0dc5b9760b21f895b50cde7855023d4e32c566d",
+    "kernel_harness_campaign_source_commit": "80d295fd783a8b783f88f68cc16eee628f57c51b",
+    "kernel_harness_json_stability_commit": "9c48984cf28eaf8b71f79518b2f9e8f1add9bc15",
+    "kernel_harness_regenerated_evidence_commit": "06fc3510c1a6bb18e7166eaaa71eadf0cfd8f97b",
     "sglang_required_base": "1c671bf3a30360100e7947c87e0c873a387ad0be",
     "sglang_integration_commit": "3df09d5576a5e5c153859b9d7231f93f0c9fc888",
     "deepgemm_post1_base": "edcf77b276965de8f03cdc47c23f01b08bf7c7ab",
