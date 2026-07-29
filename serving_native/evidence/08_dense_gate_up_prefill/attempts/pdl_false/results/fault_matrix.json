@@ -1,0 +1,1935 @@
+{
+  "builds": {
+    "b1": {
+      "build_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/cutlass/build",
+      "build_fingerprint": "d9b3245c300703bb0138f55eb4873d49e648bc75611ee594b1ad253a7d6801a1",
+      "builder_sha256": "45f4047a99d357f31ace4eebd089e1d3d0f83455008beca823e4c286c47b8324",
+      "cache_root": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/cutlass",
+      "cuda_version": "13.0",
+      "cutlass": {
+        "required_artifacts": {
+          "include/cute/arch/copy_sm100.hpp": "43f813e1e4541bc682112e7791a9e38d44cabbbd90875858d249b9c79df4c50e",
+          "include/cute/atom/mma_traits_sm100.hpp": "06f6ac58f8e3672b9b41bcb47e2e47c78bb8ddb2a26c68d5fb584dfc64f12631",
+          "include/cutlass/gemm/collective/sm100_blockscaled_mma_warpspecialized.hpp": "6ff8e3a43b8cd560db7b332e45c3236adcbaa98bcdafe45544dcc59e62dbc3ed",
+          "tools/util/include/cutlass/util/packed_stride.hpp": "ca7f6b722a87848a53730cf8049991dcd781a5d79b37d7cda683ab6367710650"
+        },
+        "root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/cutlass",
+        "version": "4.2.1",
+        "version_header_sha256": "471048c340f3a7d8b2bc1618919fd4368c05f357755e2445c34fda652182783d"
+      },
+      "expected_sglang_head": "32165c92ec2a80e46db99e27430c4b7554379d9a",
+      "module_name": "task08_cutlass_b1_d9b3245c300703bb",
+      "module_path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/cutlass/build/task08_cutlass_b1_d9b3245c300703bb.so",
+      "module_sha256": "e68ccfb12fc513616e042626d45f92af240843c3edf217c11897020146eff3ea",
+      "portfolio": {
+        "cluster": [
+          2,
+          1,
+          1
+        ],
+        "overall_two_cta_tiles": [
+          [
+            256,
+            128,
+            128
+          ],
+          [
+            256,
+            256,
+            128
+          ]
+        ],
+        "per_cta_tiles": [
+          [
+            128,
+            128,
+            128
+          ],
+          [
+            128,
+            256,
+            128
+          ]
+        ],
+        "physical_transpose": false,
+        "scale_abi": "production packed int32 UE8M0 K128",
+        "scale_workspace": false,
+        "tail_strategy": "exact-divisible M4096/N4096/K6144; direct BF16 store"
+      },
+      "schema": "task08_cutlass_b1_build_v1",
+      "sglang_root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang",
+      "source": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/kernel-harness/serving_native/candidates/task08_cutlass_packed_k128.cu",
+      "source_sha256": "e7bf011b55cd83e8d0c08338bd7968a89a5a42ad3fdbc0548c6db052f93d24d9",
+      "torch_version": "2.11.0+cu130"
+    },
+    "b2": {
+      "build_fingerprint": "0c51d1519693befa06f895a0e777d0a31be57fc78af9204572fccf62612477f3",
+      "cuda_home": "/usr/local/cuda-13.2",
+      "cxx11_abi": 1,
+      "deep_gemm_root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52",
+      "extension": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/deep_gemm_build/0c51d1519693befa/deep_gemm/_C.so",
+      "extension_sha256": "cb4d25eaa662581a170a5d22410f4866196e3f1331d9dda4f26579ed11fea0fd",
+      "extra_cflags": [
+        "-std=c++17",
+        "-O3",
+        "-fPIC",
+        "-Wno-psabi",
+        "-Wno-deprecated-declarations",
+        "-D_GLIBCXX_USE_CXX11_ABI=1"
+      ],
+      "extra_include_paths": [
+        "/usr/local/cuda-13.2/include",
+        "/home/qinhaiyan/miniconda3/envs/sglang/include/python3.12",
+        "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include",
+        "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include",
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/deep_gemm/include",
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/cutlass/include",
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/fmt/include",
+        "/usr/local/cuda-13.2/include/cccl"
+      ],
+      "extra_ldflags": [
+        "-L/usr/local/cuda-13.2/lib64",
+        "-L/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib",
+        "-lcudart",
+        "-lnvrtc",
+        "-lcublasLt",
+        "-lcublas",
+        "-ltorch",
+        "-ltorch_cpu",
+        "-lc10",
+        "-lc10_cuda",
+        "-ltorch_cuda"
+      ],
+      "package": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/deep_gemm_build/0c51d1519693befa/deep_gemm",
+      "schema": "task08_deep_gemm_build_v1",
+      "sglang_head": "32165c92ec2a80e46db99e27430c4b7554379d9a",
+      "sglang_root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang",
+      "source_hashes": {
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/kernel-harness/serving_native/task08_build_deep_gemm.py": "16959d2c2b8c4b5d104b7c59d934b77552f4e88c3f7103b246a7e3d9f57f558f",
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/csrc/apis/gemm.hpp": "11a20601361df092026e0eb1788cba824fa47173d081234edff013ff6c2e7443",
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/csrc/jit_kernels/impls/sm100_fp8_fp4_gemm_1d1d.hpp": "c4b9024adc22968a444b7d71214b5c16b6f2073c5876e185e03bafb0ae38e290",
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/csrc/tvm_ffi_api.cpp": "53a87ea771712e0ab754fb4192d23077f10337b478707ae4ef3852ee067f79f7",
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/deep_gemm/include/deep_gemm/epilogue/sm100_store_cd_swap_ab.cuh": "c4fb577abed8e515f99b32a703e6e0352bceda8f852d3f2746ac227103797a3f",
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh": "1fbd9fe34031a4757a780e6f29de9c62357e2fe26b15de532ce6107465d9c570",
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/sgl_deep_gemm/VERSION": "8a3dad16d348c163566a456fcf650d85d7aeeda5e53d01ee1fa8dc15212915a7",
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/sgl_deep_gemm/__init__.py": "a1127e0c0b9a49f886034b78b2027dad4fba035db2f66a426e98e3d2298dddaa",
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/sgl_deep_gemm/cuda_helpers.py": "6afbea22f11214c1ff2431877ccff1f1b79b115c78d64f423df9681686700c5c"
+      },
+      "torch_cuda_version": "13.0",
+      "torch_version": "2.11.0+cu130",
+      "tvm_ffi_cuda_arch_list": "10.0"
+    }
+  },
+  "case_outputs_changed_from_prior": {
+    "exponent_boundary": true,
+    "extreme_finite": true,
+    "saturation_prone": true,
+    "signed_ramp": true,
+    "silu_transition": true,
+    "zero": true
+  },
+  "cases": {
+    "exponent_boundary": {
+      "b1": {
+        "abs_tol": 0.0264,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "b2": {
+        "abs_tol": 3.0208,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "caller_output_pointer_stable": true,
+      "passed": true,
+      "poison_overwritten": true
+    },
+    "extreme_finite": {
+      "b1": {
+        "abs_tol": 12.748800000000001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "b2": {
+        "abs_tol": 711353.9584,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "caller_output_pointer_stable": true,
+      "passed": true,
+      "poison_overwritten": true
+    },
+    "random": {
+      "b1": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "b2": {
+        "abs_tol": 0.00149375,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "caller_output_pointer_stable": true,
+      "passed": true,
+      "poison_overwritten": true
+    },
+    "saturation_prone": {
+      "b1": {
+        "abs_tol": 0.1744,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "b2": {
+        "abs_tol": 133.52960000000002,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "caller_output_pointer_stable": true,
+      "passed": true,
+      "poison_overwritten": true
+    },
+    "signed_ramp": {
+      "b1": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "b2": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "caller_output_pointer_stable": true,
+      "passed": true,
+      "poison_overwritten": true
+    },
+    "silu_transition": {
+      "b1": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "b2": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "caller_output_pointer_stable": true,
+      "passed": true,
+      "poison_overwritten": true
+    },
+    "zero": {
+      "b1": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "b2": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "caller_output_pointer_stable": true,
+      "passed": true,
+      "poison_overwritten": true
+    }
+  },
+  "dimensions": {
+    "fused_n": 2048,
+    "k": 6144,
+    "m": 4096,
+    "merged_n": 4096
+  },
+  "downstream": {
+    "activation_inputs_bitwise": true,
+    "down_projection": {
+      "abs_tol": 0.001,
+      "anomaly_positions_equal": true,
+      "bitwise": true,
+      "calc_diff": 0.0,
+      "diff_tol": 5e-06,
+      "elements": 25165824,
+      "elementwise_failed": 0,
+      "finite": true,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "passed": true,
+      "rel_tol": 0.015703125
+    },
+    "merge": {
+      "abs_tol": 0.001,
+      "anomaly_positions_equal": true,
+      "bitwise": true,
+      "calc_diff": 0.0,
+      "diff_tol": 5e-06,
+      "elements": 25165824,
+      "elementwise_failed": 0,
+      "finite": true,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "passed": true,
+      "rel_tol": 0.015703125
+    },
+    "quantized_activation_bitwise": true,
+    "unchanged_down_projection": true,
+    "unchanged_merge": true
+  },
+  "environment": {
+    "capability": [
+      10,
+      0
+    ],
+    "cuda_visible_devices": "2",
+    "device": "NVIDIA B200",
+    "python": "/home/qinhaiyan/miniconda3/envs/sglang/bin/python",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0"
+  },
+  "graph_liveness": {
+    "b1": {
+      "passed": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/b1_correctness_graph.json",
+      "sha256": "179f557f7f68be1b0412d47630fdb10f709f1fbb20087ec4c5e8c8ffa8de2795",
+      "variants_live": true
+    },
+    "b2": {
+      "live": true,
+      "no_bf16_n4096_intermediate": true,
+      "passed": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/b2_correctness_graph_v2.json",
+      "sha256": "d86416cdba5cc6c88a9a4f7f2616c9fffa8b635a504738acfe65d709037a8113",
+      "single_candidate_kernel": true
+    }
+  },
+  "half_and_boundary_mutations": {
+    "gate": {
+      "b1": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "b2": {
+        "abs_tol": 0.00149375,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "caller_output_pointer_stable": true,
+      "fused_output_changed": true,
+      "gate_half_changed": true,
+      "other_half_unchanged": true,
+      "passed": true,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          127,
+          127
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          2047,
+          6143
+        ]
+      ],
+      "poison_overwritten": true,
+      "selected_half_changed": true,
+      "up_half_changed": false
+    },
+    "up": {
+      "b1": {
+        "abs_tol": 0.001,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 16777216,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "b2": {
+        "abs_tol": 0.00149375,
+        "anomaly_positions_equal": true,
+        "bitwise": true,
+        "calc_diff": 0.0,
+        "diff_tol": 5e-06,
+        "elements": 8388608,
+        "elementwise_failed": 0,
+        "finite": true,
+        "max_abs_err": 0.0,
+        "max_rel_err": 0.0,
+        "passed": true,
+        "rel_tol": 0.015703125
+      },
+      "caller_output_pointer_stable": true,
+      "fused_output_changed": true,
+      "gate_half_changed": false,
+      "other_half_unchanged": true,
+      "passed": true,
+      "points": [
+        [
+          2048,
+          0
+        ],
+        [
+          2175,
+          127
+        ],
+        [
+          2176,
+          128
+        ],
+        [
+          4095,
+          6143
+        ]
+      ],
+      "poison_overwritten": true,
+      "selected_half_changed": true,
+      "up_half_changed": true
+    }
+  },
+  "hit_fallback_failure_counts": {
+    "b1_expected_failures": 2,
+    "b2_expected_failures": 2,
+    "candidate_fallbacks": 0,
+    "post_selection_stock_fallbacks": 0,
+    "successful_b1_candidate_calls": 11,
+    "successful_b2_candidate_calls": 11,
+    "successful_reference_gate_up_calls": 11,
+    "successful_reference_swiglu_calls": 11
+  },
+  "inputs_immutable": true,
+  "nondefault_stream": true,
+  "packed_scale_coverage": {
+    "activation": {
+      "all_touched_rows_changed": true,
+      "case": {
+        "b1": {
+          "abs_tol": 0.001,
+          "anomaly_positions_equal": true,
+          "bitwise": true,
+          "calc_diff": 0.0,
+          "diff_tol": 5e-06,
+          "elements": 16777216,
+          "elementwise_failed": 0,
+          "finite": true,
+          "max_abs_err": 0.0,
+          "max_rel_err": 0.0,
+          "passed": true,
+          "rel_tol": 0.015703125
+        },
+        "b2": {
+          "abs_tol": 0.00149375,
+          "anomaly_positions_equal": true,
+          "bitwise": true,
+          "calc_diff": 0.0,
+          "diff_tol": 5e-06,
+          "elements": 8388608,
+          "elementwise_failed": 0,
+          "finite": true,
+          "max_abs_err": 0.0,
+          "max_rel_err": 0.0,
+          "passed": true,
+          "rel_tol": 0.015703125
+        },
+        "caller_output_pointer_stable": true,
+        "passed": true,
+        "poison_overwritten": true
+      },
+      "coverage": [
+        {
+          "byte": 0,
+          "group": 0,
+          "row": 0,
+          "word": 0
+        },
+        {
+          "byte": 1,
+          "group": 1,
+          "row": 1,
+          "word": 0
+        },
+        {
+          "byte": 2,
+          "group": 2,
+          "row": 2,
+          "word": 0
+        },
+        {
+          "byte": 3,
+          "group": 3,
+          "row": 3,
+          "word": 0
+        },
+        {
+          "byte": 0,
+          "group": 4,
+          "row": 4,
+          "word": 1
+        },
+        {
+          "byte": 1,
+          "group": 5,
+          "row": 5,
+          "word": 1
+        },
+        {
+          "byte": 2,
+          "group": 6,
+          "row": 6,
+          "word": 1
+        },
+        {
+          "byte": 3,
+          "group": 7,
+          "row": 7,
+          "word": 1
+        },
+        {
+          "byte": 0,
+          "group": 8,
+          "row": 8,
+          "word": 2
+        },
+        {
+          "byte": 1,
+          "group": 9,
+          "row": 9,
+          "word": 2
+        },
+        {
+          "byte": 2,
+          "group": 10,
+          "row": 10,
+          "word": 2
+        },
+        {
+          "byte": 3,
+          "group": 11,
+          "row": 11,
+          "word": 2
+        },
+        {
+          "byte": 0,
+          "group": 12,
+          "row": 12,
+          "word": 3
+        },
+        {
+          "byte": 1,
+          "group": 13,
+          "row": 13,
+          "word": 3
+        },
+        {
+          "byte": 2,
+          "group": 14,
+          "row": 14,
+          "word": 3
+        },
+        {
+          "byte": 3,
+          "group": 15,
+          "row": 15,
+          "word": 3
+        },
+        {
+          "byte": 0,
+          "group": 16,
+          "row": 16,
+          "word": 4
+        },
+        {
+          "byte": 1,
+          "group": 17,
+          "row": 17,
+          "word": 4
+        },
+        {
+          "byte": 2,
+          "group": 18,
+          "row": 18,
+          "word": 4
+        },
+        {
+          "byte": 3,
+          "group": 19,
+          "row": 19,
+          "word": 4
+        },
+        {
+          "byte": 0,
+          "group": 20,
+          "row": 20,
+          "word": 5
+        },
+        {
+          "byte": 1,
+          "group": 21,
+          "row": 21,
+          "word": 5
+        },
+        {
+          "byte": 2,
+          "group": 22,
+          "row": 22,
+          "word": 5
+        },
+        {
+          "byte": 3,
+          "group": 23,
+          "row": 23,
+          "word": 5
+        },
+        {
+          "byte": 0,
+          "group": 24,
+          "row": 24,
+          "word": 6
+        },
+        {
+          "byte": 1,
+          "group": 25,
+          "row": 25,
+          "word": 6
+        },
+        {
+          "byte": 2,
+          "group": 26,
+          "row": 26,
+          "word": 6
+        },
+        {
+          "byte": 3,
+          "group": 27,
+          "row": 27,
+          "word": 6
+        },
+        {
+          "byte": 0,
+          "group": 28,
+          "row": 28,
+          "word": 7
+        },
+        {
+          "byte": 1,
+          "group": 29,
+          "row": 29,
+          "word": 7
+        },
+        {
+          "byte": 2,
+          "group": 30,
+          "row": 30,
+          "word": 7
+        },
+        {
+          "byte": 3,
+          "group": 31,
+          "row": 31,
+          "word": 7
+        },
+        {
+          "byte": 0,
+          "group": 32,
+          "row": 32,
+          "word": 8
+        },
+        {
+          "byte": 1,
+          "group": 33,
+          "row": 33,
+          "word": 8
+        },
+        {
+          "byte": 2,
+          "group": 34,
+          "row": 34,
+          "word": 8
+        },
+        {
+          "byte": 3,
+          "group": 35,
+          "row": 35,
+          "word": 8
+        },
+        {
+          "byte": 0,
+          "group": 36,
+          "row": 36,
+          "word": 9
+        },
+        {
+          "byte": 1,
+          "group": 37,
+          "row": 37,
+          "word": 9
+        },
+        {
+          "byte": 2,
+          "group": 38,
+          "row": 38,
+          "word": 9
+        },
+        {
+          "byte": 3,
+          "group": 39,
+          "row": 39,
+          "word": 9
+        },
+        {
+          "byte": 0,
+          "group": 40,
+          "row": 40,
+          "word": 10
+        },
+        {
+          "byte": 1,
+          "group": 41,
+          "row": 41,
+          "word": 10
+        },
+        {
+          "byte": 2,
+          "group": 42,
+          "row": 42,
+          "word": 10
+        },
+        {
+          "byte": 3,
+          "group": 43,
+          "row": 43,
+          "word": 10
+        },
+        {
+          "byte": 0,
+          "group": 44,
+          "row": 44,
+          "word": 11
+        },
+        {
+          "byte": 1,
+          "group": 45,
+          "row": 45,
+          "word": 11
+        },
+        {
+          "byte": 2,
+          "group": 46,
+          "row": 46,
+          "word": 11
+        },
+        {
+          "byte": 3,
+          "group": 47,
+          "row": 47,
+          "word": 11
+        }
+      ],
+      "rows_changed": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "passed": true,
+    "weight": {
+      "all_touched_columns_and_fused_outputs_changed": true,
+      "case": {
+        "b1": {
+          "abs_tol": 0.001,
+          "anomaly_positions_equal": true,
+          "bitwise": true,
+          "calc_diff": 0.0,
+          "diff_tol": 5e-06,
+          "elements": 16777216,
+          "elementwise_failed": 0,
+          "finite": true,
+          "max_abs_err": 0.0,
+          "max_rel_err": 0.0,
+          "passed": true,
+          "rel_tol": 0.015703125
+        },
+        "b2": {
+          "abs_tol": 0.00149375,
+          "anomaly_positions_equal": true,
+          "bitwise": true,
+          "calc_diff": 0.0,
+          "diff_tol": 5e-06,
+          "elements": 8388608,
+          "elementwise_failed": 0,
+          "finite": true,
+          "max_abs_err": 0.0,
+          "max_rel_err": 0.0,
+          "passed": true,
+          "rel_tol": 0.015703125
+        },
+        "caller_output_pointer_stable": true,
+        "passed": true,
+        "poison_overwritten": true
+      },
+      "columns_changed": [
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        },
+        {
+          "fused": true,
+          "gate": true,
+          "up": true
+        }
+      ],
+      "coverage": [
+        {
+          "byte": 0,
+          "group": 0,
+          "half": "gate",
+          "weight_row": 0,
+          "word": 0
+        },
+        {
+          "byte": 0,
+          "group": 0,
+          "half": "up",
+          "weight_row": 2048,
+          "word": 0
+        },
+        {
+          "byte": 1,
+          "group": 1,
+          "half": "gate",
+          "weight_row": 1,
+          "word": 0
+        },
+        {
+          "byte": 1,
+          "group": 1,
+          "half": "up",
+          "weight_row": 2049,
+          "word": 0
+        },
+        {
+          "byte": 2,
+          "group": 2,
+          "half": "gate",
+          "weight_row": 2,
+          "word": 0
+        },
+        {
+          "byte": 2,
+          "group": 2,
+          "half": "up",
+          "weight_row": 2050,
+          "word": 0
+        },
+        {
+          "byte": 3,
+          "group": 3,
+          "half": "gate",
+          "weight_row": 3,
+          "word": 0
+        },
+        {
+          "byte": 3,
+          "group": 3,
+          "half": "up",
+          "weight_row": 2051,
+          "word": 0
+        },
+        {
+          "byte": 0,
+          "group": 4,
+          "half": "gate",
+          "weight_row": 4,
+          "word": 1
+        },
+        {
+          "byte": 0,
+          "group": 4,
+          "half": "up",
+          "weight_row": 2052,
+          "word": 1
+        },
+        {
+          "byte": 1,
+          "group": 5,
+          "half": "gate",
+          "weight_row": 5,
+          "word": 1
+        },
+        {
+          "byte": 1,
+          "group": 5,
+          "half": "up",
+          "weight_row": 2053,
+          "word": 1
+        },
+        {
+          "byte": 2,
+          "group": 6,
+          "half": "gate",
+          "weight_row": 6,
+          "word": 1
+        },
+        {
+          "byte": 2,
+          "group": 6,
+          "half": "up",
+          "weight_row": 2054,
+          "word": 1
+        },
+        {
+          "byte": 3,
+          "group": 7,
+          "half": "gate",
+          "weight_row": 7,
+          "word": 1
+        },
+        {
+          "byte": 3,
+          "group": 7,
+          "half": "up",
+          "weight_row": 2055,
+          "word": 1
+        },
+        {
+          "byte": 0,
+          "group": 8,
+          "half": "gate",
+          "weight_row": 8,
+          "word": 2
+        },
+        {
+          "byte": 0,
+          "group": 8,
+          "half": "up",
+          "weight_row": 2056,
+          "word": 2
+        },
+        {
+          "byte": 1,
+          "group": 9,
+          "half": "gate",
+          "weight_row": 9,
+          "word": 2
+        },
+        {
+          "byte": 1,
+          "group": 9,
+          "half": "up",
+          "weight_row": 2057,
+          "word": 2
+        },
+        {
+          "byte": 2,
+          "group": 10,
+          "half": "gate",
+          "weight_row": 10,
+          "word": 2
+        },
+        {
+          "byte": 2,
+          "group": 10,
+          "half": "up",
+          "weight_row": 2058,
+          "word": 2
+        },
+        {
+          "byte": 3,
+          "group": 11,
+          "half": "gate",
+          "weight_row": 11,
+          "word": 2
+        },
+        {
+          "byte": 3,
+          "group": 11,
+          "half": "up",
+          "weight_row": 2059,
+          "word": 2
+        },
+        {
+          "byte": 0,
+          "group": 12,
+          "half": "gate",
+          "weight_row": 12,
+          "word": 3
+        },
+        {
+          "byte": 0,
+          "group": 12,
+          "half": "up",
+          "weight_row": 2060,
+          "word": 3
+        },
+        {
+          "byte": 1,
+          "group": 13,
+          "half": "gate",
+          "weight_row": 13,
+          "word": 3
+        },
+        {
+          "byte": 1,
+          "group": 13,
+          "half": "up",
+          "weight_row": 2061,
+          "word": 3
+        },
+        {
+          "byte": 2,
+          "group": 14,
+          "half": "gate",
+          "weight_row": 14,
+          "word": 3
+        },
+        {
+          "byte": 2,
+          "group": 14,
+          "half": "up",
+          "weight_row": 2062,
+          "word": 3
+        },
+        {
+          "byte": 3,
+          "group": 15,
+          "half": "gate",
+          "weight_row": 15,
+          "word": 3
+        },
+        {
+          "byte": 3,
+          "group": 15,
+          "half": "up",
+          "weight_row": 2063,
+          "word": 3
+        },
+        {
+          "byte": 0,
+          "group": 16,
+          "half": "gate",
+          "weight_row": 16,
+          "word": 4
+        },
+        {
+          "byte": 0,
+          "group": 16,
+          "half": "up",
+          "weight_row": 2064,
+          "word": 4
+        },
+        {
+          "byte": 1,
+          "group": 17,
+          "half": "gate",
+          "weight_row": 17,
+          "word": 4
+        },
+        {
+          "byte": 1,
+          "group": 17,
+          "half": "up",
+          "weight_row": 2065,
+          "word": 4
+        },
+        {
+          "byte": 2,
+          "group": 18,
+          "half": "gate",
+          "weight_row": 18,
+          "word": 4
+        },
+        {
+          "byte": 2,
+          "group": 18,
+          "half": "up",
+          "weight_row": 2066,
+          "word": 4
+        },
+        {
+          "byte": 3,
+          "group": 19,
+          "half": "gate",
+          "weight_row": 19,
+          "word": 4
+        },
+        {
+          "byte": 3,
+          "group": 19,
+          "half": "up",
+          "weight_row": 2067,
+          "word": 4
+        },
+        {
+          "byte": 0,
+          "group": 20,
+          "half": "gate",
+          "weight_row": 20,
+          "word": 5
+        },
+        {
+          "byte": 0,
+          "group": 20,
+          "half": "up",
+          "weight_row": 2068,
+          "word": 5
+        },
+        {
+          "byte": 1,
+          "group": 21,
+          "half": "gate",
+          "weight_row": 21,
+          "word": 5
+        },
+        {
+          "byte": 1,
+          "group": 21,
+          "half": "up",
+          "weight_row": 2069,
+          "word": 5
+        },
+        {
+          "byte": 2,
+          "group": 22,
+          "half": "gate",
+          "weight_row": 22,
+          "word": 5
+        },
+        {
+          "byte": 2,
+          "group": 22,
+          "half": "up",
+          "weight_row": 2070,
+          "word": 5
+        },
+        {
+          "byte": 3,
+          "group": 23,
+          "half": "gate",
+          "weight_row": 23,
+          "word": 5
+        },
+        {
+          "byte": 3,
+          "group": 23,
+          "half": "up",
+          "weight_row": 2071,
+          "word": 5
+        },
+        {
+          "byte": 0,
+          "group": 24,
+          "half": "gate",
+          "weight_row": 24,
+          "word": 6
+        },
+        {
+          "byte": 0,
+          "group": 24,
+          "half": "up",
+          "weight_row": 2072,
+          "word": 6
+        },
+        {
+          "byte": 1,
+          "group": 25,
+          "half": "gate",
+          "weight_row": 25,
+          "word": 6
+        },
+        {
+          "byte": 1,
+          "group": 25,
+          "half": "up",
+          "weight_row": 2073,
+          "word": 6
+        },
+        {
+          "byte": 2,
+          "group": 26,
+          "half": "gate",
+          "weight_row": 26,
+          "word": 6
+        },
+        {
+          "byte": 2,
+          "group": 26,
+          "half": "up",
+          "weight_row": 2074,
+          "word": 6
+        },
+        {
+          "byte": 3,
+          "group": 27,
+          "half": "gate",
+          "weight_row": 27,
+          "word": 6
+        },
+        {
+          "byte": 3,
+          "group": 27,
+          "half": "up",
+          "weight_row": 2075,
+          "word": 6
+        },
+        {
+          "byte": 0,
+          "group": 28,
+          "half": "gate",
+          "weight_row": 28,
+          "word": 7
+        },
+        {
+          "byte": 0,
+          "group": 28,
+          "half": "up",
+          "weight_row": 2076,
+          "word": 7
+        },
+        {
+          "byte": 1,
+          "group": 29,
+          "half": "gate",
+          "weight_row": 29,
+          "word": 7
+        },
+        {
+          "byte": 1,
+          "group": 29,
+          "half": "up",
+          "weight_row": 2077,
+          "word": 7
+        },
+        {
+          "byte": 2,
+          "group": 30,
+          "half": "gate",
+          "weight_row": 30,
+          "word": 7
+        },
+        {
+          "byte": 2,
+          "group": 30,
+          "half": "up",
+          "weight_row": 2078,
+          "word": 7
+        },
+        {
+          "byte": 3,
+          "group": 31,
+          "half": "gate",
+          "weight_row": 31,
+          "word": 7
+        },
+        {
+          "byte": 3,
+          "group": 31,
+          "half": "up",
+          "weight_row": 2079,
+          "word": 7
+        },
+        {
+          "byte": 0,
+          "group": 32,
+          "half": "gate",
+          "weight_row": 32,
+          "word": 8
+        },
+        {
+          "byte": 0,
+          "group": 32,
+          "half": "up",
+          "weight_row": 2080,
+          "word": 8
+        },
+        {
+          "byte": 1,
+          "group": 33,
+          "half": "gate",
+          "weight_row": 33,
+          "word": 8
+        },
+        {
+          "byte": 1,
+          "group": 33,
+          "half": "up",
+          "weight_row": 2081,
+          "word": 8
+        },
+        {
+          "byte": 2,
+          "group": 34,
+          "half": "gate",
+          "weight_row": 34,
+          "word": 8
+        },
+        {
+          "byte": 2,
+          "group": 34,
+          "half": "up",
+          "weight_row": 2082,
+          "word": 8
+        },
+        {
+          "byte": 3,
+          "group": 35,
+          "half": "gate",
+          "weight_row": 35,
+          "word": 8
+        },
+        {
+          "byte": 3,
+          "group": 35,
+          "half": "up",
+          "weight_row": 2083,
+          "word": 8
+        },
+        {
+          "byte": 0,
+          "group": 36,
+          "half": "gate",
+          "weight_row": 36,
+          "word": 9
+        },
+        {
+          "byte": 0,
+          "group": 36,
+          "half": "up",
+          "weight_row": 2084,
+          "word": 9
+        },
+        {
+          "byte": 1,
+          "group": 37,
+          "half": "gate",
+          "weight_row": 37,
+          "word": 9
+        },
+        {
+          "byte": 1,
+          "group": 37,
+          "half": "up",
+          "weight_row": 2085,
+          "word": 9
+        },
+        {
+          "byte": 2,
+          "group": 38,
+          "half": "gate",
+          "weight_row": 38,
+          "word": 9
+        },
+        {
+          "byte": 2,
+          "group": 38,
+          "half": "up",
+          "weight_row": 2086,
+          "word": 9
+        },
+        {
+          "byte": 3,
+          "group": 39,
+          "half": "gate",
+          "weight_row": 39,
+          "word": 9
+        },
+        {
+          "byte": 3,
+          "group": 39,
+          "half": "up",
+          "weight_row": 2087,
+          "word": 9
+        },
+        {
+          "byte": 0,
+          "group": 40,
+          "half": "gate",
+          "weight_row": 40,
+          "word": 10
+        },
+        {
+          "byte": 0,
+          "group": 40,
+          "half": "up",
+          "weight_row": 2088,
+          "word": 10
+        },
+        {
+          "byte": 1,
+          "group": 41,
+          "half": "gate",
+          "weight_row": 41,
+          "word": 10
+        },
+        {
+          "byte": 1,
+          "group": 41,
+          "half": "up",
+          "weight_row": 2089,
+          "word": 10
+        },
+        {
+          "byte": 2,
+          "group": 42,
+          "half": "gate",
+          "weight_row": 42,
+          "word": 10
+        },
+        {
+          "byte": 2,
+          "group": 42,
+          "half": "up",
+          "weight_row": 2090,
+          "word": 10
+        },
+        {
+          "byte": 3,
+          "group": 43,
+          "half": "gate",
+          "weight_row": 43,
+          "word": 10
+        },
+        {
+          "byte": 3,
+          "group": 43,
+          "half": "up",
+          "weight_row": 2091,
+          "word": 10
+        },
+        {
+          "byte": 0,
+          "group": 44,
+          "half": "gate",
+          "weight_row": 44,
+          "word": 11
+        },
+        {
+          "byte": 0,
+          "group": 44,
+          "half": "up",
+          "weight_row": 2092,
+          "word": 11
+        },
+        {
+          "byte": 1,
+          "group": 45,
+          "half": "gate",
+          "weight_row": 45,
+          "word": 11
+        },
+        {
+          "byte": 1,
+          "group": 45,
+          "half": "up",
+          "weight_row": 2093,
+          "word": 11
+        },
+        {
+          "byte": 2,
+          "group": 46,
+          "half": "gate",
+          "weight_row": 46,
+          "word": 11
+        },
+        {
+          "byte": 2,
+          "group": 46,
+          "half": "up",
+          "weight_row": 2094,
+          "word": 11
+        },
+        {
+          "byte": 3,
+          "group": 47,
+          "half": "gate",
+          "weight_row": 47,
+          "word": 11
+        },
+        {
+          "byte": 3,
+          "group": 47,
+          "half": "up",
+          "weight_row": 2095,
+          "word": 11
+        }
+      ]
+    }
+  },
+  "passed": true,
+  "schema": "task08_fault_matrix_v1",
+  "selected_b1_variant": "256",
+  "stock_api_preservation": {
+    "candidate_num_sms": 148,
+    "candidate_pdl": false,
+    "controls_unchanged": true,
+    "dedicated_task08_symbol_required": true,
+    "standard_entry_matches_current_source_stock": {
+      "abs_tol": 0.001,
+      "anomaly_positions_equal": true,
+      "bitwise": true,
+      "calc_diff": 0.0,
+      "diff_tol": 5e-06,
+      "elements": 16777216,
+      "elementwise_failed": 0,
+      "finite": true,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "passed": true,
+      "rel_tol": 0.015703125
+    },
+    "stock_num_sms": 148,
+    "stock_pdl": false
+  },
+  "tail_rejections": {
+    "m4095_b1": {
+      "error_type": "RuntimeError",
+      "message": "Expected x.sizes() == at::IntArrayRef({kLogicalN, kLogicalK}) && x.is_contiguous() to be true, but got false.  (Could this error message be improved?  If so, please report an enhancement request to PyTorch.)",
+      "rejected": true
+    },
+    "m4095_b2": {
+      "error_type": "RuntimeError",
+      "message": "Assertion error (/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/csrc/apis/gemm.hpp:250): m == 4096 and k == 6144",
+      "rejected": true
+    },
+    "m4097_b1": {
+      "error_type": "RuntimeError",
+      "message": "Expected x.sizes() == at::IntArrayRef({kLogicalN, kLogicalK}) && x.is_contiguous() to be true, but got false.  (Could this error message be improved?  If so, please report an enhancement request to PyTorch.)",
+      "rejected": true
+    },
+    "m4097_b2": {
+      "error_type": "RuntimeError",
+      "message": "Assertion error (/home/qinhaiyan/glm52-v2-goal-runs/worktrees/08-dense-gate-up-prefill/sglang/third_party/DeepGEMM-GLM52/csrc/apis/gemm.hpp:250): m == 4096 and k == 6144",
+      "rejected": true
+    }
+  }
+}

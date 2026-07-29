@@ -1,0 +1,138 @@
+{
+  "api": "current-source DeepGEMM fp8_gemm_nt compiled_dims=nk",
+  "blocks": [
+    [
+      256,
+      1,
+      1
+    ]
+  ],
+  "clusters": [
+    [
+      2,
+      1,
+      1
+    ]
+  ],
+  "counts": {
+    "elf_tcgen05_2cta_attribute": 1,
+    "elf_two_sm_tmem_attribute": 1,
+    "ptx_mbarrier_markers": 42,
+    "ptx_tcgen05_alloc_cta_group_2": 1,
+    "ptx_tcgen05_mma_cta_group_2": 16,
+    "ptx_tma_markers": 14,
+    "resource_local_zero": 1,
+    "resource_stack_zero": 1,
+    "sass_tma_markers": 42,
+    "sass_utcqmma_2cta": 32
+  },
+  "cuda_visible_devices": "2",
+  "dimensions": {
+    "k": 6144,
+    "m": 4096,
+    "n": 4096
+  },
+  "exact_instantiation_ptx": {
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/stock_identity/exact_instantiation.ptx",
+    "sha256": "9bc5725c7c2c7497ed487649a0573d2ea144d2da770ff361b05cbcbc8f26b4f5"
+  },
+  "final_cubin": {
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/deepgemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.8aa34e669a6a31ec3c2facb041e5b0c9/kernel.cubin",
+    "sha256": "f3a323ade4c7a17fc905fe58c723c44a63ac24bb3e8613e140ace92f151bb3ce"
+  },
+  "generated_source": {
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/deepgemm/cache/kernel.sm100_fp8_fp4_gemm_1d1d.8aa34e669a6a31ec3c2facb041e5b0c9/kernel.cu",
+    "sha256": "228246c5d9d0d9fde1fa14d0ad0e1e7f8c590724aa7530c361dd23bf040b8d8b"
+  },
+  "graph": {
+    "forbidden_nodes": [],
+    "kernel_identities": [
+      "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj240ELj128ELj128ELj1ELj128ELj128ELj128ELj6ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0ELb0ELb0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_PKfSE_iiiiPy"
+    ],
+    "node_count": 1,
+    "node_type_counts": {
+      "CU_GRAPH_NODE_TYPE_KERNEL": 1
+    },
+    "nodes": [
+      {
+        "block": [
+          256,
+          1,
+          1
+        ],
+        "cluster": [
+          2,
+          1,
+          1
+        ],
+        "grid": [
+          148,
+          1,
+          1
+        ],
+        "index": 0,
+        "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj4096ELj6144ELj240ELj128ELj128ELj1ELj128ELj128ELj128ELj6ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0ELb0ELb0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_PKfSE_iiiiPy",
+        "shared_memory_bytes": 208684,
+        "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+      }
+    ]
+  },
+  "grids": [
+    [
+      148,
+      1,
+      1
+    ]
+  ],
+  "kernel_node_count": 1,
+  "module": {
+    "extension": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/a1_current_source/deep_gemm/_C.so",
+    "extension_sha256": "ff0c4707948ba260826499514e505634eb0f081de89b8fd280139687667ee6a5",
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/08_dense_gate_up_prefill/a1_current_source/deep_gemm/__init__.py"
+  },
+  "mutated_replay": {
+    "abs_tol": 0.001,
+    "anomaly_positions_equal": true,
+    "bitwise": true,
+    "calc_diff": 0.0,
+    "diff_tol": 5e-06,
+    "elements": 16777216,
+    "elementwise_failed": 0,
+    "finite": true,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "passed": true,
+    "rel_tol": 0.015703125
+  },
+  "mutation_changed_output": true,
+  "original_replay": {
+    "abs_tol": 0.001,
+    "anomaly_positions_equal": true,
+    "bitwise": true,
+    "calc_diff": 0.0,
+    "diff_tol": 5e-06,
+    "elements": 16777216,
+    "elementwise_failed": 0,
+    "finite": true,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "passed": true,
+    "rel_tol": 0.015703125
+  },
+  "passed": true,
+  "restored_replay": {
+    "abs_tol": 0.001,
+    "anomaly_positions_equal": true,
+    "bitwise": true,
+    "calc_diff": 0.0,
+    "diff_tol": 5e-06,
+    "elements": 16777216,
+    "elementwise_failed": 0,
+    "finite": true,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "passed": true,
+    "rel_tol": 0.015703125
+  },
+  "schema": "task08_stock_identity_v1"
+}
