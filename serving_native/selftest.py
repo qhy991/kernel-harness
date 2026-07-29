@@ -70,6 +70,8 @@ def main() -> int:
     } == {
         "linear_attn_o_decode_m16",
         "linear_attn_o_decode_m32",
+        "linear_indexer_wq_b_decode_m16",
+        "linear_indexer_wq_b_decode_m32",
     }
     assert {
         workload.params["batch"]

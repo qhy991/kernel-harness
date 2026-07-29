@@ -1,0 +1,851 @@
+   250	    pre = torch.sigmoid(mixes * hc_scale + hc_base) + hc_eps
+   251	    y = torch.sum(pre.unsqueeze(-1) * x.view(shape), dim=-2)
+   252	    return y.to(dtype)
+   253	
+   254	
+   255	_FREQS_CIS_TO_COS_SIN: dict[
+   256	    Tuple[int, torch.dtype, torch.device], Tuple[torch.Tensor, torch.Tensor]
+   257	] = {}
+   258	
+   259	
+   260	def _freqs_cis_to_cos_sin(
+   261	    freqs_cis: torch.Tensor, dtype: torch.dtype, device: torch.device
+   262	) -> Tuple[torch.Tensor, torch.Tensor]:
+   263	    """Derive (cos, sin) bf16 contiguous tables from a complex64 `freqs_cis`,
+   264	    cached by `(id(freqs_cis), dtype, device)` so that all layers sharing the
+   265	    same `freqs_cis` (via `precompute_freqs_cis`'s lru_cache) reuse one pair."""
+   266	    key = (id(freqs_cis), dtype, device)
+   267	    cached = _FREQS_CIS_TO_COS_SIN.get(key)
+   268	    if cached is not None:
+   269	        return cached
+   270	    fr = torch.view_as_real(freqs_cis)
+   271	    cos = fr[..., 0].to(device=device, dtype=dtype).contiguous()
+   272	    sin = fr[..., 1].to(device=device, dtype=dtype).contiguous()
+   273	    _FREQS_CIS_TO_COS_SIN[key] = (cos, sin)
+   274	    return cos, sin
+   275	
+   276	
+   277	if TYPE_CHECKING:
+   278	    from sglang.srt.layers.attention.deepseek_v4_backend import (
+   279	        DeepseekV4AttnBackend,
+   280	    )
+   281	    from sglang.srt.layers.attention.deepseek_v4_backend_hip_radix import (
+   282	        DeepseekV4HipRadixBackend,
+   283	    )
+   284	    from sglang.srt.layers.quantization import QuantizationConfig
+   285	    from sglang.srt.mem_cache.deepseek_v4_memory_pool import DeepSeekV4TokenToKVPool
+   286	    from sglang.srt.model_executor.forward_batch_info import ForwardBatch
+   287	
+   288	
+   289	@register_custom_op(mutates_args=["output"])
+   290	@register_split_op()
+   291	def deepseek_v4_attention_with_output(
+   292	    query: torch.Tensor,
+   293	    key_value: torch.Tensor,
+   294	    output: torch.Tensor,
+   295	    layer_id: int,
+   296	    compress_ratio: int,
+   297	    attn_sink: torch.Tensor,
+   298	    save_kv_cache: bool,
+   299	) -> None:
+   300	    context = get_tc_piecewise_forward_context()
+   301	    forward_batch = context.forward_batch
+   302	    attention_layers = context.attention_layers
+   303	    attention_layer = attention_layers[layer_id]
+   304	    real_num_tokens = forward_batch.num_token_non_padded_cpu
+   305	
+   306	    query = query[:real_num_tokens]
+   307	    key_value = key_value[:real_num_tokens]
+   308	
+   309	    original_out_cache_loc = forward_batch.out_cache_loc
+   310	    forward_batch.out_cache_loc = original_out_cache_loc[:real_num_tokens]
+   311	
+   312	    attn_backend = get_attn_backend()
+   313	    try:
+   314	        ret = attn_backend.forward(
+   315	            q=query,
+   316	            k=key_value,
+   317	            v=key_value,
+   318	            layer=attention_layer,
+   319	            forward_batch=forward_batch,
+   320	            compress_ratio=compress_ratio,
+   321	            attn_sink=attn_sink,
+   322	            save_kv_cache=save_kv_cache,
+   323	        )
+   324	    finally:
+   325	        forward_batch.out_cache_loc = original_out_cache_loc
+   326	
+   327	    assert (
+   328	        output[:real_num_tokens].numel() == ret.numel()
+   329	    ), f"Output tensor element mismatch: {output[:real_num_tokens].numel()} != {ret.numel()}"
+   330	
+   331	    output[:real_num_tokens].view(ret.shape).copy_(ret)
+   332	    return
+   333	
+   334	
+   335	bcg_deepseek_v4_attention_with_output = eager_on_graph(True)(
+   336	    deepseek_v4_attention_with_output
+   337	)
+   338	
+   339	
+   340	class MqaAttentionBase(nn.Module):
+   341	
+   342	    def __init__(
+   343	        self,
+   344	        config: DeepSeekV4Config,
+   345	        layer_id: int,
+   346	        quant_config: Optional[QuantizationConfig],
+   347	        prefix: str,
+   348	        *,
+   349	        attn_tp_rank: Optional[int] = None,
+   350	        attn_tp_size: Optional[int] = None,
+   351	        compress_ratio: Optional[int] = None,
+   352	        fuse_wqa_wkv: Optional[bool] = None,
+   353	        wo_a_fp8: Optional[bool] = None,
+   354	        wo_a_keeps_quant_config: Optional[bool] = None,
+   355	        wo_b_reduce_results: Optional[bool] = None,
+   356	        rope_original_seq_len: Optional[int] = None,
+   357	    ) -> None:
+   358	        super().__init__()
+   359	        self.dsa_enable_prefill_cp = is_dsa_enable_prefill_cp()
+   360	        if attn_tp_rank is None or attn_tp_size is None:
+   361	            attn_tp_rank = get_parallel().attn_tp_rank
+   362	            attn_tp_size = get_parallel().attn_tp_size
+   363	            if self.dsa_enable_prefill_cp:
+   364	                self.cp_size = get_parallel().attn_cp_size
+   365	                attn_tp_rank, attn_tp_size = 0, 1
+   366	        self.attn_tp_rank: int = attn_tp_rank
+   367	        self.attn_tp_size: int = attn_tp_size
+   368	
+   369	        self.layer_id = layer_id
+   370	        self.dim = config.hidden_size
+   371	        self.hidden_size = config.hidden_size
+   372	        self.qk_rope_head_dim = config.qk_rope_head_dim
+   373	        self.qk_nope_head_dim = config.head_dim - config.qk_rope_head_dim
+   374	        self.head_dim = self.qk_rope_head_dim + self.qk_nope_head_dim
+   375	        self.rope_head_dim = config.qk_rope_head_dim
+   376	        self.n_heads = config.num_attention_heads
+   377	        self.n_local_heads = self.n_heads // self.attn_tp_size
+   378	        self.n_groups = config.o_groups
+   379	        self.n_local_groups = self.n_groups // self.attn_tp_size
+   380	        self.q_lora_rank = config.q_lora_rank
+   381	        self.o_lora_rank = config.o_lora_rank
+   382	        self.eps = config.rms_norm_eps
+   383	        self.softmax_scale = self.head_dim**-0.5
+   384	
+   385	        self.compress_ratio: int = (
+   386	            compress_ratio
+   387	            if compress_ratio is not None
+   388	            else config.compress_ratios[layer_id]
+   389	        )
+   390	        assert self.compress_ratio in (
+   391	            0,
+   392	            4,
+   393	            128,
+   394	        ), f"V4 compress_ratio: expected one of (0, 4, 128), got {self.compress_ratio}"
+   395	
+   396	        assert self.head_dim == config.head_dim
+   397	        assert config.num_key_value_heads == 1
+   398	
+   399	        fuse: bool = (
+   400	            envs.SGLANG_OPT_FUSE_WQA_WKV.get() if fuse_wqa_wkv is None else fuse_wqa_wkv
+   401	        )
+   402	        fp8: bool = _FP8_WO_A_GEMM if wo_a_fp8 is None else wo_a_fp8
+   403	        reduce_results: bool = (
+   404	            (self.attn_tp_size == get_parallel().tp_size and self.attn_tp_size > 1)
+   405	            if wo_b_reduce_results is None
+   406	            else wo_b_reduce_results
+   407	        )
+   408	        if wo_a_keeps_quant_config is None:
+   409	            wo_a_quant_config: Optional[QuantizationConfig] = (
+   410	                quant_config if fp8 else None
+   411	            )
+   412	        elif wo_a_keeps_quant_config:
+   413	            wo_a_quant_config = quant_config
+   414	        else:
+   415	            wo_a_quant_config = None
+   416	
+   417	        self.fuse_wqa_wkv = fuse
+   418	
+   419	        self.attn_sink = nn.Parameter(torch.empty(self.n_heads, dtype=torch.float32))
+   420	        self._attn_sink_local: Optional[torch.Tensor] = (
+   421	            self.attn_sink if self.attn_tp_size == 1 else None
+   422	        )
+   423	        if fuse:
+   424	            self.wqkv_a = ReplicatedLinear(
+   425	                self.hidden_size,
+   426	                self.q_lora_rank + self.head_dim,
+   427	                bias=False,
+   428	                quant_config=quant_config,
+   429	                prefix=add_prefix("wqkv_a", prefix),
+   430	            )
+   431	        else:
+   432	            self.wq_a = ReplicatedLinear(
+   433	                self.hidden_size,
+   434	                self.q_lora_rank,
+   435	                bias=False,
+   436	                quant_config=quant_config,
+   437	                prefix=add_prefix("wq_a", prefix),
+   438	            )
+   439	            self.wkv = ReplicatedLinear(
+   440	                self.hidden_size,
+   441	                self.head_dim,
+   442	                bias=False,
+   443	                quant_config=quant_config,
+   444	                prefix=add_prefix("wkv", prefix),
+   445	            )
+   446	        self.q_norm = RMSNorm(self.q_lora_rank, eps=self.eps)
+   447	        self.wq_b = ColumnParallelLinear(
+   448	            self.q_lora_rank,
+   449	            self.n_heads * self.head_dim,
+   450	            bias=False,
+   451	            quant_config=quant_config,
+   452	            prefix=add_prefix("wq_b", prefix),
+   453	            tp_rank=self.attn_tp_rank,
+   454	            tp_size=self.attn_tp_size,
+   455	        )
+   456	        self.kv_norm = RMSNorm(self.head_dim, eps=self.eps)
+   457	        self.wo_a = ColumnParallelLinear(
+   458	            self.n_heads * self.head_dim // self.n_groups,
+   459	            self.n_groups * self.o_lora_rank,
+   460	            bias=False,
+   461	            quant_config=wo_a_quant_config,
+   462	            prefix=add_prefix("wo_a", prefix),
+   463	            tp_rank=self.attn_tp_rank,
+   464	            tp_size=self.attn_tp_size,
+   465	            **({} if fp8 else {"params_dtype": torch.bfloat16}),
+   466	        )
+   467	        if fp8:
+   468	            assert hasattr(
+   469	                self.wo_a, "weight_scale_inv"
+   470	            ), "FP8 quant_config must create weight_scale_inv"
+   830	                swa_page_size=swa_page_size,
+   831	                q_out=q_out,
+   832	                dtype=x.dtype,
+   833	            )
+   834	        else:
+   835	            q_lora = self.q_norm(q_lora)
+   836	            q = self._compute_q_b(q_lora, positions, q_out)
+   837	            self._compute_kv_to_cache(
+   838	                x_linear, positions, forward_batch, attn_backend, qkv_a=qkv_a
+   839	            )
+   840	
+   841	        del qkv_a
+   842	
+   843	        if self.indexer is not None:
+   844	            current_stream.wait_stream(stream_compressor)
+   845	            if stream_indexer_compressor is not None:
+   846	                current_stream.wait_stream(stream_indexer_compressor)
+   847	            self.indexer(
+   848	                x=x,
+   849	                q_lora=q_lora,
+   850	                forward_batch=forward_batch,
+   851	                attn_backend=attn_backend,
+   852	                skip_compressor=True,
+   853	            )
+   854	        elif self.compressor is not None:
+   855	            current_stream.wait_stream(stream_compressor)
+   856	
+   857	        return q
+   858	
+   859	    def _forward_prepare(
+   860	        self,
+   861	        x: torch.Tensor,
+   862	        positions: torch.Tensor,
+   863	        forward_batch: ForwardBatch,
+   864	        attn_backend,
+   865	        q_out: Optional[torch.Tensor] = None,
+   866	        x_quant=None,
+   867	    ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
+   868	        x_linear = x_quant if x_quant is not None else x
+   869	        if self.fuse_wqa_wkv:
+   870	            qkv_a, _ = self.wqkv_a(x_linear)
+   871	            q_lora = qkv_a[..., : self.q_lora_rank]
+   872	        else:
+   873	            q_lora, _ = self.wq_a(x_linear)
+   874	            qkv_a = None
+   875	
+   876	        use_cp = self.dsa_enable_prefill_cp and dsa_use_prefill_cp(forward_batch)
+   877	        kv: Optional[torch.Tensor]
+   878	
+   879	        from sglang.srt.layers.attention.dsv4.unified_kv_kernels.env_gate import (
+   880	            is_unified_kv_triton,
+   881	        )
+   882	
+   883	        unified = is_unified_kv_triton()
+   884	        is_decode = forward_batch.forward_mode.is_decode_or_idle()
+   885	        do_fused_store = (unified and is_decode) or (
+   886	            not unified and self.use_fused_qk_norm_rope
+   887	        )
+   888	
+   889	        if do_fused_store:
+   890	            if _is_gfx95_supported:
+   891	                q_for_wqb, q_lora = _fused_rmsnorm_fp8_quant(
+   892	                    q_lora,
+   893	                    self.q_norm.weight,
+   894	                    self.q_norm.variance_epsilon,
+   895	                )
+   896	                q, _ = self.wq_b(q_for_wqb)
+   897	            else:
+   898	                q_lora = self.q_norm(q_lora)
+   899	                q, _ = self.wq_b(q_lora)
+   900	
+   901	            kv = (
+   902	                qkv_a[..., self.q_lora_rank :]
+   903	                if qkv_a is not None
+   904	                else self.wkv(x_linear)[0]
+   905	            )
+   906	
+   907	            token_to_kv_pool = get_token_to_kv_pool()
+   908	            if unified:
+   909	                swa_cache = token_to_kv_pool.get_unified_kv(self.layer_id)
+   910	                # swa_loc is layer-independent; computed once per forward by the
+   911	                # backend and cached on the metadata (read here by every layer).
+   912	                swa_loc = attn_backend.get_unified_swa_loc(forward_batch)
+   913	                swa_page_size, bf16_store = 1, True
+   914	            else:
+   915	                swa_cache = token_to_kv_pool.get_swa_raw_buffer(self.layer_id)
+   916	                swa_loc = attn_backend.get_swa_out_cache_loc(forward_batch)
+   917	                swa_page_size, bf16_store = (
+   918	                    token_to_kv_pool.swa_kv_pool.page_size,
+   919	                    False,
+   920	                )
+   921	
+   922	            from sglang.kernels.ops.attention.fused_qk_norm_rope_store import (
+   923	                fused_qk_norm_rope_swa_store,
+   924	            )
+   925	
+   926	            q = fused_qk_norm_rope_swa_store(
+   927	                q=q,
+   928	                kv=kv,
+   929	                q_norm_weight=None,
+   930	                kv_norm_weight=self.kv_norm.weight,
+   931	                q_rms_eps=self.eps,
+   932	                kv_rms_eps=self.eps,
+   933	                rope_head_dim=self.qk_rope_head_dim,
+   934	                cos_cache=self.cos_cache,
+   935	                sin_cache=self.sin_cache,
+   936	                positions=positions,
+   937	                swa_cache=swa_cache,
+   938	                swa_loc=swa_loc,
+   939	                swa_page_size=swa_page_size,
+   940	                q_out=q_out,
+   941	                dtype=x.dtype,
+   942	                bf16_store=bf16_store,
+   943	            )
+   944	            kv = None
+   945	
+   946	            if not unified and use_cp:
+   947	                # DSA CP: keep bf16 kv around for the cross-rank all-gather, then
+   948	                # write to the FlashMLA cache after gather.
+   949	                kv = self._compute_kv_bf16(x, positions, qkv_a=qkv_a)
+   950	                kv = cp_all_gather_rerange_output(
+   951	                    kv.contiguous(),
+   952	                    self.cp_size,
+   953	                    forward_batch,
+   954	                    torch.cuda.current_stream(),
+   955	                )
+   956	        elif _is_npu:
+   957	            q_lora = self.q_norm(q_lora)
+   958	            q, _ = self.wq_b(q_lora)
+   959	            q = q.view(-1, self.n_local_heads, self.head_dim)
+   960	            _dummy = q.new_ones(q.shape[-1])
+   961	            q = torch_npu.npu_rms_norm(q, _dummy, self.eps)[0]
+   962	
+   963	            if qkv_a is not None:
+   964	                kv = qkv_a[..., self.q_lora_rank :]
+   965	            else:
+   966	                kv, _ = self.wkv(x)
+   967	            kv = self.kv_norm(kv)
+   968	
+   969	            v4_rope_inplace_npu(
+   970	                q[..., -self.qk_rope_head_dim :],
+   971	                kv[..., -self.qk_rope_head_dim :].unsqueeze(1),
+   972	                self.freqs_cis,
+   973	                positions,
+   974	            )
+   975	            attn_backend.store_cache(
+   976	                layer_id=self.layer_id,
+   977	                swa_k=kv,
+   978	                forward_batch=forward_batch,
+   979	            )
+   980	            kv = None
+   981	            if q_out is not None:
+   982	                q_out.copy_(q)
+   983	        else:
+   984	            q_lora = self.q_norm(q_lora)
+   985	            q = self._compute_q_b(q_lora, positions, q_out)
+   986	            if unified:
+   987	                # unified_kv prefill: keep bf16 kv; the backend writes
+   988	                # the ring AFTER attention (2-source path).
+   989	                kv = self._compute_kv_bf16(x_linear, positions, qkv_a=qkv_a)
+   990	                # HIP/ROCm-only: the unified_kv 2-source prefill path is exclusive
+   991	                # to DeepseekV4HipRadixBackend. Guard with _is_hip so this CP
+   992	                # all-gather never enters the NVIDIA (DeepseekV4AttnBackend) path.
+   993	                if use_cp and _is_hip:
+   994	                    # unified_kv + DSA CP: the 2-source prefill path needs the
+   995	                    # FULL current-chunk KV (extend source + ring write), so
+   996	                    # all-gather the per-rank bf16 KV across the CP group.
+   997	                    kv = cp_all_gather_rerange_output(
+   998	                        kv.contiguous(),
+   999	                        self.cp_size,
+  1000	                        forward_batch,
+  1001	                        torch.cuda.current_stream(),
+  1002	                    )
+  1003	            elif use_cp:
+  1004	                # NSA CP: keep bf16 kv around for the cross-rank all-gather, then
+  1005	                # write to the FlashMLA cache after gather.
+  1006	                kv = self._compute_kv_bf16(x_linear, positions, qkv_a=qkv_a)
+  1007	                kv = cp_all_gather_rerange_output(
+  1008	                    kv.contiguous(),
+  1009	                    self.cp_size,
+  1010	                    forward_batch,
+  1011	                    torch.cuda.current_stream(),
+  1012	                )
+  1013	                attn_backend.store_cache(
+  1014	                    layer_id=self.layer_id,
+  1015	                    swa_k=kv,
+  1016	                    forward_batch=forward_batch,
+  1017	                )
+  1018	            else:
+  1019	                self._compute_kv_to_cache(
+  1020	                    x_linear, positions, forward_batch, attn_backend, qkv_a=qkv_a
+  1021	                )
+  1022	                kv = None
+  1023	
+  1024	        del qkv_a
+  1025	
+  1026	        if self.indexer is not None:
+  1027	            self.indexer(
+  1028	                x=x,
+  1029	                q_lora=q_lora,
+  1030	                forward_batch=forward_batch,
+  1031	                attn_backend=attn_backend,
+  1032	            )
+  1033	        if self.compressor is not None:
+  1034	            attn_backend.forward_core_compressor(
+  1035	                x,
+  1036	                forward_batch,
+  1037	                self.layer_id,
+  1038	                self.compressor,
+  1039	            )
+  1040	
+  1041	        return q, kv
+  1042	
+  1043	    def forward(
+  1044	        self,
+  1045	        x: torch.Tensor,
+  1046	        positions: torch.Tensor,
+  1047	        forward_batch: ForwardBatch,
+  1048	        x_quant=None,
+  1049	    ) -> torch.Tensor:
+  1050	        if not get_attn_tp_context().input_scattered and x.shape[0] == 0:
+  1051	            return x
+  1052	
+  1053	        attn_backend = get_attn_backend()
+  1054	        if TYPE_CHECKING:
+  1055	            assert isinstance(
+  1056	                attn_backend,
+  1057	                (DeepseekV4AttnBackend, DeepseekV4HipRadixBackend),
+  1058	            )
+  1059	
+  1060	        enable_multi_stream = (
+  1061	            envs.SGLANG_OPT_USE_MULTI_STREAM_OVERLAP.get()
+  1062	            and self.alt_streams is not None
+  1063	            and get_is_capture_mode()
+  1064	            and x.shape[0] <= self._multi_stream_bs_limit
+  1065	            and not (self.dsa_enable_prefill_cp and dsa_use_prefill_cp(forward_batch))
+  1066	            and not (_is_hip and self.compressor is None)
+  1067	        )
+  1068	
+  1069	        tp_slice, q_padded, q_out = slice(None), None, None
+  1070	        if self.tp_size > 1:
+  1071	            # FlashMLA's fp8 sparse decode kernel only specializes h_q for {64, 128}.
+  1072	            # Pad the per-rank heads to 64 (not the full n_heads) when they fit, to
+  1073	            # dispatch the cheaper decode::head64 variant; attn_sink is sliced to
+  1074	            # this rank and padded to match.
+  1075	            padded_num_heads = 64 if self.n_local_heads <= 64 else self.n_heads
+  1076	            # Only [0:n_local_heads] is written below. Uninitialized padded TP
+  1077	            # heads inject NaN into attention on gfx942 (fnuz), so zero-init
+  1078	            # there; other archs tolerate new_empty and skip the per-forward
+  1079	            # memset.
+  1080	            if _is_gfx942_supported:
+  1081	                q_padded = x.new_zeros(x.shape[0], padded_num_heads, self.head_dim)
+  1082	            else:
+  1083	                q_padded = x.new_empty(x.shape[0], padded_num_heads, self.head_dim)
+  1084	            tp_slice = slice(0, self.n_local_heads)
+  1085	            q_out = q_padded[:, tp_slice, :]
+  1086	            if self._attn_sink_local is None:
+  1087	                # Build once on the first forward (post weight load); a per-call
+  1088	                # rebuild would replay a fill+copy per layer in the decode graph.
+  1089	                rank = self.tp_rank
+  1090	                sink = self.attn_sink.new_zeros(padded_num_heads)
+  1091	                sink[: self.n_local_heads] = self.attn_sink[
+  1092	                    rank * self.n_local_heads : (rank + 1) * self.n_local_heads
+  1093	                ]
+  1094	                self._attn_sink_local = sink
+  1095	
+  1096	        if enable_multi_stream:
+  1097	            # Multi-stream path always fuses cache write into the K kernel,
+  1098	            # so the bf16 KV intermediate is gone.
+  1099	            if _is_hip:
+  1100	                q = self._forward_prepare_multi_stream_hip(
+  1101	                    x,
+  1102	                    positions,
+  1103	                    forward_batch,
+  1104	                    attn_backend,
+  1105	                    q_out,
+  1106	                    x_quant=x_quant,
+  1107	                )
+  1108	            else:
+  1109	                q = self._forward_prepare_multi_stream(
+  1110	                    x,
+   330	    qs = tl.load(q_scale_ptr + offs, mask=mask)
+   331	
+   332	    acc = w.to(tl.float32) * out_scale * qs.to(tl.float32)
+   333	    tl.store(out_ptr + offs, acc.to(out_ptr.dtype.element_ty), mask=mask)
+   334	
+   335	
+   336	def fused_scale(
+   337	    weight: torch.Tensor,
+   338	    out_scale: float,
+   339	    q_scale: torch.Tensor,
+   340	) -> torch.Tensor:
+   341	    assert weight.is_contiguous() and q_scale.is_contiguous()
+   342	    B, H = weight.shape
+   343	    numel = B * H
+   344	    out_dtype = torch.promote_types(weight.dtype, q_scale.dtype)
+   345	    out = torch.empty((B, H, 1), device=weight.device, dtype=out_dtype)
+   346	    BLOCK = 1024
+   347	    grid = (triton.cdiv(numel, BLOCK),)
+   348	    _fused_scale_kernel[grid](
+   349	        weight,
+   350	        q_scale,
+   351	        out,
+   352	        numel,
+   353	        out_scale,
+   354	        BLOCK=BLOCK,
+   355	    )
+   356	    return out
+   357	
+   358	
+   359	class C4IndexerBackendMixin:
+   360	    def __init__(self):
+   361	        super().__init__()
+   362	        self.debug_use_external_c4_sparse_indices: bool = False
+   363	
+   364	    def _forward_prepare_multi_stream(
+   365	        self,
+   366	        x: torch.Tensor,
+   367	        q_lora: torch.Tensor,
+   368	        c4_indexer: C4Indexer,
+   369	        positions: torch.Tensor,
+   370	        forward_batch: ForwardBatch,
+   371	        alt_streams: Optional[List[torch.cuda.Stream]] = None,
+   372	        q_lora_ready: Optional[torch.cuda.Event] = None,
+   373	    ) -> Tuple[IndexerQuery, torch.Tensor]:
+   374	        if TYPE_CHECKING:
+   375	            assert isinstance(self, CompressorBackendMixin)
+   376	
+   377	        assert alt_streams is not None
+   378	        assert len(alt_streams) >= 2
+   379	        current_stream = torch.cuda.current_stream()
+   380	        stream_q = alt_streams[0]
+   381	        stream_weights = alt_streams[1]
+   382	
+   383	        stream_q.wait_stream(current_stream)
+   384	        stream_weights.wait_stream(current_stream)
+   385	
+   386	        self.forward_indexer_compressor(
+   387	            x=x,
+   388	            forward_batch=forward_batch,
+   389	            layer_id=c4_indexer.layer_id,
+   390	            compressor=c4_indexer.compressor,
+   391	        )
+   392	
+   393	        # The weight projection is small and fast; compute it on its own
+   394	        # stream, then have the Q stream wait on it before launching the big
+   395	        # fused Q kernel (which folds rope, hadamard, quantization, and
+   396	        # weight scaling into one pass).
+   397	        with torch.cuda.stream(stream_weights):
+   398	            weights = c4_indexer.compute_weights(x, skip_scale=True)
+   399	            weights_ready = stream_weights.record_event()
+   400	
+   401	        with torch.cuda.stream(stream_q):
+   402	            if q_lora_ready is not None:
+   403	                stream_q.wait_event(q_lora_ready)
+   404	            stream_q.wait_event(weights_ready)
+   405	            q, weights = c4_indexer.compute_q(q_lora, positions, weights)
+   406	
+   407	        current_stream.wait_stream(stream_q)
+   408	        return q, weights
+   409	
+   410	    def _forward_prepare_normal(
+   411	        self,
+   412	        x: torch.Tensor,
+   413	        q_lora: torch.Tensor,
+   414	        c4_indexer: C4Indexer,
+   415	        positions: torch.Tensor,
+   416	        forward_batch: ForwardBatch,
+   417	        skip_compressor: bool = False,
+   418	    ) -> Tuple[IndexerQuery, torch.Tensor]:
+   419	        if TYPE_CHECKING:
+   420	            assert isinstance(self, CompressorBackendMixin)
+   421	
+   422	        weights = c4_indexer.compute_weights(x, skip_scale=True)
+   423	        q, weights = c4_indexer.compute_q(q_lora, positions, weights)
+   424	        if not skip_compressor:
+   425	            self.forward_indexer_compressor(
+   426	                x=x,
+   427	                forward_batch=forward_batch,
+   428	                layer_id=c4_indexer.layer_id,
+   429	                compressor=c4_indexer.compressor,
+   430	            )
+   431	        return q, weights
+   432	
+   433	    def _can_use_nonpaged_indexer(
+   434	        self,
+   435	        *,
+   436	        c4_indexer: C4Indexer,
+   437	        forward_batch: ForwardBatch,
+   438	        indexer_metadata: PagedIndexerMetadata,
+   439	    ) -> bool:
+   440	        if not envs.SGLANG_OPT_DSV4_NONPAGED_INDEXER.get():
+   441	            return False
+   442	        # This path calls CUDA DeepGEMM and assumes the CUDA FP8+FP32 packed
+   443	        # indexer cache layout. Explicitly reject HIP, NPU, and other devices.
+   444	        if not is_cuda() or is_hip():
+   445	            return False
+   446	        # The gather plan is built from eager, child-local ForwardBatch metadata.
+   447	        # Rewritten, TBO-split, and graph-backed batches must use the paged path.
+   448	        if (
+   449	            forward_batch.forward_mode != ForwardMode.EXTEND
+   450	            or forward_batch._original_forward_mode is not None
+   451	            or forward_batch.tbo_parent_token_range is not None
+   452	            or forward_batch.batch_size != 1
+   453	            or indexer_metadata.use_prefill_cuda_graph
+   454	        ):
+   455	            return False
+   456	        if (
+   457	            c4_indexer.use_fp4_indexer
+   458	            or envs.SGLANG_OPT_USE_TILELANG_INDEXER.get()
+   459	            or envs.SGLANG_OPT_USE_AITER_INDEXER.get()
+   460	            or envs.SGLANG_FP8_PAGED_MQA_LOGITS_TORCH.get()
+   461	        ):
+   462	            return False
+   463	        if (
+   464	            get_parallel().attn_cp_size != 1
+   465	            or self.hisparse_coordinator is not None
+   466	            or is_in_tc_piecewise_cuda_graph()
+   467	            or is_in_breakable_cuda_graph()
+   468	        ):
+   469	            return False
+   470	        return not torch.cuda.is_current_stream_capturing()
+   471	
+   472	    def _get_nonpaged_indexer_plan(
+   473	        self,
+   474	        *,
+   475	        c4_indexer: C4Indexer,
+   476	        forward_batch: ForwardBatch,
+   477	        indexer_metadata: PagedIndexerMetadata,
+   478	        page_table: torch.Tensor,
+   479	        c4_seq_lens: torch.Tensor,
+   480	        query_rows: int,
+   481	    ) -> Optional[NonPagedIndexerPlan]:
+   482	        if query_rows < envs.SGLANG_OPT_DSV4_NONPAGED_INDEXER_MIN_QUERY_TOKENS.get():
+   483	            return None
+   484	        if not self._can_use_nonpaged_indexer(
+   485	            c4_indexer=c4_indexer,
+   486	            forward_batch=forward_batch,
+   487	            indexer_metadata=indexer_metadata,
+   488	        ):
+   489	            return None
+   490	        if indexer_metadata.nonpaged_plan is not None:
+   491	            return indexer_metadata.nonpaged_plan
+   492	
+   493	        if (
+   494	            forward_batch.seq_lens is None
+   495	            or forward_batch.seq_lens_cpu is None
+   496	            or forward_batch.extend_seq_lens_cpu is None
+   497	            or forward_batch.extend_seq_lens is None
+   498	            or forward_batch.extend_start_loc is None
+   499	            or forward_batch.extend_num_tokens is None
+   500	        ):
+   501	            return None
+   502	
+   503	        def to_cpu_int_list(values) -> Optional[List[int]]:
+   504	            if isinstance(values, torch.Tensor):
+   505	                if values.device.type != "cpu":
+   506	                    return None
+   507	                values = values.tolist()
+   508	            return [int(value) for value in values]
+   509	
+   510	        extend_lens_cpu = to_cpu_int_list(forward_batch.extend_seq_lens_cpu)
+   511	        seq_lens_cpu = to_cpu_int_list(forward_batch.seq_lens_cpu)
+   512	        if (
+   513	            extend_lens_cpu is None
+   514	            or seq_lens_cpu is None
+   515	            or len(extend_lens_cpu) != 1
+   516	            or len(seq_lens_cpu) != 1
+   517	            or extend_lens_cpu[0] <= 0
+   518	        ):
+   519	            return None
+   520	
+   521	        actual_queries = extend_lens_cpu[0]
+   522	        if (
+   523	            actual_queries != query_rows
+   524	            or int(forward_batch.extend_num_tokens) != query_rows
+   525	            or forward_batch.seq_lens.numel() != 1
+   526	            or forward_batch.extend_seq_lens.numel() != 1
+   527	            or forward_batch.extend_start_loc.numel() != 1
+   528	            or page_table.dim() != 2
+   529	            or page_table.shape[0] < query_rows
+   530	            or c4_seq_lens.numel() < query_rows
+   531	        ):
+   532	            return None
+   533	
+   534	        final_c4_len = seq_lens_cpu[0] // 4
+   535	        if final_c4_len <= 0:
+   536	            return None
+   537	
+   538	        request_page_table = page_table[:1].contiguous()
+   539	        ke = c4_seq_lens[:query_rows].reshape(-1).to(torch.int32).contiguous()
+   540	        gather_seq_lens = ke[-1:]
+   541	        ks = torch.zeros_like(ke)
+   542	        c4_page_size = indexer_metadata.c4_page_size
+   543	        max_seqlen_k = (final_c4_len + c4_page_size - 1) // c4_page_size * c4_page_size
+   544	        plan = NonPagedIndexerPlan(
+   545	            page_table=request_page_table,
+   546	            gather_seq_lens=gather_seq_lens,
+   547	            ks=ks,
+   548	            ke=ke,
+   549	            seq_len_sum=final_c4_len,
+   550	            max_seq_len=final_c4_len,
+   551	            max_seqlen_k=max_seqlen_k,
+   552	            query_rows=query_rows,
+   553	        )
+   554	        indexer_metadata.nonpaged_plan = plan
+   555	        return plan
+   556	
+   557	    @staticmethod
+   558	    def _forward_nonpaged_indexer(
+   559	        *,
+   560	        q_indexer: torch.Tensor,
+   790	                        compressed_seq_lens=indexer_metadata.c4_seq_lens,
+   791	                        top_k_result=raw_indices,
+   792	                        layer_id=compress_layer_id,
+   793	                    )
+   794	                )
+   795	            else:
+   796	                # flash_mla C4 attention requires int32 page indices.
+   797	                core_metadata.c4_sparse_page_indices = (
+   798	                    token_to_kv_pool.c4_kv_pool.translate_loc_to_hisparse_device(
+   799	                        core_metadata.c4_sparse_page_indices
+   800	                    ).to(torch.int32)
+   801	                )
+   802	
+   803	        if capture_enabled:
+   804	            compress_layer_id = token_to_kv_pool.layer_mapping[
+   805	                c4_indexer.layer_id
+   806	            ].compress_layer_id
+   807	            indexer_capturer.capture(compress_layer_id, raw_indices)
+   808	
+   809	
+   810	class C4Indexer(nn.Module):
+   811	    def __init__(
+   812	        self,
+   813	        config: DeepSeekV4Config,
+   814	        layer_id: int,
+   815	        freqs_cis: torch.Tensor,
+   816	        quant_config: Optional[QuantizationConfig] = None,
+   817	        prefix: str = "",
+   818	        alt_streams: Optional[List[torch.cuda.Stream]] = None,
+   819	        rotary_emb=None,
+   820	    ):
+   821	        super().__init__()
+   822	        self.layer_id = layer_id
+   823	        self.dim = config.hidden_size
+   824	        self.n_heads = config.index_n_heads
+   825	        self.head_dim = config.index_head_dim
+   826	        self.rope_head_dim = config.qk_rope_head_dim
+   827	        self.index_topk = config.index_topk
+   828	        self.q_lora_rank = config.q_lora_rank
+   829	        self.softmax_scale = self.head_dim**-0.5
+   830	        self.n_local_heads = self.n_heads
+   831	        self.wq_b = ReplicatedLinear(
+   832	            self.q_lora_rank,
+   833	            self.n_heads * self.head_dim,
+   834	            bias=False,
+   835	            quant_config=quant_config,
+   836	            params_dtype=torch.bfloat16,
+   837	            prefix=add_prefix("wq_b", prefix),
+   838	        )
+   839	        self.weights_proj = ReplicatedLinear(
+   840	            self.dim,
+   841	            self.n_heads,
+   842	            bias=False,
+   843	            quant_config=None,
+   844	            params_dtype=torch.bfloat16,
+   845	            prefix=add_prefix("weights_proj", prefix),
+   846	        )
+   847	        self.compressor = Compressor(
+   848	            config,
+   849	            self.layer_id,
+   850	            True,
+   851	            freqs_cis,
+   852	            compress_ratio=4,
+   853	            head_dim=self.head_dim,
+   854	            rotate=True,
+   855	            prefix=add_prefix("compressor", prefix),
+   856	            rotary_emb=rotary_emb,
+   857	        )
+   858	        self.rotary_emb = rotary_emb
+   859	        self.freqs_cis = freqs_cis
+   860	        self.weight_scale: float = self.softmax_scale * self.n_heads**-0.5
+   861	        from sglang.srt.runtime_context import get_server_args
+   862	
+   863	        self.use_fp4_indexer = get_server_args().enable_deepseek_v4_fp4_indexer
+   864	        self.alt_streams = alt_streams
+   865	
+   866	    def compute_q(
+   867	        self,
+   868	        q_lora: torch.Tensor,
+   869	        positions: torch.Tensor,
+   870	        weight: torch.Tensor,
+   871	    ) -> Tuple[IndexerQuery, torch.Tensor]:
+   872	        q, _ = self.wq_b(q_lora)
+   873	        q = q.view(-1, self.n_local_heads, self.head_dim)
+   874	        if self.use_fp4_indexer:
+   875	            return fused_q_indexer_rope_hadamard_fp4_quant(
+   876	                q.contiguous(), weight, self.weight_scale, self.freqs_cis, positions
+   877	            )
+   878	        return fused_q_indexer_rope_hadamard_quant(
+   879	            q, weight, self.weight_scale, self.freqs_cis, positions
+   880	        )
+   881	
+   882	    def compute_weights(self, x: torch.Tensor, skip_scale=False) -> torch.Tensor:
+   883	        out, _ = self.weights_proj(x)
+   884	        if not skip_scale:
+   885	            out = out * self.weight_scale
+   886	        return out
+   887	
+   888	    def forward(
+   889	        self,
+   890	        x: torch.Tensor,
+   891	        q_lora: torch.Tensor,
+   892	        forward_batch: ForwardBatch,
+   893	        attn_backend: AttentionBackend,
+   894	        enable_multi_stream: bool = False,
+   895	        q_lora_ready: Optional[torch.cuda.Event] = None,
+   896	        skip_compressor: bool = False,
+   897	    ) -> None:
+   898	        return attn_backend.forward_c4_indexer(
+   899	            x=x,
+   900	            q_lora=q_lora,
+   901	            forward_batch=forward_batch,
+   902	            c4_indexer=self,
+   903	            alt_streams=self.alt_streams,
+   904	            enable_multi_stream=enable_multi_stream,
+   905	            q_lora_ready=q_lora_ready,
+   906	            skip_compressor=skip_compressor,
+   907	        )

@@ -6,6 +6,10 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## Indexer Q Up-Projection
+
+- `glm52--index_q_upproj_decode--b200--20260729a` [no-win] Indexer Q Up-Projection/decode — On B200 tiny-M packed-FP8 GEMMs, proving genuine one-SM tcgen05 topology is not enough: graph replay can favor a short two-SM DeepGEMM wave even when the one-SM kernel wins eager. Validate the immediate quantized consumer as well, because a handful of BF16 differences can cross FP8 bins and change sparse scores.
+
 ## Routed Expert Down
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.

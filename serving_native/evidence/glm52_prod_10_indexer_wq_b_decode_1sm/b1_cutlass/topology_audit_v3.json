@@ -1,0 +1,203 @@
+{
+  "passed": true,
+  "required_proof": {
+    "ptx": "tcgen05.mma.cta_group::1 and no cta_group::2",
+    "runtime": "one graph kernel, cluster 1x1x1, zero workspace, one active CTA per SM",
+    "sass": "UTCQMMA.1CTA and no UTCQMMA.2CTA"
+  },
+  "schema": "glm52-task10-cutlass-binary-topology-v2",
+  "variants": {
+    "m16": {
+      "binary": {
+        "cubin": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m16_128x16/cutlass_packed_gemm.sm_100a.cubin",
+          "sha256": "5aaeb5d831cd316979ef2bab4ada3f9e8fcba7845ef91e0bf722dad4577923b7"
+        },
+        "module": {
+          "matches_build_manifest": true,
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m16_128x16/task10_cutlass.so",
+          "sha256": "c853dd16622e8c8cd408dfd4ccb43ad94d3e4bffecde87769f61585dc752e9af"
+        },
+        "sm_target": "sm_100a"
+      },
+      "launch": {
+        "block": [
+          384,
+          1,
+          1
+        ],
+        "cluster": [
+          1,
+          1,
+          1
+        ],
+        "forbidden_nodes": [],
+        "grid": [
+          1,
+          32,
+          1
+        ],
+        "kernel_node_count": 1,
+        "mainloop_stages": 11,
+        "non_default_stream": true,
+        "workspace_bytes": 0
+      },
+      "proved_one_sm": true,
+      "ptx": {
+        "tcgen05_alloc": 1,
+        "tcgen05_commit": 2,
+        "tcgen05_dealloc": 1,
+        "tcgen05_mma_cta_group_1": 4,
+        "tcgen05_mma_cta_group_2": 0,
+        "tma_load": 6
+      },
+      "reached_symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_51MainloopSm100TmaUmmaWarpSpecializedBlockwiseScalingILi11ELi33ELi32ENS5_IJNS4_1CILi1EEESB_SB_EEEEENS5_IJNSA_ILi128EEENSA_ILi16EEESE_EEENS_12float_e4m3_tENS5_IJNS5_IJlSB_lEEENS4_6LayoutINS5_IJNS5_IJSB_iEEENS5_IJSE_iEEEiEEENS5_IJNS5_IJNSA_ILi0EEESB_EEENS5_IJSN_iEEEiEEEEEEEESH_SS_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_10MMA_TraitsINS4_19SM100_MMA_F8F6F4_SSEJSH_SH_fSE_SF_NS4_17integral_constantINS4_4UMMA5MajorELSZ_0EEES10_NSX_INSY_7ScaleInELS11_0EEES12_EEEEEENSJ_ISC_NS5_IJSN_SN_SN_EEEEENS5_IJNS4_10UnderscoreES17_S17_EEEEENS5_IJNS4_13SM90_TMA_LOADENS4_9TiledCopyINS4_9Copy_AtomIJNS4_25SM80_CP_ASYNC_CACHEALWAYSINS_9uint128_tES1E_EEfEEENSJ_INS5_IJNSA_ILi32EEENSA_ILi4EEEEEENS5_IJS1I_SB_EEEEENS5_IJSE_EEEEEEEENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi8EEENSJ_INS5_IJNSA_ILi8EEESE_EEENS5_IJSE_SB_EEEEEEEvNS4_8identityENS5_IJS1A_NS1B_INS1C_IJNS1D_IffEEfEEENSJ_INS5_IJSF_SB_EEENS5_IJSB_SN_EEEEENS5_IJSF_EEEEEEEES1Y_vS1Z_EENS_8epilogue10collective18CollectiveEpilogueINS29_23Sm100TmaWarpSpecializedILi1ELi1ELi16ELb0ELb1EEEJSG_NS5_IJNSJ_ISE_SB_EENSJ_ISF_SB_EEEEEvNS5_IJSB_llEEENS_10bfloat16_tES2H_NS29_6fusion15FusionCallbacksIS2D_NS2J_17LinearCombinationIS2I_fvfLNS_15FloatRoundStyleE2EEESG_S2G_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b2xES1A_NS1P_IS1R_NS1S_ILi16EEENSJ_INS5_IJNSA_ILi64EEES1U_EEENS5_IJSB_S2U_EEEEEEENS4_17SM75_U16x8_LDSM_TENS4_14SM90_TMA_STOREES2Y_NS4_17SM90_U16x8_STSM_TENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEEvvEEEEvNT_6ParamsE",
+      "reached_symbol_sha256": "04dcfa8892836b023ebbb3eb2221e25dfe23413ebbc64761bcaed6a30d7c1e64",
+      "resources": {
+        "dynamic_shared_bytes": 218112,
+        "local_bytes": 0,
+        "max_active_blocks_per_sm": 1,
+        "registers": 168,
+        "stack_bytes": 0,
+        "static_shared_bytes": 1024
+      },
+      "sass": {
+        "TMEM_mentions": 2,
+        "UTCCP": 0,
+        "UTCQMMA_2CTA": 0,
+        "UTCQMMA_explicit_1CTA": 0,
+        "UTCQMMA_one_CTA": 4,
+        "UTCQMMA_plain_one_CTA_encoding": 4,
+        "UTMALDG": 4,
+        "UTMASTG": 2
+      },
+      "source_artifacts": {
+        "graph": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/m16_128x16.leaf_cuda_graph_v2.json",
+          "sha256": "d44d9d4e0b811958b14f5fb758fdb5ddc2258be5170156ab1ba690d4f6ac977f"
+        },
+        "manifest": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m16_128x16/build_manifest.json",
+          "sha256": "a09ee2114ca48835d883afcc21b4b39e1617f9db9a1ca1fa6028824d826206bc"
+        },
+        "nvdisasm": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m16_128x16/nvdisasm.txt",
+          "sha256": "138fbb8360550821eeb5aaa34bef7e87b99a15faf07a34e562f7e9ff65eba77f"
+        },
+        "probe": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/m16_128x16.probe_v2.json",
+          "sha256": "f9a15614e50294f7b66684d8d46de3d12b369fe1621ea59371b39028daa817aa"
+        },
+        "ptx": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m16_128x16/ptx.txt",
+          "sha256": "96d50491f329e8945de7dde2a32e3c182af6dc815f1826e51e1d37158085b3c6"
+        },
+        "resources": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m16_128x16/resource_usage.txt",
+          "sha256": "c80c1c1c280d419a6d218c7c50aeefaa5a0a1f987cf385aab1256025bf646bb4"
+        },
+        "sass": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m16_128x16/sass.txt",
+          "sha256": "aff5f387fcd1ab2dfc83132874acbd8bb09becde834e4137ea1c78f18cd58919"
+        }
+      },
+      "variant": "m16_128x16"
+    },
+    "m32": {
+      "binary": {
+        "cubin": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m32_128x32/cutlass_packed_gemm.sm_100a.cubin",
+          "sha256": "58b8fc469ed62abb18fa0a94dce7a728d8cb848e8e127d2c264c1514650e99ca"
+        },
+        "module": {
+          "matches_build_manifest": true,
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m32_128x32/task10_cutlass.so",
+          "sha256": "c9071b68eda2de5a4ffeac59e7039f236ad66badda6fc868ea01f1252fc103cb"
+        },
+        "sm_target": "sm_100a"
+      },
+      "launch": {
+        "block": [
+          384,
+          1,
+          1
+        ],
+        "cluster": [
+          1,
+          1,
+          1
+        ],
+        "forbidden_nodes": [],
+        "grid": [
+          1,
+          32,
+          1
+        ],
+        "kernel_node_count": 1,
+        "mainloop_stages": 10,
+        "non_default_stream": true,
+        "workspace_bytes": 0
+      },
+      "proved_one_sm": true,
+      "ptx": {
+        "tcgen05_alloc": 1,
+        "tcgen05_commit": 2,
+        "tcgen05_dealloc": 1,
+        "tcgen05_mma_cta_group_1": 4,
+        "tcgen05_mma_cta_group_2": 0,
+        "tma_load": 6
+      },
+      "reached_symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_51MainloopSm100TmaUmmaWarpSpecializedBlockwiseScalingILi10ELi17ELi16ENS5_IJNS4_1CILi1EEESB_SB_EEEEENS5_IJNSA_ILi128EEENSA_ILi32EEESE_EEENS_12float_e4m3_tENS5_IJNS5_IJlSB_lEEENS4_6LayoutINS5_IJNS5_IJSB_iEEENS5_IJSE_iEEEiEEENS5_IJNS5_IJNSA_ILi0EEESB_EEENS5_IJSN_iEEEiEEEEEEEESH_SS_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_10MMA_TraitsINS4_19SM100_MMA_F8F6F4_SSEJSH_SH_fSE_SF_NS4_17integral_constantINS4_4UMMA5MajorELSZ_0EEES10_NSX_INSY_7ScaleInELS11_0EEES12_EEEEEENSJ_ISC_NS5_IJSN_SN_SN_EEEEENS5_IJNS4_10UnderscoreES17_S17_EEEEENS5_IJNS4_13SM90_TMA_LOADENS4_9TiledCopyINS4_9Copy_AtomIJNS4_25SM80_CP_ASYNC_CACHEALWAYSINS_9uint128_tES1E_EEfEEENSJ_INS5_IJSF_NSA_ILi4EEEEEENS5_IJS1H_SB_EEEEENS5_IJSE_EEEEEEEENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi8EEENSJ_INS5_IJNSA_ILi8EEESE_EEENS5_IJSE_SB_EEEEEEEvNS4_8identityENS5_IJS1A_NS1B_INS1C_IJNS1D_IjjEEfEEENSJ_INS5_IJSF_SB_EEENS5_IJSB_SN_EEEEENS5_IJSF_EEEEEEEES1X_vS1Y_EENS_8epilogue10collective18CollectiveEpilogueINS28_23Sm100TmaWarpSpecializedILi1ELi1ELi32ELb0ELb1EEEJSG_NS5_IJNSJ_ISE_SB_EENSJ_ISF_SB_EEEEEvNS5_IJSB_llEEENS_10bfloat16_tES2G_NS28_6fusion15FusionCallbacksIS2C_NS2I_17LinearCombinationIS2H_fvfLNS_15FloatRoundStyleE2EEESG_S2F_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b4xES1A_NS1O_IS1Q_NS1R_ILi16EEENSJ_INS5_IJNSA_ILi64EEES1T_EEENS5_IJSB_S2T_EEEEEEENS4_17SM75_U16x8_LDSM_TENS4_14SM90_TMA_STOREES2X_NS4_17SM90_U16x8_STSM_TENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEEvvEEEEvNT_6ParamsE",
+      "reached_symbol_sha256": "04b7cadc0c274ca18072c21ea3b360fbd9400b9aae5c4681033fe3b63540d014",
+      "resources": {
+        "dynamic_shared_bytes": 223232,
+        "local_bytes": 0,
+        "max_active_blocks_per_sm": 1,
+        "registers": 168,
+        "stack_bytes": 0,
+        "static_shared_bytes": 1024
+      },
+      "sass": {
+        "TMEM_mentions": 2,
+        "UTCCP": 0,
+        "UTCQMMA_2CTA": 0,
+        "UTCQMMA_explicit_1CTA": 0,
+        "UTCQMMA_one_CTA": 4,
+        "UTCQMMA_plain_one_CTA_encoding": 4,
+        "UTMALDG": 4,
+        "UTMASTG": 2
+      },
+      "source_artifacts": {
+        "graph": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/m32_128x32.leaf_cuda_graph_v2.json",
+          "sha256": "4449c18591c82580f807f319054ccb38bbfba26465e855ea74c2f2c29f510c22"
+        },
+        "manifest": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m32_128x32/build_manifest.json",
+          "sha256": "20d8b083d24924b9462815e6bbab070de3e693ac459ff70876a494b9d452e326"
+        },
+        "nvdisasm": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m32_128x32/nvdisasm.txt",
+          "sha256": "85515afedb521e28bb44c62e0b45fd0f44018ead62562bacbbd6ee9b1e385f89"
+        },
+        "probe": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/m32_128x32.probe_v2.json",
+          "sha256": "eb9191ae7c256c78e5c47f91b9a4c4f047695e572fe0d6668374b9d2454a2602"
+        },
+        "ptx": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m32_128x32/ptx.txt",
+          "sha256": "ceacecc7c469aaedeb6be7315b97cb6e56cd97ca2fedcd937be3fc1e388fea22"
+        },
+        "resources": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m32_128x32/resource_usage.txt",
+          "sha256": "ed0c10de52ca0c70c96b48e43c96a789baf4d75459e9f9a3fa54cf481a94e03a"
+        },
+        "sass": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/topology/m32_128x32/sass.txt",
+          "sha256": "dfee68455cd8b2e127e60d92fa0f33bb3af651bfa29802ca37bba9328e9d3ac6"
+        }
+      },
+      "variant": "m32_128x32"
+    }
+  }
+}

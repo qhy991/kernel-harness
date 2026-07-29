@@ -137,7 +137,11 @@ def _add_decode_bucket(m: int) -> None:
             notes,
             (
                 ("eager", "cuda_graph")
-                if base == "linear_attn_o_decode"
+                if base
+                in {
+                    "linear_attn_o_decode",
+                    "linear_indexer_wq_b_decode",
+                }
                 else ("eager",)
             ),
         )

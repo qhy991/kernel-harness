@@ -1,0 +1,222 @@
+Entering DeepGEMM JIT Pre-Compile session. It may take a long time (typically 10-20 mins) if you have not run `sglang.compile_deep_gemm`. It is recommended to run `sglang.compile_deep_gemm` with same args as `sglang.launch_server` for pre-compilation to reduce the overhead if you have not run it before. For example: `python3 -m sglang.compile_deep_gemm --model deepseek-ai/DeepSeek-V3 --tp 8 --trust-remote-code`
+DeepGEMM warmup:   0%|          | 0/16384 [00:00<?, ?it/s]DeepGEMM warmup:   7%|▋         | 1196/16384 [00:00<00:01, 11959.16it/s]DeepGEMM warmup:  16%|█▋        | 2687/16384 [00:00<00:01, 13691.43it/s]DeepGEMM warmup:  26%|██▌       | 4195/16384 [00:00<00:00, 14321.72it/s]DeepGEMM warmup:  35%|███▍      | 5680/16384 [00:00<00:00, 14527.21it/s]DeepGEMM warmup:  44%|████▍     | 7196/16384 [00:00<00:00, 14754.14it/s]DeepGEMM warmup:  53%|█████▎    | 8672/16384 [00:00<00:00, 14501.51it/s]DeepGEMM warmup:  62%|██████▏   | 10123/16384 [00:00<00:00, 13292.58it/s]DeepGEMM warmup:  70%|███████   | 11470/16384 [00:00<00:00, 12074.77it/s]DeepGEMM warmup:  78%|███████▊  | 12705/16384 [00:01<00:00, 11034.48it/s]DeepGEMM warmup:  84%|████████▍ | 13837/16384 [00:01<00:00, 10244.78it/s]DeepGEMM warmup:  91%|█████████ | 14885/16384 [00:01<00:00, 9500.70it/s] DeepGEMM warmup:  97%|█████████▋| 15854/16384 [00:01<00:00, 8921.85it/s]DeepGEMM warmup: 100%|██████████| 16384/16384 [00:01<00:00, 11136.09it/s]
+{
+  "abi": {
+    "activation": {
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        32,
+        2048
+      ],
+      "stride": [
+        2048,
+        1
+      ]
+    },
+    "activation_scale": {
+      "dtype": "torch.int32",
+      "shape": [
+        32,
+        4
+      ],
+      "stride": [
+        1,
+        32
+      ]
+    },
+    "output": {
+      "dtype": "torch.bfloat16",
+      "shape": [
+        32,
+        4096
+      ],
+      "stride": [
+        4096,
+        1
+      ]
+    },
+    "weight": {
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        4096,
+        2048
+      ],
+      "stride": [
+        2048,
+        1
+      ]
+    },
+    "weight_scale": {
+      "dtype": "torch.int32",
+      "shape": [
+        4096,
+        4
+      ],
+      "stride": [
+        1,
+        4096
+      ]
+    }
+  },
+  "accounting": {
+    "candidate": {
+      "api": "callable_v1",
+      "by_phase": {
+        "probe_candidate": {
+          "candidate_fallbacks": 0,
+          "candidate_hits": 1,
+          "candidate_reference_delegations": 0,
+          "candidate_trusted_config_calls": 0,
+          "reference_calls": 0
+        },
+        "probe_stock": {
+          "candidate_fallbacks": 0,
+          "candidate_hits": 0,
+          "candidate_reference_delegations": 0,
+          "candidate_trusted_config_calls": 0,
+          "reference_calls": 1
+        }
+      },
+      "declared_fallback": false,
+      "fallback_count": 0,
+      "hit_count": 1,
+      "identity": "task10-cutlass-m32_128x32-c9071b68eda2",
+      "identity_control": false,
+      "reference_delegations": 0,
+      "trusted_config_call_count": 0
+    },
+    "reference": {
+      "call_count": 1,
+      "identity": "SGLANG_GLM52_OPT=0 production path"
+    }
+  },
+  "candidate": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/profile/indexer-wq-b-decode-one-sm-20260729/candidates/cutlass_packed_candidate.py",
+  "candidate_sha256": "4e4081459851432fdd954c1d39b9114e3e533b105e31e1b810dcc3afa6f5b9f8",
+  "correctness": {
+    "input_immutable": {
+      "weight_fp8": true,
+      "weight_scale": true,
+      "x_fp8": true,
+      "x_scale": true
+    },
+    "input_pointers_stable": true,
+    "poisoned_output_fully_overwritten": true,
+    "poisoned_output_pointer_stable": true,
+    "stock_candidate_tolerance_pass": true
+  },
+  "extension_hits": 1,
+  "launch": {
+    "block_x": 384,
+    "block_y": 1,
+    "block_z": 1,
+    "bucket_m": 32,
+    "cluster_x": 1,
+    "cluster_y": 1,
+    "cluster_z": 1,
+    "cta_tile_k": 128,
+    "cta_tile_m": 128,
+    "cta_tile_n": 32,
+    "dynamic_shared_memory_bytes": 223232,
+    "grid_x": 1,
+    "grid_y": 32,
+    "grid_z": 1,
+    "logical_k": 2048,
+    "logical_m": 4096,
+    "logical_n": 32,
+    "mainloop_stages": 10,
+    "max_active_blocks_per_sm": 1,
+    "mma_cta_group": 1,
+    "tile_k": 128,
+    "tile_m": 128,
+    "tile_n": 32,
+    "workspace_bytes": 0
+  },
+  "launch_fields": [
+    "bucket_m",
+    "tile_m",
+    "tile_n",
+    "tile_k",
+    "cluster_x",
+    "cluster_y",
+    "cluster_z",
+    "grid_x",
+    "grid_y",
+    "grid_z",
+    "block_x",
+    "block_y",
+    "block_z",
+    "dynamic_shared_memory_bytes",
+    "mainloop_stages",
+    "workspace_bytes",
+    "max_active_blocks_per_sm",
+    "mma_cta_group",
+    "cta_tile_m",
+    "cta_tile_n",
+    "cta_tile_k",
+    "logical_m",
+    "logical_n",
+    "logical_k"
+  ],
+  "manifest": {
+    "bucket_m": 32,
+    "cuda_arch_list": "10.0a+PTX",
+    "cutlass_head_tree": "6a2fa238c1fee9ecd3d37881f5841566a4a754ab",
+    "cutlass_patched_header_sha256": "d582501ca3fd8000a85b5bb0d1f393dd2c6987b93963922a0024d06f30cc5931",
+    "cutlass_revision": "f3fde58372d33e9a5650ba7b80fc48b3b49d40c8",
+    "cutlass_root": "/home/qinhaiyan/glm52-v2-goal-runs/cache/10_indexer_wq_b_decode/cutlass_build/source/cutlass",
+    "module_name": "task10_cutlass_m32_128x32",
+    "schema": "glm52-task10-cutlass-build-v1",
+    "shared_object": "/home/qinhaiyan/glm52-v2-goal-runs/cache/10_indexer_wq_b_decode/cutlass_build/build/m32_128x32/task10_cutlass_m32_128x32.so",
+    "shared_object_sha256": "c9071b68eda2de5a4ffeac59e7039f236ad66badda6fc868ea01f1252fc103cb",
+    "sources": {
+      "/home/qinhaiyan/glm52-v2-goal-runs/cache/10_indexer_wq_b_decode/cutlass_build/source/cutlass/include/cutlass/gemm/collective/sm100_mma_warpspecialized_blockwise_scaling.hpp": "d582501ca3fd8000a85b5bb0d1f393dd2c6987b93963922a0024d06f30cc5931",
+      "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/profile/indexer-wq-b-decode-one-sm-20260729/candidates/cutlass_packed/binding.cpp": "9f39b745bc05793394fac91db1b1d6b07318aead2b4e3c387770960326142baf",
+      "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/profile/indexer-wq-b-decode-one-sm-20260729/candidates/cutlass_packed/build_variant.py": "78ffe5e77ae2b68f12036c1dd6295b7816c8246540e8c8895b89830888b720fa",
+      "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/profile/indexer-wq-b-decode-one-sm-20260729/candidates/cutlass_packed/cutlass_packed_gemm.cu": "2f93f17734dd10d2689af6db3ffba378ba1f2520608dc663d9a6fde367a5c953",
+      "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/profile/indexer-wq-b-decode-one-sm-20260729/candidates/cutlass_packed/packed_ue8m0_cutlass_4_2_1.patch": "f3813347b2ab2281597d0304793e69f2da25672a057cfe152027b6e5b1af1810"
+    },
+    "tile_m": 128,
+    "tile_n": 32,
+    "topology_intent": {
+      "cluster": [
+        1,
+        1,
+        1
+      ],
+      "direct_output_layout": "column-major D aliases caller BF16 [M,4096]",
+      "logical_problem": [
+        4096,
+        32,
+        2048
+      ],
+      "mma_cta_group": 1,
+      "scale_adapter_launches": 0
+    },
+    "variant": "m32_128x32"
+  },
+  "manifest_path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/compile_feasibility/manifests/m32_128x32.json",
+  "manifest_sha256": "20d8b083d24924b9462815e6bbab070de3e693ac459ff70876a494b9d452e326",
+  "one_sm_source_contract": {
+    "cluster": [
+      1,
+      1,
+      1
+    ],
+    "logical_problem": [
+      4096,
+      32,
+      2048
+    ],
+    "mma_cta_group": 1,
+    "scale_adapter_launches": 0,
+    "workspace_bytes": 0
+  },
+  "schema": "glm52-task10-cutlass-probe-v1",
+  "status": "PASS",
+  "stream": {
+    "default_stream": 0,
+    "launch_stream": 101267601877088,
+    "non_default": true
+  },
+  "workload": "linear_indexer_wq_b_decode_m32"
+}

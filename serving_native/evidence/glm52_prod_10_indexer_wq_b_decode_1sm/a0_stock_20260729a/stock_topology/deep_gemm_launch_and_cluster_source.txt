@@ -1,0 +1,304 @@
+    35	        CUtensorMap tensor_map_cd;
+    36	
+    37	        // GLM-5.2 fused UE8M0 scale pack (opt-in). When set, the kernel builds the
+    38	        // SF smem from these raw f32 scale operands instead of TMA-loading a
+    39	        // pre-packed tensor, removing the separate scale-pack kernel launch.
+    40	        bool fuse_scale_pack = false;
+    41	        const float* sfa_raw = nullptr;
+    42	        const float* sfb_raw = nullptr;
+    43	        int sfa_s0 = 0, sfa_s1 = 0, sfb_s0 = 0, sfb_s1 = 0;
+    44	        // Opt-in span phase-decomposition probe (8 u64 slots per CTA; nullptr in production).
+    45	        unsigned long long* prof = nullptr;
+    46	    };
+    47	
+    48	    static std::string generate_impl(const Args& args) {
+    49	        // TODO: rename files
+    50	        return fmt::format(R"(
+    51	#include <deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh>
+    52	
+    53	using namespace deep_gemm;
+    54	
+    55	static void __instantiate_kernel() {{
+    56	    auto ptr = reinterpret_cast<void*>(&sm100_fp8_fp4_gemm_1d1d_impl<
+    57	        {}, {}, {},
+    58	        {}, {},
+    59	        {}, {}, {},
+    60	        {}, {}, {},
+    61	        {},
+    62	        {}, {}, {},
+    63	        {},
+    64	        {}, {},
+    65	        {}, {},
+    66	        {},
+    67	        {},
+    68	        {},
+    69	        {}, {}, {}, {},
+    70	        {}, {}, {},
+    71	        {}
+    72	    >);
+    73	}};
+    74	)",
+    75	        to_string(args.gemm_desc.major_a), to_string(args.gemm_desc.major_b),
+    76	        args.gran_k_a, args.gran_k_b, args.k_alignment,
+    77	        get_compiled_dim(args.gemm_desc.m, 'm', args.gemm_desc.compiled_dims),
+    78	        get_compiled_dim(args.gemm_desc.n, 'n', args.gemm_desc.compiled_dims),
+    79	        get_compiled_dim(args.gemm_desc.k, 'k', args.gemm_desc.compiled_dims),
+    80	        args.gemm_config.layout.block_m, args.gemm_config.layout.block_n, args.gemm_config.layout.block_k,
+    81	        args.gemm_desc.num_groups,
+    82	        args.gemm_config.storage_config.swizzle_a_mode, args.gemm_config.storage_config.swizzle_b_mode, args.gemm_config.storage_config.swizzle_cd_mode,
+    83	        args.gemm_config.pipeline_config.num_stages,
+    84	        args.gemm_config.launch_config.num_non_epilogue_threads, args.gemm_config.launch_config.num_epilogue_threads,
+    85	        args.gemm_config.layout.get_cluster_size(), args.gemm_config.layout.cluster_n > 1,
+    86	        args.gemm_config.launch_config.num_sms,
+    87	        args.gemm_config.layout.swap_ab, args.gemm_desc.ensure_zero_padding,
+    88	        to_string(args.gemm_desc.gemm_type), args.gemm_desc.with_accumulation, (args.fuse_scale_pack ? "true" : "false"), (args.prof != nullptr ? "true" : "false"),
+    89	        to_string(args.gemm_desc.a_dtype), to_string(args.gemm_desc.b_dtype), to_string(args.gemm_desc.cd_dtype),
+    90	        get_default_epilogue_type(args.epilogue_type));
+    91	    }
+    92	
+    93	    static void launch_impl(const KernelHandle& kernel, const LaunchConfigHandle& config, Args args) {
+    94	        // TODO: optimize `args` copy
+    95	        DG_CUDA_UNIFIED_CHECK(launch_kernel(kernel, config,
+    96	            args.grouped_layout, args.gemm_desc.m, args.gemm_desc.n, args.gemm_desc.k,
+    97	            args.tensor_map_a, args.tensor_map_b,
+    98	            args.tensor_map_sfa, args.tensor_map_sfb,
+    99	            args.tensor_map_cd,
+   100	            args.sfa_raw, args.sfb_raw, args.sfa_s0, args.sfa_s1, args.sfb_s0, args.sfb_s1,
+   101	            args.prof));
+   102	    }
+   103	};
+   104	
+   105	static void sm100_fp8_fp4_gemm_1d1d(const torch::Tensor& a, const torch::Tensor& sfa,
+   106	                                    const torch::Tensor& b, const torch::Tensor& sfb,
+   107	                                    const std::optional<torch::Tensor>& c,
+   108	                                    const torch::Tensor& d,
+   109	                                    const int& m, const int& n, const int& k,
+   110	                                    const int& gran_k_a, const int& gran_k_b,
+   111	                                    const cute::UMMA::Major& major_a, const cute::UMMA::Major& major_b,
+   112	                                    const std::string& compiled_dims,
+   113	                                    const std::optional<std::string>& epilogue_type = std::nullopt,
+   114	                                    const bool& fuse_scale_pack = false,
+   115	                                    unsigned long long* prof = nullptr) {
+   116	    const auto desc = GemmDesc {
+   117	        .gemm_type = GemmType::Normal,
+   118	        .kernel_type = KernelType::Kernel1D1D,
+   119	        .m = m, .n = n, .k = k, .num_groups = 1,
+   120	        .a_dtype = a.scalar_type(), .b_dtype = b.scalar_type(),
+   121	        .cd_dtype = d.scalar_type(),
+   122	        .major_a = major_a, .major_b = major_b,
+   123	        .with_accumulation = c.has_value(),
+   124	        .num_sms = device_runtime->get_num_sms(),
+   125	        .tc_util = device_runtime->get_tc_util(),
+   126	        .compiled_dims = compiled_dims
+   127	    };
+   128	    const auto config = get_best_config<SM100ArchSpec>(desc);
+   129	
+   130	    const auto cd = c.value_or(d);
+   131	    const auto tensor_map_a = make_tma_a_desc(major_a, a, m, k,
+   132	                                              config.storage_config.load_block_m,
+   133	                                              config.layout.block_k,
+   134	                                              static_cast<int>(a.stride(get_non_contiguous_dim(major_a))), 1,
+   135	                                              config.storage_config.swizzle_a_mode);
+   136	    const auto tensor_map_b = make_tma_b_desc(major_b, b, n, k,
+   137	                                              config.storage_config.load_block_n,
+   138	                                              config.layout.block_k,
+   139	                                              static_cast<int>(b.stride(get_non_contiguous_dim(major_b))), 1,
+   140	                                              config.storage_config.swizzle_b_mode);
+   141	    const auto tensor_map_cd = make_tma_cd_desc(d, m, static_cast<int>(d.size(-1)),
+   142	                                                config.storage_config.store_block_m,
+   143	                                                config.storage_config.store_block_n,
+   144	                                                static_cast<int>(d.stride(-2)), 1,
+   145	                                                config.storage_config.swizzle_cd_mode);
+   146	    // GLM-5.2 fused scale pack: bypass the pre-packed SF TMA descriptors and hand
+   147	    // the kernel the raw f32 SF operands (packed on-device). The SF tensor maps are
+   148	    // unused in this path (guarded in the kernel), so reuse `tensor_map_a` as a valid
+   149	    // placeholder to keep the descriptor argument well-formed.
+   150	    const auto tensor_map_sfa = fuse_scale_pack ? tensor_map_a
+   151	        : make_tma_sf_desc(cute::UMMA::Major::MN, sfa, m, k, config.layout.block_m, gran_k_a, 1, 0);
+   152	    const auto tensor_map_sfb = fuse_scale_pack ? tensor_map_a
+   153	        : make_tma_sf_desc(cute::UMMA::Major::MN, sfb, n, k, config.layout.block_n, gran_k_b, 1, 0);
+   154	
+   155	    // Launch
+   156	    const SM100FP8FP4Gemm1D1DRuntime::Args args = {
+   157	        .gemm_desc = desc,
+   158	        .gemm_config = config,
+   159	        .launch_args = LaunchArgs(config.launch_config.num_sms, config.launch_config.num_threads,
+   160	                                  config.pipeline_config.smem_size,
+   161	                                  config.layout.get_cluster_size()),
+   162	        .epilogue_type = epilogue_type,
+   163	        .gran_k_a = gran_k_a,
+   164	        .gran_k_b = gran_k_b,
+   165	        // NOTES: `k_alignment` is only used by k-grouped psum, dummy here
+   166	        .k_alignment = gran_k_a,
+   167	        .grouped_layout = nullptr,
+   168	        .tensor_map_a = tensor_map_a,
+   169	        .tensor_map_b = tensor_map_b,
+   170	        .tensor_map_sfa = tensor_map_sfa,
+   171	        .tensor_map_sfb = tensor_map_sfb,
+   172	        .tensor_map_cd = tensor_map_cd,
+   173	        .fuse_scale_pack = fuse_scale_pack,
+   174	        .sfa_raw = fuse_scale_pack ? sfa.data_ptr<float>() : nullptr,
+   175	        .sfb_raw = fuse_scale_pack ? sfb.data_ptr<float>() : nullptr,
+   176	        .sfa_s0 = fuse_scale_pack ? static_cast<int>(sfa.stride(0)) : 0,
+   177	        .sfa_s1 = fuse_scale_pack ? static_cast<int>(sfa.stride(1)) : 0,
+   178	        .sfb_s0 = fuse_scale_pack ? static_cast<int>(sfb.stride(0)) : 0,
+   179	        .sfb_s1 = fuse_scale_pack ? static_cast<int>(sfb.stride(1)) : 0,
+   180	        .prof = prof
+    65	    if (library_opt != nullptr)
+    66	        *library_opt = library;
+    67	    return kernel;
+    68	}
+    69	
+    70	static void unload_library(const LibraryHandle& library) {
+    71	    const auto error = cudaLibraryUnload(library);
+    72	    DG_HOST_ASSERT(error == cudaSuccess or error == cudaErrorCudartUnloading);
+    73	}
+    74	
+    75	static LaunchConfigHandle construct_launch_config(const KernelHandle& kernel,
+    76	                                                  const cudaStream_t& stream, const int& smem_size,
+    77	                                                  const dim3& grid_dim, const dim3& block_dim, const int& cluster_dim, const bool& enable_pdl) {
+    78	    if (smem_size > 0)
+    79	        DG_CUDA_RUNTIME_CHECK(cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem_size));
+    80	
+    81	    LaunchConfigHandle config;
+    82	    config.gridDim = grid_dim;
+    83	    config.blockDim = block_dim;
+    84	    config.dynamicSmemBytes = smem_size;
+    85	    config.stream = stream;
+    86	
+    87	    // Create attributes
+    88	    // NOTES: must use `static` or the `attr` will be deconstructed
+    89	    static LaunchAttrHandle attrs[2];
+    90	    config.numAttrs = 0;
+    91	    config.attrs = attrs;
+    92	
+    93	    // Cluster size
+    94	    if (cluster_dim > 1) {
+    95	        auto& attr = attrs[config.numAttrs ++];
+    96	        attr.id = cudaLaunchAttributeClusterDimension;
+    97	        attr.val.clusterDim = {static_cast<unsigned>(cluster_dim), 1, 1};
+    98	    }
+    99	
+   100	    // Dependent kernel launch
+   101	    if (enable_pdl) {
+   102	        auto& attr = attrs[config.numAttrs ++];
+   103	        attr.id = cudaLaunchAttributeProgrammaticStreamSerialization;
+   104	        attr.val.programmaticStreamSerializationAllowed = 1;
+   105	    }
+   106	
+   107	    return config;
+   108	}
+   109	
+   110	template<typename... ActTypes>
+   111	static auto launch_kernel(const KernelHandle& kernel, const LaunchConfigHandle& config, ActTypes&&... args) {
+   112	    void *ptr_args[] = { &args... };
+   113	    return cudaLaunchKernelExC(&config, kernel, ptr_args);
+   114	}
+   115	
+   116	#else
+   117	
+   118	// Use CUDA driver API
+   119	using KernelHandle = CUfunction;
+   120	using LaunchConfigHandle = CUlaunchConfig;
+   121	using LaunchAttrHandle = CUlaunchAttribute;
+   122	
+   123	// `cuLibraryEnumerateKernels` is supported since CUDA Driver API 12.4
+   124	#if CUDA_VERSION >= 12040
+   125	    #define DG_JIT_USE_LIBRARY_ENUM_KERNELS
+   126	    DECL_LAZY_CUDA_DRIVER_FUNCTION(cuLibraryGetKernelCount);
+   127	    DECL_LAZY_CUDA_DRIVER_FUNCTION(cuLibraryEnumerateKernels);
+   128	    using LibraryHandle = CUlibrary;
+   129	#else
+   130	    using LibraryHandle = CUmodule;
+   131	#endif
+   132	
+   133	#define DG_CUDA_UNIFIED_CHECK DG_CUDA_DRIVER_CHECK
+   134	
+   135	static KernelHandle load_kernel(const std::filesystem::path& cubin_path, const std::string& func_name,
+   136	                                LibraryHandle *library_opt = nullptr) {
+   137	    LibraryHandle library;
+   138	    KernelHandle kernel;
+   139	
+   140	#ifdef DG_JIT_USE_LIBRARY_ENUM_KERNELS
+   141	    DG_CUDA_DRIVER_CHECK(lazy_cuLibraryLoadFromFile(&library, cubin_path.c_str(), nullptr, nullptr, 0, nullptr, nullptr, 0));
+   142	    unsigned int num_kernels;
+   143	    DG_CUDA_DRIVER_CHECK(lazy_cuLibraryGetKernelCount(&num_kernels, library));
+   144	    if (num_kernels != 1) {
+   145	        const auto dir_path = cubin_path.parent_path();
+   146	        printf("Corrupted JIT cache directory (expected 1 kernel, found %u): %s, "
+   147	               "please run `rm -rf %s` and restart your task.\n",
+   148	               num_kernels, dir_path.c_str(), dir_path.c_str());
+   149	        DG_HOST_ASSERT(false and "Corrupted JIT cache directory");
+   150	    }
+   151	
+   152	    CUkernel cu_kernel;
+   153	    DG_CUDA_DRIVER_CHECK(lazy_cuLibraryEnumerateKernels(&cu_kernel, 1, library));
+   154	    DG_CUDA_DRIVER_CHECK(lazy_cuKernelGetFunction(&kernel, cu_kernel));
+   155	#else
+   156	    DG_CUDA_DRIVER_CHECK(lazy_cuModuleLoad(&library, cubin_path.c_str()));
+   157	    DG_CUDA_DRIVER_CHECK(lazy_cuModuleGetFunction(&kernel, library, func_name.c_str()));
+   158	#endif
+   159	
+   160	    if (library_opt != nullptr)
+   161	        *library_opt = library;
+   162	    return kernel;
+   163	}
+   164	
+   165	static void unload_library(const LibraryHandle& library) {
+   166	#ifdef DG_JIT_USE_LIBRARY_ENUM_KERNELS
+   167	    const auto error = lazy_cuLibraryUnload(library);
+   168	#else
+   169	    const auto error = lazy_cuModuleUnload(library);
+   170	#endif
+   171	    DG_HOST_ASSERT(error == CUDA_SUCCESS or error == CUDA_ERROR_DEINITIALIZED);
+   172	}
+   173	
+   174	static LaunchConfigHandle construct_launch_config(const KernelHandle& kernel,
+   175	                                                 const cudaStream_t& stream, const int& smem_size,
+   176	                                                 const dim3& grid_dim, const dim3& block_dim, const int& cluster_dim, const bool& enable_pdl) {
+   177	    if (smem_size > 0)
+   178	        DG_CUDA_DRIVER_CHECK(lazy_cuFuncSetAttribute(kernel, CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES, smem_size));
+   179	
+   180	    LaunchConfigHandle config;
+   181	    config.gridDimX = grid_dim.x;
+   182	    config.gridDimY = grid_dim.y;
+   183	    config.gridDimZ = grid_dim.z;
+   184	    config.blockDimX = block_dim.x;
+   185	    config.blockDimY = block_dim.y;
+   186	    config.blockDimZ = block_dim.z;
+   187	    config.sharedMemBytes = smem_size;
+   188	    config.hStream = stream;
+   189	    
+   190	    // Create attributes
+   191	    // NOTES: must use `static` or the `attr` will be deconstructed
+   192	    static LaunchAttrHandle attrs[2];
+   193	    config.numAttrs = 0;
+   194	    config.attrs = attrs;
+   195	
+   196	    // Cluster size
+   197	    if (cluster_dim > 1) {
+   198	        auto& attr = attrs[config.numAttrs ++];
+   199	        attr.id = CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION;
+   200	        attr.value.clusterDim.x = static_cast<unsigned>(cluster_dim);
+   201	        attr.value.clusterDim.y = 1;
+   202	        attr.value.clusterDim.z = 1;
+   203	    }
+   204	
+   205	    // Dependent kernel launch
+   206	    if (enable_pdl) {
+   207	        auto& attr = attrs[config.numAttrs ++];
+   208	        attr.id = CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_STREAM_SERIALIZATION;
+   209	        attr.value.programmaticStreamSerializationAllowed = 1;
+   210	    }
+   211	
+   212	    return config;
+   213	}
+   214	
+   215	template<typename... ActTypes>
+   216	static auto launch_kernel(const KernelHandle& kernel, const LaunchConfigHandle& config, ActTypes&&... args) {
+   217	    void *ptr_args[] = { &args... };
+   218	    return lazy_cuLaunchKernelEx(&config, kernel, ptr_args, nullptr);
+   219	}
+   220	#endif
+   221	
+   222	} // namespace deep_gemm

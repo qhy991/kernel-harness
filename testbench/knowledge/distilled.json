@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -77,6 +77,82 @@
         "Correctness passed, but repeat-3 regressed/noised out: geomean speedup 1.002 and conservative min speedup 0.8679. Keep routing_method_type=2 for this task."
       ],
       "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::native-scale-and-profiler-refinement-gates",
+      "bottleneck": "synchronization",
+      "technique": "native-scale-and-profiler-refinement-gates",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer Q Up-Projection"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "No bucket produced a fully correct, stable B1 graph result within the plan's eligibility margin, and profiling did not isolate software scale application or another allowed tractable mechanism."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::cutlass-swap-ab-packed-scale-one-sm",
+      "bottleneck": "synchronization",
+      "technique": "cutlass-swap-ab-packed-scale-one-sm",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer Q Up-Projection"
+      ],
+      "outcomes": [
+        "incorrect"
+      ],
+      "whys": [
+        "The M16 kernel passes the leaf tolerance but changes immediate prepared-query FP8 bytes and downstream scores, while its graph replay also regresses."
+      ],
+      "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::cutlass-logical-n32-one-sm",
+      "bottleneck": "synchronization",
+      "technique": "cutlass-logical-n32-one-sm",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer Q Up-Projection"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Despite exact leaf-to-score values, every required graph estimator regresses and the ordered top-k stability contract remains unsatisfied."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::cutlass-256m-tile-feasibility",
+      "bottleneck": "synchronization",
+      "technique": "cutlass-256m-tile-feasibility",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer Q Up-Projection"
+      ],
+      "outcomes": [
+        "error"
+      ],
+      "whys": [
+        "CUTLASS rejects M256 for the selected one-CTA UMMA atom, so widening the tile would violate rather than improve the genuine one-SM design."
+      ],
+      "suggested_owner": "typed-boundary|diagnostic",
       "promoted": false,
       "recurring": false
     },

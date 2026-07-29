@@ -1,0 +1,3815 @@
+{
+  "buckets": [
+    {
+      "eager": {
+        "apply": {
+          "mismatch_summary": {
+            "kind": "tensor",
+            "mismatch_count": 0,
+            "numel": 65536
+          },
+          "output": {
+            "finite": true,
+            "sha256": "b1c502bb258603380f0acfddfc4cd4c6818661a5c0f757cf20a89c3892a734fb",
+            "tensor": {
+              "contiguous": true,
+              "data_ptr": 130493140180992,
+              "device": "cuda:0",
+              "dtype": "torch.bfloat16",
+              "shape": [
+                16,
+                4096
+              ],
+              "storage_offset": 0,
+              "stride": [
+                4096,
+                1
+              ]
+            }
+          },
+          "repeat_exact": true,
+          "route_trace": []
+        },
+        "compute_q": {
+          "mismatch_summary": [
+            {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 65536
+            },
+            {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 512
+            }
+          ],
+          "output": [
+            {
+              "finite": true,
+              "sha256": "603aa2d167999bb69f1162ddc7878fe582ecf30c0a7bf4e00dec647895a84548",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493943036416,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  16,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "a8ca7ef9c5f0c8c4d82e3470030d20975a3653a617315d68b5c837dbad080515",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941287424,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "repeat_exact": true,
+          "route_trace": []
+        },
+        "full_multi_stream": {
+          "mismatch_summary": {
+            "compressor_marker": {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 16
+            },
+            "sparse_page_indices": {
+              "first_index": [
+                0,
+                0
+              ],
+              "first_left": 1544,
+              "first_right": 1920,
+              "kind": "tensor",
+              "mismatch_count": 5819,
+              "numel": 8192
+            }
+          },
+          "output": {
+            "compressor_marker": {
+              "finite": true,
+              "sha256": "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941285376,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  1
+                ]
+              }
+            },
+            "sparse_page_indices": {
+              "finite": null,
+              "sha256": "cbee06a03297fd208c19afef5391c1fe17c1377f887ece2d24c6867396d6eeae",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941295616,
+                "device": "cuda:0",
+                "dtype": "torch.int32",
+                "shape": [
+                  16,
+                  512
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  512,
+                  1
+                ]
+              }
+            }
+          },
+          "repeat_exact": false,
+          "route_trace": [
+            {
+              "capture": false,
+              "layer_id": 3,
+              "stage": "forward_indexer_compressor_marker",
+              "stream": 0
+            }
+          ]
+        },
+        "full_normal": {
+          "mismatch_summary": {
+            "compressor_marker": {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 16
+            },
+            "sparse_page_indices": {
+              "first_index": [
+                0,
+                16
+              ],
+              "first_left": 1412,
+              "first_right": 1188,
+              "kind": "tensor",
+              "mismatch_count": 6265,
+              "numel": 8192
+            }
+          },
+          "output": {
+            "compressor_marker": {
+              "finite": true,
+              "sha256": "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941287424,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  1
+                ]
+              }
+            },
+            "sparse_page_indices": {
+              "finite": null,
+              "sha256": "0ea95564045c7442d318c469d0670092b0a6c1a6701c3e91c66ce6b450ad3658",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942905344,
+                "device": "cuda:0",
+                "dtype": "torch.int32",
+                "shape": [
+                  16,
+                  512
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  512,
+                  1
+                ]
+              }
+            }
+          },
+          "repeat_exact": false,
+          "route_trace": [
+            {
+              "capture": false,
+              "layer_id": 3,
+              "stage": "forward_indexer_compressor_marker",
+              "stream": 0
+            }
+          ]
+        },
+        "prepare_multi_stream": {
+          "mismatch_summary": [
+            {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 65536
+            },
+            {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 512
+            }
+          ],
+          "output": [
+            {
+              "finite": true,
+              "sha256": "603aa2d167999bb69f1162ddc7878fe582ecf30c0a7bf4e00dec647895a84548",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941295616,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  16,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "a8ca7ef9c5f0c8c4d82e3470030d20975a3653a617315d68b5c837dbad080515",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941285376,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "repeat_exact": true,
+          "route_trace": [
+            {
+              "capture": false,
+              "layer_id": 3,
+              "stage": "forward_indexer_compressor_marker",
+              "stream": 0
+            }
+          ]
+        },
+        "prepare_normal": {
+          "mismatch_summary": [
+            {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 65536
+            },
+            {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 512
+            }
+          ],
+          "output": [
+            {
+              "finite": true,
+              "sha256": "603aa2d167999bb69f1162ddc7878fe582ecf30c0a7bf4e00dec647895a84548",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942970880,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  16,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "a8ca7ef9c5f0c8c4d82e3470030d20975a3653a617315d68b5c837dbad080515",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941289472,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "repeat_exact": true,
+          "route_trace": [
+            {
+              "capture": false,
+              "layer_id": 3,
+              "stage": "forward_indexer_compressor_marker",
+              "stream": 0
+            }
+          ]
+        }
+      },
+      "graphs": {
+        "apply": {
+          "deterministic_replay_exact": true,
+          "first_output": {
+            "finite": true,
+            "sha256": "b1c502bb258603380f0acfddfc4cd4c6818661a5c0f757cf20a89c3892a734fb",
+            "tensor": {
+              "contiguous": true,
+              "data_ptr": 130493942905344,
+              "device": "cuda:0",
+              "dtype": "torch.bfloat16",
+              "shape": [
+                16,
+                4096
+              ],
+              "storage_offset": 0,
+              "stride": [
+                4096,
+                1
+              ]
+            }
+          },
+          "graph": {
+            "forbidden_nodes": [],
+            "kernel_identities": [
+              "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+            ],
+            "node_count": 2,
+            "node_type_counts": {
+              "CU_GRAPH_NODE_TYPE_KERNEL": 2
+            },
+            "nodes": [
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  16,
+                  1,
+                  1
+                ],
+                "index": 0,
+                "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 1,
+                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+                "shared_memory_bytes": 230188,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              }
+            ]
+          },
+          "non_default_stream": true,
+          "raw_graph_handle": 95250625036064,
+          "second_output": {
+            "finite": true,
+            "sha256": "b1c502bb258603380f0acfddfc4cd4c6818661a5c0f757cf20a89c3892a734fb",
+            "tensor": {
+              "contiguous": true,
+              "data_ptr": 130493140180992,
+              "device": "cuda:0",
+              "dtype": "torch.bfloat16",
+              "shape": [
+                16,
+                4096
+              ],
+              "storage_offset": 0,
+              "stride": [
+                4096,
+                1
+              ]
+            }
+          },
+          "stream": 95249856124240
+        },
+        "compute_q": {
+          "deterministic_replay_exact": true,
+          "first_output": [
+            {
+              "finite": true,
+              "sha256": "603aa2d167999bb69f1162ddc7878fe582ecf30c0a7bf4e00dec647895a84548",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942905344,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  16,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "a8ca7ef9c5f0c8c4d82e3470030d20975a3653a617315d68b5c837dbad080515",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941286400,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "graph": {
+            "forbidden_nodes": [],
+            "kernel_identities": [
+              "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE"
+            ],
+            "node_count": 3,
+            "node_type_counts": {
+              "CU_GRAPH_NODE_TYPE_KERNEL": 3
+            },
+            "nodes": [
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  16,
+                  1,
+                  1
+                ],
+                "index": 0,
+                "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 1,
+                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+                "shared_memory_bytes": 230188,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  128,
+                  1,
+                  1
+                ],
+                "index": 2,
+                "kernel": "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              }
+            ]
+          },
+          "non_default_stream": true,
+          "raw_graph_handle": 95250625063936,
+          "second_output": [
+            {
+              "finite": true,
+              "sha256": "603aa2d167999bb69f1162ddc7878fe582ecf30c0a7bf4e00dec647895a84548",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942970880,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  16,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "a8ca7ef9c5f0c8c4d82e3470030d20975a3653a617315d68b5c837dbad080515",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941288448,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "stream": 95249856886176
+        },
+        "full_multi_stream": {
+          "deterministic_replay_exact": false,
+          "first_output": {
+            "compressor_marker": {
+              "finite": true,
+              "sha256": "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941286400,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  1
+                ]
+              }
+            },
+            "sparse_page_indices": {
+              "finite": null,
+              "sha256": "9627a47ba3f19d987343a0ba813cd2d15618037aace01761703b3f64eb9336a1",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942905344,
+                "device": "cuda:0",
+                "dtype": "torch.int32",
+                "shape": [
+                  16,
+                  512
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  512,
+                  1
+                ]
+              }
+            }
+          },
+          "graph": {
+            "forbidden_nodes": [
+              {
+                "index": 1,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              }
+            ],
+            "kernel_identities": [
+              "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+              "nvjet_sm100_tst_64x16_64x16_1x1_h_bz_splitK_TNT",
+              "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+              "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+              "_ZN9deep_gemm22sm100_paged_mqa_logitsILb0ELj1ELj32ELj128ELj64ELb1ELb0ELj3ELj5ELj256ELj16ELj128ELj256EffLj2EEEvjjjPKjPT12_S2_S2_S2_14CUtensorMap_stS5_S5_S5_S5_",
+              "_ZN39_GLOBAL__N__59d94796_7_cuda_cu_d13a7bd116topk_main_kernelILb1ELi0EEEvNS_16TopKLaunchParamsE"
+            ],
+            "node_count": 9,
+            "node_type_counts": {
+              "CU_GRAPH_NODE_TYPE_KERNEL": 8,
+              "CU_GRAPH_NODE_TYPE_MEMCPY": 1
+            },
+            "nodes": [
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "index": 0,
+                "kernel": "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "index": 1,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  6,
+                  1,
+                  1
+                ],
+                "index": 2,
+                "kernel": "nvjet_sm100_tst_64x16_64x16_1x1_h_bz_splitK_TNT",
+                "shared_memory_bytes": 168320,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  32,
+                  16,
+                  1
+                ],
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "index": 3,
+                "kernel": "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  16,
+                  1,
+                  1
+                ],
+                "index": 4,
+                "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 5,
+                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+                "shared_memory_bytes": 230188,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  128,
+                  1,
+                  1
+                ],
+                "index": 6,
+                "kernel": "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  384,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 7,
+                "kernel": "_ZN9deep_gemm22sm100_paged_mqa_logitsILb0ELj1ELj32ELj128ELj64ELb1ELb0ELj3ELj5ELj256ELj16ELj128ELj256EffLj2EEEvjjjPKjPT12_S2_S2_S2_14CUtensorMap_stS5_S5_S5_S5_",
+                "shared_memory_bytes": 220672,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  1024,
+                  1,
+                  1
+                ],
+                "grid": [
+                  16,
+                  1,
+                  1
+                ],
+                "index": 8,
+                "kernel": "_ZN39_GLOBAL__N__59d94796_7_cuda_cu_d13a7bd116topk_main_kernelILb1ELi0EEEvNS_16TopKLaunchParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              }
+            ]
+          },
+          "non_default_stream": true,
+          "raw_graph_handle": 95250625395664,
+          "second_output": {
+            "compressor_marker": {
+              "finite": true,
+              "sha256": "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941286912,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  1
+                ]
+              }
+            },
+            "sparse_page_indices": {
+              "finite": null,
+              "sha256": "be63fd426fcf633264add03d72125d792628ecbfaefa795a58d4e9911372110c",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942938112,
+                "device": "cuda:0",
+                "dtype": "torch.int32",
+                "shape": [
+                  16,
+                  512
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  512,
+                  1
+                ]
+              }
+            }
+          },
+          "stream": 95249857525696
+        },
+        "full_normal": {
+          "deterministic_replay_exact": false,
+          "first_output": {
+            "compressor_marker": {
+              "finite": true,
+              "sha256": "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941286400,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  1
+                ]
+              }
+            },
+            "sparse_page_indices": {
+              "finite": null,
+              "sha256": "5b10079fbdbe277e21f3cc2a0be3a0b72b3f28981065037acee8e22e94a2f3d7",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942905344,
+                "device": "cuda:0",
+                "dtype": "torch.int32",
+                "shape": [
+                  16,
+                  512
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  512,
+                  1
+                ]
+              }
+            }
+          },
+          "graph": {
+            "forbidden_nodes": [
+              {
+                "index": 6,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              }
+            ],
+            "kernel_identities": [
+              "nvjet_sm100_tst_64x16_64x16_1x1_h_bz_splitK_TNT",
+              "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+              "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+              "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+              "_ZN9deep_gemm22sm100_paged_mqa_logitsILb0ELj1ELj32ELj128ELj64ELb1ELb0ELj3ELj5ELj256ELj16ELj128ELj256EffLj2EEEvjjjPKjPT12_S2_S2_S2_14CUtensorMap_stS5_S5_S5_S5_",
+              "_ZN39_GLOBAL__N__59d94796_7_cuda_cu_d13a7bd116topk_main_kernelILb1ELi0EEEvNS_16TopKLaunchParamsE"
+            ],
+            "node_count": 9,
+            "node_type_counts": {
+              "CU_GRAPH_NODE_TYPE_KERNEL": 8,
+              "CU_GRAPH_NODE_TYPE_MEMCPY": 1
+            },
+            "nodes": [
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  6,
+                  1,
+                  1
+                ],
+                "index": 0,
+                "kernel": "nvjet_sm100_tst_64x16_64x16_1x1_h_bz_splitK_TNT",
+                "shared_memory_bytes": 168320,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  32,
+                  16,
+                  1
+                ],
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "index": 1,
+                "kernel": "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  16,
+                  1,
+                  1
+                ],
+                "index": 2,
+                "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 3,
+                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+                "shared_memory_bytes": 230188,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  128,
+                  1,
+                  1
+                ],
+                "index": 4,
+                "kernel": "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "index": 5,
+                "kernel": "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "index": 6,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              },
+              {
+                "block": [
+                  384,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 7,
+                "kernel": "_ZN9deep_gemm22sm100_paged_mqa_logitsILb0ELj1ELj32ELj128ELj64ELb1ELb0ELj3ELj5ELj256ELj16ELj128ELj256EffLj2EEEvjjjPKjPT12_S2_S2_S2_14CUtensorMap_stS5_S5_S5_S5_",
+                "shared_memory_bytes": 220672,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  1024,
+                  1,
+                  1
+                ],
+                "grid": [
+                  16,
+                  1,
+                  1
+                ],
+                "index": 8,
+                "kernel": "_ZN39_GLOBAL__N__59d94796_7_cuda_cu_d13a7bd116topk_main_kernelILb1ELi0EEEvNS_16TopKLaunchParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              }
+            ]
+          },
+          "non_default_stream": true,
+          "raw_graph_handle": 95250625378064,
+          "second_output": {
+            "compressor_marker": {
+              "finite": true,
+              "sha256": "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941286912,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  1
+                ]
+              }
+            },
+            "sparse_page_indices": {
+              "finite": null,
+              "sha256": "bea1e33018309a6d1b5c82c5841357fcd63628cfdb4ebb0cf450cb76b218a88a",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942938112,
+                "device": "cuda:0",
+                "dtype": "torch.int32",
+                "shape": [
+                  16,
+                  512
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  512,
+                  1
+                ]
+              }
+            }
+          },
+          "stream": 95249858277168
+        },
+        "prepare_multi_stream": {
+          "deterministic_replay_exact": true,
+          "first_output": [
+            {
+              "finite": true,
+              "sha256": "603aa2d167999bb69f1162ddc7878fe582ecf30c0a7bf4e00dec647895a84548",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942905344,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  16,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "a8ca7ef9c5f0c8c4d82e3470030d20975a3653a617315d68b5c837dbad080515",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941286400,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "graph": {
+            "forbidden_nodes": [
+              {
+                "index": 1,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              }
+            ],
+            "kernel_identities": [
+              "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+              "nvjet_sm100_tst_64x16_64x16_1x1_h_bz_splitK_TNT",
+              "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+              "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE"
+            ],
+            "node_count": 7,
+            "node_type_counts": {
+              "CU_GRAPH_NODE_TYPE_KERNEL": 6,
+              "CU_GRAPH_NODE_TYPE_MEMCPY": 1
+            },
+            "nodes": [
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "index": 0,
+                "kernel": "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "index": 1,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  6,
+                  1,
+                  1
+                ],
+                "index": 2,
+                "kernel": "nvjet_sm100_tst_64x16_64x16_1x1_h_bz_splitK_TNT",
+                "shared_memory_bytes": 168320,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  32,
+                  16,
+                  1
+                ],
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "index": 3,
+                "kernel": "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  16,
+                  1,
+                  1
+                ],
+                "index": 4,
+                "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 5,
+                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+                "shared_memory_bytes": 230188,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  128,
+                  1,
+                  1
+                ],
+                "index": 6,
+                "kernel": "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              }
+            ]
+          },
+          "non_default_stream": true,
+          "raw_graph_handle": 95250625390960,
+          "second_output": [
+            {
+              "finite": true,
+              "sha256": "603aa2d167999bb69f1162ddc7878fe582ecf30c0a7bf4e00dec647895a84548",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942970880,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  16,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "a8ca7ef9c5f0c8c4d82e3470030d20975a3653a617315d68b5c837dbad080515",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941288448,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "stream": 95249858215584
+        },
+        "prepare_normal": {
+          "deterministic_replay_exact": true,
+          "first_output": [
+            {
+              "finite": true,
+              "sha256": "603aa2d167999bb69f1162ddc7878fe582ecf30c0a7bf4e00dec647895a84548",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942905344,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  16,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "a8ca7ef9c5f0c8c4d82e3470030d20975a3653a617315d68b5c837dbad080515",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941286400,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "graph": {
+            "forbidden_nodes": [
+              {
+                "index": 6,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              }
+            ],
+            "kernel_identities": [
+              "nvjet_sm100_tst_64x16_64x16_1x1_h_bz_splitK_TNT",
+              "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+              "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+              "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_"
+            ],
+            "node_count": 7,
+            "node_type_counts": {
+              "CU_GRAPH_NODE_TYPE_KERNEL": 6,
+              "CU_GRAPH_NODE_TYPE_MEMCPY": 1
+            },
+            "nodes": [
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  6,
+                  1,
+                  1
+                ],
+                "index": 0,
+                "kernel": "nvjet_sm100_tst_64x16_64x16_1x1_h_bz_splitK_TNT",
+                "shared_memory_bytes": 168320,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  32,
+                  16,
+                  1
+                ],
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "index": 1,
+                "kernel": "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  16,
+                  1,
+                  1
+                ],
+                "index": 2,
+                "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 3,
+                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+                "shared_memory_bytes": 230188,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  128,
+                  1,
+                  1
+                ],
+                "index": 4,
+                "kernel": "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "index": 5,
+                "kernel": "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "index": 6,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              }
+            ]
+          },
+          "non_default_stream": true,
+          "raw_graph_handle": 95250625386080,
+          "second_output": [
+            {
+              "finite": true,
+              "sha256": "603aa2d167999bb69f1162ddc7878fe582ecf30c0a7bf4e00dec647895a84548",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942970880,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  16,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "a8ca7ef9c5f0c8c4d82e3470030d20975a3653a617315d68b5c837dbad080515",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941288448,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  16,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "stream": 95249856910912
+        }
+      },
+      "immediate_consumer": {
+        "prepared_query": {
+          "contiguous": true,
+          "data_ptr": 130493140180992,
+          "device": "cuda:0",
+          "dtype": "torch.float8_e4m3fn",
+          "shape": [
+            16,
+            32,
+            128
+          ],
+          "storage_offset": 0,
+          "stride": [
+            4096,
+            128,
+            1
+          ]
+        },
+        "prepared_query_sha256": "603aa2d167999bb69f1162ddc7878fe582ecf30c0a7bf4e00dec647895a84548",
+        "scaled_weights": {
+          "contiguous": true,
+          "data_ptr": 130493941286400,
+          "device": "cuda:0",
+          "dtype": "torch.float32",
+          "shape": [
+            16,
+            32,
+            1
+          ],
+          "storage_offset": 0,
+          "stride": [
+            32,
+            1,
+            1
+          ]
+        },
+        "scaled_weights_sha256": "a8ca7ef9c5f0c8c4d82e3470030d20975a3653a617315d68b5c837dbad080515",
+        "sparse_topk": {
+          "contiguous": true,
+          "data_ptr": 130493942871040,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            16,
+            512
+          ],
+          "storage_offset": 0,
+          "stride": [
+            512,
+            1
+          ]
+        },
+        "sparse_topk_sha256": "3b8376cd6910000095c2781adcbe86f1434844e241c33601f1dd022b9cafd032"
+      },
+      "manifest": {
+        "activation": {
+          "contiguous": true,
+          "data_ptr": 130493942905344,
+          "device": "cuda:0",
+          "dtype": "torch.float8_e4m3fn",
+          "shape": [
+            16,
+            2048
+          ],
+          "storage_offset": 0,
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "activation_scale": {
+          "contiguous": false,
+          "data_ptr": 130493941288448,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            16,
+            4
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1,
+            16
+          ]
+        },
+        "alt_streams": [
+          95249857389792,
+          95249858199872
+        ],
+        "caller_q_lora": {
+          "contiguous": true,
+          "data_ptr": 130493941219328,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            16,
+            2048
+          ],
+          "storage_offset": 0,
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "default_stream": 0,
+        "fp4_indexer": false,
+        "k": 2048,
+        "limitation": "synthetic exact-shape weights; unrelated compressor cache write represented by deterministic marker; not checkpoint-backed",
+        "m": 16,
+        "n": 4096,
+        "prefix": "model.layers.3.self_attn.indexer.wq_b",
+        "score_callable": "deep_gemm.fp8_paged_mqa_logits",
+        "topk_policy": "current default SGLANG_OPT_USE_TOPK_V2=1 selects topk_transform_512_v2 for decode because raw_indices is None",
+        "weight": {
+          "contiguous": true,
+          "data_ptr": 130493018275840,
+          "device": "cuda:0",
+          "dtype": "torch.float8_e4m3fn",
+          "shape": [
+            4096,
+            2048
+          ],
+          "storage_offset": 0,
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "weight_scale": {
+          "contiguous": false,
+          "data_ptr": 130493941754368,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            4096,
+            4
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1,
+            4096
+          ]
+        },
+        "weights_projection_prefix": "model.layers.3.self_attn.indexer.weights_proj"
+      },
+      "non_target_prefix_mappings": {
+        "attention_q_b": "q_b_proj",
+        "indexer_weights": "index_weights_proj",
+        "indexer_wk": "index_k_proj"
+      },
+      "prefix_mapping": "index_q_upproj",
+      "query_view_contract": {
+        "bf16_projection_shape": [
+          16,
+          4096
+        ],
+        "same_storage_required_by_source": true,
+        "view_shape": [
+          16,
+          32,
+          128
+        ],
+        "view_stride": [
+          4096,
+          128,
+          1
+        ]
+      },
+      "stock_stability": {
+        "diagnostics": {
+          "eager": {
+            "full_multi_stream": {
+              "compressor_marker": {
+                "kind": "tensor",
+                "mismatch_count": 0,
+                "numel": 16
+              },
+              "sparse_page_indices": {
+                "first_index": [
+                  0,
+                  0
+                ],
+                "first_left": 1544,
+                "first_right": 1920,
+                "kind": "tensor",
+                "mismatch_count": 5819,
+                "numel": 8192
+              }
+            },
+            "full_normal": {
+              "compressor_marker": {
+                "kind": "tensor",
+                "mismatch_count": 0,
+                "numel": 16
+              },
+              "sparse_page_indices": {
+                "first_index": [
+                  0,
+                  16
+                ],
+                "first_left": 1412,
+                "first_right": 1188,
+                "kind": "tensor",
+                "mismatch_count": 6265,
+                "numel": 8192
+              }
+            }
+          },
+          "graph": {
+            "full_multi_stream": {
+              "first": {
+                "compressor_marker": {
+                  "finite": true,
+                  "sha256": "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493941286400,
+                    "device": "cuda:0",
+                    "dtype": "torch.float32",
+                    "shape": [
+                      16
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      1
+                    ]
+                  }
+                },
+                "sparse_page_indices": {
+                  "finite": null,
+                  "sha256": "9627a47ba3f19d987343a0ba813cd2d15618037aace01761703b3f64eb9336a1",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493942905344,
+                    "device": "cuda:0",
+                    "dtype": "torch.int32",
+                    "shape": [
+                      16,
+                      512
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      512,
+                      1
+                    ]
+                  }
+                }
+              },
+              "second": {
+                "compressor_marker": {
+                  "finite": true,
+                  "sha256": "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493941286912,
+                    "device": "cuda:0",
+                    "dtype": "torch.float32",
+                    "shape": [
+                      16
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      1
+                    ]
+                  }
+                },
+                "sparse_page_indices": {
+                  "finite": null,
+                  "sha256": "be63fd426fcf633264add03d72125d792628ecbfaefa795a58d4e9911372110c",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493942938112,
+                    "device": "cuda:0",
+                    "dtype": "torch.int32",
+                    "shape": [
+                      16,
+                      512
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      512,
+                      1
+                    ]
+                  }
+                }
+              }
+            },
+            "full_normal": {
+              "first": {
+                "compressor_marker": {
+                  "finite": true,
+                  "sha256": "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493941286400,
+                    "device": "cuda:0",
+                    "dtype": "torch.float32",
+                    "shape": [
+                      16
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      1
+                    ]
+                  }
+                },
+                "sparse_page_indices": {
+                  "finite": null,
+                  "sha256": "5b10079fbdbe277e21f3cc2a0be3a0b72b3f28981065037acee8e22e94a2f3d7",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493942905344,
+                    "device": "cuda:0",
+                    "dtype": "torch.int32",
+                    "shape": [
+                      16,
+                      512
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      512,
+                      1
+                    ]
+                  }
+                }
+              },
+              "second": {
+                "compressor_marker": {
+                  "finite": true,
+                  "sha256": "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493941286912,
+                    "device": "cuda:0",
+                    "dtype": "torch.float32",
+                    "shape": [
+                      16
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      1
+                    ]
+                  }
+                },
+                "sparse_page_indices": {
+                  "finite": null,
+                  "sha256": "bea1e33018309a6d1b5c82c5841357fcd63628cfdb4ebb0cf450cb76b218a88a",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493942938112,
+                    "device": "cuda:0",
+                    "dtype": "torch.int32",
+                    "shape": [
+                      16,
+                      512
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      512,
+                      1
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "nondeterministic_eager_boundaries": [
+          "full_normal",
+          "full_multi_stream"
+        ],
+        "nondeterministic_graph_boundaries": [
+          "full_normal",
+          "full_multi_stream"
+        ],
+        "strict_exact_replay": false
+      }
+    },
+    {
+      "eager": {
+        "apply": {
+          "mismatch_summary": {
+            "kind": "tensor",
+            "mismatch_count": 0,
+            "numel": 131072
+          },
+          "output": {
+            "finite": true,
+            "sha256": "4e212f68ae94e4ece5fa74eea8bd1da8111cee7efb49f140f1186757e4c5d5f4",
+            "tensor": {
+              "contiguous": true,
+              "data_ptr": 130493141368832,
+              "device": "cuda:0",
+              "dtype": "torch.bfloat16",
+              "shape": [
+                32,
+                4096
+              ],
+              "storage_offset": 0,
+              "stride": [
+                4096,
+                1
+              ]
+            }
+          },
+          "repeat_exact": true,
+          "route_trace": []
+        },
+        "compute_q": {
+          "mismatch_summary": [
+            {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 131072
+            },
+            {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 1024
+            }
+          ],
+          "output": [
+            {
+              "finite": true,
+              "sha256": "31f7a41556f73ce0e74109ba483720083c884559feacbe96e970899324014c05",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493004644352,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  32,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "740fa406871326b560d9addcc829b0e1d9b5dd943d007f0b4f4648653a042c42",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141954560,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "repeat_exact": true,
+          "route_trace": []
+        },
+        "full_multi_stream": {
+          "mismatch_summary": {
+            "compressor_marker": {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 32
+            },
+            "sparse_page_indices": {
+              "first_index": [
+                0,
+                0
+              ],
+              "first_left": 964,
+              "first_right": 1920,
+              "kind": "tensor",
+              "mismatch_count": 12502,
+              "numel": 16384
+            }
+          },
+          "output": {
+            "compressor_marker": {
+              "finite": true,
+              "sha256": "b638277a8690e175a9137feff1e43c067f9faf4e2f600caf468fb05b0403b717",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942904320,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  1
+                ]
+              }
+            },
+            "sparse_page_indices": {
+              "finite": null,
+              "sha256": "9dafdbd0cc45923ef95d45a120a8cd54672ffd043e891958a69b3d3e2c0218a6",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941022720,
+                "device": "cuda:0",
+                "dtype": "torch.int32",
+                "shape": [
+                  32,
+                  512
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  512,
+                  1
+                ]
+              }
+            }
+          },
+          "repeat_exact": false,
+          "route_trace": [
+            {
+              "capture": false,
+              "layer_id": 3,
+              "stage": "forward_indexer_compressor_marker",
+              "stream": 0
+            }
+          ]
+        },
+        "full_normal": {
+          "mismatch_summary": {
+            "compressor_marker": {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 32
+            },
+            "sparse_page_indices": {
+              "first_index": [
+                0,
+                0
+              ],
+              "first_left": 1664,
+              "first_right": 1920,
+              "kind": "tensor",
+              "mismatch_count": 12265,
+              "numel": 16384
+            }
+          },
+          "output": {
+            "compressor_marker": {
+              "finite": true,
+              "sha256": "b638277a8690e175a9137feff1e43c067f9faf4e2f600caf468fb05b0403b717",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941285376,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  1
+                ]
+              }
+            },
+            "sparse_page_indices": {
+              "finite": null,
+              "sha256": "2e92ca7e8b0ab507bff7452c815e05f103e8b86491a4cea3077d5f3f5a9abde2",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941295616,
+                "device": "cuda:0",
+                "dtype": "torch.int32",
+                "shape": [
+                  32,
+                  512
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  512,
+                  1
+                ]
+              }
+            }
+          },
+          "repeat_exact": false,
+          "route_trace": [
+            {
+              "capture": false,
+              "layer_id": 3,
+              "stage": "forward_indexer_compressor_marker",
+              "stream": 0
+            }
+          ]
+        },
+        "prepare_multi_stream": {
+          "mismatch_summary": [
+            {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 131072
+            },
+            {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 1024
+            }
+          ],
+          "output": [
+            {
+              "finite": true,
+              "sha256": "31f7a41556f73ce0e74109ba483720083c884559feacbe96e970899324014c05",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141368832,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  32,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "740fa406871326b560d9addcc829b0e1d9b5dd943d007f0b4f4648653a042c42",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141950464,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "repeat_exact": true,
+          "route_trace": [
+            {
+              "capture": false,
+              "layer_id": 3,
+              "stage": "forward_indexer_compressor_marker",
+              "stream": 0
+            }
+          ]
+        },
+        "prepare_normal": {
+          "mismatch_summary": [
+            {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 131072
+            },
+            {
+              "kind": "tensor",
+              "mismatch_count": 0,
+              "numel": 1024
+            }
+          ],
+          "output": [
+            {
+              "finite": true,
+              "sha256": "31f7a41556f73ce0e74109ba483720083c884559feacbe96e970899324014c05",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141630976,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  32,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "740fa406871326b560d9addcc829b0e1d9b5dd943d007f0b4f4648653a042c42",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141958656,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "repeat_exact": true,
+          "route_trace": [
+            {
+              "capture": false,
+              "layer_id": 3,
+              "stage": "forward_indexer_compressor_marker",
+              "stream": 0
+            }
+          ]
+        }
+      },
+      "graphs": {
+        "apply": {
+          "deterministic_replay_exact": true,
+          "first_output": {
+            "finite": true,
+            "sha256": "4e212f68ae94e4ece5fa74eea8bd1da8111cee7efb49f140f1186757e4c5d5f4",
+            "tensor": {
+              "contiguous": true,
+              "data_ptr": 130493141368832,
+              "device": "cuda:0",
+              "dtype": "torch.bfloat16",
+              "shape": [
+                32,
+                4096
+              ],
+              "storage_offset": 0,
+              "stride": [
+                4096,
+                1
+              ]
+            }
+          },
+          "graph": {
+            "forbidden_nodes": [],
+            "kernel_identities": [
+              "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_"
+            ],
+            "node_count": 2,
+            "node_type_counts": {
+              "CU_GRAPH_NODE_TYPE_KERNEL": 2
+            },
+            "nodes": [
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  32,
+                  1,
+                  1
+                ],
+                "index": 0,
+                "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 1,
+                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+                "shared_memory_bytes": 230188,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              }
+            ]
+          },
+          "non_default_stream": true,
+          "raw_graph_handle": 95250625976016,
+          "second_output": {
+            "finite": true,
+            "sha256": "4e212f68ae94e4ece5fa74eea8bd1da8111cee7efb49f140f1186757e4c5d5f4",
+            "tensor": {
+              "contiguous": true,
+              "data_ptr": 130493004644352,
+              "device": "cuda:0",
+              "dtype": "torch.bfloat16",
+              "shape": [
+                32,
+                4096
+              ],
+              "storage_offset": 0,
+              "stride": [
+                4096,
+                1
+              ]
+            }
+          },
+          "stream": 95249858228192
+        },
+        "compute_q": {
+          "deterministic_replay_exact": true,
+          "first_output": [
+            {
+              "finite": true,
+              "sha256": "31f7a41556f73ce0e74109ba483720083c884559feacbe96e970899324014c05",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941088256,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  32,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "740fa406871326b560d9addcc829b0e1d9b5dd943d007f0b4f4648653a042c42",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141950464,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "graph": {
+            "forbidden_nodes": [],
+            "kernel_identities": [
+              "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE"
+            ],
+            "node_count": 3,
+            "node_type_counts": {
+              "CU_GRAPH_NODE_TYPE_KERNEL": 3
+            },
+            "nodes": [
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  32,
+                  1,
+                  1
+                ],
+                "index": 0,
+                "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 1,
+                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+                "shared_memory_bytes": 230188,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  256,
+                  1,
+                  1
+                ],
+                "index": 2,
+                "kernel": "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              }
+            ]
+          },
+          "non_default_stream": true,
+          "raw_graph_handle": 95250625976016,
+          "second_output": [
+            {
+              "finite": true,
+              "sha256": "31f7a41556f73ce0e74109ba483720083c884559feacbe96e970899324014c05",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141368832,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  32,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "740fa406871326b560d9addcc829b0e1d9b5dd943d007f0b4f4648653a042c42",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141954560,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "stream": 95249855638512
+        },
+        "full_multi_stream": {
+          "deterministic_replay_exact": false,
+          "first_output": {
+            "compressor_marker": {
+              "finite": true,
+              "sha256": "b638277a8690e175a9137feff1e43c067f9faf4e2f600caf468fb05b0403b717",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941285888,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  1
+                ]
+              }
+            },
+            "sparse_page_indices": {
+              "finite": null,
+              "sha256": "30258040e9490e6b44b5e24a9ab4991c442700d732b6c99be3d8adea7661de8f",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493943038464,
+                "device": "cuda:0",
+                "dtype": "torch.int32",
+                "shape": [
+                  32,
+                  512
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  512,
+                  1
+                ]
+              }
+            }
+          },
+          "graph": {
+            "forbidden_nodes": [
+              {
+                "index": 1,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              }
+            ],
+            "kernel_identities": [
+              "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+              "nvjet_sm100_tst_32x64_64x16_1x1_h_bz_splitK_TNN",
+              "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+              "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+              "_ZN9deep_gemm22sm100_paged_mqa_logitsILb0ELj1ELj32ELj128ELj64ELb1ELb0ELj3ELj5ELj256ELj16ELj128ELj256EffLj2EEEvjjjPKjPT12_S2_S2_S2_14CUtensorMap_stS5_S5_S5_S5_",
+              "_ZN39_GLOBAL__N__59d94796_7_cuda_cu_d13a7bd116topk_main_kernelILb1ELi0EEEvNS_16TopKLaunchParamsE"
+            ],
+            "node_count": 9,
+            "node_type_counts": {
+              "CU_GRAPH_NODE_TYPE_KERNEL": 8,
+              "CU_GRAPH_NODE_TYPE_MEMCPY": 1
+            },
+            "nodes": [
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "index": 0,
+                "kernel": "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "index": 1,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  6,
+                  1,
+                  1
+                ],
+                "index": 2,
+                "kernel": "nvjet_sm100_tst_32x64_64x16_1x1_h_bz_splitK_TNN",
+                "shared_memory_bytes": 205184,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  32,
+                  16,
+                  1
+                ],
+                "grid": [
+                  1,
+                  2,
+                  1
+                ],
+                "index": 3,
+                "kernel": "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  32,
+                  1,
+                  1
+                ],
+                "index": 4,
+                "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 5,
+                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+                "shared_memory_bytes": 230188,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  256,
+                  1,
+                  1
+                ],
+                "index": 6,
+                "kernel": "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  384,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 7,
+                "kernel": "_ZN9deep_gemm22sm100_paged_mqa_logitsILb0ELj1ELj32ELj128ELj64ELb1ELb0ELj3ELj5ELj256ELj16ELj128ELj256EffLj2EEEvjjjPKjPT12_S2_S2_S2_14CUtensorMap_stS5_S5_S5_S5_",
+                "shared_memory_bytes": 220672,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  1024,
+                  1,
+                  1
+                ],
+                "grid": [
+                  32,
+                  1,
+                  1
+                ],
+                "index": 8,
+                "kernel": "_ZN39_GLOBAL__N__59d94796_7_cuda_cu_d13a7bd116topk_main_kernelILb1ELi0EEEvNS_16TopKLaunchParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              }
+            ]
+          },
+          "non_default_stream": true,
+          "raw_graph_handle": 95250625499776,
+          "second_output": {
+            "compressor_marker": {
+              "finite": true,
+              "sha256": "b638277a8690e175a9137feff1e43c067f9faf4e2f600caf468fb05b0403b717",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942904832,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  1
+                ]
+              }
+            },
+            "sparse_page_indices": {
+              "finite": null,
+              "sha256": "4fc9be7e0a55ebac11abffcebc9c1ac81e8e0b2228b48278915af624edeb9d85",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941088256,
+                "device": "cuda:0",
+                "dtype": "torch.int32",
+                "shape": [
+                  32,
+                  512
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  512,
+                  1
+                ]
+              }
+            }
+          },
+          "stream": 95249858275344
+        },
+        "full_normal": {
+          "deterministic_replay_exact": false,
+          "first_output": {
+            "compressor_marker": {
+              "finite": true,
+              "sha256": "b638277a8690e175a9137feff1e43c067f9faf4e2f600caf468fb05b0403b717",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941285888,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  1
+                ]
+              }
+            },
+            "sparse_page_indices": {
+              "finite": null,
+              "sha256": "0cae3e2d031f9a2f08d415bd4ec5a4032dcb2d25ff82d31941cd1b2eb540a0b6",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493943038464,
+                "device": "cuda:0",
+                "dtype": "torch.int32",
+                "shape": [
+                  32,
+                  512
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  512,
+                  1
+                ]
+              }
+            }
+          },
+          "graph": {
+            "forbidden_nodes": [
+              {
+                "index": 6,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              }
+            ],
+            "kernel_identities": [
+              "nvjet_sm100_tst_32x64_64x16_1x1_h_bz_splitK_TNN",
+              "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+              "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+              "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+              "_ZN9deep_gemm22sm100_paged_mqa_logitsILb0ELj1ELj32ELj128ELj64ELb1ELb0ELj3ELj5ELj256ELj16ELj128ELj256EffLj2EEEvjjjPKjPT12_S2_S2_S2_14CUtensorMap_stS5_S5_S5_S5_",
+              "_ZN39_GLOBAL__N__59d94796_7_cuda_cu_d13a7bd116topk_main_kernelILb1ELi0EEEvNS_16TopKLaunchParamsE"
+            ],
+            "node_count": 9,
+            "node_type_counts": {
+              "CU_GRAPH_NODE_TYPE_KERNEL": 8,
+              "CU_GRAPH_NODE_TYPE_MEMCPY": 1
+            },
+            "nodes": [
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  6,
+                  1,
+                  1
+                ],
+                "index": 0,
+                "kernel": "nvjet_sm100_tst_32x64_64x16_1x1_h_bz_splitK_TNN",
+                "shared_memory_bytes": 205184,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  32,
+                  16,
+                  1
+                ],
+                "grid": [
+                  1,
+                  2,
+                  1
+                ],
+                "index": 1,
+                "kernel": "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  32,
+                  1,
+                  1
+                ],
+                "index": 2,
+                "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 3,
+                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+                "shared_memory_bytes": 230188,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  256,
+                  1,
+                  1
+                ],
+                "index": 4,
+                "kernel": "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "index": 5,
+                "kernel": "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "index": 6,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              },
+              {
+                "block": [
+                  384,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 7,
+                "kernel": "_ZN9deep_gemm22sm100_paged_mqa_logitsILb0ELj1ELj32ELj128ELj64ELb1ELb0ELj3ELj5ELj256ELj16ELj128ELj256EffLj2EEEvjjjPKjPT12_S2_S2_S2_14CUtensorMap_stS5_S5_S5_S5_",
+                "shared_memory_bytes": 220672,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  1024,
+                  1,
+                  1
+                ],
+                "grid": [
+                  32,
+                  1,
+                  1
+                ],
+                "index": 8,
+                "kernel": "_ZN39_GLOBAL__N__59d94796_7_cuda_cu_d13a7bd116topk_main_kernelILb1ELi0EEEvNS_16TopKLaunchParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              }
+            ]
+          },
+          "non_default_stream": true,
+          "raw_graph_handle": 95250625499776,
+          "second_output": {
+            "compressor_marker": {
+              "finite": true,
+              "sha256": "b638277a8690e175a9137feff1e43c067f9faf4e2f600caf468fb05b0403b717",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493942904832,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  1
+                ]
+              }
+            },
+            "sparse_page_indices": {
+              "finite": null,
+              "sha256": "4ab84a113bd372b8156227add7def17c4af2d39751e42e00bc6432faaa88302b",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941088256,
+                "device": "cuda:0",
+                "dtype": "torch.int32",
+                "shape": [
+                  32,
+                  512
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  512,
+                  1
+                ]
+              }
+            }
+          },
+          "stream": 95249856220528
+        },
+        "prepare_multi_stream": {
+          "deterministic_replay_exact": true,
+          "first_output": [
+            {
+              "finite": true,
+              "sha256": "31f7a41556f73ce0e74109ba483720083c884559feacbe96e970899324014c05",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941088256,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  32,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "740fa406871326b560d9addcc829b0e1d9b5dd943d007f0b4f4648653a042c42",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141950464,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "graph": {
+            "forbidden_nodes": [
+              {
+                "index": 1,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              }
+            ],
+            "kernel_identities": [
+              "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+              "nvjet_sm100_tst_32x64_64x16_1x1_h_bz_splitK_TNN",
+              "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+              "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE"
+            ],
+            "node_count": 7,
+            "node_type_counts": {
+              "CU_GRAPH_NODE_TYPE_KERNEL": 6,
+              "CU_GRAPH_NODE_TYPE_MEMCPY": 1
+            },
+            "nodes": [
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "index": 0,
+                "kernel": "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "index": 1,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  6,
+                  1,
+                  1
+                ],
+                "index": 2,
+                "kernel": "nvjet_sm100_tst_32x64_64x16_1x1_h_bz_splitK_TNN",
+                "shared_memory_bytes": 205184,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  32,
+                  16,
+                  1
+                ],
+                "grid": [
+                  1,
+                  2,
+                  1
+                ],
+                "index": 3,
+                "kernel": "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  32,
+                  1,
+                  1
+                ],
+                "index": 4,
+                "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 5,
+                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+                "shared_memory_bytes": 230188,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  256,
+                  1,
+                  1
+                ],
+                "index": 6,
+                "kernel": "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              }
+            ]
+          },
+          "non_default_stream": true,
+          "raw_graph_handle": 95250625499776,
+          "second_output": [
+            {
+              "finite": true,
+              "sha256": "31f7a41556f73ce0e74109ba483720083c884559feacbe96e970899324014c05",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141368832,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  32,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "740fa406871326b560d9addcc829b0e1d9b5dd943d007f0b4f4648653a042c42",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141954560,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "stream": 95249858335408
+        },
+        "prepare_normal": {
+          "deterministic_replay_exact": true,
+          "first_output": [
+            {
+              "finite": true,
+              "sha256": "31f7a41556f73ce0e74109ba483720083c884559feacbe96e970899324014c05",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493941088256,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  32,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "740fa406871326b560d9addcc829b0e1d9b5dd943d007f0b4f4648653a042c42",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141950464,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "graph": {
+            "forbidden_nodes": [
+              {
+                "index": 6,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              }
+            ],
+            "kernel_identities": [
+              "nvjet_sm100_tst_32x64_64x16_1x1_h_bz_splitK_TNN",
+              "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+              "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+              "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+              "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+              "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_"
+            ],
+            "node_count": 7,
+            "node_type_counts": {
+              "CU_GRAPH_NODE_TYPE_KERNEL": 6,
+              "CU_GRAPH_NODE_TYPE_MEMCPY": 1
+            },
+            "nodes": [
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  6,
+                  1,
+                  1
+                ],
+                "index": 0,
+                "kernel": "nvjet_sm100_tst_32x64_64x16_1x1_h_bz_splitK_TNN",
+                "shared_memory_bytes": 205184,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  32,
+                  16,
+                  1
+                ],
+                "grid": [
+                  1,
+                  2,
+                  1
+                ],
+                "index": 1,
+                "kernel": "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  32,
+                  1,
+                  1
+                ],
+                "index": 2,
+                "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  256,
+                  1,
+                  1
+                ],
+                "grid": [
+                  148,
+                  1,
+                  1
+                ],
+                "index": 3,
+                "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj16ELj128ELj128ELj1ELj128ELj128ELj128ELj12ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+                "shared_memory_bytes": 230188,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  256,
+                  1,
+                  1
+                ],
+                "index": 4,
+                "kernel": "_ZN39_GLOBAL__N__d07aa20e_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb0ELb1EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "index": 5,
+                "kernel": "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_15gpu_kernel_implIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_",
+                "shared_memory_bytes": 0,
+                "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+              },
+              {
+                "index": 6,
+                "type": "CU_GRAPH_NODE_TYPE_MEMCPY"
+              }
+            ]
+          },
+          "non_default_stream": true,
+          "raw_graph_handle": 95250625499776,
+          "second_output": [
+            {
+              "finite": true,
+              "sha256": "31f7a41556f73ce0e74109ba483720083c884559feacbe96e970899324014c05",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141368832,
+                "device": "cuda:0",
+                "dtype": "torch.float8_e4m3fn",
+                "shape": [
+                  32,
+                  32,
+                  128
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  4096,
+                  128,
+                  1
+                ]
+              }
+            },
+            {
+              "finite": true,
+              "sha256": "740fa406871326b560d9addcc829b0e1d9b5dd943d007f0b4f4648653a042c42",
+              "tensor": {
+                "contiguous": true,
+                "data_ptr": 130493141954560,
+                "device": "cuda:0",
+                "dtype": "torch.float32",
+                "shape": [
+                  32,
+                  32,
+                  1
+                ],
+                "storage_offset": 0,
+                "stride": [
+                  32,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "stream": 95249858391824
+        }
+      },
+      "immediate_consumer": {
+        "prepared_query": {
+          "contiguous": true,
+          "data_ptr": 130493941088256,
+          "device": "cuda:0",
+          "dtype": "torch.float8_e4m3fn",
+          "shape": [
+            32,
+            32,
+            128
+          ],
+          "storage_offset": 0,
+          "stride": [
+            4096,
+            128,
+            1
+          ]
+        },
+        "prepared_query_sha256": "31f7a41556f73ce0e74109ba483720083c884559feacbe96e970899324014c05",
+        "scaled_weights": {
+          "contiguous": true,
+          "data_ptr": 130493141950464,
+          "device": "cuda:0",
+          "dtype": "torch.float32",
+          "shape": [
+            32,
+            32,
+            1
+          ],
+          "storage_offset": 0,
+          "stride": [
+            32,
+            1,
+            1
+          ]
+        },
+        "scaled_weights_sha256": "740fa406871326b560d9addcc829b0e1d9b5dd943d007f0b4f4648653a042c42",
+        "sparse_topk": {
+          "contiguous": true,
+          "data_ptr": 130493141884928,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            32,
+            512
+          ],
+          "storage_offset": 0,
+          "stride": [
+            512,
+            1
+          ]
+        },
+        "sparse_topk_sha256": "6c2b8e079454ac9be95dff0b9ea74efc76e585b9e36961a394369bc739607a8f"
+      },
+      "manifest": {
+        "activation": {
+          "contiguous": true,
+          "data_ptr": 130493140180992,
+          "device": "cuda:0",
+          "dtype": "torch.float8_e4m3fn",
+          "shape": [
+            32,
+            2048
+          ],
+          "storage_offset": 0,
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "activation_scale": {
+          "contiguous": false,
+          "data_ptr": 130493942904832,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            32,
+            4
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1,
+            32
+          ]
+        },
+        "alt_streams": [
+          95249857609216,
+          95249857565536
+        ],
+        "caller_q_lora": {
+          "contiguous": true,
+          "data_ptr": 130493942905344,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            32,
+            2048
+          ],
+          "storage_offset": 0,
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "default_stream": 0,
+        "fp4_indexer": false,
+        "k": 2048,
+        "limitation": "synthetic exact-shape weights; unrelated compressor cache write represented by deterministic marker; not checkpoint-backed",
+        "m": 32,
+        "n": 4096,
+        "prefix": "model.layers.3.self_attn.indexer.wq_b",
+        "score_callable": "deep_gemm.fp8_paged_mqa_logits",
+        "topk_policy": "current default SGLANG_OPT_USE_TOPK_V2=1 selects topk_transform_512_v2 for decode because raw_indices is None",
+        "weight": {
+          "contiguous": true,
+          "data_ptr": 130493274128384,
+          "device": "cuda:0",
+          "dtype": "torch.float8_e4m3fn",
+          "shape": [
+            4096,
+            2048
+          ],
+          "storage_offset": 0,
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "weight_scale": {
+          "contiguous": false,
+          "data_ptr": 130493141032960,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            4096,
+            4
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1,
+            4096
+          ]
+        },
+        "weights_projection_prefix": "model.layers.3.self_attn.indexer.weights_proj"
+      },
+      "non_target_prefix_mappings": {
+        "attention_q_b": "q_b_proj",
+        "indexer_weights": "index_weights_proj",
+        "indexer_wk": "index_k_proj"
+      },
+      "prefix_mapping": "index_q_upproj",
+      "query_view_contract": {
+        "bf16_projection_shape": [
+          32,
+          4096
+        ],
+        "same_storage_required_by_source": true,
+        "view_shape": [
+          32,
+          32,
+          128
+        ],
+        "view_stride": [
+          4096,
+          128,
+          1
+        ]
+      },
+      "stock_stability": {
+        "diagnostics": {
+          "eager": {
+            "full_multi_stream": {
+              "compressor_marker": {
+                "kind": "tensor",
+                "mismatch_count": 0,
+                "numel": 32
+              },
+              "sparse_page_indices": {
+                "first_index": [
+                  0,
+                  0
+                ],
+                "first_left": 964,
+                "first_right": 1920,
+                "kind": "tensor",
+                "mismatch_count": 12502,
+                "numel": 16384
+              }
+            },
+            "full_normal": {
+              "compressor_marker": {
+                "kind": "tensor",
+                "mismatch_count": 0,
+                "numel": 32
+              },
+              "sparse_page_indices": {
+                "first_index": [
+                  0,
+                  0
+                ],
+                "first_left": 1664,
+                "first_right": 1920,
+                "kind": "tensor",
+                "mismatch_count": 12265,
+                "numel": 16384
+              }
+            }
+          },
+          "graph": {
+            "full_multi_stream": {
+              "first": {
+                "compressor_marker": {
+                  "finite": true,
+                  "sha256": "b638277a8690e175a9137feff1e43c067f9faf4e2f600caf468fb05b0403b717",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493941285888,
+                    "device": "cuda:0",
+                    "dtype": "torch.float32",
+                    "shape": [
+                      32
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      1
+                    ]
+                  }
+                },
+                "sparse_page_indices": {
+                  "finite": null,
+                  "sha256": "30258040e9490e6b44b5e24a9ab4991c442700d732b6c99be3d8adea7661de8f",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493943038464,
+                    "device": "cuda:0",
+                    "dtype": "torch.int32",
+                    "shape": [
+                      32,
+                      512
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      512,
+                      1
+                    ]
+                  }
+                }
+              },
+              "second": {
+                "compressor_marker": {
+                  "finite": true,
+                  "sha256": "b638277a8690e175a9137feff1e43c067f9faf4e2f600caf468fb05b0403b717",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493942904832,
+                    "device": "cuda:0",
+                    "dtype": "torch.float32",
+                    "shape": [
+                      32
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      1
+                    ]
+                  }
+                },
+                "sparse_page_indices": {
+                  "finite": null,
+                  "sha256": "4fc9be7e0a55ebac11abffcebc9c1ac81e8e0b2228b48278915af624edeb9d85",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493941088256,
+                    "device": "cuda:0",
+                    "dtype": "torch.int32",
+                    "shape": [
+                      32,
+                      512
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      512,
+                      1
+                    ]
+                  }
+                }
+              }
+            },
+            "full_normal": {
+              "first": {
+                "compressor_marker": {
+                  "finite": true,
+                  "sha256": "b638277a8690e175a9137feff1e43c067f9faf4e2f600caf468fb05b0403b717",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493941285888,
+                    "device": "cuda:0",
+                    "dtype": "torch.float32",
+                    "shape": [
+                      32
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      1
+                    ]
+                  }
+                },
+                "sparse_page_indices": {
+                  "finite": null,
+                  "sha256": "0cae3e2d031f9a2f08d415bd4ec5a4032dcb2d25ff82d31941cd1b2eb540a0b6",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493943038464,
+                    "device": "cuda:0",
+                    "dtype": "torch.int32",
+                    "shape": [
+                      32,
+                      512
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      512,
+                      1
+                    ]
+                  }
+                }
+              },
+              "second": {
+                "compressor_marker": {
+                  "finite": true,
+                  "sha256": "b638277a8690e175a9137feff1e43c067f9faf4e2f600caf468fb05b0403b717",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493942904832,
+                    "device": "cuda:0",
+                    "dtype": "torch.float32",
+                    "shape": [
+                      32
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      1
+                    ]
+                  }
+                },
+                "sparse_page_indices": {
+                  "finite": null,
+                  "sha256": "4ab84a113bd372b8156227add7def17c4af2d39751e42e00bc6432faaa88302b",
+                  "tensor": {
+                    "contiguous": true,
+                    "data_ptr": 130493941088256,
+                    "device": "cuda:0",
+                    "dtype": "torch.int32",
+                    "shape": [
+                      32,
+                      512
+                    ],
+                    "storage_offset": 0,
+                    "stride": [
+                      512,
+                      1
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "nondeterministic_eager_boundaries": [
+          "full_normal",
+          "full_multi_stream"
+        ],
+        "nondeterministic_graph_boundaries": [
+          "full_normal",
+          "full_multi_stream"
+        ],
+        "strict_exact_replay": false
+      }
+    }
+  ],
+  "checkpoint_acceptance_available": false,
+  "environment": {
+    "SGLANG_GLM52_OPT": "0",
+    "SGLANG_GLM52_OPT_PROFILE": "serving_safe",
+    "SGLANG_OPT_USE_MULTI_STREAM_OVERLAP": true,
+    "SGLANG_OPT_USE_TOPK_V2": true,
+    "capability": [
+      10,
+      0
+    ],
+    "device": "NVIDIA B200"
+  },
+  "kind": "Task 10 exact-shape C4Indexer production-region probe",
+  "production_route_selection": {
+    "captured_decode_m16_m32": "multi-stream default is true, alt streams exist, capture mode is true, M<=128, so MQALayer selects its multi-stream path and C4Indexer._forward_prepare_multi_stream",
+    "eager": "get_is_capture_mode() is false, so MQALayer selects _forward_prepare_normal",
+    "piecewise_or_breakable": "current source uses the same get_is_capture_mode() predicate for ordinary, piecewise, and breakable capture contexts"
+  },
+  "schema_version": 2
+}

@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "id": "glm52--index_q_upproj_decode--b200--20260729a",
+  "date": "2026-07-29",
+  "model": "glm52",
+  "task": "glm52/index_q_upproj_decode",
+  "op": "Indexer Q Up-Projection",
+  "family": "gemm",
+  "phase": "decode",
+  "shapes": {
+    "K": 2048,
+    "N": 4096,
+    "M_sweep": [
+      16,
+      32
+    ],
+    "activation": "FP8 E4M3 with packed-int32 UE8M0 K128 scales",
+    "output": "caller-owned BF16"
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "0a723222cf65",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.2"
+  },
+  "baseline_kernel": "sgl-deep-gemm packed-UE8M0 FP8-to-BF16 two-SM tcgen05 GEMM",
+  "bottleneck": {
+    "kind": "synchronization",
+    "evidence": "The final serving-native three-series raw audit passes every eager estimator but fails every independently captured CUDA-Graph estimator for both buckets; retained Nsight Systems reports bind the loss to longer candidate device-kernel duration rather than Python submission."
+  },
+  "approaches": [
+    {
+      "technique": "cutlass-swap-ab-packed-scale-one-sm",
+      "summary": "Built CUTLASS 4.2.1 transpose-equivalent one-SM kernels that read the real packed UE8M0 scale words in-CTA and write caller BF16 storage directly.",
+      "outcome": "incorrect",
+      "geomean_speedup": null,
+      "why": "The M16 kernel passes the leaf tolerance but changes immediate prepared-query FP8 bytes and downstream scores, while its graph replay also regresses."
+    },
+    {
+      "technique": "cutlass-logical-n32-one-sm",
+      "summary": "Used the feasible 128x32x128 one-CTA UMMA tile for M32 and preserved exact prepared query and score values.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Despite exact leaf-to-score values, every required graph estimator regresses and the ordered top-k stability contract remains unsatisfied."
+    },
+    {
+      "technique": "cutlass-256m-tile-feasibility",
+      "summary": "Tried only the plan-listed 256x16x128 and 256x32x128 feasibility points.",
+      "outcome": "error",
+      "geomean_speedup": null,
+      "why": "CUTLASS rejects M256 for the selected one-CTA UMMA atom, so widening the tile would violate rather than improve the genuine one-SM design."
+    },
+    {
+      "technique": "native-scale-and-profiler-refinement-gates",
+      "summary": "Evaluated but did not enter native K32 scale-factor or focused refinement stages.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "No bucket produced a fully correct, stable B1 graph result within the plan's eligibility margin, and profiling did not isolate software scale application or another allowed tractable mechanism."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "not-run"
+  },
+  "lesson": "On B200 tiny-M packed-FP8 GEMMs, proving genuine one-SM tcgen05 topology is not enough: graph replay can favor a short two-SM DeepGEMM wave even when the one-SM kernel wins eager. Validate the immediate quantized consumer as well, because a handful of BF16 differences can cross FP8 bins and change sparse scores.",
+  "transfers_to": [
+    "packed FP8 decode GEMMs with immediate FP8 requantization on sm_100",
+    "one-SM versus two-SM CUTLASS/DeepGEMM comparisons under CUDA Graph",
+    "sparse-selection pipelines sensitive to projection accumulation order"
+  ],
+  "caveats": [
+    "This serving-native production campaign did not use testbench evaluate_task.py, so result summary fields are intentionally null rather than copying advisory timing into the legacy knowledge result schema.",
+    "Prefill, FP4, attention q_b_proj, fused preparation, and other M values were not candidate buckets."
+  ],
+  "agent": "codex"
+}

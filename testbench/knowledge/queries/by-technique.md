@@ -19,6 +19,18 @@
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
 
+## cutlass-256m-tile-feasibility
+
+- `glm52--index_q_upproj_decode--b200--20260729a` [no-win] Indexer Q Up-Projection/decode — On B200 tiny-M packed-FP8 GEMMs, proving genuine one-SM tcgen05 topology is not enough: graph replay can favor a short two-SM DeepGEMM wave even when the one-SM kernel wins eager. Validate the immediate quantized consumer as well, because a handful of BF16 differences can cross FP8 bins and change sparse scores.
+
+## cutlass-logical-n32-one-sm
+
+- `glm52--index_q_upproj_decode--b200--20260729a` [no-win] Indexer Q Up-Projection/decode — On B200 tiny-M packed-FP8 GEMMs, proving genuine one-SM tcgen05 topology is not enough: graph replay can favor a short two-SM DeepGEMM wave even when the one-SM kernel wins eager. Validate the immediate quantized consumer as well, because a handful of BF16 differences can cross FP8 bins and change sparse scores.
+
+## cutlass-swap-ab-packed-scale-one-sm
+
+- `glm52--index_q_upproj_decode--b200--20260729a` [no-win] Indexer Q Up-Projection/decode — On B200 tiny-M packed-FP8 GEMMs, proving genuine one-SM tcgen05 topology is not enough: graph replay can favor a short two-SM DeepGEMM wave even when the one-SM kernel wins eager. Validate the immediate quantized consumer as well, because a handful of BF16 differences can cross FP8 bins and change sparse scores.
+
 ## decode-specialized-dispatch
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
@@ -76,6 +88,10 @@
 
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
+
+## native-scale-and-profiler-refinement-gates
+
+- `glm52--index_q_upproj_decode--b200--20260729a` [no-win] Indexer Q Up-Projection/decode — On B200 tiny-M packed-FP8 GEMMs, proving genuine one-SM tcgen05 topology is not enough: graph replay can favor a short two-SM DeepGEMM wave even when the one-SM kernel wins eager. Validate the immediate quantized consumer as well, because a handful of BF16 differences can cross FP8 bins and change sparse scores.
 
 ## packed-deepgemm-lower-op
 

@@ -1,0 +1,658 @@
+     1	"""Per-forward op tagging and forward-mode context."""
+     2	
+     3	from __future__ import annotations
+     4	
+     5	from contextlib import contextmanager
+     6	from contextvars import ContextVar
+     7	from typing import TYPE_CHECKING, Iterator, Optional
+     8	
+     9	if TYPE_CHECKING:
+    10	    from sglang.srt.model_executor.forward_batch_info import ForwardMode
+    11	
+    12	_op_name: ContextVar[Optional[str]] = ContextVar("glm52_op_name", default=None)
+    13	_forward_mode: ContextVar[Optional["ForwardMode"]] = ContextVar(
+    14	    "glm52_forward_mode", default=None
+    15	)
+    16	_forward_m: ContextVar[Optional[int]] = ContextVar("glm52_forward_m", default=None)
+    17	
+    18	
+    19	def get_op_name() -> Optional[str]:
+    20	    return _op_name.get()
+    21	
+    22	
+    23	def get_forward_mode() -> Optional["ForwardMode"]:
+    24	    return _forward_mode.get()
+    25	
+    26	
+    27	def get_forward_m() -> Optional[int]:
+    28	    """Return the local token bucket of the current model forward."""
+    29	    return _forward_m.get()
+    30	
+    31	
+    32	def set_forward_mode(mode: Optional["ForwardMode"], m: Optional[int] = None) -> None:
+    33	    _forward_mode.set(mode)
+    34	    _forward_m.set(None if m is None else int(m))
+    35	
+    36	
+    37	@contextmanager
+    38	def op_context(op_name: Optional[str]) -> Iterator[None]:
+    39	    token = _op_name.set(op_name)
+    40	    try:
+    41	        yield
+    42	    finally:
+    43	        _op_name.reset(token)
+    44	
+    45	
+    46	def prefix_to_op_name(prefix: Optional[str]) -> Optional[str]:
+    47	    if not prefix:
+    48	        return None
+    49	    leaf = prefix.rsplit(".", 1)[-1]
+    50	    mapping = {
+    51	        "q_a_proj": "fused_qkv_a_proj",
+    52	        "fused_qkv_a_proj": "fused_qkv_a_proj",
+    53	        "fused_qkv_a_proj_with_mqa": "fused_qkv_a_proj",
+    54	        "q_b_proj": "q_b_proj",
+    55	        # DSA indexer Q up-projection.  This is a replicated [2048, 4096]
+    56	        # linear and must not share the attention q_b_proj tag (which is TP
+    57	        # sharded and has a different production shape).
+    58	        "wq_b": "index_q_upproj",
+    59	        "o_proj": "o_proj",
+    60	        "wk": "index_k_proj",
+    61	        "wk_proj": "index_k_proj",
+    62	        "index_k_proj": "index_k_proj",
+    63	        "q_up_proj": "index_q_upproj",
+    64	        "index_q_upproj": "index_q_upproj",
+    65	        "weights_proj": "index_weights_proj",
+    66	        "index_weights_proj": "index_weights_proj",
+    67	        "gate_proj": "moe_gate_proj",
+    68	        "gate_up_proj": "moe_gate_proj",
+    69	        "up_proj": "moe_up_proj",
+    70	        "down_proj": "moe_down_proj",
+    71	        "w2": "moe_down_proj",
+    72	        "w13": "moe_gate_proj",
+    73	        # Default CUDA fusion is one BF16 [hidden, head_dim + n_heads] linear.
+    74	        # Keep it distinct from the legacy standalone head-gate projection.
+    75	        "wk_weights_proj": "index_wk_weights_proj",
+    76	    }
+    77	    # LinearBase.prefix is the exact module prefix, so its final component is
+    78	    # sufficient.  Substring matching can silently route unrelated or fused
+    79	    # modules to a shape-incompatible kernel.
+    80	    return mapping.get(leaf)
+   900	        if self.use_marlin:
+   901	            return torch.ops.sglang.apply_fp8_marlin_linear(
+   902	                input=x,
+   903	                weight=layer.weight,
+   904	                weight_scale=layer.weight_scale,
+   905	                workspace=layer.workspace,
+   906	                size_n=layer.output_size_per_partition,
+   907	                size_k=layer.input_size_per_partition,
+   908	                bias=bias,
+   909	            )
+   910	
+   911	        if self.use_mxfp8:
+   912	            backend = get_fp8_gemm_runner_backend()
+   913	            if backend.is_flashinfer_cutlass():
+   914	                weight_scale = layer.weight_scale_inv_swizzled
+   915	            elif backend.is_flashinfer_trtllm():
+   916	                weight_scale = layer.weight_scale_inv_shuffled
+   917	            elif get_fp8_gemm_runner_backend().is_deep_gemm():
+   918	                weight_scale = getattr(
+   919	                    layer, "weight_scale_inv_deepgemm", layer.weight_scale_inv
+   920	                )
+   921	                if isinstance(x, tuple):
+   922	                    return self.w8a8_mxfp8_linear(
+   923	                        input=x[0],
+   924	                        weight=layer.weight,
+   925	                        weight_scale=weight_scale,
+   926	                        input_scale=x[1],
+   927	                        bias=bias,
+   928	                        weight_scale_fallback=layer.weight_scale_inv,
+   929	                    )
+   930	                return self.w8a8_mxfp8_linear(
+   931	                    input=x,
+   932	                    weight=layer.weight,
+   933	                    weight_scale=weight_scale,
+   934	                    input_scale=None,
+   935	                    bias=bias,
+   936	                    weight_scale_fallback=layer.weight_scale_inv,
+   937	                )
+   938	            else:
+   939	                weight_scale = layer.weight_scale_inv
+   940	            if isinstance(x, tuple):
+   941	                return self.w8a8_mxfp8_linear(
+   942	                    input=x[0],
+   943	                    weight=layer.weight,
+   944	                    weight_scale=weight_scale,
+   945	                    input_scale=x[1],
+   946	                    bias=bias,
+   947	                )
+   948	            return self.w8a8_mxfp8_linear(
+   949	                input=x,
+   950	                weight=layer.weight,
+   951	                weight_scale=weight_scale,
+   952	                input_scale=None,
+   953	                bias=bias,
+   954	            )
+   955	
+   956	        if self.block_quant:
+   957	            if use_intel_amx_backend(layer):
+   958	                return torch.ops.sgl_kernel.fp8_scaled_mm_cpu(
+   959	                    x,
+   960	                    layer.weight,
+   961	                    layer.weight_scale_inv,
+   962	                    self.weight_block_size,
+   963	                    bias,
+   964	                    x.dtype,
+   965	                    True,  # is_vnni
+   966	                )
+   967	
+   968	            from sglang.srt.layers.glm52_opt.context import op_context, prefix_to_op_name
+   969	
+   970	            op_name = prefix_to_op_name(getattr(layer, "prefix", None))
+   971	            with op_context(op_name):
+   972	                if isinstance(x, tuple):
+   973	                    return self.w8a8_block_fp8_linear(
+   974	                        input=x[0],
+   975	                        weight=layer.weight,
+   976	                        block_size=self.weight_block_size,
+   977	                        weight_scale=layer.weight_scale_inv,
+   978	                        input_scale=x[1],
+   979	                        bias=bias,
+   980	                    )
+   981	
+   982	                return self.w8a8_block_fp8_linear(
+   983	                    input=x,
+   984	                    weight=layer.weight,
+   985	                    block_size=self.weight_block_size,
+   986	                    weight_scale=layer.weight_scale_inv,
+   987	                    input_scale=None,
+   988	                    bias=bias,
+   989	                )
+   990	
+   991	        return apply_fp8_linear(
+   992	            input=x,
+   993	            weight=layer.weight,
+   994	            weight_scale=layer.weight_scale,
+   995	            input_scale=layer.input_scale,
+   996	            bias=bias,
+   997	            cutlass_fp8_supported=self.cutlass_fp8_supported,
+   998	            use_per_token_if_dynamic=self.use_per_token_if_dynamic,
+   999	        )
+  1000	
+  1001	
+  1002	class Fp8MoEMethod(FusedMoEMethodBase):
+  1003	    """MoE method for FP8.
+  1004	    Supports loading FP8 checkpoints with static weight scale and
+  1005	    dynamic/static activation scale.
+  1006	
+  1007	    Also supports loading quantized FP16/BF16 model checkpoints with dynamic
+  1008	    activation scaling. The weight scaling factor will be initialized after
+  1009	    the model weights are loaded.
+  1010	
+  1011	    Args:
+  1012	        quant_config: The quantization config.
+  1013	    """
+  1014	
+  1015	    def __init__(self, quant_config: Fp8Config):
+  1016	        self.quant_config = quant_config
+  1017	        self.use_mxfp8 = getattr(self.quant_config, "use_mxfp8", False)
+  1018	        self.block_quant = (
+  1019	            self.use_mxfp8 or self.quant_config.weight_block_size is not None
+  1020	        )
+  1021	        self.convert_mxfp8_to_block = self.use_mxfp8 and _mxfp8_to_block_fp8_required
+  1022	        self.weight_block_size = self.quant_config.weight_block_size
+  1023	        self.is_fp4_expert = self.quant_config.is_fp4_experts
+  1024	        self.dequant_fp4_to_fp8 = self.quant_config.dequant_fp4_to_fp8
+  1025	        self.with_bias = False
+  1026	        if get_moe_runner_backend().is_cutlass():
+  1027	            assert (
+  1028	                cutlass_fp8_supported()
+  1029	            ), "cutlass_fp8 MoE requires CUDA 12.0+ with SM90 or CUDA 12.4+ with SM89"
+  1030	            assert self.block_quant, "cutlass_fp8 MoE requires block quantization"
+   760	            input, weight, block_size, weight_scale, input_scale, bias
+   761	        )
+   762	
+   763	    input_2d = input.view(-1, input.shape[-1])
+   764	    output_shape = [*input.shape[:-1], weight.shape[0]]
+   765	
+   766	    # Quantize into row-padded buffers so the sgl-kernel wrapper's per-call
+   767	    # pad_tensor() on mat_a / scales_a short-circuits (saves 2x fill + 2x cat
+   768	    # kernels per GEMM). weight_scale.T is left as a K-major view because the
+   769	    # kernel requires scales_b.stride(0) == 1 and materializes it internally.
+   770	    q_input, x_scale = sglang_per_token_group_quant_fp8_row_padded(
+   771	        input_2d, block_size[1]
+   772	    )
+   773	    output = fp8_blockwise_scaled_mm(
+   774	        q_input, weight.T, x_scale, weight_scale.T, out_dtype=input_2d.dtype
+   775	    )
+   776	    if output.shape[0] != input_2d.shape[0]:
+   777	        # GEMM ran on the row-padded buffer; drop the padding rows.
+   778	        output = output[: input_2d.shape[0]]
+   779	    if bias is not None:
+   780	        output += bias
+   781	    return output.to(dtype=input_2d.dtype).view(*output_shape)
+   782	
+   783	
+   784	def deepgemm_w8a8_block_fp8_linear_with_fallback(
+   785	    input: torch.Tensor,
+   786	    weight: torch.Tensor,
+   787	    block_size: List[int],
+   788	    weight_scale: torch.Tensor,
+   789	    input_scale: Optional[torch.Tensor] = None,
+   790	    bias: Optional[torch.Tensor] = None,
+   791	) -> torch.Tensor:
+   792	    assert input_scale is None
+   793	
+   794	    output_dtype = input.dtype
+   795	    dtype_supported = output_dtype == torch.bfloat16
+   796	
+   797	    # TODO: https://github.com/sgl-project/sglang/pull/6890#issuecomment-2943395737
+   798	    shape_supported = weight.shape[0] % 64 == 0 and weight.shape[1] % 128 == 0
+   799	
+   800	    if not (shape_supported and dtype_supported):
+   801	        # fall back to triton
+   802	        # If weight_scale is in UE8M0 packed format (int32), convert back to float32
+   803	        # UE8M0 format has shape (N, K//block_k//4) with dtype int32
+   804	        # Triton expects shape (N//block_n, K//block_k) with dtype float32
+   805	        if weight_scale.dtype == torch.int32:
+   806	            weight_scale = _unpack_ue8m0_scale_for_triton(
+   807	                weight_scale, weight.shape, block_size
+   808	            )
+   809	        return triton_w8a8_block_fp8_linear(
+   810	            input, weight, block_size, weight_scale, input_scale, bias
+   811	        )
+   812	
+   813	    input_2d = input.view(-1, input.shape[-1])
+   814	    output_shape = [*input.shape[:-1], weight.shape[0]]
+   815	
+   816	    if not _is_musa:
+   817	        q_input, x_scale = sglang_per_token_group_quant_fp8(
+   818	            input_2d,
+   819	            block_size[1],
+   820	            column_major_scales=True,
+   821	            scale_tma_aligned=True,
+   822	            scale_ue8m0=deep_gemm_wrapper.DEEPGEMM_SCALE_UE8M0,
+   823	        )
+   824	    else:
+   825	        q_input, x_scale = sglang_per_token_group_quant_fp8(
+   826	            input_2d,
+   827	            block_size[1],
+   828	        )
+   829	
+   830	    from sglang.srt.layers.glm52_opt.dispatch import try_dispatch_fp8_gemm
+   831	
+   832	    glm52_out = try_dispatch_fp8_gemm(
+   833	        q_input,
+   834	        weight,
+   835	        x_scale,
+   836	        weight_scale,
+   837	        block_size,
+   838	        output_dtype,
+   839	        bias=bias,
+   840	    )
+   841	    if glm52_out is not None:
+   842	        return glm52_out.to(dtype=output_dtype).view(*output_shape)
+   843	
+   844	    output = w8a8_block_fp8_matmul_deepgemm(
+   845	        q_input, weight, x_scale, weight_scale, block_size, output_dtype=output_dtype
+   846	    )
+   847	    if bias is not None:
+   848	        output += bias
+   849	    return output.to(dtype=output_dtype).view(*output_shape)
+   850	
+   851	
+   852	def _unpack_ue8m0_scale_for_triton(
+   853	    sf_packed: torch.Tensor,
+   854	    weight_shape: Tuple[int, int],
+   855	    block_size: List[int],
+   856	) -> torch.Tensor:
+   857	    """
+   858	    Unpack UE8M0 packed scale tensor back to float32 format for triton kernel.
+   859	
+   860	    The UE8M0 format packs scales as:
+   861	    - Shape: (N, K//block_k//4) with dtype int32
+   862	    - Each int32 contains 4 uint8 scale values
+   863	
+   864	    Triton expects:
+   865	    - Shape: (N//block_n, K//block_k) with dtype float32
+   866	
+   867	    Args:
+   868	        sf_packed: Packed scale tensor with shape (N, packed_k_groups) and dtype int32
+   869	        weight_shape: (N, K) shape of the weight tensor
+   870	        block_size: [block_n, block_k] quantization block size
+   871	
+   872	    Returns:
+   873	        Unpacked scale tensor with shape (n_groups, k_groups) and dtype float32
+   874	    """
+   875	    assert sf_packed.dtype == torch.int32
+   876	    assert len(sf_packed.shape) == 2
+   877	
+   878	    N, K = weight_shape
+   879	    block_n, block_k = block_size
+   880	    n_groups = ceil_div(N, block_n)
+  1300	
+  1301	
+  1302	if _is_hip:
+  1303	
+  1304	    def use_w8a8_block_fp8_matmul_unrolledx4(M, N, META):
+  1305	        # Use manually unrolledx4 kernel on AMD GPU when the grid size is small.
+  1306	        # Empirical testing shows the sweet spot lies when it's less than the # of
+  1307	        # compute units available on the device.
+  1308	        num_workgroups = triton.cdiv(M, META["BLOCK_SIZE_M"]) * triton.cdiv(
+  1309	            N, META["BLOCK_SIZE_N"]
+  1310	        )
+  1311	        num_workgroups <= get_device_core_count()
+  1312	
+  1313	    def select_w8a8_block_fp8_matmul_kernel(M, N, META):
+  1314	        if use_w8a8_block_fp8_matmul_unrolledx4(M, N, META):
+  1315	            return _w8a8_block_fp8_matmul_unrolledx4
+  1316	        else:
+  1317	            return _w8a8_block_fp8_matmul
+  1318	
+  1319	
+  1320	def prepare_block_fp8_matmul_inputs(
+  1321	    A: torch.Tensor,
+  1322	    B: torch.Tensor,
+  1323	    As: torch.Tensor,
+  1324	    Bs: torch.Tensor,
+  1325	    block_size: List[int],
+  1326	    output_dtype: torch.dtype = torch.float16,
+  1327	) -> Tuple[int, int, int]:
+  1328	    assert len(block_size) == 2
+  1329	    block_n, block_k = block_size[0], block_size[1]
+  1330	
+  1331	    assert A.shape[-1] == B.shape[-1]
+  1332	    assert A.shape[:-1] == As.shape[:-1]
+  1333	    assert A.is_contiguous()
+  1334	
+  1335	    if As.dtype == torch.float:
+  1336	        assert triton.cdiv(A.shape[-1], block_k) == As.shape[-1]
+  1337	    elif As.dtype == torch.int:
+  1338	        assert (
+  1339	            triton.cdiv(triton.cdiv(A.shape[-1], block_k), 4) == As.shape[-1]
+  1340	        ), f"{A.shape=} {As.shape=} {block_size=}"
+  1341	    else:
+  1342	        raise NotImplementedError
+  1343	
+  1344	    M = A.numel() // A.shape[-1]
+  1345	
+  1346	    assert B.ndim == 2
+  1347	    assert B.is_contiguous()
+  1348	    assert Bs.ndim == 2
+  1349	    N, K = B.shape
+  1350	
+  1351	    if Bs.dtype == torch.float:
+  1352	        assert triton.cdiv(N, block_n) == Bs.shape[0]
+  1353	        assert triton.cdiv(K, block_k) == Bs.shape[1]
+  1354	    elif Bs.dtype == torch.int:
+  1355	        assert N == Bs.shape[0], f"{B.shape=} {Bs.shape=} {block_size=}"
+  1356	        assert (
+  1357	            triton.cdiv(triton.cdiv(K, block_k), 4) == Bs.shape[1]
+  1358	        ), f"{B.shape=} {Bs.shape=} {block_size=}"
+  1359	    else:
+  1360	        raise NotImplementedError
+  1361	
+  1362	    C_shape = A.shape[:-1] + (N,)
+  1363	    C = A.new_empty(C_shape, dtype=output_dtype)
+  1364	
+  1365	    return M, N, K, C
+  1366	
+  1367	
+  1368	def w8a8_block_fp8_matmul_deepgemm(
+  1369	    A: torch.Tensor,
+  1370	    B: torch.Tensor,
+  1371	    As: torch.Tensor,
+  1372	    Bs: torch.Tensor,
+  1373	    block_size: List[int],
+  1374	    output_dtype: torch.dtype,
+  1375	) -> torch.Tensor:
+  1376	    M, N, K, C = prepare_block_fp8_matmul_inputs(A, B, As, Bs, block_size, output_dtype)
+  1377	
+  1378	    # Deepgemm only supports output tensor type as bfloat16
+  1379	    assert C.dtype == torch.bfloat16 and deep_gemm_wrapper.ENABLE_JIT_DEEPGEMM
+  1380	
+  1381	    deep_gemm_fp8_fp8_bf16_nt(A, As, B, Bs, C)
+  1382	
+  1383	    return C
+  1384	
+  1385	
+  1386	def w8a8_mxfp8_matmul_deepgemm(
+  1387	    A: torch.Tensor,
+  1388	    B: torch.Tensor,
+  1389	    As: torch.Tensor,
+  1390	    Bs: torch.Tensor,
+  1391	    output_dtype: torch.dtype,
+  1392	) -> torch.Tensor:
+  1393	    assert A.is_contiguous() and B.is_contiguous()
+  1394	    assert output_dtype == torch.bfloat16 and deep_gemm_wrapper.ENABLE_JIT_DEEPGEMM
+  1395	
+  1396	    M = A.numel() // A.shape[-1]
+  1397	    N, K = B.shape
+  1398	    C = A.new_empty(A.shape[:-1] + (N,), dtype=output_dtype)
+  1399	
+  1400	    deep_gemm_mxfp8_fp8_bf16_nt(A, As, B, Bs, C)
+  1401	
+  1402	    return C
+  1403	
+  1404	
+  1405	def w8a8_block_fp8_matmul_triton(
+  1406	    A: torch.Tensor,
+  1407	    B: torch.Tensor,
+  1408	    As: torch.Tensor,
+  1409	    Bs: torch.Tensor,
+  1410	    block_size: List[int],
+  1411	    output_dtype: torch.dtype = torch.float16,
+  1412	) -> torch.Tensor:
+  1413	    """This function performs matrix multiplication with block-wise quantization.
+  1414	
+  1415	    It takes two input tensors `A` and `B` with scales `As` and `Bs`.
+  1416	    The output is returned in the specified `output_dtype`.
+  1417	
+  1418	    Args:
+  1419	        A: The input tensor, e.g., activation.
+  1420	        B: The input tensor, e.g., weight.
+     1	"""Central dispatch for GLM-5.2 optimized kernels."""
+     2	
+     3	from __future__ import annotations
+     4	
+     5	import json
+     6	import logging
+     7	import os
+     8	import threading
+     9	from pathlib import Path
+    10	from typing import List, Optional, Tuple
+    11	
+    12	import torch
+    13	
+    14	from sglang.srt.layers.glm52_opt import config
+    15	from sglang.srt.layers.glm52_opt.context import (
+    16	    get_forward_m,
+    17	    get_forward_mode,
+    18	    get_op_name,
+    19	)
+    20	from sglang.srt.layers.glm52_opt.fp8_gemm import run_fp8_gemm
+    21	from sglang.srt.layers.glm52_opt.moe_masked import run_moe_masked
+    22	from sglang.srt.layers.glm52_opt.phase import infer_glm52_phase
+    23	from sglang.srt.layers.glm52_opt.registry import lookup
+    24	
+    25	logger = logging.getLogger(__name__)
+    26	
+    27	_HIT_LOCK = threading.Lock()
+    28	_HIT_COUNTS: dict[str, int] = {}
+    29	_MISS_COUNTS: dict[str, int] = {}
+    30	_HIT_FILE = Path(
+    31	    os.environ.get("SGLANG_GLM52_OPT_HIT_FILE", "/home/ubuntu/wwxq/cache/sglang/glm52_opt_hits.json")
+    32	)
+    33	
+    34	
+    35	def _flush_stats() -> None:
+    36	    try:
+    37	        _HIT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    38	        payload = {"hits": dict(_HIT_COUNTS), "misses": dict(_MISS_COUNTS)}
+    39	        _HIT_FILE.write_text(json.dumps(payload, indent=2, sort_keys=True))
+    40	    except Exception as exc:
+    41	        print(f"[glm52_opt] hit-file write failed: {exc}", flush=True)
+    42	
+    43	
+    44	def _record_hit(
+    45	    kind: str, op: Optional[str], phase: str, m: Optional[int] = None
+    46	) -> None:
+    47	    """Count successful glm52_opt dispatches; log first hit per key."""
+    48	    key = f"{kind}:{op or 'untagged'}:{phase}"
+    49	    if m is not None:
+    50	        key += f":m{m}"
+    51	    with _HIT_LOCK:
+    52	        n = _HIT_COUNTS.get(key, 0) + 1
+    53	        _HIT_COUNTS[key] = n
+    54	        should_flush = n in (1, 10, 100) or n % 500 == 0
+    55	        if should_flush:
+    56	            _flush_stats()
+    57	    if n == 1:
+    58	        msg = f"glm52_opt HIT {key} (first)"
+    59	        logger.warning(msg)
+    60	        print(msg, flush=True)
+    61	
+    62	
+    63	def _record_miss(
+    64	    reason: str, op: Optional[str], phase: str, m: Optional[int] = None
+    65	) -> None:
+    66	    key = f"{reason}:{op or 'untagged'}:{phase}"
+    67	    if m is not None:
+    68	        key += f":m{m}"
+    69	    with _HIT_LOCK:
+    70	        n = _MISS_COUNTS.get(key, 0) + 1
+    71	        _MISS_COUNTS[key] = n
+    72	        should_log = n == 1
+    73	        should_flush = n in (1, 10, 100) or n % 500 == 0
+    74	        if should_flush:
+    75	            _flush_stats()
+    76	    if should_log:
+    77	        msg = f"glm52_opt MISS {key} (first)"
+    78	        logger.warning(msg)
+    79	        print(msg, flush=True)
+    80	
+    81	
+    82	def _current_phase(token_num: int) -> str:
+    83	    return infer_glm52_phase(get_forward_mode(), token_num)
+    84	
+    85	
+    86	def _nvtx_range(name: str):
+    87	    """Context manager for Nsight NVTX ranges (no-op if unavailable)."""
+    88	    from contextlib import contextmanager
+    89	
+    90	    @contextmanager
+    91	    def _cm():
+    92	        pushed = False
+    93	        try:
+    94	            torch.cuda.nvtx.range_push(name)
+    95	            pushed = True
+    96	        except Exception:
+    97	            pass
+    98	        try:
+    99	            yield
+   100	        finally:
+   101	            if pushed:
+   102	                try:
+   103	                    torch.cuda.nvtx.range_pop()
+   104	                except Exception:
+   105	                    pass
+   106	
+   107	    return _cm()
+   108	
+   109	
+   110	def record_psum_hit(op: Optional[str], m: Optional[int] = None) -> None:
+   111	    """Count contig PSUM layout applications (goals 08/09)."""
+   112	    phase = "prefill"
+   113	    try:
+   114	        phase = _current_phase(int(m) if m is not None else 1)
+   115	    except Exception:
+   116	        pass
+   117	    _record_hit("moe_contig_psum", op, phase, m=m)
+   118	
+   119	
+   120	def try_dispatch_fp8_gemm(
+   121	    input_2d: torch.Tensor,
+   122	    weight: torch.Tensor,
+   123	    x_scale: torch.Tensor,
+   124	    weight_scale: torch.Tensor,
+   125	    block_size: List[int],
+   126	    output_dtype: torch.dtype,
+   127	    bias: Optional[torch.Tensor] = None,
+   128	) -> Optional[torch.Tensor]:
+   129	    if not config.is_enabled():
+   130	        return None
+   131	    op = get_op_name()
+   132	    m = int(input_2d.shape[0])
+   133	    phase = _current_phase(m)
+   134	    spec = lookup(op, phase, m=m)
+   135	    if spec is None or spec.kind != "fp8_gemm":
+   136	        _record_miss("no_spec", op, phase, m=m)
+   137	        return None
+   138	    out = input_2d.new_empty(input_2d.shape[0], weight.shape[0], dtype=output_dtype)
+   139	    with _nvtx_range(f"glm52_opt/fp8_gemm/{op}/{phase}/m{m}"):
+   140	        ok, path = run_fp8_gemm(
+   141	            op,
+   142	            input_2d,
+   143	            weight,
+   144	            x_scale,
+   145	            weight_scale,
+   146	            out,
+   147	            block_size,
+   148	            spec.archive_ref,
+   149	            phase=phase,
+   150	        )
+   151	    if not ok:
+   152	        _record_miss(f"run_skipped:{path}", op, phase, m=m)
+   153	        return None
+   154	    _record_hit(f"fp8_gemm/{path}", op, phase, m=m)
+   155	    if bias is not None:
+   156	        out = out + bias
+   157	    return out.view(*input_2d.shape[:-1], weight.shape[0])
+   158	
+   159	
+   160	def try_dispatch_moe_masked(
+   161	    lhs: Tuple[torch.Tensor, torch.Tensor],
+   162	    rhs: Tuple[torch.Tensor, torch.Tensor],
+   163	    out: torch.Tensor,
+   164	    masked_m: torch.Tensor,
+   165	    expected_m: int,
+   166	) -> bool:
+   167	    if not config.is_enabled():
+   168	        return False
+   169	    op = get_op_name()
+   170	    # w13 is fused gate+up in SGLang; either tag should enable decode pack path.
+   171	    phase = _current_phase(lhs[0].shape[1] if lhs[0].ndim >= 2 else 1)
+   172	    # The grouped input's second dimension is the fixed expert slab (1024),
+   173	    # not the model-forward token bucket.  Use launch-time ForwardBatch M so
+   174	    # M16 and M32 can independently select a replacement.
+   175	    forward_m = get_forward_m()
+   176	    spec = lookup(op, phase, m=forward_m)
+   177	    if spec is None and op in ("moe_gate_proj", "moe_up_proj"):
+   178	        # Prefer gate's registered decode pack if only one is present.
+   179	        spec = lookup("moe_gate_proj", phase, m=forward_m) or lookup(
+   180	            "moe_up_proj", phase, m=forward_m
+   181	        )
+   182	    if spec is None or spec.kind != "moe_masked":
+   183	        _record_miss("moe_no_spec", op, phase, m=forward_m)
+   184	        return False
+   185	    # Prefill moe_gate: Graph regresses at large M — never swap.
+   186	    if phase == "prefill" and op == "moe_gate_proj":
+   187	        _record_miss("moe_prefill_skip", op, phase, m=forward_m)
+   188	        return False
+   189	    x_fp8, x_scale = lhs
+   190	    w_fp8, w_scale = rhs
+   191	    try:
+   192	        suffix = f"/m{forward_m}" if forward_m is not None else "/m_unknown"
+   193	        with _nvtx_range(f"glm52_opt/moe_masked/{op or spec.op}/{phase}{suffix}"):
+   194	            run_moe_masked(x_fp8, w_fp8, x_scale, w_scale, out, masked_m, expected_m)
+   195	    except Exception as exc:
+   196	        _record_miss(
+   197	            f"moe_run_fail:{type(exc).__name__}",
+   198	            op or (spec.op if spec else None),
+   199	            phase,
+   200	            m=forward_m,
+   201	        )
+   202	        logger.warning("glm52_opt moe_masked failed: %s", exc)
+   203	        return False
+   204	    _record_hit("moe_masked", op or spec.op, phase, m=forward_m)
+   205	    return True

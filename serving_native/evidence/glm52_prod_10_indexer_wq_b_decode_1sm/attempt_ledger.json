@@ -1,0 +1,80 @@
+{
+  "attempts": [
+    {
+      "decision": "retain_as_stock_control",
+      "delta": "Added exact serving-native M16/M32 eager and independently captured CUDA-Graph leaves plus apply, compute_q, normal/multi-stream preparation, score, and top-k reconstruction without changing SGLang.",
+      "expected_signal": "Prove the immutable indexer.wq_b route, exact packed ABI, stock binary, stream/graph topology, immediate consumers, and reproducibility before candidate work.",
+      "hypothesis": "The current checkout reaches the packed-int32 UE8M0 DeepGEMM path for C4Indexer indexer.wq_b and uses the multi-stream preparation path under capture.",
+      "id": "a0-production-identity-and-controls",
+      "observed": "PASS for route, prefix, ABI, stock cubin identity, eager/graph nodes, normal versus captured multi-stream selection, and cross-process leaf reproducibility. The stock top-k v2 kernel permutes equal-score members between replays while preserving the sorted selected set; this stock behavior is retained rather than normalized.",
+      "rollback": "None; these are measurement-only controls.",
+      "status": "pass"
+    },
+    {
+      "decision": "use_only_feasible_128-tiles",
+      "delta": "Built only the four plan-listed CUTLASS 4.2.1 swap-AB feasibility points: M16 128x16x128 and 256x16x128; M32 128x32x128 and 256x32x128, all cluster 1x1x1.",
+      "expected_signal": "A legal one-CTA UMMA collective that consumes the real packed int32 scale words in-CTA and writes caller-owned BF16 storage directly.",
+      "hypothesis": "Transpose-equivalent D^T=W@X^T makes the tiny caller M the CUTLASS logical N and permits a one-SM SM100 collective.",
+      "id": "b1-bounded-cutlass-portfolio",
+      "observed": "The 128x16 and 128x32 variants compiled. Both 256-M' variants failed CUTLASS's Invalid TileShape_M constraint because the selected one-CTA UMMA atom supports M64/M128, not M256. No substitute tile or wider sweep was used.",
+      "rollback": "Retain the infeasible build logs and do not silently change the mandatory portfolio.",
+      "status": "bounded-complete"
+    },
+    {
+      "decision": "reject",
+      "delta": "Selected the M16 128x16x128 one-SM CUTLASS kernel with packed K128 scale consumption and direct BF16 output.",
+      "expected_signal": "Beat the two-SM stock kernel in eager and graph modes without changing the fused prepared-query FP8 bytes or sparse score/top-k semantics.",
+      "hypothesis": "Removing two-SM cooperative overhead should benefit M16,N4096,K2048.",
+      "id": "b1-m16-128x16",
+      "observed": "The fixed leaf tolerance, adversarial suite, poison overwrite, immutable inputs, and non-default stream pass. Eager passes all four estimators in all three 50-pair series. CUDA Graph fails all four estimators in all three series. The strict production region also fails: 4/65536 BF16 leaf values differ, causing 8/65536 prepared FP8 bytes and 4/512 head scales to differ, then 3371/32768 score values differ.",
+      "rollback": "No SGLang integration; stock remains the only production path.",
+      "status": "incorrect-consumer-and-graph-regression"
+    },
+    {
+      "decision": "reject",
+      "delta": "Selected the M32 128x32x128 one-SM CUTLASS kernel with packed K128 scale consumption and direct BF16 output.",
+      "expected_signal": "Beat the two-SM stock kernel in eager and graph modes with exact immediate consumer, score, and stable sparse top-k output.",
+      "hypothesis": "Logical N32 should be a natural one-CTA UMMA width and remove two-SM overhead at M32.",
+      "id": "b1-m32-128x32",
+      "observed": "The leaf, adversarial suite, prepared FP8 query, FP32 head scales, and score are bitwise exact in eager and graph modes. Eager passes all four estimators in all three 50-pair series. CUDA Graph fails all four estimators in all three series. The required ordered top-k stability gate also fails because the stock top-k v2 kernel itself permutes equal-score selected indices between replays; sorted selected sets remain identical.",
+      "rollback": "No SGLang integration; stock remains the only production path.",
+      "status": "graph-regression-and-stability-veto"
+    },
+    {
+      "decision": "fix-guard-and-revalidate",
+      "delta": "Ran the explicit-candidate fail-closed suite, found that a same-M activation with the wrong block shape reached the extension, then added exact 128x128 block-recipe and BF16 checks before preparation.",
+      "expected_signal": "Every unsupported selected experiment aborts before the extension and never runs stock after a candidate error.",
+      "hypothesis": "Host-visible ABI checks can enforce exact Task-10 scope without device reads, synchronization, or production hot-path integration.",
+      "id": "b1-fail-closed-guard",
+      "observed": "The first audit failed and is retained. Final-hash M16 and M32 audits pass: all unsupported cases abort before extension launch, the exact target launches once, declared fallback is false, and no reference retry follows a candidate failure.",
+      "rollback": "Keep the stronger experimental wrapper guard; do not install the wrapper in production.",
+      "status": "pass-after-fix"
+    },
+    {
+      "decision": "do-not-attempt",
+      "delta": "No native SM100 scale-factor collective was built.",
+      "expected_signal": "Eligibility required a correct B1 result within 10% of stock or a retained profile isolating software scale application as the primary tractable limiter.",
+      "hypothesis": "B2 may replicate each K128 exponent into four K32 native scale slots only after the plan's eligibility gate.",
+      "id": "b2-native-scale-factor",
+      "observed": "Ineligible: M16 fails immediate-consumer exactness; M32 fails the mandatory graph and stability gates; neither bucket has a fully correct/stable B1 result. The systems trace identifies longer candidate device duration, not software scale application as the primary isolated limiter.",
+      "rollback": "No source delta.",
+      "status": "ineligible"
+    },
+    {
+      "decision": "do-not-attempt",
+      "delta": "No stage, swizzle, warp-allocation, CLC, epilogue, or scale-vectorization refinement was built and NCU was not invoked.",
+      "expected_signal": "Eligibility required a correct B1/B2 result within 3% of stock or a concrete profiler-named tractable mechanism.",
+      "hypothesis": "At most two focused refinements per bucket could be justified only after a named mechanism.",
+      "id": "b3-profiler-gated-refinements",
+      "observed": "Ineligible: every final CUDA-Graph series is a decisive loss and M16 fails consumer exactness. Nsight Systems confirms the one-SM kernels themselves are slower under graph replay but does not isolate an allowed microarchitectural mechanism that could satisfy the gate; therefore the NCU skill was intentionally not invoked.",
+      "rollback": "No source delta.",
+      "status": "ineligible"
+    }
+  ],
+  "candidate_sha256": "4e9adfcc609d45bdbdccd326d72a3045d5fcd53683ec6d96eae6473f74fa96c0",
+  "date": "2026-07-29",
+  "disposition": "no-replacement",
+  "forbidden_negative_families_rerun": false,
+  "schema": "glm52-task10-attempt-ledger-v1",
+  "task": "GLM-5.2 C4Indexer indexer.wq_b decode M16/M32"
+}

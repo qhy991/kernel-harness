@@ -1,0 +1,39 @@
+Command:
+DG_JIT_CACHE_DIR=/home/qinhaiyan/glm52-v2-goal-runs/cache/10_indexer_wq_b_decode/deepgemm/dg_jit \
+SGLANG_DG_CACHE_DIR=/home/qinhaiyan/glm52-v2-goal-runs/cache/10_indexer_wq_b_decode/deepgemm/sglang \
+TRITON_CACHE_DIR=/home/qinhaiyan/glm52-v2-goal-runs/cache/10_indexer_wq_b_decode/triton \
+TORCH_EXTENSIONS_DIR=/home/qinhaiyan/glm52-v2-goal-runs/cache/10_indexer_wq_b_decode/torch_extensions \
+CUDA_CACHE_PATH=/home/qinhaiyan/glm52-v2-goal-runs/cache/10_indexer_wq_b_decode/cuda \
+XDG_CACHE_HOME=/home/qinhaiyan/glm52-v2-goal-runs/cache/10_indexer_wq_b_decode/xdg \
+/home/qinhaiyan/glm52-goal-runs/with_flexible_gpu.sh -- \
+  .venv/bin/python testbench/bin/verify_harness.py
+
+Exit code: 0
+
+allocated physical GPU 2 (GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99) as logical GPU 0 for one locked command
+$ .venv/bin/python -m py_compile testbench/bin/check_env.py testbench/bin/audit_result.py testbench/bin/selftest.py testbench/bin/brief.py testbench/bin/bw_ceiling.py testbench/bin/knowledge.py testbench/bin/kwiki_bridge.py testbench/bin/sync_glm52_tasks.py testbench/bin/verify_harness.py testbench/harness/evaluate_task.py testbench/harness/glm52_ops.py testbench/harness/gpu_lease.py testbench/harness/result_store.py serving_native/audit_result.py serving_native/contract_v2.py serving_native/launch.py serving_native/runner.py serving_native/selftest.py serving_native/test_contract_v2.py serving_native/workloads.py
+$ .venv/bin/python testbench/bin/selftest.py
+selftest: 24 tasks, 0 problems
+$ .venv/bin/python serving_native/selftest.py
+serving_native selftest OK: 40 fixed workloads
+$ .venv/bin/python -m unittest serving_native.test_contract_v2
+.............................
+----------------------------------------------------------------------
+Ran 29 tests in 0.077s
+
+OK
+$ .venv/bin/python testbench/bin/knowledge.py lint
+knowledge lint: 13 entries, 0 problems
+$ .venv/bin/python testbench/bin/knowledge.py index --check
+index --check: 0 stale
+$ .venv/bin/python testbench/bin/knowledge.py distill --check
+distill --check: up to date
+$ .venv/bin/python testbench/bin/sync_glm52_tasks.py --check
+24 task dirs are in sync with glm52_ops
+$ git diff --check -- AGENTS.md testbench/README.md testbench/VERIFY.md testbench/setup_env.sh testbench/bin testbench/harness testbench/knowledge testbench/tasks/glm52 serving_native :(exclude)testbench/tasks/glm52/*/candidate.py
+pointer audit first problem: runs/index.jsonl is missing
+audit sweep: audited=0 invalid=0 official=0 provisional=0
+pointer audit: index_rows=0 latest_files=0 stale_index=0 stale_latest=0 malformed=1 mismatched=0
+
+Note: paths in the emitted command list were shortened here to repository-relative
+form. This record preserves the measured exit status and all verifier findings.

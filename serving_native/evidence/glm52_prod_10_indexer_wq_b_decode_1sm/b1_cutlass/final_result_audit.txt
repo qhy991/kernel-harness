@@ -1,0 +1,25 @@
+Final-hash serving-native result audit
+======================================
+
+Command form:
+  .venv/bin/python serving_native/audit_result.py <result>
+
+m16_128x16.leaf_eager_v2.json
+  exit 0
+  VALID PASS: linear_indexer_wq_b_decode_m16 mode=eager
+
+m16_128x16.leaf_cuda_graph_v2.json
+  exit 0
+  VALID VALID_NON_WIN: linear_indexer_wq_b_decode_m16 mode=cuda_graph
+
+m32_128x32.leaf_eager_v2.json
+  exit 0
+  VALID PASS: linear_indexer_wq_b_decode_m32 mode=eager
+
+m32_128x32.leaf_cuda_graph_v2.json
+  exit 0
+  VALID VALID_NON_WIN: linear_indexer_wq_b_decode_m32 mode=cuda_graph
+
+All four files record candidate source SHA256
+4e9adfcc609d45bdbdccd326d72a3045d5fcd53683ec6d96eae6473f74fa96c0.
+The independent raw-sample estimator audit is four_estimator_audit_v2.json.

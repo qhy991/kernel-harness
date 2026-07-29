@@ -1,0 +1,61 @@
+{
+  "buckets": {
+    "m16": {
+      "consumer_exact": false,
+      "eager_four_estimator_gate": true,
+      "graph_four_estimator_gate": false,
+      "production_eligible": false,
+      "reasons": [
+        "4 of 65536 BF16 leaf values differ from stock",
+        "8 of 65536 immediate prepared-query FP8 bytes differ",
+        "4 of 512 FP32 scaled head weights differ",
+        "3371 of 32768 score values differ",
+        "every estimator in every required CUDA-Graph series is below 1.03"
+      ],
+      "topology_one_sm": true
+    },
+    "m32": {
+      "consumer_exact": true,
+      "eager_four_estimator_gate": true,
+      "graph_four_estimator_gate": false,
+      "production_eligible": false,
+      "reasons": [
+        "every estimator in every required CUDA-Graph series is below 1.03",
+        "the required exact-and-stable ordered sparse top-k gate is false"
+      ],
+      "topology_one_sm": true
+    }
+  },
+  "candidate_sha256": "4e9adfcc609d45bdbdccd326d72a3045d5fcd53683ec6d96eae6473f74fa96c0",
+  "disposition": "no-replacement",
+  "evidence": {
+    "candidate_binary_topology": "b1_cutlass/topology_audit_v3.json",
+    "candidate_correctness_m16": "b1_cutlass/m16_128x16.production_region_v4.json",
+    "candidate_correctness_m32": "b1_cutlass/m32_128x32.production_region_v4.json",
+    "candidate_fail_closed_m16": "b1_cutlass/m16_128x16.fail_closed_v2.json",
+    "candidate_fail_closed_m32": "b1_cutlass/m32_128x32.fail_closed_v2.json",
+    "candidate_performance": "b1_cutlass/four_estimator_audit_v2.json",
+    "nsys_graph_diagnostic": "b1_cutlass/nsys_graph/diagnostic_summary.json",
+    "portfolio": "b1_cutlass/compile_feasibility/portfolio.json",
+    "stock_reachability": "a0_stock_20260729a/stock_reproducibility_audit.json",
+    "stock_region": "a0_region_stock_v2.json"
+  },
+  "external_acceptance_eligible": false,
+  "kernel_harness_base": "a648060c502f2ebcdb2126af7ed6f33e49a46cc3",
+  "production_default_enabled": false,
+  "production_integration_present": false,
+  "schema": "glm52-task10-terminal-disposition-v1",
+  "sglang_base": "0a723222cf653758dcf5ad677453b226f1981444",
+  "stock_retained_for": [
+    "M16",
+    "M32",
+    "eager",
+    "CUDA Graph",
+    "attention q_b_proj",
+    "indexer wk and weights_proj",
+    "fused preparation",
+    "FP4",
+    "prefill",
+    "unsupported modes and topologies"
+  ]
+}

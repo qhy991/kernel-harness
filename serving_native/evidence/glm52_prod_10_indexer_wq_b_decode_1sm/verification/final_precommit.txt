@@ -1,0 +1,33 @@
+Final pre-commit provenance, 2026-07-29 UTC
+================================================
+
+Kernel-Harness
+  base HEAD: a648060c502f2ebcdb2126af7ed6f33e49a46cc3
+  branch: goal/glm52-v2-10-indexer-wq-b-decode
+
+SGLang
+  base HEAD: 0a723222cf653758dcf5ad677453b226f1981444
+  branch: goal/glm52-v2-10-indexer-wq-b-decode
+  status: clean
+  diff --check: pass
+
+Isolated CUTLASS source
+  HEAD: f3fde58372d33e9a5650ba7b80fc48b3b49d40c8
+  expected status:
+    M include/cutlass/gemm/collective/sm100_mma_warpspecialized_blockwise_scaling.hpp
+
+Final hashes
+  4e9adfcc609d45bdbdccd326d72a3045d5fcd53683ec6d96eae6473f74fa96c0  profile/indexer-wq-b-decode-one-sm-20260729/candidates/cutlass_packed_candidate.py
+  f3813347b2ab2281597d0304793e69f2da25672a057cfe152027b6e5b1af1810  profile/indexer-wq-b-decode-one-sm-20260729/candidates/cutlass_packed/packed_ue8m0_cutlass_4_2_1.patch
+  c853dd16622e8c8cd408dfd4ccb43ad94d3e4bffecde87769f61585dc752e9af  b1_cutlass/topology/m16_128x16/task10_cutlass.so
+  c9071b68eda2de5a4ffeac59e7039f236ad66badda6fc868ea01f1252fc103cb  b1_cutlass/topology/m32_128x32/task10_cutlass.so
+
+Storage
+  root filesystem: 484G total, 402G used, 32G available, 93%
+  Task-10 cache: 200M
+  retained Task-10 evidence: 41M
+  candidate source/harness tree: 316K
+
+The root filesystem remained above the 8-GiB campaign stop threshold. The two
+Nsight Systems SQLite exports were removed after CSV generation; each is a
+derived, fully regenerable export of the retained raw .nsys-rep.

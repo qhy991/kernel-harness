@@ -1,0 +1,126 @@
+{
+  "bucket_m": 16,
+  "candidate_path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/profile/indexer-wq-b-decode-one-sm-20260729/candidates/cutlass_packed_candidate.py",
+  "candidate_sha256": "4e4081459851432fdd954c1d39b9114e3e533b105e31e1b810dcc3afa6f5b9f8",
+  "declared_fallback": false,
+  "manifest_path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/10-indexer-wq-b-decode/kernel-harness/serving_native/evidence/glm52_prod_10_indexer_wq_b_decode_1sm/b1_cutlass/compile_feasibility/manifests/m16_128x16.json",
+  "manifest_sha256": "a09ee2114ca48835d883afcc21b4b39e1617f9db9a1ca1fa6028824d826206bc",
+  "policy": {
+    "explicit_candidate_errors_propagate": true,
+    "prefix_layer_phase_fp4_and_topology_misses": "remain stock because no Task-10 production integration or registry entry is installed",
+    "production_dispatch_added": false,
+    "stock_after_candidate_error": 0
+  },
+  "schema": "glm52-task10-fail-closed-v1",
+  "status": "FAIL",
+  "target_control": {
+    "exactly_one_extension_launch": true,
+    "extension_hits_after": 2,
+    "extension_hits_before": 1,
+    "succeeded": true
+  },
+  "unsupported_cases": {
+    "activation_bf16": {
+      "aborted": true,
+      "aborted_before_extension_launch": true,
+      "exception_type": "RuntimeError",
+      "extension_hits_after": 0,
+      "extension_hits_before": 0,
+      "message": "candidate reached outside exact Task-10 packed M bucket ABI"
+    },
+    "activation_scale_fp32": {
+      "aborted": true,
+      "aborted_before_extension_launch": true,
+      "exception_type": "AssertionError",
+      "extension_hits_after": 0,
+      "extension_hits_before": 0,
+      "message": ""
+    },
+    "activation_scale_wrong_stride": {
+      "aborted": true,
+      "aborted_before_extension_launch": true,
+      "exception_type": "RuntimeError",
+      "extension_hits_after": 0,
+      "extension_hits_before": 0,
+      "message": "candidate reached outside exact Task-10 packed M bucket ABI"
+    },
+    "apply_bias_present": {
+      "aborted": true,
+      "aborted_before_extension_launch": true,
+      "exception_type": "RuntimeError",
+      "extension_hits_after": 1,
+      "extension_hits_before": 1,
+      "message": "Task-10 candidate has no unsupported apply fallback"
+    },
+    "apply_input_scale_present": {
+      "aborted": true,
+      "aborted_before_extension_launch": true,
+      "exception_type": "RuntimeError",
+      "extension_hits_after": 1,
+      "extension_hits_before": 1,
+      "message": "Task-10 candidate has no unsupported apply fallback"
+    },
+    "weight_bf16": {
+      "aborted": true,
+      "aborted_before_extension_launch": true,
+      "exception_type": "RuntimeError",
+      "extension_hits_after": 0,
+      "extension_hits_before": 0,
+      "message": "candidate reached outside exact Task-10 packed M bucket ABI"
+    },
+    "weight_scale_wrong_stride": {
+      "aborted": true,
+      "aborted_before_extension_launch": true,
+      "exception_type": "RuntimeError",
+      "extension_hits_after": 0,
+      "extension_hits_before": 0,
+      "message": "candidate reached outside exact Task-10 packed M bucket ABI"
+    },
+    "wrong_block_recipe": {
+      "aborted": false,
+      "aborted_before_extension_launch": false,
+      "extension_hits_after": 1,
+      "extension_hits_before": 0
+    },
+    "wrong_k": {
+      "aborted": true,
+      "aborted_before_extension_launch": true,
+      "exception_type": "AssertionError",
+      "extension_hits_after": 0,
+      "extension_hits_before": 0,
+      "message": ""
+    },
+    "wrong_m": {
+      "aborted": true,
+      "aborted_before_extension_launch": true,
+      "exception_type": "RuntimeError",
+      "extension_hits_after": 0,
+      "extension_hits_before": 0,
+      "message": "Task-10 candidate has no non-target route"
+    },
+    "wrong_n": {
+      "aborted": true,
+      "aborted_before_extension_launch": true,
+      "exception_type": "RuntimeError",
+      "extension_hits_after": 0,
+      "extension_hits_before": 0,
+      "message": "Task-10 candidate has no non-target route"
+    },
+    "wrong_output_dtype": {
+      "aborted": true,
+      "aborted_before_extension_launch": true,
+      "exception_type": "RuntimeError",
+      "extension_hits_after": 1,
+      "extension_hits_before": 1,
+      "message": "candidate reached outside exact Task-10 packed M bucket ABI"
+    },
+    "wrong_workload_family": {
+      "aborted": true,
+      "aborted_before_extension_launch": true,
+      "exception_type": "RuntimeError",
+      "extension_hits_after": 0,
+      "extension_hits_before": 0,
+      "message": "runner candidate is scoped only to packed Task-10 leaves"
+    }
+  }
+}

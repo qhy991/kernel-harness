@@ -1,0 +1,45 @@
+{
+  "candidate_sha256": "4e9adfcc609d45bdbdccd326d72a3045d5fcd53683ec6d96eae6473f74fa96c0",
+  "conclusion": "The mandatory CUDA-Graph loss is device-side, not a Python-submission artifact: the selected one-SM CUTLASS kernel has a longer median GPU duration than the selected stock DeepGEMM kernel at both buckets.",
+  "diagnostic_only": true,
+  "method": {
+    "command_contract": "nsys profile --trace=cuda,nvtx --sample=none --cpuctxsw=none --cuda-graph-trace=node",
+    "runner": "serving_native/runner.py",
+    "execution_mode": "cuda_graph",
+    "series": 3,
+    "pairs_per_series": 4,
+    "note": "The authoritative promotion measurements remain the uninstrumented 3x50-pair result files and four-estimator audit. Nsight Systems medians below are per-kernel device durations from cuda_gpu_kern_sum."
+  },
+  "schema": "glm52-task10-nsys-graph-diagnostic-v1",
+  "shapes": {
+    "m16": {
+      "candidate": {
+        "instances": 64,
+        "median_ns": 8656.0,
+        "name_match": "CUTLASS GemmUniversal MainloopSm100TmaUmmaWarpSpecializedBlockwiseScaling<11,...>, tile 128x16x128"
+      },
+      "nsys_report": "m16_final.nsys-rep",
+      "stats_csv": "m16_stats_cuda_gpu_kern_sum.csv",
+      "stock": {
+        "instances": 134,
+        "median_ns": 6752.0,
+        "name_match": "DeepGEMM sm100_fp8_fp4_gemm_1d1d_impl M=16,N=4096,K=2048, num_sms=148"
+      }
+    },
+    "m32": {
+      "candidate": {
+        "instances": 64,
+        "median_ns": 8128.0,
+        "name_match": "CUTLASS GemmUniversal MainloopSm100TmaUmmaWarpSpecializedBlockwiseScaling<10,...>, tile 128x32x128"
+      },
+      "nsys_report": "m32_final.nsys-rep",
+      "stats_csv": "m32_stats_cuda_gpu_kern_sum.csv",
+      "stock": {
+        "instances": 64,
+        "median_ns": 6912.0,
+        "name_match": "DeepGEMM sm100_fp8_fp4_gemm_1d1d_impl M=32,N=4096,K=2048, num_sms=148"
+      }
+    }
+  },
+  "source": "Nsight Systems 2025.6.3 cuda_gpu_kern_sum CSVs retained beside this file"
+}
