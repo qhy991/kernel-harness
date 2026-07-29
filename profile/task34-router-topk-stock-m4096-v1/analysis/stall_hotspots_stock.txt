@@ -1,0 +1,117 @@
+===== Stall hotspots for stock =====
+Total distinct (file, line) entries: 27
+
+Rank      Total File                            Line  Breakdown (stall: count)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+   0        101 standard.py                       50  long_scoreboard: 67, selected: 13, wait: 8, not_selected: 8, math_pipe_throttle: 3, dispatch_stall: 1, mio_throttle: 1
+   1         53 moe_fused_gate.py                212  selected: 20, wait: 18, math_pipe_throttle: 7, not_selected: 5, no_instructions: 3
+   2         33 moe_fused_gate.py                209  wait: 12, math_pipe_throttle: 10, not_selected: 6, selected: 5
+   3         25 moe_fused_gate.py                139  math_pipe_throttle: 14, not_selected: 8, wait: 1, dispatch_stall: 1, selected: 1
+   4         22 moe_fused_gate.py                208  selected: 11, wait: 8, math_pipe_throttle: 1, not_selected: 1, dispatch_stall: 1
+   5         18 moe_fused_gate.py                251  branch_resolving: 6, drain: 6, wait: 5, short_scoreboard: 1
+   6         18 standard.py                      170  selected: 5, wait: 4, math_pipe_throttle: 4, not_selected: 4, dispatch_stall: 1
+   7         18 moe_fused_gate.py                 90  no_instructions: 18
+   8         16 standard.py                      263  short_scoreboard: 8, selected: 6, dispatch_stall: 1, no_instructions: 1
+   9         15 standard.py                      293  wait: 9, selected: 5, not_selected: 1
+  10         14 standard.py                      250  wait: 10, selected: 2, not_selected: 2
+  11         12 moe_fused_gate.py                126  short_scoreboard: 6, not_selected: 4, math_pipe_throttle: 1, no_instructions: 1
+  12         11 standard.py                      191  wait: 6, not_selected: 3, math_pipe_throttle: 1, selected: 1
+  13          9 moe_fused_gate.py                250  short_scoreboard: 5, selected: 3, wait: 1
+  14          9 moe_fused_gate.py                219  selected: 6, wait: 2, not_selected: 1
+  15          8 moe_fused_gate.py                137  short_scoreboard: 5, selected: 2, wait: 1
+  16          8 standard.py                      229  wait: 5, selected: 3
+  17          5 moe_fused_gate.py                239  selected: 4, short_scoreboard: 1
+  18          3 moe_fused_gate.py                247  selected: 2, wait: 1
+  19          3 moe_fused_gate.py                171  math_pipe_throttle: 2, not_selected: 1
+  20          2 moe_fused_gate.py                217  wait: 1, math_pipe_throttle: 1
+  21          2 moe_fused_gate.py                130  not_selected: 1, dispatch_stall: 1
+  22          2 moe_fused_gate.py                125  not_selected: 1, selected: 1
+  23          1 moe_fused_gate.py                218  wait: 1
+  24          1 moe_fused_gate.py                146  not_selected: 1
+  25          1 moe_fused_gate.py                123  selected: 1
+  26          1 moe_fused_gate.py                244  selected: 1
+
+
+===== Per-stall-type top lines =====
+
+--- long_scoreboard ---
+        67  standard.py:50
+
+--- short_scoreboard ---
+         8  standard.py:263
+         6  moe_fused_gate.py:126
+         5  moe_fused_gate.py:137
+         5  moe_fused_gate.py:250
+         1  moe_fused_gate.py:239
+         1  moe_fused_gate.py:251
+
+--- wait ---
+        18  moe_fused_gate.py:212
+        12  moe_fused_gate.py:209
+        10  standard.py:250
+         9  standard.py:293
+         8  standard.py:50
+         8  moe_fused_gate.py:208
+         6  standard.py:191
+         5  moe_fused_gate.py:251
+         5  standard.py:229
+         4  standard.py:170
+
+--- math_pipe_throttle ---
+        14  moe_fused_gate.py:139
+        10  moe_fused_gate.py:209
+         7  moe_fused_gate.py:212
+         4  standard.py:170
+         3  standard.py:50
+         2  moe_fused_gate.py:171
+         1  moe_fused_gate.py:126
+         1  standard.py:191
+         1  moe_fused_gate.py:208
+         1  moe_fused_gate.py:217
+
+--- mio_throttle ---
+         1  standard.py:50
+
+--- not_selected ---
+         8  standard.py:50
+         8  moe_fused_gate.py:139
+         6  moe_fused_gate.py:209
+         5  moe_fused_gate.py:212
+         4  moe_fused_gate.py:126
+         4  standard.py:170
+         3  standard.py:191
+         2  standard.py:250
+         1  moe_fused_gate.py:208
+         1  moe_fused_gate.py:219
+
+--- dispatch_stall ---
+         1  standard.py:50
+         1  standard.py:263
+         1  moe_fused_gate.py:139
+         1  moe_fused_gate.py:208
+         1  standard.py:170
+         1  moe_fused_gate.py:130
+
+--- drain ---
+         6  moe_fused_gate.py:251
+
+--- no_instructions ---
+        18  moe_fused_gate.py:90
+         3  moe_fused_gate.py:212
+         1  moe_fused_gate.py:126
+         1  standard.py:263
+
+--- selected ---
+        20  moe_fused_gate.py:212
+        13  standard.py:50
+        11  moe_fused_gate.py:208
+         6  standard.py:263
+         6  moe_fused_gate.py:219
+         5  moe_fused_gate.py:209
+         5  standard.py:170
+         5  standard.py:293
+         4  moe_fused_gate.py:239
+         3  moe_fused_gate.py:250
+
+--- branch_resolving ---
+         6  moe_fused_gate.py:251
