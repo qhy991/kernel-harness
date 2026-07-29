@@ -146,3 +146,32 @@ store, and matching direct FP32 global-store evidence in IR, PTX, and SASS.
 V5 changes no production kernel or measurement contract. V4 remains sealed
 as a no-replacement harness result; V5 again uses a distinct variant, cache
 root, sentinel, source commit, and content-addressed READY record.
+
+## V5 final immutable outcome
+
+The fifth immutable GPU attempt,
+`cutedsl-a-d-v5/evidence/20260729T014228Z-a8181978f27b`, completed under one
+B200 lease. All eight `(M, tactic)` combinations passed the adversarial
+correctness, exact TopK, eager/graph substitution, graph replay, generated
+code, compiler-artifact, and warm-cache gates. The cache was then frozen and
+all eight stock-versus-stock identity lanes completed without claiming a
+performance win. All 16 produced timing results passed independent audit.
+
+Every candidate failed its first required leaf-eager lane, so early-stop
+correctly prevented graph and containing-region timing:
+
+| Bucket/tactic | Aggregate speedup range | Mean series median, stock/candidate |
+|---|---:|---:|
+| M16 A | `0.2831x–0.4024x` | `39.595/114.352 us` |
+| M16 B | `0.2757x–0.3999x` | `53.504/151.909 us` |
+| M16 C | `0.2706x–0.3756x` | `38.064/114.160 us` |
+| M16 D | `0.2670x–0.3891x` | `48.320/147.648 us` |
+| M32 A | `0.2751x–0.3784x` | `50.197/146.683 us` |
+| M32 B | `0.2788x–0.3911x` | `39.205/115.141 us` |
+| M32 C | `0.2715x–0.4022x` | `39.397/116.075 us` |
+| M32 D | `0.2892x–0.4052x` | `39.541/114.293 us` |
+
+The terminal decision is `no-replacement` for both M16 and M32. Production
+dispatch remains off. The complete evidence directory and its compiler cache
+are read-only; the cache manifest SHA-256 is
+`835b1d7ba2e5af64f7de9d6d607dd075ae067633288cc69c561475b7c587093f`.
