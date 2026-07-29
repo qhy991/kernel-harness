@@ -1,0 +1,234 @@
+    19	template <cute::UMMA::Major kMajorA, cute::UMMA::Major kMajorB,
+    20	          uint32_t kGranKA, uint32_t kGranKB, uint32_t kKAlignment,
+    21	          uint32_t SHAPE_M, uint32_t SHAPE_N, uint32_t SHAPE_K,
+    22	          uint32_t BLOCK_M, uint32_t BLOCK_N, uint32_t BLOCK_K,
+    23	          uint32_t kNumGroups,
+    24	          uint32_t kSwizzleAMode, uint32_t kSwizzleBMode, uint32_t kSwizzleCDMode,
+    25	          uint32_t kNumStages,
+    26	          uint32_t kNumNonEpilogueThreads, uint32_t kNumEpilogueThreads,
+    27	          uint32_t kNumMulticast, bool kIsMulticastOnA,
+    28	          uint32_t kNumSMs,
+    29	          bool kSwapAB, bool kEnsureZeroPadding,
+    30	          GemmType kGemmType, bool kWithAccumulation, bool kFuseScalePack, bool kProfile,
+    31	          typename a_dtype_t, typename b_dtype_t, typename cd_dtype_t,
+    32	          typename epilogue_type_t>
+    33	CUTLASS_GLOBAL void __launch_bounds__(kNumNonEpilogueThreads + kNumEpilogueThreads, 1)
+    34	sm100_fp8_fp4_gemm_1d1d_impl(int* grouped_layout,
+    35	                             uint32_t shape_m, uint32_t shape_n, uint32_t shape_k,
+    36	                             const __grid_constant__ cute::TmaDescriptor tensor_map_a,
+    37	                             const __grid_constant__ cute::TmaDescriptor tensor_map_b,
+    38	                             const __grid_constant__ cute::TmaDescriptor tensor_map_sfa,
+    39	                             const __grid_constant__ cute::TmaDescriptor tensor_map_sfb,
+    40	                             const __grid_constant__ cute::TmaDescriptor tensor_map_cd,
+    41	                             // GLM-5.2 fused UE8M0 scale pack: raw f32 SF operands + strides
+    42	                             // (elements). Only read when kFuseScalePack; nullptr otherwise.
+    43	                             const float* __restrict__ sfa_raw = nullptr,
+    44	                             const float* __restrict__ sfb_raw = nullptr,
+    45	                             int sfa_s0 = 0, int sfa_s1 = 0,
+    46	                             int sfb_s0 = 0, int sfb_s1 = 0,
+    47	                             // Opt-in span phase-decomposition probe (nullptr in production;
+    48	                             // 8 u64 %globaltimer slots per CTA: 0 kernel-start,
+    49	                             // 1 first-TMA-issue, 2 last-TMA-issue, 3 first-MMA-issue,
+    50	                             // 4 last-MMA-complete, 5 epilogue-start, 6 epilogue-end,
+    51	                             // 7 CTA-end). Only read when kProfile.
+    52	                             unsigned long long* prof = nullptr) {
+    53	#if (defined(__CUDA_ARCH__) and (__CUDA_ARCH__ >= 1000)) or defined(__CLION_IDE__)
+    54	    using Barrier = cutlass::arch::ClusterTransactionBarrier;
+    55	    using Allocator = cute::conditional_t<kNumMulticast == 1, cute::TMEM::Allocator1Sm, cute::TMEM::Allocator2Sm>;
+    56	
+    57	    // C/D type: BF16 and FP32 are supported, with or without accumulation
+    58	    DG_STATIC_ASSERT(cute::is_same_v<cd_dtype_t, float> or cute::is_same_v<cd_dtype_t, cutlass::bfloat16_t>, "Invalid C/D data dtype");
+    59	
+    60	    // MMA Configs
+    61	    constexpr uint32_t LAYOUT_AD_M = 128;
+    62	    constexpr uint32_t UMMA_M = LAYOUT_AD_M * kNumMulticast;
+    63	    constexpr uint32_t UMMA_N = kSwapAB ? BLOCK_M : BLOCK_N;
+    64	    constexpr uint32_t UMMA_K = 32;
+    65	    constexpr uint32_t LOAD_BLOCK_M = BLOCK_M / (kIsMulticastOnA ? kNumMulticast: 1);
+    66	    constexpr uint32_t LOAD_BLOCK_N = BLOCK_N / (kIsMulticastOnA ? 1 : kNumMulticast);
+    67	    DG_STATIC_ASSERT(BLOCK_K == 128, "Invalid block K");
+    68	    DG_STATIC_ASSERT(BLOCK_K % UMMA_K == 0, "Block K must be divisible by UMMA K");
+    69	    DG_STATIC_ASSERT(kNumMulticast == 1 or kNumMulticast == 2, "Only support 1/2 multicast");
+    70	    DG_STATIC_ASSERT((kSwapAB and BLOCK_N == LAYOUT_AD_M) or
+    71	                     (not kSwapAB and (BLOCK_M == 32 or BLOCK_M == 64 or BLOCK_M == LAYOUT_AD_M)), "Invalid block size");
+    72	
+    73	    // SF configs
+    74	    constexpr uint32_t kNumUTCCPAlignedElems = 128;
+    75	    constexpr uint32_t SF_BLOCK_M = math::constexpr_align(BLOCK_M, kNumUTCCPAlignedElems);
+    76	    constexpr uint32_t SF_BLOCK_N = math::constexpr_align(BLOCK_N, kNumUTCCPAlignedElems);
+    77	    constexpr uint32_t kNumSFAStagesPerLoad = kGranKA == 32 ? 1 : 4;
+    78	    constexpr uint32_t kNumSFBStagesPerLoad = kGranKB == 32 ? 1 : 4;
+    79	    DG_STATIC_ASSERT(kGranKA == 32 or kGranKA == 128, "Invalid granularity K for A");
+    80	    DG_STATIC_ASSERT(kGranKB == 32 or kGranKB == 128, "Invalid granularity K for B");
+    81	    DG_STATIC_ASSERT(not is_k_grouped_contiguous(kGemmType) or kGranKA == kGranKB, "K-grouped SF requires kGranKA == kGranKB");
+    82	    DG_STATIC_ASSERT(not is_k_grouped_contiguous(kGemmType) or kKAlignment % UMMA_K == 0, "K alignment must be divisible by UMMA K");
+    83	
+    84	    // Epilogue configs
+    85	    // Always enable pipeline for better performance
+    86	    constexpr uint32_t kNumEpilogueStages = 2;
+    87	    constexpr uint32_t kNumTMAStoreStages = 2;
+    88	    // NOTES: To maximize epilogue threads utilization, process an entire BLOCK_N
+    89	    //        per store stage for swap-AB cases, and an entire BLOCK_M for non-swap cases
+    90	    constexpr uint32_t STORE_BLOCK_M =        kSwapAB ? 16      : cute::min<uint32_t>(BLOCK_M, LAYOUT_AD_M);
+    91	    constexpr uint32_t STORE_BLOCK_N =        kSwapAB ? BLOCK_N : kSwizzleCDMode / sizeof(cd_dtype_t);
+    92	    constexpr uint32_t kNumUMMAStoreThreads = kSwapAB ? kNumEpilogueThreads: STORE_BLOCK_M;
+    93	    DG_STATIC_ASSERT(kNumUMMAStoreThreads % 32 == 0, "Invalid store block M");
+    94	
+    95	    // Share memory sizes
+    96	    constexpr uint32_t SMEM_CD_SIZE_PER_STAGE = STORE_BLOCK_M * STORE_BLOCK_N * sizeof(cd_dtype_t);
+    97	    constexpr uint32_t SMEM_CD_SIZE = SMEM_CD_SIZE_PER_STAGE * kNumTMAStoreStages;
+    98	    constexpr uint32_t SMEM_A_SIZE_PER_STAGE = LOAD_BLOCK_M * BLOCK_K * sizeof(a_dtype_t);
+    99	    constexpr uint32_t SMEM_B_SIZE_PER_STAGE = LOAD_BLOCK_N * BLOCK_K * sizeof(b_dtype_t);
+   100	    constexpr uint32_t SMEM_SFA_SIZE_PER_STAGE = SF_BLOCK_M * sizeof(uint32_t);
+   101	    constexpr uint32_t SMEM_SFB_SIZE_PER_STAGE = SF_BLOCK_N * sizeof(uint32_t);
+   102	    DG_STATIC_ASSERT(SMEM_CD_SIZE % 1024 == 0 and SMEM_A_SIZE_PER_STAGE % 1024 == 0 and SMEM_B_SIZE_PER_STAGE % 1024 == 0, 
+   103	                     "Shared memory of A/B must be aligned to 1024 bytes");
+   104	    // NOTES: Make sure we have enough shared memory for UMMA padding
+   105	    constexpr uint32_t UMMA_A_SIZE_PER_STAGE = math::constexpr_align(LOAD_BLOCK_M, LAYOUT_AD_M) * BLOCK_K * sizeof(a_dtype_t);
+   106	    DG_STATIC_ASSERT(UMMA_A_SIZE_PER_STAGE <= SMEM_A_SIZE_PER_STAGE + SMEM_B_SIZE_PER_STAGE * kNumStages, "Memory Out of bound for UMMA");
+   107	
+   108	    // Tensor memory size and offsets
+   109	    constexpr uint32_t kNumAccumTmemCols = UMMA_N * kNumEpilogueStages;
+   110	    constexpr uint32_t kNumSFATmemCols = SF_BLOCK_M / 32;
+   111	    constexpr uint32_t kNumSFBTmemCols = SF_BLOCK_N / 32;
+   112	    constexpr uint32_t kNumTmemCols = utils::get_num_aligned_tmem_cols<kNumAccumTmemCols + kNumSFATmemCols + kNumSFBTmemCols>();
+   113	    constexpr uint32_t kTmemStartColOfSFA = kNumAccumTmemCols;
+   114	    constexpr uint32_t kTmemStartColOfSFB = kNumAccumTmemCols + kNumSFATmemCols;
+   115	    DG_STATIC_ASSERT(32 <= kNumTmemCols and kNumTmemCols <= 512, "Invalid tensor memory columns");
+   116	
+   117	    // Synchronize the cluster before 2-CTA TMEM allocation
+   118	    kNumMulticast > 1 ? comm::cluster_sync_with_relaxed_arrive() : void();
+   119	
+   120	    // Utils
+   121	    const bool is_leader_cta = cute::block_rank_in_cluster() == 0;
+   122	    const auto warp_idx = cutlass::canonical_warp_idx_sync();
+   123	    const auto lane_idx = ptx::get_lane_idx();
+   124	
+   125	    // Opt-in span phase probe: a single lane stamps %globaltimer (ns) into a per-CTA
+   126	    // slot. nullptr in production (uniform branch, no cost). Each slot is written by
+   127	    // exactly one warp to avoid cross-warp races; values across CTAs are aggregated
+   128	    // host-side into TMA / MMA / epilogue / tail phase spans.
+   129	    auto prof_mark = [&](uint32_t slot) {
+   130	        if constexpr (kProfile) {
+   131	            if (prof != nullptr and lane_idx == 0) {
+   132	                unsigned long long t;
+   133	                asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t) :: "memory");
+   134	                prof[static_cast<unsigned long long>(blockIdx.x) * 8ull + slot] = t;
+   135	            }
+   136	        }
+   137	    };
+   138	    if (warp_idx == 0) prof_mark(0);   // kernel-start
+   139	
+   140	    // Prefetch TMA descriptors at the very beginning
+   141	    if (warp_idx == 0) {
+   142	        cute::prefetch_tma_descriptor(&tensor_map_a);
+   143	        cute::prefetch_tma_descriptor(&tensor_map_b);
+   144	        if constexpr (not kFuseScalePack) {
+   145	            cute::prefetch_tma_descriptor(&tensor_map_sfa);
+   345	        while (scheduler.get_next_block(m_block_idx, n_block_idx)) {
+   346	            // Wait tensor memory empty barrier arrival
+   347	            auto accum_stage_idx = scheduler.current_iter % kNumEpilogueStages;
+   348	            auto accum_phase_idx = (scheduler.current_iter / kNumEpilogueStages) & 1;
+   349	            tmem_empty_barriers[accum_stage_idx]->wait(accum_phase_idx ^ 1);
+   350	            ptx::tcgen05_after_thread_sync();
+   351	
+   352	            // Empty barrier arrival
+   353	            auto empty_barrier_arrive = [&](const bool& do_tmem_full_arrive) {
+   354	                auto umma_arrive = [](const uint64_t* barrier) {
+   355	                    if constexpr (kNumMulticast == 1) {
+   356	                        cutlass::arch::umma_arrive(barrier);
+   357	                    } else {
+   358	                        constexpr uint16_t kCTAMask = (1 << kNumMulticast) - 1;
+   359	                        cutlass::arch::umma_arrive_multicast_2x1SM(barrier, kCTAMask);
+   360	                    }
+   361	                };
+   362	                umma_arrive(reinterpret_cast<uint64_t*>(empty_barriers[stage_idx]));
+   363	
+   364	                // NOTES: the tensor memory accumulator pipeline has nothing to do with multicasting
+   365	                if (do_tmem_full_arrive)
+   366	                    umma_arrive(reinterpret_cast<uint64_t*>(tmem_full_barriers[accum_stage_idx]));
+   367	                __syncwarp();
+   368	            };
+   369	
+   370	            // Dynamic update of UMMA N based on effective M, when swap-AB is enabled
+   371	            if constexpr (kSwapAB) {
+   372	                uint32_t umma_n = scheduler.get_aligned_effective_m_in_block(m_block_idx);
+   373	                mma::sm100::update_instr_desc_with_umma_n(instr_desc, umma_n);
+   374	            }
+   375	
+   376	            // Launch MMAs
+   377	            if (first_mma) { prof_mark(3); first_mma = false; }   // first-MMA-issue
+   378	            const auto num_total_k_blocks = math::ceil_div(scheduler.current_shape_k, BLOCK_K);
+   379	            constexpr bool kMayHaveTailKBlock = is_k_grouped_contiguous(kGemmType) ? (kKAlignment % BLOCK_K != 0) : (SHAPE_K == 0 or SHAPE_K % BLOCK_K != 0);
+   380	            #pragma unroll 4
+   381	            for (uint32_t k_block_idx = 0; k_block_idx < num_total_k_blocks; advance_pipeline(k_block_idx)) {
+   382	                // Wait TMA and SF-transpose arrival
+   383	                with_sf_full_barriers[stage_idx]->wait(phase);
+   384	                ptx::tcgen05_after_thread_sync();
+   385	
+   386	                const auto a_desc_base_lo = ptx::exchange(a_desc_lo, stage_idx);
+   387	                const auto b_desc_base_lo = ptx::exchange(b_desc_lo, stage_idx);
+   388	                if (cute::elect_one_sync()) {
+   389	                    // Do SF copy at certain stages
+   390	                    // TODO: process shared memory descriptor by addition
+   391	                    using cute_utccp_t = cute::conditional_t<kNumMulticast == 1,
+   392	                        cute::SM100_UTCCP_4x32dp128bit_1cta, cute::SM100_UTCCP_4x32dp128bit_2cta>;
+   393	                    const uint32_t sfa_stage_in_group_idx = k_block_idx % kNumSFAStagesPerLoad;
+   394	                    if (sfa_stage_in_group_idx == 0) {
+   395	                        #pragma unroll
+   396	                        for (uint32_t i = 0; i < SF_BLOCK_M / kNumUTCCPAlignedElems; ++ i) {
+   397	                            auto smem_ptr = smem_sfa[stage_idx] + i * kNumUTCCPAlignedElems;
+   398	                            mma::sm100::replace_smem_desc_addr(sf_desc, smem_ptr);
+   399	                            cute_utccp_t::copy(sf_desc, kTmemStartColOfSFA + i * 4);
+   400	                        }
+   401	                    }
+   402	                    const uint32_t sfb_stage_in_group_idx = k_block_idx % kNumSFBStagesPerLoad;
+   403	                    if (sfb_stage_in_group_idx == 0) {
+   404	                        #pragma unroll
+   405	                        for (uint32_t i = 0; i < SF_BLOCK_N / kNumUTCCPAlignedElems; ++ i) {
+   406	                            auto smem_ptr = smem_sfb[stage_idx] + i * kNumUTCCPAlignedElems;
+   407	                            mma::sm100::replace_smem_desc_addr(sf_desc, smem_ptr);
+   408	                            cute_utccp_t::copy(sf_desc, kTmemStartColOfSFB + i * 4);
+   409	                        }
+   410	                    }
+   411	
+   412	                    // Issue UMMA
+   413	                    using mma_t = cute::conditional_t<
+   414	                        kNumMulticast == 1, ptx::SM100_MMA_MXF8F6F4_SS, ptx::SM100_MMA_MXF8F6F4_2x1SM_SS>;
+   415	                    auto issue_umma = [&]<uint32_t kUMMAKIdx>() {
+   416	                        constexpr uint32_t kOffset = kUMMAKIdx * UMMA_K;
+   417	                        const uint32_t sfa_id = (kGranKA == 32 ? kUMMAKIdx : sfa_stage_in_group_idx);
+   418	                        const uint32_t sfb_id = (kGranKB == 32 ? kUMMAKIdx : sfb_stage_in_group_idx);
+   419	                        const auto runtime_instr_desc = kSwapAB ?
+   420	                            mma::sm100::make_runtime_instr_desc_with_sf_id(instr_desc, sfb_id, sfa_id):
+   421	                            mma::sm100::make_runtime_instr_desc_with_sf_id(instr_desc, sfa_id, sfb_id);
+   422	
+   423	                        a_desc.lo = mma::sm100::advance_umma_desc_lo<kMajorA, LOAD_BLOCK_M, kSwizzleAMode, a_dtype_t>(a_desc_base_lo, 0, kOffset);
+   424	                        b_desc.lo = mma::sm100::advance_umma_desc_lo<kMajorB, LOAD_BLOCK_N, kSwizzleBMode, b_dtype_t>(b_desc_base_lo, 0, kOffset);
+   425	                        if constexpr (kSwapAB) {
+   426	                            mma_t::fma(b_desc, a_desc, accum_stage_idx * UMMA_N,
+   427	                                       kUMMAKIdx > 0 or k_block_idx > 0, runtime_instr_desc,
+   428	                                       kTmemStartColOfSFB, kTmemStartColOfSFA);
+   429	                        } else {
+   430	                            mma_t::fma(a_desc, b_desc, accum_stage_idx * UMMA_N,
+   625	                 base_m_idx, base_n_idx, scheduler.current_group_idx,
+   626	                 epilogue_warp_idx, lane_idx,
+   627	                 tmem_empty_barriers[accum_stage_idx],
+   628	                 tensor_map_cd);
+   629	            }
+   630	        }
+   631	        if (epilogue_warp_idx == 0) prof_mark(6);   // epilogue-end (all stores issued)
+   632	    }
+   633	
+   634	    // TODO: Remove redundant synchronization
+   635	    kNumMulticast > 1 ? comm::cluster_sync_with_relaxed_arrive() : __syncthreads();
+   636	
+   637	    // Deallocate tensor memory
+   638	    if (warp_idx == 0)
+   639	        Allocator().free(0, kNumTmemCols);
+   640	
+   641	    if (warp_idx == 0) prof_mark(7);   // CTA-end
+   642	
+   643	#else
+   644	    if (blockIdx.x == 0 and threadIdx.x == 0)
+   645	        DG_DEVICE_ASSERT(false and "This kernel only support sm_100f");

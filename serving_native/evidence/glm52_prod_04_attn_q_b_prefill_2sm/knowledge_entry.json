@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "glm52--q_b_prefill--b200--20260729a",
+  "date": "2026-07-29",
+  "model": "glm52",
+  "task": "glm52/q_b_prefill",
+  "op": "Q-B Projection",
+  "family": "gemm",
+  "phase": "prefill",
+  "shapes": {
+    "K": 2048,
+    "N": 16384,
+    "M_sweep": [
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "7ab48410199c87abd78bc6761d495bcc835069c9",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "SGLang production DeepGEMM FP8 E4M3 with packed-int32 UE8M0 K128 scales",
+  "bottleneck": {
+    "kind": "other",
+    "evidence": "Current-source DeepGEMM exact-M/N/K specialization failed every production-active graph boundary at the 1.03 floor, while the strongest genuine CUTLASS 4.2.1 two-SM tile reached only 0.8159706605 on its best required estimator."
+  },
+  "approaches": [
+    {
+      "technique": "deepgemm-per-call-compiled-dims",
+      "summary": "Compared current-source dynamic, compiled-N/K, and exact compiled-M/N/K DeepGEMM variants without global SM, PDL, or TC-util mutation.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "Direct specialization-to-specialization comparisons did not reach 1.03, and exact-M/N/K missed 1.03 at leaf, apply, and containing-region CUDA Graph boundaries despite passing the eager apply and region screens."
+    },
+    {
+      "technique": "cutlass-two-sm-direct-packed-scale",
+      "summary": "Built genuine CUTLASS 4.2.1 tcgen05/TMEM direct packed-UE8M0 K128 tiles with per-CTA 128x128x128 and 128x256x128 shapes.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Both direct tiles were correct and proved cta_group::2 plus UTCQMMA.2CTA and cluster 2x1x1, but every four-estimator series was more than 10 percent slower than stock."
+    },
+    {
+      "technique": "cutlass-two-sm-transpose-equivalent",
+      "summary": "Tested the bounded C-transpose equals W times X-transpose formulation without a physical transpose, workspace, scale conversion, helper kernel, or output copy.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The transpose-equivalent tile was bitwise correct and genuinely two-SM but every required estimator remained between 0.2681885965 and 0.3108867830."
+    }
+  ],
+  "result": {
+    "status": "failed",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": 50,
+    "integrate": "not-run"
+  },
+  "lesson": "On B200 prefill GEMMs, compile-time shape specialization can look strong against a Python wrapper yet disappear in direct device comparisons and production graphs. Require same-source direct controls and graph-region estimators before investing in custom tcgen05 tiles; a correct two-SM lowering alone says nothing about competitiveness.",
+  "transfers_to": [
+    "Blackwell packed-scale FP8 prefill GEMMs",
+    "DeepGEMM compiled-dimension specialization",
+    "CUTLASS SM100 two-SM block-scaled kernels"
+  ],
+  "caveats": [
+    "The archived q_b_prefill result was inadmissible because it timed scale packing and caching and mutated global SM state.",
+    "The A1 diagnostic wrapper follows the stock Python allocation pattern and does not establish an installed existing-output-buffer ABI.",
+    "Checkpoint-backed TP8 acceptance was unavailable, but local graph and leaf failures already force no replacement."
+  ],
+  "agent": "codex"
+}

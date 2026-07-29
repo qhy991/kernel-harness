@@ -1,0 +1,312 @@
+{
+  "artifacts": {
+    "candidate": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/candidates/attn_q_b_prefill_deepgemm_mnk.py",
+      "sha256": "e4b73747580034e2ff1796a45a5ec609b00fd897d2e543f5809ee666d3fcd091"
+    },
+    "probe": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/probe_dispatch_contract.py",
+      "sha256": "54be67e8d10317284025b66e3194557395578a8377c5955fdc49e21c6f91b2e2"
+    }
+  },
+  "candidate_enabled_in_sglang": false,
+  "default_off": {
+    "counts": {
+      "candidate_invocations": 0,
+      "fallbacks": 1,
+      "hits": 0,
+      "misses": 1,
+      "post_selection_failures": 0,
+      "stock_invocations": 1
+    },
+    "route": "stock-default-off",
+    "sglang_glm52_opt": "0",
+    "stock_contract_equal": true
+  },
+  "exact_armed": {
+    "candidate_configuration": {
+      "attempt": "A1-mnk",
+      "compiled_dims": "mnk"
+    },
+    "candidate_contract_equal": true,
+    "candidate_identity": "task04:current-source DeepGEMM compiled_dims='mnk'",
+    "counts": {
+      "candidate_invocations": 1,
+      "fallbacks": 0,
+      "hits": 1,
+      "misses": 0,
+      "post_selection_failures": 0,
+      "stock_invocations": 0
+    },
+    "route": "candidate-exact-armed"
+  },
+  "explicit_selected_unsupported": {
+    "error": "Task 04 candidate rejects non-promotional metadata",
+    "meaning": "An explicitly selected candidate fails closed; it never silently substitutes stock.",
+    "raised": true,
+    "stock_calls_after_explicit_selection": 0
+  },
+  "intentional_post_selection_failure": {
+    "counts": {
+      "candidate_invocations": 1,
+      "fallbacks": 0,
+      "hits": 1,
+      "misses": 0,
+      "post_selection_failures": 1,
+      "stock_invocations": 0
+    },
+    "error": "task04 intentional post-selection failure",
+    "propagated": true,
+    "stock_retry_after_failure": false
+  },
+  "metadata": {
+    "a_dtype": "torch.float8_e4m3fn",
+    "a_scale_dtype": "torch.int32",
+    "a_scale_stride": [
+      1,
+      4096
+    ],
+    "b_dtype": "torch.float8_e4m3fn",
+    "b_scale_dtype": "torch.int32",
+    "b_scale_stride": [
+      1,
+      16384
+    ],
+    "block_size": [
+      128,
+      128
+    ],
+    "boundary": "packed_gemm_leaf",
+    "family": "packed_fp8_gemm",
+    "forward_mode": "extend",
+    "k": 2048,
+    "m": 4096,
+    "n": 16384,
+    "output_dtype": "torch.bfloat16",
+    "phase": "prefill",
+    "stream_policy": "attention_current_stream",
+    "workload": "linear_attn_q_b_prefill_m4096"
+  },
+  "passed": true,
+  "production_default": "stock",
+  "raw_graph_nodes": {
+    "candidate_exact_armed_region": {
+      "capture_id": "20260729T054233523435Z-47ee14c9:series-01:C-after-R",
+      "deterministic_replay": true,
+      "forbidden_nodes": [],
+      "input_mutation_replayed": true,
+      "nodes": [
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "cluster": [
+            0,
+            0,
+            0
+          ],
+          "grid": [
+            1024,
+            1,
+            1
+          ],
+          "index": 0,
+          "kernel": "kernel_cutlass_kernel_flashinfernormkernelsrmsnormRMSNormKernel_object_at__tensorptrbf16gmemalign128o204820481_tensorptrbf16gmemalign16o20481_tensorptrbf16gmemalign128o204820481___True_4__0",
+          "shared_memory_bytes": 16400,
+          "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+        },
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "cluster": [
+            0,
+            0,
+            0
+          ],
+          "grid": [
+            4096,
+            1,
+            1
+          ],
+          "index": 1,
+          "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+          "shared_memory_bytes": 0,
+          "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+        },
+        {
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "cluster": [
+            2,
+            1,
+            1
+          ],
+          "grid": [
+            148,
+            1,
+            1
+          ],
+          "index": 2,
+          "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj4096ELj16384ELj2048ELj128ELj224ELj128ELj1ELj128ELj128ELj64ELj6ELj128ELj128ELj2ELb0ELj148ELb0ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+          "shared_memory_bytes": 210732,
+          "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+        },
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "cluster": [
+            0,
+            0,
+            0
+          ],
+          "grid": [
+            2368,
+            1,
+            1
+          ],
+          "index": 3,
+          "kernel": "_ZN39_GLOBAL__N__135c4c68_7_cuda_cu_0426070317fused_rope_kernelILb0ELl64ELb1E13__nv_bfloat16lLj8EEEvNS_15FusedRopeParamsE",
+          "shared_memory_bytes": 0,
+          "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+        }
+      ],
+      "non_default_stream": true,
+      "output_poison_replayed": true,
+      "source_result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_boundaries/region_graph.json",
+        "sha256": "c6f888b3f20bd3fac2a32f77cd965bb0f2d93296c028b953f8289658b459838e"
+      }
+    },
+    "candidate_target_indices": [
+      2
+    ],
+    "only_target_node_substituted": true,
+    "stock_default_off_region": {
+      "capture_id": "20260729T053633752247Z-2e54145c:series-01:R-first",
+      "deterministic_replay": true,
+      "forbidden_nodes": [],
+      "input_mutation_replayed": true,
+      "nodes": [
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "cluster": [
+            0,
+            0,
+            0
+          ],
+          "grid": [
+            1024,
+            1,
+            1
+          ],
+          "index": 0,
+          "kernel": "kernel_cutlass_kernel_flashinfernormkernelsrmsnormRMSNormKernel_object_at__tensorptrbf16gmemalign128o204820481_tensorptrbf16gmemalign16o20481_tensorptrbf16gmemalign128o204820481___True_4__0",
+          "shared_memory_bytes": 16400,
+          "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+        },
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "cluster": [
+            0,
+            0,
+            0
+          ],
+          "grid": [
+            4096,
+            1,
+            1
+          ],
+          "index": 1,
+          "kernel": "_ZN39_GLOBAL__N__c3b87c58_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+          "shared_memory_bytes": 0,
+          "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+        },
+        {
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "cluster": [
+            2,
+            1,
+            1
+          ],
+          "grid": [
+            148,
+            1,
+            1
+          ],
+          "index": 2,
+          "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj128ELj224ELj128ELj1ELj128ELj128ELj64ELj6ELj128ELj128ELj2ELb0ELj148ELb0ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+          "shared_memory_bytes": 210732,
+          "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+        },
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "cluster": [
+            0,
+            0,
+            0
+          ],
+          "grid": [
+            2368,
+            1,
+            1
+          ],
+          "index": 3,
+          "kernel": "_ZN39_GLOBAL__N__135c4c68_7_cuda_cu_0426070317fused_rope_kernelILb0ELl64ELb1E13__nv_bfloat16lLj8EEEvNS_15FusedRopeParamsE",
+          "shared_memory_bytes": 0,
+          "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+        }
+      ],
+      "non_default_stream": true,
+      "output_poison_replayed": true,
+      "source_result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a0_boundaries_20260729/region_graph_identity.json",
+        "sha256": "6fbd4267edc1291cf28d24dd2d9e21f320ec8694ac767a858efa10b79508c8b0"
+      }
+    }
+  },
+  "schema": "task04_dispatch_contract_probe_v1",
+  "scope": "Evidence-only selector semantics. No candidate is installed or enabled in production because performance gates failed.",
+  "unsupported_fallback_before_candidate": {
+    "candidate_body_calls": 0,
+    "counts": {
+      "candidate_invocations": 0,
+      "fallbacks": 1,
+      "hits": 0,
+      "misses": 1,
+      "post_selection_failures": 0,
+      "stock_invocations": 1
+    },
+    "metadata_delta": {
+      "m": 32
+    },
+    "route": "stock-unsupported-before-candidate",
+    "stock_contract_equal": true
+  }
+}

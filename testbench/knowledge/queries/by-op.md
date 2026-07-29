@@ -8,6 +8,7 @@
 
 ## Q-B Projection
 
+- `glm52--q_b_prefill--b200--20260729a` [failed] Q-B Projection/prefill — On B200 prefill GEMMs, compile-time shape specialization can look strong against a Python wrapper yet disappear in direct device comparisons and production graphs. Require same-source direct controls and graph-region estimators before investing in custom tcgen05 tiles; a correct two-SM lowering alone says nothing about competitiveness.
 - `glm52--q_b_decode--b200--20260729a` [failed] Q-B Projection/decode — Resolve the exact runtime-selected topology before implementing a topology-specific replacement. A source-level kernel family name is insufficient: bind the live symbol to its cubin and close MMA form, TMEM allocator, and cluster geometry first.
 
 ## Routed Expert Down

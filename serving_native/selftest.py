@@ -27,7 +27,10 @@ def main() -> int:
     )
 
     names = set(WORKLOADS)
-    assert len(names) == 40
+    assert len(names) == 43
+    assert "linear_attn_q_b_prefill_m4096" in names
+    assert "linear_attn_q_b_fp8_linear_apply_prefill_m4096" in names
+    assert "linear_attn_q_b_query_preparation_prefill_m4096" in names
     assert "linear_attn_o_prefill_m4096" in names
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
@@ -62,12 +65,18 @@ def main() -> int:
         )
         for workload in WORKLOADS.values()
         if workload.phase == "prefill" and workload.family == "packed_fp8_gemm"
-    } == {(4096, 6144, 16384)}
+    } == {
+        (4096, 16384, 2048),
+        (4096, 6144, 16384),
+    }
     assert {
         workload.name
         for workload in WORKLOADS.values()
         if "cuda_graph" in workload.execution_modes
     } == {
+        "linear_attn_q_b_prefill_m4096",
+        "linear_attn_q_b_fp8_linear_apply_prefill_m4096",
+        "linear_attn_q_b_query_preparation_prefill_m4096",
         "linear_attn_o_decode_m16",
         "linear_attn_o_decode_m32",
     }

@@ -1,0 +1,107 @@
+    40	        bool fuse_scale_pack = false;
+    41	        const float* sfa_raw = nullptr;
+    42	        const float* sfb_raw = nullptr;
+    43	        int sfa_s0 = 0, sfa_s1 = 0, sfb_s0 = 0, sfb_s1 = 0;
+    44	        // Opt-in span phase-decomposition probe (8 u64 slots per CTA; nullptr in production).
+    45	        unsigned long long* prof = nullptr;
+    46	    };
+    47	
+    48	    static std::string generate_impl(const Args& args) {
+    49	        // TODO: rename files
+    50	        return fmt::format(R"(
+    51	#include <deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh>
+    52	
+    53	using namespace deep_gemm;
+    54	
+    55	static void __instantiate_kernel() {{
+    56	    auto ptr = reinterpret_cast<void*>(&sm100_fp8_fp4_gemm_1d1d_impl<
+    57	        {}, {}, {},
+    58	        {}, {},
+    59	        {}, {}, {},
+    60	        {}, {}, {},
+    61	        {},
+    62	        {}, {}, {},
+    63	        {},
+    64	        {}, {},
+    65	        {}, {},
+    66	        {},
+    67	        {},
+    68	        {},
+    69	        {}, {}, {}, {},
+    70	        {}, {}, {},
+    71	        {}
+    72	    >);
+    73	}};
+    74	)",
+    75	        to_string(args.gemm_desc.major_a), to_string(args.gemm_desc.major_b),
+    76	        args.gran_k_a, args.gran_k_b, args.k_alignment,
+    77	        get_compiled_dim(args.gemm_desc.m, 'm', args.gemm_desc.compiled_dims),
+    78	        get_compiled_dim(args.gemm_desc.n, 'n', args.gemm_desc.compiled_dims),
+    79	        get_compiled_dim(args.gemm_desc.k, 'k', args.gemm_desc.compiled_dims),
+    80	        args.gemm_config.layout.block_m, args.gemm_config.layout.block_n, args.gemm_config.layout.block_k,
+    81	        args.gemm_desc.num_groups,
+    82	        args.gemm_config.storage_config.swizzle_a_mode, args.gemm_config.storage_config.swizzle_b_mode, args.gemm_config.storage_config.swizzle_cd_mode,
+    83	        args.gemm_config.pipeline_config.num_stages,
+    84	        args.gemm_config.launch_config.num_non_epilogue_threads, args.gemm_config.launch_config.num_epilogue_threads,
+    85	        args.gemm_config.layout.get_cluster_size(), args.gemm_config.layout.cluster_n > 1,
+    86	        args.gemm_config.launch_config.num_sms,
+    87	        args.gemm_config.layout.swap_ab, args.gemm_desc.ensure_zero_padding,
+    88	        to_string(args.gemm_desc.gemm_type), args.gemm_desc.with_accumulation, (args.fuse_scale_pack ? "true" : "false"), (args.prof != nullptr ? "true" : "false"),
+    89	        to_string(args.gemm_desc.a_dtype), to_string(args.gemm_desc.b_dtype), to_string(args.gemm_desc.cd_dtype),
+    90	        get_default_epilogue_type(args.epilogue_type));
+    91	    }
+    92	
+    93	    static void launch_impl(const KernelHandle& kernel, const LaunchConfigHandle& config, Args args) {
+    94	        // TODO: optimize `args` copy
+    95	        DG_CUDA_UNIFIED_CHECK(launch_kernel(kernel, config,
+    96	            args.grouped_layout, args.gemm_desc.m, args.gemm_desc.n, args.gemm_desc.k,
+    97	            args.tensor_map_a, args.tensor_map_b,
+    98	            args.tensor_map_sfa, args.tensor_map_sfb,
+    99	            args.tensor_map_cd,
+   100	            args.sfa_raw, args.sfb_raw, args.sfa_s0, args.sfa_s1, args.sfb_s0, args.sfb_s1,
+   101	            args.prof));
+   102	    }
+   103	};
+   104	
+   105	static void sm100_fp8_fp4_gemm_1d1d(const torch::Tensor& a, const torch::Tensor& sfa,
+   106	                                    const torch::Tensor& b, const torch::Tensor& sfb,
+   107	                                    const std::optional<torch::Tensor>& c,
+   108	                                    const torch::Tensor& d,
+   109	                                    const int& m, const int& n, const int& k,
+   110	                                    const int& gran_k_a, const int& gran_k_b,
+   140	                                              config.storage_config.swizzle_b_mode);
+   141	    const auto tensor_map_cd = make_tma_cd_desc(d, m, static_cast<int>(d.size(-1)),
+   142	                                                config.storage_config.store_block_m,
+   143	                                                config.storage_config.store_block_n,
+   144	                                                static_cast<int>(d.stride(-2)), 1,
+   145	                                                config.storage_config.swizzle_cd_mode);
+   146	    // GLM-5.2 fused scale pack: bypass the pre-packed SF TMA descriptors and hand
+   147	    // the kernel the raw f32 SF operands (packed on-device). The SF tensor maps are
+   148	    // unused in this path (guarded in the kernel), so reuse `tensor_map_a` as a valid
+   149	    // placeholder to keep the descriptor argument well-formed.
+   150	    const auto tensor_map_sfa = fuse_scale_pack ? tensor_map_a
+   151	        : make_tma_sf_desc(cute::UMMA::Major::MN, sfa, m, k, config.layout.block_m, gran_k_a, 1, 0);
+   152	    const auto tensor_map_sfb = fuse_scale_pack ? tensor_map_a
+   153	        : make_tma_sf_desc(cute::UMMA::Major::MN, sfb, n, k, config.layout.block_n, gran_k_b, 1, 0);
+   154	
+   155	    // Launch
+   156	    const SM100FP8FP4Gemm1D1DRuntime::Args args = {
+   157	        .gemm_desc = desc,
+   158	        .gemm_config = config,
+   159	        .launch_args = LaunchArgs(config.launch_config.num_sms, config.launch_config.num_threads,
+   160	                                  config.pipeline_config.smem_size,
+   161	                                  config.layout.get_cluster_size()),
+   162	        .epilogue_type = epilogue_type,
+   163	        .gran_k_a = gran_k_a,
+   164	        .gran_k_b = gran_k_b,
+   165	        // NOTES: `k_alignment` is only used by k-grouped psum, dummy here
+   166	        .k_alignment = gran_k_a,
+   167	        .grouped_layout = nullptr,
+   168	        .tensor_map_a = tensor_map_a,
+   169	        .tensor_map_b = tensor_map_b,
+   170	        .tensor_map_sfa = tensor_map_sfa,
+   171	        .tensor_map_sfb = tensor_map_sfb,
+   172	        .tensor_map_cd = tensor_map_cd,
+   173	        .fuse_scale_pack = fuse_scale_pack,
+   174	        .sfa_raw = fuse_scale_pack ? sfa.data_ptr<float>() : nullptr,
+   175	        .sfb_raw = fuse_scale_pack ? sfb.data_ptr<float>() : nullptr,

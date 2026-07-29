@@ -18,7 +18,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
@@ -207,7 +207,7 @@ class CallAccounting:
 
 
 class Runtime:
-    def __init__(self, workload: Workload):
+    def __init__(self, workload: Workload, execution_mode: str = "eager"):
         import torch
 
         # A stale side-channel glm52_opt.env must not turn the reference into
@@ -220,6 +220,7 @@ class Runtime:
 
         self.torch = torch
         self.workload = workload
+        self.execution_mode = execution_mode
         self.rank = int(os.environ.get("RANK", "0"))
         self.local_rank = int(os.environ.get("LOCAL_RANK", "0"))
         self.world_size = int(os.environ.get("WORLD_SIZE", "1"))
@@ -234,6 +235,8 @@ class Runtime:
         self.accounting = CallAccounting()
         self._inside_candidate = False
         self._candidate_reference_calls = 0
+        self._owns_forward_mode = False
+        self._server_args_override = None
 
         if not torch.cuda.is_available():
             raise RuntimeError("serving-native workloads require CUDA")
@@ -246,6 +249,18 @@ class Runtime:
             raise RuntimeError(
                 f"local task {workload.name} must not run inside WORLD_SIZE={self.world_size}"
             )
+
+        if workload.params.get("forward_mode") == "extend":
+            from sglang.srt.layers.glm52_opt.context import set_forward_mode
+            from sglang.srt.model_executor.forward_batch_info import ForwardMode
+
+            set_forward_mode(ForwardMode.EXTEND, m=workload.params["m"])
+            self._owns_forward_mode = True
+        if workload.family == "attn_q_b_region":
+            from sglang.srt.runtime_context import get_context
+
+            self._server_args_override = get_context().override_server_args()
+            self._server_args_override.install()
 
     def _init_distributed(self) -> None:
         if self.world_size != self.workload.world_size:
@@ -286,14 +301,26 @@ class Runtime:
         self.torch.distributed.barrier(group=self.device_group)
 
     def close(self) -> None:
-        if self.workload.distributed and self.torch.distributed.is_initialized():
-            self.torch.distributed.barrier(group=self.device_group)
-            try:
-                from sglang.srt.distributed.parallel_state import destroy_model_parallel
+        try:
+            if self.workload.distributed and self.torch.distributed.is_initialized():
+                self.torch.distributed.barrier(group=self.device_group)
+                try:
+                    from sglang.srt.distributed.parallel_state import (
+                        destroy_model_parallel,
+                    )
 
-                destroy_model_parallel()
-            finally:
-                self.torch.distributed.destroy_process_group()
+                    destroy_model_parallel()
+                finally:
+                    self.torch.distributed.destroy_process_group()
+        finally:
+            if self._owns_forward_mode:
+                from sglang.srt.layers.glm52_opt.context import set_forward_mode
+
+                set_forward_mode(None, m=None)
+                self._owns_forward_mode = False
+            if self._server_args_override is not None:
+                self._server_args_override.restore()
+                self._server_args_override = None
 
     def _generator(self, offset: int = 0):
         generator = self.torch.Generator(device=self.device)
@@ -304,6 +331,8 @@ class Runtime:
         family = self.workload.family
         if family == "packed_fp8_gemm":
             return self._build_packed_fp8_gemm()
+        if family in ("fp8_linear_apply", "attn_q_b_region"):
+            return self._build_attn_q_b_boundary()
         if family == "bf16_linear":
             return self._build_bf16_linear()
         if family == "moe_grouped_masked":
@@ -319,6 +348,88 @@ class Runtime:
         if family.startswith("deepep_"):
             return self._build_deepep()
         raise NotImplementedError(f"unsupported family: {family}")
+
+    def _build_attn_q_b_boundary(self) -> dict[str, Any]:
+        """Build the exact BF16-to-RoPE attention q_b boundary."""
+        from sglang.srt.layers.layernorm import RMSNorm
+        from sglang.srt.layers.quantization.fp8 import Fp8Config, Fp8LinearMethod
+        from sglang.srt.layers.rotary_embedding import get_rope_wrapper
+
+        p = self.workload.params
+        if (p["m"], p["n"], p["k"]) != (4096, 16384, 2048):
+            raise RuntimeError("Task 04 q_b boundary shape drift")
+        packed = self._build_packed_fp8_gemm()
+        q_a_input = self.torch.randn(
+            (p["m"], p["k"]),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(41),
+        )
+        q_a_norm = RMSNorm(
+            p["k"],
+            eps=float(p.get("rms_norm_eps", 1e-5)),
+            weight_dtype=self.torch.bfloat16,
+        ).to(device=self.device, dtype=self.torch.bfloat16)
+        q_a_norm.weight.data.copy_(
+            self.torch.randn(
+                (p["k"],),
+                device=self.device,
+                dtype=self.torch.bfloat16,
+                generator=self._generator(42),
+            )
+        )
+        q_a_normalized = q_a_norm(q_a_input)
+        config = Fp8Config(
+            is_checkpoint_fp8_serialized=True,
+            activation_scheme="dynamic",
+            weight_block_size=[128, 128],
+        )
+        stock_method = Fp8LinearMethod(config)
+        stock_layer = SimpleNamespace(
+            weight=packed["weight_fp8"],
+            weight_scale_inv=packed["weight_scale"],
+            prefix="model.layers.0.self_attn.q_b_proj",
+            input_size_per_partition=2048,
+            output_size_per_partition=16384,
+            quant_method=stock_method,
+        )
+        result: dict[str, Any] = {
+            **packed,
+            "x_bf16": q_a_normalized,
+            "q_a_input": q_a_input,
+            "q_a_norm": q_a_norm,
+            "fp8_config": config,
+            "stock_layer": stock_layer,
+        }
+        if self.workload.family == "attn_q_b_region":
+            positions = self.torch.arange(
+                p["m"], device=self.device, dtype=self.torch.int64
+            )
+            k_pe_source = self.torch.randn(
+                (p["m"], 1, p["qk_rope_head_dim"]),
+                device=self.device,
+                dtype=self.torch.bfloat16,
+                generator=self._generator(43),
+            )
+            rotary_emb = get_rope_wrapper(
+                p["qk_rope_head_dim"],
+                rotary_dim=p["qk_rope_head_dim"],
+                max_position=p["max_position_embeddings"],
+                base=p["rope_theta"],
+                rope_scaling=None,
+                is_neox_style=not p["rope_interleave"],
+                dtype=self.torch.bfloat16,
+                device="cuda",
+            ).to(device=self.device)
+            result.update(
+                {
+                    "positions": positions,
+                    "k_pe_source": k_pe_source,
+                    "k_pe": k_pe_source.clone(),
+                    "rotary_emb": rotary_emb,
+                }
+            )
+        return result
 
     def _build_packed_fp8_gemm(self) -> dict[str, Any]:
         import deep_gemm
@@ -551,6 +662,56 @@ class Runtime:
         """Restore destructive collective inputs outside the timed window."""
         if self.workload.family == "allreduce":
             inputs["local"].copy_(inputs["source"])
+        elif self.workload.family == "attn_q_b_region":
+            inputs["k_pe"].copy_(inputs["k_pe_source"])
+
+    def run_attn_q_b_boundary(
+        self,
+        inputs: dict[str, Any],
+        layer: Any,
+    ) -> TaskResult:
+        """Invoke the exact Task 04 apply or containing query-prep boundary."""
+        if self.workload.family == "fp8_linear_apply":
+            return TaskResult(
+                layer.quant_method.apply(layer, inputs["x_bf16"])
+            )
+        if self.workload.family != "attn_q_b_region":
+            raise RuntimeError(
+                f"invalid attention q_b boundary family: {self.workload.family}"
+            )
+
+        p = self.workload.params
+        q_lora = inputs["q_a_norm"](inputs["q_a_input"])
+        projected = layer.quant_method.apply(layer, q_lora)
+        q = projected.view(
+            p["m"],
+            p["num_heads"],
+            p["qk_nope_head_dim"] + p["qk_rope_head_dim"],
+        )
+        q_nope, q_pe = q.split(
+            [p["qk_nope_head_dim"], p["qk_rope_head_dim"]],
+            dim=-1,
+        )
+        if (
+            tuple(q.stride()) != (16384, 256, 1)
+            or tuple(q_nope.stride()) != (16384, 256, 1)
+            or tuple(q_pe.stride()) != (16384, 256, 1)
+            or q_nope.is_contiguous()
+            or q_pe.is_contiguous()
+        ):
+            raise RuntimeError("q_b 64-head q-nope/q-pe view contract drift")
+        q_pe, k_pe = inputs["rotary_emb"](
+            inputs["positions"],
+            q_pe,
+            inputs["k_pe"],
+        )
+        return TaskResult(
+            {
+                "q_nope": q_nope,
+                "q_pe_after_rope": q_pe,
+                "k_pe_after_rope": k_pe,
+            }
+        )
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
         if self.deep_ep_buffer is not None:
@@ -682,6 +843,8 @@ class Runtime:
                 self.torch.bfloat16,
             )
             return TaskResult(out)
+        if family in ("fp8_linear_apply", "attn_q_b_region"):
+            return self.run_attn_q_b_boundary(inputs, inputs["stock_layer"])
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
         if family == "moe_grouped_masked":
@@ -1279,6 +1442,10 @@ def _replay_for_validation(
         poison_visible = _poison_is_visible(replica.captured_result)
         if not poison_visible:
             raise AssertionError("graph output poison was not observable before replay")
+    # The production RoPE kernel updates K in place, so one observed output is
+    # also a graph input. Restore destructive inputs only after proving that
+    # poison was visible and before replaying the graph.
+    replica.runtime.prepare_inputs(replica.runtime._active_inputs)
     replica.record_replay()
     with torch.cuda.stream(replica.stream):
         result = replica.replay()
@@ -1294,11 +1461,24 @@ def _validate_graph_replicas(
     reference_snapshot: TaskResult,
     replicas: list[GraphReplica],
 ) -> None:
-    if runtime.workload.family != "packed_fp8_gemm":
+    if runtime.workload.family not in (
+        "packed_fp8_gemm",
+        "fp8_linear_apply",
+        "attn_q_b_region",
+    ):
         raise RuntimeError(
-            "schema-v2 graph validation currently supports packed_fp8_gemm only"
+            "schema-v2 graph validation does not support family "
+            f"{runtime.workload.family}"
         )
-    mutation_target = inputs["x_fp8"]
+    mutation_target = (
+        inputs["x_fp8"]
+        if runtime.workload.family == "packed_fp8_gemm"
+        else (
+            inputs["x_bf16"]
+            if runtime.workload.family == "fp8_linear_apply"
+            else inputs["q_a_input"]
+        )
+    )
     original = mutation_target.clone()
     runtime.accounting.phase = "graph_validation"
     mutation_target.zero_()
@@ -1597,7 +1777,7 @@ def run_task(args: argparse.Namespace) -> int:
         started_utc.replace("-", "").replace(":", "").replace(".", "")
         + f"-{uuid.uuid4().hex[:8]}"
     )
-    runtime = Runtime(workload)
+    runtime = Runtime(workload, execution_mode)
     runtime._active_inputs = None
     try:
         hardware = collect_hardware_provenance(runtime.torch, runtime.device)

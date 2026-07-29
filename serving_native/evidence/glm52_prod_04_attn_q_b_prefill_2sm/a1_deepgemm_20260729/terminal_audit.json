@@ -1,0 +1,343 @@
+{
+  "cpu_submission": {
+    "interpretation": "Direct dynamic/NK/MNK device comparisons do not reach 1.03; host submission medians are recorded separately and cannot promote the apparent wrapper-relative eager gain.",
+    "series_medians": {
+      "dynamic_vs_mnk": [
+        {
+          "left_median_us": 42.298500000000004,
+          "right_median_us": 42.5655
+        },
+        {
+          "left_median_us": 43.028499999999994,
+          "right_median_us": 42.474999999999994
+        },
+        {
+          "left_median_us": 43.5235,
+          "right_median_us": 42.622
+        }
+      ],
+      "dynamic_vs_nk": [
+        {
+          "left_median_us": 45.411,
+          "right_median_us": 45.2945
+        },
+        {
+          "left_median_us": 43.655,
+          "right_median_us": 44.2585
+        },
+        {
+          "left_median_us": 42.6685,
+          "right_median_us": 42.5895
+        }
+      ],
+      "nk_vs_mnk": [
+        {
+          "left_median_us": 42.26,
+          "right_median_us": 42.046
+        },
+        {
+          "left_median_us": 42.047,
+          "right_median_us": 41.9745
+        },
+        {
+          "left_median_us": 42.318,
+          "right_median_us": 42.417500000000004
+        }
+      ]
+    },
+    "source": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/direct_same_process.json",
+      "sha256": "a7cdc9a262693a31dd1abf80d9e2efb21f22f72b448ee42a30b1e5d07d6b561f"
+    }
+  },
+  "leaf_stock_comparisons": {
+    "dynamic": {
+      "all_series_pass_stock_comparison": true,
+      "candidate_profile_us": 84.89800000000014,
+      "correctness_passed": true,
+      "estimator_range": [
+        1.0972334678514535,
+        1.1560231242292915
+      ],
+      "fallback_count": 0,
+      "four_estimator_audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/dynamic_leaf_eager.four_estimators.json",
+        "sha256": "1dd6a759bbc49a997fab3cf9fdb9f2e83fcbb2e3b0c4214921437581ac1b2b03"
+      },
+      "reference_delegations": 0,
+      "reference_profile_us": 84.09799999999996,
+      "result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/dynamic_leaf_eager.json",
+        "sha256": "140f25aa3ac1d5b1e9d9fb7d85cb3f2543803c6d4857dfd27d75ee266eed1eb2"
+      }
+    },
+    "mnk": {
+      "all_series_pass_stock_comparison": true,
+      "candidate_profile_us": 82.529,
+      "correctness_passed": true,
+      "estimator_range": [
+        1.0845869817072968,
+        1.1734722038177536
+      ],
+      "fallback_count": 0,
+      "four_estimator_audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_leaf_eager.four_estimators.json",
+        "sha256": "d9a96b62edc1b0b54678da2158154083855ebb95e4bb9eebecebd14bfc677e2c"
+      },
+      "reference_delegations": 0,
+      "reference_profile_us": 83.58400000000029,
+      "result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_leaf_eager.json",
+        "sha256": "310e72847d148131a249a58db9d999ec0b0d30b679b90abdec26b4ae09d55453"
+      }
+    },
+    "nk": {
+      "all_series_pass_stock_comparison": true,
+      "candidate_profile_us": 83.09999999999991,
+      "correctness_passed": true,
+      "estimator_range": [
+        1.0830868598557952,
+        1.1603315417773288
+      ],
+      "fallback_count": 0,
+      "four_estimator_audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/nk_leaf_eager.four_estimators.json",
+        "sha256": "f21932f88d420a88ec356ce2c7e2c0586b2bdf50568d1f0ae895aee99f532941"
+      },
+      "reference_delegations": 0,
+      "reference_profile_us": 83.39499999999998,
+      "result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/nk_leaf_eager.json",
+        "sha256": "b53f2f446dd818d23e8758dde377d7be2e35343c30cc2b615056434dd9752b21"
+      }
+    }
+  },
+  "passed": true,
+  "route": "A1 current-source DeepGEMM per-call specialization",
+  "same_process_specialization_comparisons": {
+    "dynamic_vs_mnk": {
+      "all_series_pass": false,
+      "audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/direct_same_process.dynamic_vs_mnk.four_estimators.json",
+        "sha256": "8a51609175003569e3e5b23a2e704d2dd915d122f90db3209e18ac8e90e23028"
+      },
+      "estimator_range": [
+        1.0068119775188373,
+        1.0213296087310073
+      ]
+    },
+    "dynamic_vs_nk": {
+      "all_series_pass": false,
+      "audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/direct_same_process.dynamic_vs_nk.four_estimators.json",
+        "sha256": "8ce5bb767974705b976cbadbb063a87022736bdb691a836509d7d8814dba63ae"
+      },
+      "estimator_range": [
+        1.0082327100087336,
+        1.023746746872537
+      ]
+    },
+    "nk_vs_mnk": {
+      "all_series_pass": false,
+      "audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/direct_same_process.nk_vs_mnk.four_estimators.json",
+        "sha256": "84122d47aa496e2db0bd4741b13a739762c6fd0834243062366dc8216e4a9c42"
+      },
+      "estimator_range": [
+        0.9943120456625548,
+        1.0075942765212234
+      ]
+    }
+  },
+  "schema": "task04_a1_terminal_audit_v1",
+  "selected_mnk_boundaries": {
+    "apply_eager": {
+      "all_candidate_captures_live_and_two_sm": false,
+      "all_series_pass": true,
+      "candidate_graph_capture_count": 0,
+      "correctness_passed": true,
+      "estimator_range": [
+        1.1055306980894917,
+        1.1290322309941763
+      ],
+      "execution_mode": "eager",
+      "fallback_count": 0,
+      "four_estimator_audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_boundaries/apply_eager.four_estimators.json",
+        "sha256": "3fc46c0cd1fad0c36648a9858a7699c160a1d4d75d9df1a20474f8ce4874cf6f"
+      },
+      "graph_validation_passed": null,
+      "reference_delegations": 0,
+      "result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_boundaries/apply_eager.json",
+        "sha256": "511c610ab7a0535eba821bcc9368f9666c7233460f459258e3e83b367a2c744a"
+      }
+    },
+    "apply_graph": {
+      "all_candidate_captures_live_and_two_sm": true,
+      "all_series_pass": false,
+      "candidate_graph_capture_count": 6,
+      "correctness_passed": true,
+      "estimator_range": [
+        1.0183272084366466,
+        1.025795686073147
+      ],
+      "execution_mode": "cuda_graph",
+      "fallback_count": 0,
+      "four_estimator_audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_boundaries/apply_graph.four_estimators.json",
+        "sha256": "10a9bfdd37693ad30faaec6d6b7608602e8e3d3216ff83bf626f5ac1297f0c3e"
+      },
+      "graph_validation_passed": true,
+      "reference_delegations": 0,
+      "result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_boundaries/apply_graph.json",
+        "sha256": "f21894814ee53b732469f32be307b6a2fffd9fe150cb177e81fd5f0ae21a691f"
+      }
+    },
+    "leaf_graph": {
+      "all_candidate_captures_live_and_two_sm": true,
+      "all_series_pass": false,
+      "candidate_graph_capture_count": 6,
+      "correctness_passed": true,
+      "estimator_range": [
+        1.0167558381766397,
+        1.0237966607291422
+      ],
+      "execution_mode": "cuda_graph",
+      "fallback_count": 0,
+      "four_estimator_audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_boundaries/leaf_graph.four_estimators.json",
+        "sha256": "09f2e939c5feb9c7854b2c9f81e27c038bc72aba6e2991728775dbf5ac1e866c"
+      },
+      "graph_validation_passed": true,
+      "reference_delegations": 0,
+      "result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_boundaries/leaf_graph.json",
+        "sha256": "f77e434f1185d397ca9f4b1878a9778f7cb21df52ded0e3e3cbeabea367f0f41"
+      }
+    },
+    "region_eager": {
+      "all_candidate_captures_live_and_two_sm": false,
+      "all_series_pass": true,
+      "candidate_graph_capture_count": 0,
+      "correctness_passed": true,
+      "estimator_range": [
+        1.070963813524251,
+        1.11820640511264
+      ],
+      "execution_mode": "eager",
+      "fallback_count": 0,
+      "four_estimator_audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_boundaries/region_eager.four_estimators.json",
+        "sha256": "36cf0b729e943948d349ce82f3ae57294dc431750ae5c97fd88c8578474d41e7"
+      },
+      "graph_validation_passed": null,
+      "reference_delegations": 0,
+      "result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_boundaries/region_eager.json",
+        "sha256": "82ee6c28ef02ba9432bb78cb48b5bb95932535401938883ace605da3e79088b2"
+      }
+    },
+    "region_graph": {
+      "all_candidate_captures_live_and_two_sm": true,
+      "all_series_pass": false,
+      "candidate_graph_capture_count": 6,
+      "correctness_passed": true,
+      "estimator_range": [
+        1.0128097697836018,
+        1.0195859171465569
+      ],
+      "execution_mode": "cuda_graph",
+      "fallback_count": 0,
+      "four_estimator_audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_boundaries/region_graph.four_estimators.json",
+        "sha256": "19e5e9859b00f87c182cd6e5b3d0b2602fd281f178270e621a5d268344355c66"
+      },
+      "graph_validation_passed": true,
+      "reference_delegations": 0,
+      "result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/mnk_boundaries/region_graph.json",
+        "sha256": "c6f888b3f20bd3fac2a32f77cd965bb0f2d93296c028b953f8289658b459838e"
+      }
+    }
+  },
+  "source_policy": {
+    "allocation_or_scale_pack_change": false,
+    "per_call_compiled_dims_only": true,
+    "process_global_mutation_free": true
+  },
+  "terminal_gate": {
+    "decision": "No replacement: the exact MNK specialization passes eager apply/region but fails every production-active graph performance boundary at the required 1.03 floor.",
+    "failed_boundaries": [
+      "leaf_graph",
+      "apply_graph",
+      "region_graph"
+    ],
+    "production_graph_active": true
+  },
+  "topology": {
+    "mnk": {
+      "compiled_dims": [
+        4096,
+        16384,
+        2048
+      ],
+      "compiled_dims_in_source": true,
+      "cubin": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/topology/mnk/kernel.cubin",
+        "sha256": "cd3348aa8e978378b666c055027d4785b3e9563aa581dd37843fb905105f9a82"
+      },
+      "resources": {
+        "local_bytes": 0,
+        "registers": 53,
+        "stack_bytes": 0,
+        "static_shared_bytes": 1024
+      },
+      "sass": {
+        "TMEM_mentions": 0,
+        "UTCQMMA_1CTA": 0,
+        "UTCQMMA_2CTA": 16,
+        "UTMALDG": 10,
+        "UTMASTG": 7,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/topology/mnk/sass.txt",
+        "sha256": "3ba0c4ac5b732b0cfcd09753cc8c8577e240ac25cea7ea1aa561c407646eca77"
+      },
+      "source": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/topology/mnk/kernel.cu",
+        "sha256": "a1cedb26f455050361c7ea3a498c29abb5de4663041dda0fc3571aadcf012f92"
+      }
+    },
+    "nk": {
+      "compiled_dims": [
+        0,
+        16384,
+        2048
+      ],
+      "compiled_dims_in_source": true,
+      "cubin": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/topology/nk/kernel.cubin",
+        "sha256": "241d12a6c78ff5a7fb22043953cfd5fdb30c5a3e216253efc42e9fb51ce52626"
+      },
+      "resources": {
+        "local_bytes": 0,
+        "registers": 54,
+        "stack_bytes": 0,
+        "static_shared_bytes": 1024
+      },
+      "sass": {
+        "TMEM_mentions": 0,
+        "UTCQMMA_1CTA": 0,
+        "UTCQMMA_2CTA": 16,
+        "UTMALDG": 10,
+        "UTMASTG": 7,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/topology/nk/sass.txt",
+        "sha256": "09d1bdc576056daa701545ab7beec3666cf9fdba9dd1bc860c6d98fd7999720a"
+      },
+      "source": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/topology/nk/kernel.cu",
+        "sha256": "809d3d15b1136cf8daa4041d1aebc82b815f87ed0d4ef752b4d3b0b347554bda"
+      }
+    }
+  }
+}

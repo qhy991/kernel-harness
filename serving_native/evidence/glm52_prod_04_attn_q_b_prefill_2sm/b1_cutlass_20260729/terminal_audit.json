@@ -1,0 +1,272 @@
+{
+  "correctness": {
+    "all_adversarial_outputs_bitwise": true,
+    "passed": true,
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/correctness.json",
+    "sha256": "ca84d37b4360c44b553fd637cb5c955ac8d9748b43fb51f3767cb2cf272e7c09"
+  },
+  "graph": {
+    "passed": true,
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/graph_geometry.json",
+    "sha256": "e6fd6d80ab1a93387c9f6158d57891d9c15efaaeb318c3b9c8698dd9ca347b5b"
+  },
+  "passed": true,
+  "route": "B1 CUTLASS 4.2.1 software-blockwise packed-scale 2SM",
+  "schema": "task04_b1_terminal_audit_v1",
+  "stop_rule": {
+    "all_variants_trigger_stop": true,
+    "best_estimator_across_all_variants_and_series": 0.8159706605417254,
+    "concrete_profiler_question": null,
+    "decision": "Stop B1. Device profiles already show the candidate kernels substantially slower; no within-10% survivor or concrete tractable limiter exists to justify NCU or B2.",
+    "definition": "stop B1 when a correct tile is more than 10% slower than stock unless NCU identifies one tractable limiter",
+    "focused_refinements_run": 0,
+    "ncu_invoked": false,
+    "no_ncu_artifacts": true,
+    "refinement_eligible": false,
+    "speedup_ceiling_for_more_than_10pct_slower": 0.9090909090909091
+  },
+  "timings": {
+    "direct_128": {
+      "best_required_estimator": 0.5334804817558529,
+      "candidate_identity": "task04:B1 CUTLASS4.2.1 2SM direct packed-K128 per-CTA-128x128x128",
+      "correctness_passed": true,
+      "device_profile": {
+        "candidate_duration_us": 455.7159999999999,
+        "candidate_kernel_count": 1,
+        "profile_speedup": 0.18396545216757762,
+        "reference_duration_us": 83.83599999999979,
+        "reference_kernel_count": 1
+      },
+      "fallback_count": 0,
+      "four_estimator_audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/timings/direct_128_leaf_eager.four_estimators.json",
+        "sha256": "772ac8e54021c66c0b3b1b211920013836a167a3d66093351cb64122488567a1"
+      },
+      "more_than_10pct_slower_on_every_required_estimator": true,
+      "pairs_per_series": [
+        50,
+        50,
+        50
+      ],
+      "performance_gate_passed": false,
+      "reference_delegations": 0,
+      "result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/timings/direct_128_leaf_eager.json",
+        "sha256": "c2dceaf8f6eb8abd342bc4b9c22a9f664314df83ab4a465dc71dc4cb7dacb01f"
+      },
+      "runner_exit_code": 0,
+      "self_audit_valid": true,
+      "series_count": 3,
+      "series_estimators": [
+        {
+          "ab_pairs": 25,
+          "ba_pairs": 25,
+          "estimators": {
+            "ab_paired_ratio_median": 0.3556545534118552,
+            "ba_paired_ratio_median": 0.5334804817558529,
+            "order_balanced_speedup": 0.435585539811435,
+            "pooled_median_speedup": 0.42080016790794383
+          },
+          "sample_pairs": 50,
+          "series_id": "20260729T055808078086Z-10e680c0:series-01",
+          "series_passes_all_estimators": false
+        },
+        {
+          "ab_pairs": 25,
+          "ba_pairs": 25,
+          "estimators": {
+            "ab_paired_ratio_median": 0.2734967398348958,
+            "ba_paired_ratio_median": 0.2985526727014028,
+            "order_balanced_speedup": 0.28575021024109215,
+            "pooled_median_speedup": 0.29134360467133624
+          },
+          "sample_pairs": 50,
+          "series_id": "20260729T055808078086Z-10e680c0:series-02",
+          "series_passes_all_estimators": false
+        },
+        {
+          "ab_pairs": 25,
+          "ba_pairs": 25,
+          "estimators": {
+            "ab_paired_ratio_median": 0.28017933194308015,
+            "ba_paired_ratio_median": 0.30407459139393483,
+            "order_balanced_speedup": 0.29188253780864953,
+            "pooled_median_speedup": 0.2943501167170921
+          },
+          "sample_pairs": 50,
+          "series_id": "20260729T055808078086Z-10e680c0:series-03",
+          "series_passes_all_estimators": false
+        }
+      ],
+      "start_orders": [
+        "AB",
+        "BA",
+        "AB"
+      ],
+      "worst_required_estimator": 0.2734967398348958
+    },
+    "direct_256": {
+      "best_required_estimator": 0.8159706605417254,
+      "candidate_identity": "task04:B1 CUTLASS4.2.1 2SM direct packed-K128 per-CTA-128x256x128",
+      "correctness_passed": true,
+      "device_profile": {
+        "candidate_duration_us": 201.67300000000023,
+        "candidate_kernel_count": 1,
+        "profile_speedup": 0.41684310740654507,
+        "reference_duration_us": 84.06600000000026,
+        "reference_kernel_count": 1
+      },
+      "fallback_count": 0,
+      "four_estimator_audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/timings/direct_256_leaf_eager.four_estimators.json",
+        "sha256": "f1a4f9317f2d0ab82395bac2526854552ed87531c34c18f9eb291080aa8298b5"
+      },
+      "more_than_10pct_slower_on_every_required_estimator": true,
+      "pairs_per_series": [
+        50,
+        50,
+        50
+      ],
+      "performance_gate_passed": false,
+      "reference_delegations": 0,
+      "result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/timings/direct_256_leaf_eager.json",
+        "sha256": "0835d544f8d0f9caa0ae8cfc068e9a1d6f78a6cd180c16276685a003335e80e4"
+      },
+      "runner_exit_code": 0,
+      "self_audit_valid": true,
+      "series_count": 3,
+      "series_estimators": [
+        {
+          "ab_pairs": 25,
+          "ba_pairs": 25,
+          "estimators": {
+            "ab_paired_ratio_median": 0.5710314332604512,
+            "ba_paired_ratio_median": 0.6210558150803089,
+            "order_balanced_speedup": 0.5955185909944765,
+            "pooled_median_speedup": 0.6035923788180513
+          },
+          "sample_pairs": 50,
+          "series_id": "20260729T055825236746Z-99ff4604:series-01",
+          "series_passes_all_estimators": false
+        },
+        {
+          "ab_pairs": 25,
+          "ba_pairs": 25,
+          "estimators": {
+            "ab_paired_ratio_median": 0.5755448073489073,
+            "ba_paired_ratio_median": 0.6174366907096408,
+            "order_balanced_speedup": 0.5961228742504577,
+            "pooled_median_speedup": 0.6057192796373502
+          },
+          "sample_pairs": 50,
+          "series_id": "20260729T055825236746Z-99ff4604:series-02",
+          "series_passes_all_estimators": false
+        },
+        {
+          "ab_pairs": 25,
+          "ba_pairs": 25,
+          "estimators": {
+            "ab_paired_ratio_median": 0.6714206415357873,
+            "ba_paired_ratio_median": 0.8159706605417254,
+            "order_balanced_speedup": 0.7401753470464315,
+            "pooled_median_speedup": 0.757896221024285
+          },
+          "sample_pairs": 50,
+          "series_id": "20260729T055825236746Z-99ff4604:series-03",
+          "series_passes_all_estimators": false
+        }
+      ],
+      "start_orders": [
+        "AB",
+        "BA",
+        "AB"
+      ],
+      "worst_required_estimator": 0.5710314332604512
+    },
+    "transpose_128": {
+      "best_required_estimator": 0.31088678301142947,
+      "candidate_identity": "task04:B1 CUTLASS4.2.1 2SM transpose-equivalent packed-K128 per-CTA-128x128x128",
+      "correctness_passed": true,
+      "device_profile": {
+        "candidate_duration_us": 456.38700000000017,
+        "candidate_kernel_count": 1,
+        "profile_speedup": 0.18398201526336216,
+        "reference_duration_us": 83.9670000000001,
+        "reference_kernel_count": 1
+      },
+      "fallback_count": 0,
+      "four_estimator_audit": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/timings/transpose_128_leaf_eager.four_estimators.json",
+        "sha256": "ab078cdd95c3d0cc7fbaf2b1c67235f5424f685a208915ea331af185165db624"
+      },
+      "more_than_10pct_slower_on_every_required_estimator": true,
+      "pairs_per_series": [
+        50,
+        50,
+        50
+      ],
+      "performance_gate_passed": false,
+      "reference_delegations": 0,
+      "result": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/timings/transpose_128_leaf_eager.json",
+        "sha256": "10e46ffa8d4a195ca0ffbc07573fd1f982191b51d6fa454bcdf4e1c78f98d794"
+      },
+      "runner_exit_code": 0,
+      "self_audit_valid": true,
+      "series_count": 3,
+      "series_estimators": [
+        {
+          "ab_pairs": 25,
+          "ba_pairs": 25,
+          "estimators": {
+            "ab_paired_ratio_median": 0.2795005767602373,
+            "ba_paired_ratio_median": 0.2910889829892283,
+            "order_balanced_speedup": 0.2852359350328079,
+            "pooled_median_speedup": 0.286430463175438
+          },
+          "sample_pairs": 50,
+          "series_id": "20260729T055841733494Z-91243e46:series-01",
+          "series_passes_all_estimators": false
+        },
+        {
+          "ab_pairs": 25,
+          "ba_pairs": 25,
+          "estimators": {
+            "ab_paired_ratio_median": 0.27583223469924417,
+            "ba_paired_ratio_median": 0.31088678301142947,
+            "order_balanced_speedup": 0.29283544200882106,
+            "pooled_median_speedup": 0.29110015533924366
+          },
+          "sample_pairs": 50,
+          "series_id": "20260729T055841733494Z-91243e46:series-02",
+          "series_passes_all_estimators": false
+        },
+        {
+          "ab_pairs": 25,
+          "ba_pairs": 25,
+          "estimators": {
+            "ab_paired_ratio_median": 0.26818859654131205,
+            "ba_paired_ratio_median": 0.29669883405017083,
+            "order_balanced_speedup": 0.28208375334173175,
+            "pooled_median_speedup": 0.2866379358333921
+          },
+          "sample_pairs": 50,
+          "series_id": "20260729T055841733494Z-91243e46:series-03",
+          "series_passes_all_estimators": false
+        }
+      ],
+      "start_orders": [
+        "AB",
+        "BA",
+        "AB"
+      ],
+      "worst_required_estimator": 0.26818859654131205
+    }
+  },
+  "topology": {
+    "passed": true,
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/topology_audit.json",
+    "sha256": "ee055b0bea41a314acfec13d9bb3418d78b3f48a615a78f7ac6a303f77ec9300"
+  }
+}

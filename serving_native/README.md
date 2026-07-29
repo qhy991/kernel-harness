@@ -23,7 +23,7 @@ is always a non-win.
 |---|---:|---|
 | decode | `M=16` and `M=32` on every DP rank | observed production CUDA-graph buckets; DP8 does not divide M |
 | prefill | `M=4096` per DP rank | 32768-token balanced chunk split across DP8 |
-| O-projection smoke | decode M16/M32 eager + graph; prefill M4096 eager | exact packed-FP8 compute contract consumed by V2 goals |
+| Packed linear smoke | O decode M16/M32 eager + graph; O and q_b prefill M4096 eager | exact packed-FP8 compute contract consumed by V2 goals |
 | DeepEP buffer | max dispatch 128 per rank | current SGLang production default |
 | DeepEP-LL MoE | E=32, slab=1024, expected M=4/8 | EP8 packed receive layout at decode M=16/32 |
 | topology | 8 ranks | official single-node B200 TP8/DP8/EP8 lane |

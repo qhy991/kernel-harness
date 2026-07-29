@@ -19,6 +19,14 @@
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
 
+## cutlass-two-sm-direct-packed-scale
+
+- `glm52--q_b_prefill--b200--20260729a` [failed] Q-B Projection/prefill — On B200 prefill GEMMs, compile-time shape specialization can look strong against a Python wrapper yet disappear in direct device comparisons and production graphs. Require same-source direct controls and graph-region estimators before investing in custom tcgen05 tiles; a correct two-SM lowering alone says nothing about competitiveness.
+
+## cutlass-two-sm-transpose-equivalent
+
+- `glm52--q_b_prefill--b200--20260729a` [failed] Q-B Projection/prefill — On B200 prefill GEMMs, compile-time shape specialization can look strong against a Python wrapper yet disappear in direct device comparisons and production graphs. Require same-source direct controls and graph-region estimators before investing in custom tcgen05 tiles; a correct two-SM lowering alone says nothing about competitiveness.
+
 ## decode-specialized-dispatch
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
@@ -28,6 +36,10 @@
 ## deepgemm-num-sms-sweep
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## deepgemm-per-call-compiled-dims
+
+- `glm52--q_b_prefill--b200--20260729a` [failed] Q-B Projection/prefill — On B200 prefill GEMMs, compile-time shape specialization can look strong against a Python wrapper yet disappear in direct device comparisons and production graphs. Require same-source direct controls and graph-region estimators before investing in custom tcgen05 tiles; a correct two-SM lowering alone says nothing about competitiveness.
 
 ## direct-output-two-stage-fallback
 

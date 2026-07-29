@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 13,
+  "generated_from_entries": 14,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -151,6 +151,63 @@
       ],
       "whys": [
         "FlashInfer requires the page-table width to equal sparse_mla_top_k, and the valid sliced version was slower on the smoke row while deviating numerically from the production-shaped call."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "other::deepgemm-per-call-compiled-dims",
+      "bottleneck": "other",
+      "technique": "deepgemm-per-call-compiled-dims",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Q-B Projection"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Direct specialization-to-specialization comparisons did not reach 1.03, and exact-M/N/K missed 1.03 at leaf, apply, and containing-region CUDA Graph boundaries despite passing the eager apply and region screens."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "other::cutlass-two-sm-transpose-equivalent",
+      "bottleneck": "other",
+      "technique": "cutlass-two-sm-transpose-equivalent",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Q-B Projection"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The transpose-equivalent tile was bitwise correct and genuinely two-SM but every required estimator remained between 0.2681885965 and 0.3108867830."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "other::cutlass-two-sm-direct-packed-scale",
+      "bottleneck": "other",
+      "technique": "cutlass-two-sm-direct-packed-scale",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Q-B Projection"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Both direct tiles were correct and proved cta_group::2 plus UTCQMMA.2CTA and cluster 2x1x1, but every four-estimator series was more than 10 percent slower than stock."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

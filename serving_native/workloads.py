@@ -37,6 +37,112 @@ _DECODE_M_BUCKETS = (16, 32)
 
 
 WORKLOADS: dict[str, Workload] = {
+    "linear_attn_q_b_prefill_m4096": Workload(
+        "linear_attn_q_b_prefill_m4096",
+        "packed_fp8_gemm",
+        "prefill",
+        1,
+        (
+            "sglang.kernels.ops.quantization.fp8_kernel."
+            "w8a8_block_fp8_matmul_deepgemm"
+        ),
+        dict(
+            m=4096,
+            n=16384,
+            k=2048,
+            boundary="packed_gemm_leaf",
+            forward_mode="extend",
+            num_heads=64,
+            qk_nope_head_dim=192,
+            qk_rope_head_dim=64,
+            minimum_pairs_per_series=50,
+            performance_estimator_contract=(
+                "every_series_finite_pooled_order_balanced_ab_ba_ge_1.03"
+            ),
+            production_prefill_cuda_graph_backend="breakable",
+            graph_performance_promotional=True,
+            stream_policy="attention_current_stream",
+            expected_cuda_kernel_count=1,
+            target_cuda_kernel_index=0,
+        ),
+        (
+            "DP8 attention Q-B projection at the balanced local prefill bucket; "
+            "all 64 heads are rank-local and both scales use the production "
+            "packed int32 UE8M0 K128 ABI."
+        ),
+        ("eager", "cuda_graph"),
+    ),
+    "linear_attn_q_b_fp8_linear_apply_prefill_m4096": Workload(
+        "linear_attn_q_b_fp8_linear_apply_prefill_m4096",
+        "fp8_linear_apply",
+        "prefill",
+        1,
+        "sglang.srt.layers.quantization.fp8.Fp8LinearMethod.apply",
+        dict(
+            m=4096,
+            n=16384,
+            k=2048,
+            boundary="fp8_linear_apply",
+            forward_mode="extend",
+            num_heads=64,
+            qk_nope_head_dim=192,
+            qk_rope_head_dim=64,
+            minimum_pairs_per_series=50,
+            performance_estimator_contract=(
+                "every_series_finite_pooled_order_balanced_ab_ba_ge_1.03"
+            ),
+            production_prefill_cuda_graph_backend="breakable",
+            graph_performance_promotional=True,
+            stream_policy="attention_current_stream",
+            expected_cuda_kernel_count=2,
+            target_cuda_kernel_index=1,
+        ),
+        (
+            "Exact q_b Fp8LinearMethod.apply boundary: BF16 q-a RMSNorm "
+            "output, stock group-128 FP8 quantization, packed int32 UE8M0 "
+            "scales and the rank-local 16384-column projection."
+        ),
+        ("eager", "cuda_graph"),
+    ),
+    "linear_attn_q_b_query_preparation_prefill_m4096": Workload(
+        "linear_attn_q_b_query_preparation_prefill_m4096",
+        "attn_q_b_region",
+        "prefill",
+        1,
+        (
+            "DeepseekMLAForwardMixin.forward_absorb_prepare: q_a_layernorm -> "
+            "q_b_proj -> view(64,256) -> split(192,64) -> rotary_emb"
+        ),
+        dict(
+            m=4096,
+            n=16384,
+            k=2048,
+            boundary="q_a_norm_q_b_view_split_rope",
+            forward_mode="extend",
+            num_heads=64,
+            qk_nope_head_dim=192,
+            qk_rope_head_dim=64,
+            rms_norm_eps=1e-5,
+            rope_theta=8000000.0,
+            max_position_embeddings=1048576,
+            rope_interleave=True,
+            minimum_pairs_per_series=50,
+            performance_estimator_contract=(
+                "every_series_finite_pooled_order_balanced_ab_ba_ge_1.03"
+            ),
+            production_prefill_cuda_graph_backend="breakable",
+            graph_performance_promotional=True,
+            stream_policy="attention_current_stream",
+            expected_cuda_kernel_count=4,
+            target_cuda_kernel_index=2,
+        ),
+        (
+            "Containing q_b query-preparation region on the production "
+            "attention stream. It preserves q-a RMSNorm, the 64-head "
+            "q-nope/q-pe views and the reached interleaved RoPE call."
+        ),
+        ("eager", "cuda_graph"),
+    ),
     "linear_attn_o_prefill_m4096": Workload(
         "linear_attn_o_prefill_m4096",
         "packed_fp8_gemm",

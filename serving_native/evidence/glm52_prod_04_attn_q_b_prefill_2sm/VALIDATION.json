@@ -1,0 +1,177 @@
+{
+  "commands": {
+    "knowledge_distill_check": {
+      "argv": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python",
+        "testbench/bin/knowledge.py",
+        "distill",
+        "--check"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "distill --check: up to date\n"
+    },
+    "knowledge_index_check": {
+      "argv": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python",
+        "testbench/bin/knowledge.py",
+        "index",
+        "--check"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "index --check: 0 stale\n"
+    },
+    "knowledge_lint": {
+      "argv": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python",
+        "testbench/bin/knowledge.py",
+        "lint"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "knowledge lint: 14 entries, 0 problems\n"
+    },
+    "python_compile": {
+      "argv": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python",
+        "-m",
+        "py_compile",
+        "serving_native/contract_v2.py",
+        "serving_native/runner.py",
+        "serving_native/workloads.py",
+        "serving_native/test_task04_prefill.py",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/audit_a1_terminal.py",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/audit_all_results.py",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/audit_b1_terminal.py",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/capture_final_manifest.py",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/probe_dispatch_contract.py"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    "result_audit": {
+      "argv": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/audit_all_results.py",
+        "--output",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/RESULT_AUDIT.json"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\"citable_result_count\": 17, \"passed\": true, \"performance_gate_pass_count\": 5, \"result_count\": 18, \"superseded_result_count\": 1, \"valid_count\": 17}\n"
+    },
+    "serving_native_selftest": {
+      "argv": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python",
+        "serving_native/selftest.py"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "serving_native selftest OK: 43 fixed workloads\n"
+    },
+    "shell_syntax": {
+      "argv": [
+        "bash",
+        "-n",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/capture_a1_specialization_topology.sh",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/capture_cutlass_b1_topology.sh",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/capture_stock_topology.sh",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/run_a0_boundaries.sh",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/run_a1_leaf.sh",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/run_a1_mnk_boundaries.sh",
+        "serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/run_b1_leaf.sh"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    "targeted_unit_tests": {
+      "argv": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python",
+        "-m",
+        "unittest",
+        "serving_native.test_task04_prefill",
+        "serving_native.test_contract_v2"
+      ],
+      "exit_code": 0,
+      "stderr": "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.097s\n\nOK\n",
+      "stdout": ""
+    },
+    "testbench_selftest": {
+      "argv": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python",
+        "testbench/bin/selftest.py"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "selftest: 24 tasks, 0 problems\n"
+    },
+    "verify_harness": {
+      "argv": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python",
+        "testbench/bin/verify_harness.py",
+        "--json"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"ok\": true,\n  \"checks\": [\n    {\n      \"cmd\": [\n        \"/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python\",\n        \"-m\",\n        \"py_compile\",\n        \"testbench/bin/check_env.py\",\n        \"testbench/bin/audit_result.py\",\n        \"testbench/bin/selftest.py\",\n        \"testbench/bin/brief.py\",\n        \"testbench/bin/bw_ceiling.py\",\n        \"testbench/bin/knowledge.py\",\n        \"testbench/bin/kwiki_bridge.py\",\n        \"testbench/bin/sync_glm52_tasks.py\",\n        \"testbench/bin/verify_harness.py\",\n        \"testbench/harness/evaluate_task.py\",\n        \"testbench/harness/glm52_ops.py\",\n        \"testbench/harness/gpu_lease.py\",\n        \"testbench/harness/result_store.py\",\n        \"serving_native/audit_result.py\",\n        \"serving_native/contract_v2.py\",\n        \"serving_native/launch.py\",\n        \"serving_native/runner.py\",\n        \"serving_native/selftest.py\",\n        \"serving_native/test_contract_v2.py\",\n        \"serving_native/workloads.py\"\n      ],\n      \"returncode\": 0,\n      \"stdout\": \"\",\n      \"stderr\": \"\"\n    },\n    {\n      \"cmd\": [\n        \"/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python\",\n        \"testbench/bin/selftest.py\"\n      ],\n      \"returncode\": 0,\n      \"stdout\": \"selftest: 24 tasks, 0 problems\\n\",\n      \"stderr\": \"\"\n    },\n    {\n      \"cmd\": [\n        \"/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python\",\n        \"serving_native/selftest.py\"\n      ],\n      \"returncode\": 0,\n      \"stdout\": \"serving_native selftest OK: 43 fixed workloads\\n\",\n      \"stderr\": \"\"\n    },\n    {\n      \"cmd\": [\n        \"/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python\",\n        \"-m\",\n        \"unittest\",\n        \"serving_native.test_contract_v2\"\n      ],\n      \"returncode\": 0,\n      \"stdout\": \"\",\n      \"stderr\": \".............................\\n----------------------------------------------------------------------\\nRan 29 tests in 0.119s\\n\\nOK\\n\"\n    },\n    {\n      \"cmd\": [\n        \"/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python\",\n        \"testbench/bin/knowledge.py\",\n        \"lint\"\n      ],\n      \"returncode\": 0,\n      \"stdout\": \"knowledge lint: 14 entries, 0 problems\\n\",\n      \"stderr\": \"\"\n    },\n    {\n      \"cmd\": [\n        \"/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python\",\n        \"testbench/bin/knowledge.py\",\n        \"index\",\n        \"--check\"\n      ],\n      \"returncode\": 0,\n      \"stdout\": \"index --check: 0 stale\\n\",\n      \"stderr\": \"\"\n    },\n    {\n      \"cmd\": [\n        \"/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/.venv/bin/python\",\n        \"testbench/bin/knowledge.py\",\n        \"distill\",\n        \"--check\"\n      ],\n      \"returncode\": 0,\n      \"stdout\": \"distill --check: up to date\\n\",\n      \"stderr\": \"\"\n    },\n    {\n      \"cmd\": [\n        \"/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/bin/python\",\n        \"testbench/bin/sync_glm52_tasks.py\",\n        \"--check\"\n      ],\n      \"returncode\": 0,\n      \"stdout\": \"24 task dirs are in sync with glm52_ops\\n\",\n      \"stderr\": \"\"\n    },\n    {\n      \"cmd\": [\n        \"git\",\n        \"diff\",\n        \"--check\",\n        \"--\",\n        \"AGENTS.md\",\n        \"testbench/README.md\",\n        \"testbench/VERIFY.md\",\n        \"testbench/setup_env.sh\",\n        \"testbench/bin\",\n        \"testbench/harness\",\n        \"testbench/knowledge\",\n        \"testbench/tasks/glm52\",\n        \"serving_native\",\n        \":(exclude)testbench/tasks/glm52/*/candidate.py\"\n      ],\n      \"returncode\": 0,\n      \"stdout\": \"\",\n      \"stderr\": \"\"\n    },\n    {\n      \"cmd\": [\n        \"audit_result.py\",\n        \"runs/glm52/*/*/result.json\"\n      ],\n      \"returncode\": 0,\n      \"strict\": false,\n      \"audited\": 0,\n      \"invalid\": 0,\n      \"official\": 0,\n      \"provisional\": 0\n    },\n    {\n      \"cmd\": [\n        \"verify_harness.py\",\n        \"pointer-audit\"\n      ],\n      \"returncode\": 0,\n      \"strict\": false,\n      \"index_rows\": 0,\n      \"latest_files\": 0,\n      \"stale_index\": 0,\n      \"stale_latest\": 0,\n      \"malformed\": 1,\n      \"mismatched\": 0,\n      \"problem_count\": 1,\n      \"_problem\": {\n        \"kind\": \"index\",\n        \"path\": \"/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/runs/index.jsonl\",\n        \"detail\": \"runs/index.jsonl is missing\"\n      }\n    }\n  ]\n}\n"
+    },
+    "whitespace": {
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": ""
+    }
+  },
+  "evidence": {
+    "a1_terminal": {
+      "passed": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/a1_deepgemm_20260729/terminal_audit.json"
+    },
+    "b1_correctness": {
+      "passed": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/correctness.json"
+    },
+    "b1_graph": {
+      "passed": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/graph_geometry.json"
+    },
+    "b1_terminal": {
+      "passed": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/terminal_audit.json"
+    },
+    "b1_topology": {
+      "passed": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/b1_cutlass_20260729/topology_audit.json"
+    },
+    "dispatch": {
+      "passed": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/dispatch_contract.json"
+    },
+    "final_manifest": {
+      "passed": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/FINAL_MANIFEST.json"
+    },
+    "result_audit": {
+      "passed": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/04-attn-q-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_04_attn_q_b_prefill_2sm/RESULT_AUDIT.json"
+    }
+  },
+  "ncu_artifacts": [],
+  "passed": true,
+  "scheduler_environment": {
+    "cuda_cache_path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/04-attn_q_b_prefill/cuda_cache",
+    "cuda_visible_devices": "0",
+    "dg_jit_cache_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/04-attn_q_b_prefill/sglang_deep_gemm",
+    "sglang_dg_cache_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/04-attn_q_b_prefill/sglang_deep_gemm",
+    "torch_extensions_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/04-attn_q_b_prefill/torch_extensions",
+    "triton_cache_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/04-attn_q_b_prefill/triton"
+  },
+  "schema": "task04_final_validation_v1"
+}

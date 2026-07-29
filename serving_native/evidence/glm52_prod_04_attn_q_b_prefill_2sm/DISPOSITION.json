@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "task": "glm52_prod_04_attn_q_b_prefill_2sm",
+  "date": "2026-07-29",
+  "disposition": "no-replacement",
+  "kernel_harness_base": "c153bced679f4e502792890557bfaa89ade31453",
+  "sglang_base": "7ab48410199c87abd78bc6761d495bcc835069c9",
+  "sglang_evidence_commit": "e32a87e1949cf38db0b4be0fa6e34779a3a8f224",
+  "production_default": "stock",
+  "candidate_enabled": false,
+  "runtime_integration_changed": false,
+  "bucket": {
+    "op": "attention q_b_proj",
+    "phase": "prefill",
+    "m": 4096,
+    "n": 16384,
+    "k": 2048,
+    "activation_dtype": "fp8_e4m3",
+    "weight_dtype": "fp8_e4m3",
+    "scale_abi": "packed_int32_ue8m0_k128",
+    "output_dtype": "bf16"
+  },
+  "stock": {
+    "route_proved_exact_q_b_not_indexer_wq_b": true,
+    "same_source_reproducible": true,
+    "graph_performance_promotional": true,
+    "jit_key": "kernel.sm100_fp8_fp4_gemm_1d1d.5555bbc002eeba36abda9214e8606d6c",
+    "source_sha256": "03cacff2c84012db57b524ca9e5558cf1b18d884eed417f7919e73beeb37171d",
+    "cubin_sha256": "6557d613379987792bf88d43c3a2c86f42ba60b814af576ba65a980a9d5ffda6",
+    "cluster": [
+      2,
+      1,
+      1
+    ],
+    "utcqmma_2cta": 90,
+    "utcqmma_1cta": 0
+  },
+  "a1_current_source_deepgemm": {
+    "completed": true,
+    "dynamic_nk_mnk_direct_comparisons_passed": false,
+    "selected_variant": "compiled_dims=mnk",
+    "correctness_passed": true,
+    "fallback_count": 0,
+    "reference_delegations": 0,
+    "eager_apply_passed": true,
+    "eager_region_passed": true,
+    "production_graph_boundaries": {
+      "leaf": {
+        "passed": false,
+        "estimator_min": 1.0167558381766397,
+        "estimator_max": 1.0237966607291422
+      },
+      "apply": {
+        "passed": false,
+        "estimator_min": 1.0183272084366466,
+        "estimator_max": 1.025795686073147
+      },
+      "region": {
+        "passed": false,
+        "estimator_min": 1.0128097697836018,
+        "estimator_max": 1.0195859171465569
+      }
+    },
+    "terminal_reason": "Every production-active graph boundary missed the per-series all-estimator 1.03 floor."
+  },
+  "b1_cutlass_4_2_1_two_sm": {
+    "completed": true,
+    "all_runner_exit_codes_zero": true,
+    "correctness_passed": true,
+    "graph_geometry_passed": true,
+    "topology_passed": true,
+    "cubin_sha256": "c5d6d956a4fdfbc9647850345c078a51fe9ac2c4420591204f6523ab8aa473ba",
+    "variants": {
+      "direct_128": {
+        "performance_passed": false,
+        "estimator_min": 0.2734967398348958,
+        "estimator_max": 0.5334804817558529,
+        "profile_speedup": 0.18396545216757762,
+        "utcqmma_2cta": 4,
+        "utcqmma_1cta": 0,
+        "cluster": [
+          2,
+          1,
+          1
+        ]
+      },
+      "direct_256": {
+        "performance_passed": false,
+        "estimator_min": 0.5710314332604512,
+        "estimator_max": 0.8159706605417254,
+        "profile_speedup": 0.41684310740654507,
+        "utcqmma_2cta": 8,
+        "utcqmma_1cta": 0,
+        "cluster": [
+          2,
+          1,
+          1
+        ]
+      },
+      "transpose_128": {
+        "performance_passed": false,
+        "estimator_min": 0.26818859654131205,
+        "estimator_max": 0.31088678301142947,
+        "profile_speedup": 0.18398201526336216,
+        "utcqmma_2cta": 4,
+        "utcqmma_1cta": 0,
+        "cluster": [
+          2,
+          1,
+          1
+        ]
+      }
+    }
+  },
+  "refinement": {
+    "within_ten_percent_threshold": 0.9090909090909091,
+    "best_b1_required_estimator": 0.8159706605417254,
+    "eligible": false,
+    "focused_refinements_run": 0,
+    "maximum_allowed": 2,
+    "ncu_invoked": false,
+    "concrete_profiler_question": null
+  },
+  "dispatch_probes": {
+    "passed": true,
+    "default_off": "stock",
+    "exact_armed_candidate_hits": 1,
+    "unsupported_candidate_hits": 0,
+    "unsupported_stock_fallbacks": 1,
+    "post_selection_failure_propagated": true,
+    "stock_retry_after_candidate_failure": false,
+    "installed_in_sglang": false
+  },
+  "external_acceptance": {
+    "eligible": false,
+    "checkpoint_weights_available": false,
+    "tp8_available": false,
+    "reason": "Required local performance gates already fail."
+  },
+  "rollback": "No runtime integration exists; retain stock SGLang and SGLANG_GLM52_OPT=0 for the explicit reference."
+}
