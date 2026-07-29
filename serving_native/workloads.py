@@ -96,6 +96,60 @@ WORKLOADS: dict[str, Workload] = {
 }
 
 
+def _add_router_prefill_bucket() -> None:
+    """Add the exact balanced GLM-5.2 local prefill router bucket."""
+    contract = dict(
+        m=4096,
+        n=256,
+        k=6144,
+        input_dtype="bfloat16",
+        output_dtype="float32",
+        stored_weight_layout="N_K_contiguous",
+        topk=8,
+        scoring_func="sigmoid",
+        correction_bias=True,
+        renormalize=True,
+        routed_scaling_factor=2.5,
+        apply_routed_scaling_factor_on_output=False,
+        stock_algorithm="cublas",
+        performance_estimator_contract=(
+            "strict_four_estimator_every_series_1p03_v1"
+        ),
+        minimum_pairs_per_series=50,
+        graph_node_contract="exact_target_substitution_v1",
+    )
+    for boundary in ("leaf", "region"):
+        name = f"router_logit_gemm_prefill_m4096_{boundary}"
+        WORKLOADS[name] = Workload(
+            name,
+            "router_logit_gemm",
+            "prefill",
+            1,
+            (
+                "sglang.jit_kernel.dsv4.gemm.linear_bf16_fp32"
+                if boundary == "leaf"
+                else (
+                    "sglang.jit_kernel.dsv4.gemm.linear_bf16_fp32 -> "
+                    "sglang.srt.layers.moe.topk.fused_topk"
+                )
+            ),
+            dict(**contract, boundary=boundary),
+            (
+                "Exact balanced GLM-5.2 prefill router GEMM with BF16 inputs, "
+                "FP32 logits, and the live one-node SM100 two-CTA cuBLAS "
+                + (
+                    "denominator."
+                    if boundary == "leaf"
+                    else "denominator followed by unchanged stock TopK."
+                )
+            ),
+            ("eager", "cuda_graph"),
+        )
+
+
+_add_router_prefill_bucket()
+
+
 def _add_decode_bucket(m: int) -> None:
     """Add the two production CUDA-graph decode buckets (M=16 and M=32)."""
     suffix = f"m{m}"

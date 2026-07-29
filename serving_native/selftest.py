@@ -27,7 +27,7 @@ def main() -> int:
     )
 
     names = set(WORKLOADS)
-    assert len(names) == 44
+    assert len(names) == 46
     assert "linear_attn_o_prefill_m4096" in names
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
@@ -48,6 +48,8 @@ def main() -> int:
     assert "router_logit_gemm_decode_m16_region" in names
     assert "router_logit_gemm_decode_m32_leaf" in names
     assert "router_logit_gemm_decode_m32_region" in names
+    assert "router_logit_gemm_prefill_m4096_leaf" in names
+    assert "router_logit_gemm_prefill_m4096_region" in names
     assert not any("index_k_proj" in name for name in names)
     assert not any("moe_gate" in name or "moe_up" in name for name in names)
 
@@ -78,6 +80,8 @@ def main() -> int:
         "router_logit_gemm_decode_m16_region",
         "router_logit_gemm_decode_m32_leaf",
         "router_logit_gemm_decode_m32_region",
+        "router_logit_gemm_prefill_m4096_leaf",
+        "router_logit_gemm_prefill_m4096_region",
     }
     assert {
         workload.params["batch"]
@@ -136,6 +140,12 @@ def main() -> int:
             "ROUTER_LOGIT_TACTICS",
             "dtype=torch.float32",
             "use_2cta=False",
+            "use_pdl=False",
+        ),
+        "python/sglang/jit_kernel/cutedsl_glm52_router_logit_gemm_prefill.py": (
+            "ROUTER_LOGIT_PREFILL_TACTICS",
+            "dtype=torch.float32",
+            "use_2cta=True",
             "use_pdl=False",
         ),
         "python/sglang/jit_kernel/dsv4/gemm.py": (
