@@ -28,6 +28,7 @@ from serving_native.task01_preflight import (
     DEEP_GEMM_TEMPLATE,
     EXPECTED_LAUNCH,
     EXPECTED_SOURCE_CONFIGURATION,
+    _identity_compiled_dims,
     _kernel_configuration,
     _validate_nvdisasm,
     _validate_target_launch,
@@ -109,6 +110,35 @@ class Task01StaticContractTest(unittest.TestCase):
         nodes[0]["grid"] = [82, 1, 1]
         with self.assertRaisesRegex(RuntimeError, "launch geometry drifted"):
             _validate_target_launch(nodes, target_index=0, label="fixture")
+
+    def test_kernel_identity_parser_accepts_profiler_and_graph_spellings(
+        self,
+    ) -> None:
+        prefix = (
+            "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<"
+            "(cute::UMMA::Major)0, (cute::UMMA::Major)0, "
+            "128u, 128u, 128u, "
+        )
+        suffix = ", " + ", ".join(["0u"] * 21) + ">(int*)"
+        eager_stock = prefix + "0u, 0u, 0u" + suffix
+        eager_candidate = prefix + "0u, 2624u, 6144u" + suffix
+        self.assertEqual(_identity_compiled_dims(eager_stock), (0, 0, 0))
+        self.assertEqual(
+            _identity_compiled_dims(eager_candidate),
+            (0, 2624, 6144),
+        )
+        self.assertEqual(
+            _identity_compiled_dims(
+                "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implELj0ELj0ELj0E"
+            ),
+            (0, 0, 0),
+        )
+        self.assertEqual(
+            _identity_compiled_dims(
+                "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implELj0ELj2624ELj6144E"
+            ),
+            (0, 2624, 6144),
+        )
 
     def test_cache_manifest_rejects_content_and_mode_drift(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -255,7 +285,7 @@ if os.environ.get("TASK01_TEST_FAIL_READY") == "1":
     raise SystemExit(7)
 print(json.dumps({
     "status": "READY",
-    "variant": "a1-compiled-nk-v1",
+    "variant": "a1-compiled-nk-v2",
     "contract_sha256": "c" * 64,
     "kernel_harness": {"head": "fixture"},
     "sglang": {"head": "fixture"},

@@ -29,12 +29,12 @@ PRODUCTION_SGLANG_ROOT = Path(
 PRODUCTION_PYTHON = Path("/home/qinhaiyan/Kernel-Harness/.venv/bin/python")
 PRODUCTION_CACHE_ROOT = Path(
     "/home/qinhaiyan/glm52-v2-goal-runs/cache/"
-    "01-attn_fused_qkv_a_decode/a1-compiled-nk-v1"
+    "01-attn_fused_qkv_a_decode/a1-compiled-nk-v2"
 )
 PRODUCTION_GPU_LOCK_ROOT = Path("/home/qinhaiyan/glm52-goal-runs/locks")
-EXPECTED_LEASE_SENTINEL = "glm52-task01-a1-compiled-nk-v1-flexible-gpu-lease"
+EXPECTED_LEASE_SENTINEL = "glm52-task01-a1-compiled-nk-v2-flexible-gpu-lease"
 MIN_FREE_BYTES = 8 * 1024**3
-VARIANT = "a1-compiled-nk-v1"
+VARIANT = "a1-compiled-nk-v2"
 TIMING = {"warmup": 3, "repeat": 50, "series": 3}
 READY_TIMEOUT_SECONDS = 600
 GPU_QUERY_TIMEOUT_SECONDS = 30

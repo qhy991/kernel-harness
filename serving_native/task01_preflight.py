@@ -85,15 +85,15 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _template_arguments(source: str) -> list[str]:
-    start = source.find(DEEP_GEMM_TEMPLATE)
-    if start < 0 or source.find(DEEP_GEMM_TEMPLATE, start + 1) >= 0:
+def _arguments_after_unique_marker(text: str, marker: str) -> list[str]:
+    start = text.find(marker)
+    if start < 0 or text.find(marker, start + 1) >= 0:
         raise RuntimeError("expected exactly one DeepGEMM 1d1d template")
-    cursor = start + len(DEEP_GEMM_TEMPLATE)
+    cursor = start + len(marker)
     depth = 1
     argument_start = cursor
-    while cursor < len(source) and depth:
-        token = source[cursor]
+    while cursor < len(text) and depth:
+        token = text[cursor]
         if token == "<":
             depth += 1
         elif token == ">":
@@ -101,7 +101,7 @@ def _template_arguments(source: str) -> list[str]:
         cursor += 1
     if depth:
         raise RuntimeError("unterminated DeepGEMM 1d1d template")
-    payload = source[argument_start : cursor - 1]
+    payload = text[argument_start : cursor - 1]
     arguments: list[str] = []
     current: list[str] = []
     nested = 0
@@ -117,6 +117,29 @@ def _template_arguments(source: str) -> list[str]:
             current.append(token)
     arguments.append("".join(current).strip())
     return arguments
+
+
+def _template_arguments(source: str) -> list[str]:
+    return _arguments_after_unique_marker(source, DEEP_GEMM_TEMPLATE)
+
+
+def _identity_compiled_dims(identity: str) -> tuple[int, int, int]:
+    if "ELj0ELj0ELj0E" in identity:
+        return (0, 0, 0)
+    if "ELj0ELj2624ELj6144E" in identity:
+        return (0, 2624, 6144)
+    arguments = _arguments_after_unique_marker(identity, DEEP_GEMM_TEMPLATE)
+    if len(arguments) != 29:
+        raise RuntimeError(
+            f"unexpected profiler DeepGEMM template arity: {len(arguments)}"
+        )
+    dimensions: list[int] = []
+    for value in arguments[5:8]:
+        match = re.fullmatch(r"([0-9]+)u?", value)
+        if match is None:
+            raise RuntimeError(f"profiler DeepGEMM dimension is not literal: {value}")
+        dimensions.append(int(match.group(1)))
+    return (dimensions[0], dimensions[1], dimensions[2])
 
 
 def _kernel_configuration(source: Path) -> dict[str, Any]:
@@ -318,10 +341,16 @@ def _validate_substitution(
         raise RuntimeError(f"{label} stock target is not DeepGEMM 1d1d")
     if "sm100_fp8_fp4_gemm_1d1d" not in candidate_target:
         raise RuntimeError(f"{label} candidate target is not DeepGEMM 1d1d")
-    if "ELj0ELj0ELj0E" not in stock_target:
-        raise RuntimeError(f"{label} stock target is not dynamic-M/N/K")
-    if "ELj0ELj2624ELj6144E" not in candidate_target:
-        raise RuntimeError(f"{label} candidate target is not compiled-N/K")
+    stock_dimensions = _identity_compiled_dims(stock_target)
+    candidate_dimensions = _identity_compiled_dims(candidate_target)
+    if stock_dimensions != (0, 0, 0):
+        raise RuntimeError(
+            f"{label} stock target is not dynamic-M/N/K: {stock_dimensions}"
+        )
+    if candidate_dimensions != (0, 2624, 6144):
+        raise RuntimeError(
+            f"{label} candidate target is not compiled-N/K: {candidate_dimensions}"
+        )
     return stock_target, candidate_target
 
 
@@ -566,7 +595,7 @@ def run_preflight(
     result = {
         "schema_version": 1,
         "task": "01",
-        "variant": "a1-compiled-nk-v1",
+        "variant": "a1-compiled-nk-v2",
         "status": "GPU_PREFLIGHT_PASS",
         "ready": {
             "path": str(ready_path.resolve(strict=True)),
