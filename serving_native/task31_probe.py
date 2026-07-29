@@ -443,32 +443,63 @@ def _event_names(profile: dict[str, Any]) -> list[str]:
     ]
 
 
+def _is_stock_main(name: str) -> bool:
+    lowered = name.lower()
+    return (
+        any(token in lowered for token in ("nvjet", "gemm", "sgemm", "mma"))
+        and "reduce" not in lowered
+    )
+
+
+def _is_stock_splitk_reduce(name: str) -> bool:
+    lowered = name.lower()
+    return "splitk" in lowered and "reduce" in lowered
+
+
+def _is_candidate_gemm(name: str) -> bool:
+    lowered = name.lower()
+    return (
+        any(token in lowered for token in ("cutlass", "cute", "tgv"))
+        and any(token in lowered for token in ("gemm", "kernel"))
+    )
+
+
 def _validate_substitution(
     reference: list[str],
     candidate: list[str],
     *,
     boundary: str,
     label: str,
-) -> int:
-    if not reference or len(reference) != len(candidate):
+) -> dict[str, list[int]]:
+    if (
+        len(reference) < 2
+        or not _is_stock_main(reference[0])
+        or not _is_stock_splitk_reduce(reference[1])
+    ):
         raise RuntimeError(
-            f"Task31 {label} target sequence count drifted: "
-            f"{len(reference)} != {len(candidate)}"
+            f"Task31 {label} stock target is not GEMM plus split-K reduction: "
+            f"{reference}"
         )
-    if boundary == "leaf" and len(reference) != 1:
-        raise RuntimeError(f"Task31 {label} leaf is not exactly one GEMM")
-    changed = [
-        index
-        for index, (stock, replacement) in enumerate(zip(reference, candidate))
-        if stock != replacement
-    ]
-    if changed != [0]:
+    if not candidate or not _is_candidate_gemm(candidate[0]):
         raise RuntimeError(
-            f"Task31 {label} did not substitute exactly GEMM node zero: {changed}"
+            f"Task31 {label} candidate target is not one CuTe/CUTLASS GEMM: "
+            f"{candidate}"
         )
-    if not re.search(r"gemm|sgemm|mma", reference[0], re.IGNORECASE):
-        raise RuntimeError(f"Task31 {label} stock target is not identifiable as GEMM")
-    return changed[0]
+    if boundary == "leaf":
+        if len(reference) != 2 or len(candidate) != 1:
+            raise RuntimeError(
+                f"Task31 {label} leaf target-subgraph counts drifted: "
+                f"{len(reference)} != 2 and {len(candidate)} != 1"
+            )
+    elif (
+        len(reference) != len(candidate) + 1
+        or reference[2:] != candidate[1:]
+    ):
+        raise RuntimeError(
+            f"Task31 {label} non-target region suffix drifted: "
+            f"{reference[2:]} != {candidate[1:]}"
+        )
+    return {"reference": [0, 1], "candidate": [0]}
 
 
 def _graph_signature(details: dict[str, Any]) -> list[tuple[Any, ...]]:
@@ -506,7 +537,7 @@ def _boundary_proof(
     reference_profile = profile_cuda_callable(runtime.torch, reference_fn)
     runtime.prepare_inputs(inputs)
     candidate_profile = profile_cuda_callable(runtime.torch, candidate_fn)
-    eager_target = _validate_substitution(
+    eager_targets = _validate_substitution(
         _event_names(reference_profile),
         _event_names(candidate_profile),
         boundary=boundary,
@@ -560,23 +591,18 @@ def _boundary_proof(
             raise RuntimeError("Task31 graph topology self-audit failed")
     reference_signature = _graph_signature(reference_graph.details)
     candidate_signature = _graph_signature(candidate_graph.details)
-    graph_target = _validate_substitution(
+    graph_targets = _validate_substitution(
         graph_kernel_identities(reference_graph.details["nodes"]),
         graph_kernel_identities(candidate_graph.details["nodes"]),
         boundary=boundary,
         label=f"{boundary} graph",
     )
-    if eager_target != graph_target:
-        raise RuntimeError("Task31 eager and graph target indices differ")
-    for index, (stock, replacement) in enumerate(
-        zip(reference_signature, candidate_signature)
-    ):
-        if index == graph_target:
-            continue
-        if stock != replacement:
-            raise RuntimeError(
-                f"Task31 {boundary} non-target graph node {index} drifted"
-            )
+    if eager_targets != graph_targets:
+        raise RuntimeError("Task31 eager and graph target subgraphs differ")
+    if reference_signature[2:] != candidate_signature[1:]:
+        raise RuntimeError(
+            f"Task31 {boundary} non-target graph suffix drifted"
+        )
     return (
         {
             "boundary": boundary,
@@ -584,12 +610,12 @@ def _boundary_proof(
             "eager": {
                 "reference": reference_profile,
                 "candidate": candidate_profile,
-                "target_kernel_index": eager_target,
+                "target_kernel_indices": eager_targets,
             },
             "cuda_graph": {
                 "reference": reference_graph.details,
                 "candidate": candidate_graph.details,
-                "target_kernel_index": graph_target,
+                "target_kernel_indices": graph_targets,
             },
         },
         graph_preflight,

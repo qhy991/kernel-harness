@@ -51,20 +51,27 @@ class Task31StaticPortfolioTest(unittest.TestCase):
             run_source,
         )
 
-    def test_substitution_requires_exact_gemm_zero(self) -> None:
+    def test_substitution_requires_exact_splitk_target_subgraph(self) -> None:
         self.assertEqual(
             _validate_substitution(
-                ["cublas_gemm"],
-                ["task31_tcgen05_gemm"],
+                [
+                    "nvjet_sm100_gemm_splitK",
+                    "cublasLt::splitKreduce_kernel",
+                ],
+                ["kernel_cutlass_TgvGemm"],
                 boundary="leaf",
                 label="fixture",
             ),
-            0,
+            {"reference": [0, 1], "candidate": [0]},
         )
-        with self.assertRaisesRegex(RuntimeError, "exactly GEMM node zero"):
+        with self.assertRaisesRegex(RuntimeError, "non-target region suffix"):
             _validate_substitution(
-                ["same", "cublas_gemm"],
-                ["same", "task31_tcgen05_gemm"],
+                [
+                    "nvjet_sm100_gemm_splitK",
+                    "cublasLt::splitKreduce_kernel",
+                    "stock_topk",
+                ],
+                ["kernel_cutlass_TgvGemm", "changed_topk"],
                 boundary="region",
                 label="fixture",
             )
@@ -276,7 +283,7 @@ if os.environ.get("TASK31_TEST_FAIL_READY") == "1":
     raise SystemExit(7)
 print(json.dumps({
     "status": "READY",
-    "variant": "cutedsl-a-d-v2",
+    "variant": "cutedsl-a-d-v3",
     "contract_sha256": "c" * 64,
     "kernel_harness": {"head": "fixture"},
     "sglang": {"head": "fixture"},

@@ -117,7 +117,7 @@ def _add_decode_bucket(m: int) -> None:
             "strict_four_estimator_every_series_1p03_v1"
         ),
         minimum_pairs_per_series=50,
-        graph_node_contract="exact_target_substitution_v1",
+        graph_node_contract="exact_target_subgraph_substitution_v2",
     )
     for boundary in ("leaf", "region"):
         name = f"router_logit_gemm_decode_{suffix}_{boundary}"
@@ -138,7 +138,8 @@ def _add_decode_bucket(m: int) -> None:
             (
                 "Exact GLM-5.2 BF16 router logits with FP32 output; "
                 + (
-                    "one GEMM node only."
+                    "stock cuBLAS GEMM+split-K-reduce target subgraph versus "
+                    "one candidate GEMM node."
                     if boundary == "leaf"
                     else "containing GEMM-to-stock-sigmoid/noaux-TopK region."
                 )

@@ -38,8 +38,8 @@ estimate across all four lanes and all series.
 
 CPU-only validation before the source freeze:
 
-- 28 focused Task 31 tests passed, including fake end-to-end fault injection;
-- the central verifier passed 29 contract tests, 18 router tests, 10 portfolio
+- 30 focused Task 31 tests passed, including fake end-to-end fault injection;
+- the central verifier passed 29 contract tests, 20 router tests, 10 portfolio
   tests, both harness self-tests, source compilation, task projection,
   knowledge checks, and diff checks;
 - the central verifier's non-strict historical pointer audit reported only
@@ -71,3 +71,33 @@ also the B200 target reported by the pinned CuTe-DSL runtime. It uses a new
 variant name, cache root, lease sentinel, source commit, and content-addressed
 READY record; all correctness, topology, timing, cache, and promotion gates
 remain unchanged.
+
+## V2 immutable outcome and V3 topology correction
+
+The second immutable GPU attempt,
+`cutedsl-a-d-v2/evidence/20260729T011614Z-1f26ad3f6089`, compiled and cleared
+the numeric/TopK gates, then closed before timing because the original leaf
+contract required equal one-node event sequences. All eight proofs observed
+the same production topology mismatch.
+
+A separately leased raw-event diagnostic established the actual eager leaf
+sequences:
+
+- stock:
+  `nvjet_sm100_..._splitK_...` followed by
+  `cublasLt::splitKreduce_kernel`;
+- candidate: one `kernel_cutlass_kernel_TgvGemmCuteExtKernel...` kernel.
+
+The two stock nodes jointly implement the single frozen
+`torch.mm(..., out_dtype=float32)` production call. Treating the split-K
+reduction as an unrelated node, or requiring the candidate to retain it,
+would reject the optimization mechanism and would not match the production
+interface.
+
+V3 therefore changes the topology contract to exact target-*subgraph*
+substitution: stock nodes `[0,1]` must be the identifiable cuBLAS GEMM and
+split-K reduction, candidate node `[0]` must be one identifiable CuTe/CUTLASS
+GEMM, and every containing-region node after those prefixes must match exactly
+in order and launch signature. Leaf timing still includes the whole production
+call in both arms. V2 remains sealed with no timing, and V3 uses another new
+variant, cache root, sentinel, commit, and READY record.

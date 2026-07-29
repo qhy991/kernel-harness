@@ -70,7 +70,7 @@ class Task31WorkloadContractTest(unittest.TestCase):
             )
             self.assertEqual(
                 params["graph_node_contract"],
-                "exact_target_substitution_v1",
+                "exact_target_subgraph_substitution_v2",
             )
 
     def test_cublas_freeze_precedes_import(self) -> None:
@@ -147,7 +147,9 @@ class Task31WorkloadContractTest(unittest.TestCase):
             )
         )
 
-    def test_leaf_eager_auditor_rejects_extra_kernel(self) -> None:
+    def test_eager_auditor_accepts_exact_splitk_to_one_kernel_subgraph(
+        self,
+    ) -> None:
         def profile(names: list[str]) -> dict[str, object]:
             return {
                 "captured": True,
@@ -167,17 +169,141 @@ class Task31WorkloadContractTest(unittest.TestCase):
             findings,
             {
                 "kernel_profiles": {
-                    "reference": profile(["cublas_gemm"]),
-                    "candidate": profile(["router_tcgen05", "copy_helper"]),
+                    "reference": profile(
+                        [
+                            "nvjet_sm100_gemm_splitK",
+                            "cublasLt::splitKreduce_kernel",
+                        ]
+                    ),
+                    "candidate": profile(["kernel_cutlass_TgvGemm"]),
                 }
             },
             identity_control=False,
-            exact_target_substitution=True,
+            target_subgraph_substitution=True,
+            boundary="leaf",
+        )
+        self.assertEqual(findings.errors, [])
+
+    def test_leaf_eager_auditor_rejects_candidate_helper_kernel(self) -> None:
+        def profile(names: list[str]) -> dict[str, object]:
+            return {
+                "captured": True,
+                "kernel_identities": sorted(set(names)),
+                "events": [
+                    {
+                        "name": name,
+                        "device_type": "CUDA",
+                        "duration_us": 1.0,
+                    }
+                    for name in names
+                ],
+            }
+
+        findings = audit_result.Findings()
+        audit_result._audit_kernel_profiles(
+            findings,
+            {
+                "kernel_profiles": {
+                    "reference": profile(
+                        [
+                            "nvjet_sm100_gemm_splitK",
+                            "cublasLt::splitKreduce_kernel",
+                        ]
+                    ),
+                    "candidate": profile(
+                        ["kernel_cutlass_TgvGemm", "copy_helper"]
+                    ),
+                }
+            },
+            identity_control=False,
+            target_subgraph_substitution=True,
             boundary="leaf",
         )
         self.assertTrue(
-            any("exactly one GEMM event" in error for error in findings.errors)
+            any(
+                "candidate target is not exactly one event" in error
+                for error in findings.errors
+            )
         )
+
+    def test_graph_auditor_accepts_exact_splitk_to_one_kernel_subgraph(
+        self,
+    ) -> None:
+        stock = [
+            "nvjet_sm100_gemm_splitK",
+            "cublasLt::splitKreduce_kernel",
+        ]
+        candidate = ["kernel_cutlass_TgvGemm"]
+        implementations = ("reference", "candidate", "candidate", "reference")
+        suffixes = ("R-first", "C-after-R", "C-first", "R-after-C")
+
+        def capture(
+            implementation: str,
+            names: list[str],
+            index: int,
+        ) -> dict[str, object]:
+            nodes = [
+                {
+                    "index": node_index,
+                    "type": "CU_GRAPH_NODE_TYPE_KERNEL",
+                    "kernel": name,
+                    "grid": [1, 1, 1],
+                    "block": [128, 1, 1],
+                    "shared_memory_bytes": 0,
+                }
+                for node_index, name in enumerate(names)
+            ]
+            return {
+                "capture_id": f"series:{suffixes[index]}",
+                "implementation": implementation,
+                "raw_graph_handle": index + 1,
+                "stream_id": index + 10,
+                "default_stream_id": 0,
+                "non_default_stream": True,
+                "stable_input_pointers": True,
+                "stable_output_pointers": True,
+                "input_mutation_replayed": True,
+                "output_poison_replayed": True,
+                "deterministic_replay": True,
+                "approved_tolerance_passed": True,
+                "nodes": nodes,
+                "node_count": len(nodes),
+                "node_type_counts": audit_result.graph_node_type_counts(nodes),
+                "kernel_identities": audit_result.graph_kernel_identities(nodes),
+                "forbidden_nodes": audit_result.graph_forbidden_nodes(nodes),
+                "fallback": False,
+                "reference_delegated": False,
+                "trusted_config": False,
+            }
+
+        captures = [
+            capture(
+                implementation,
+                stock if implementation == "reference" else candidate,
+                index,
+            )
+            for index, implementation in enumerate(implementations)
+        ]
+        findings = audit_result.Findings()
+        audit_result._audit_graph_series(
+            findings,
+            {
+                "series_id": "series",
+                "graph": {
+                    "capture_policy": (
+                        "bidirectional_R-C_then_C-R_round_robin"
+                    ),
+                    "reference_candidate_captured_independently": True,
+                    "captures": captures,
+                },
+            },
+            index=0,
+            identity_control=False,
+            candidate_api=runner.CALLABLE_CANDIDATE_API,
+            target_subgraph_substitution=True,
+            boundary="leaf",
+        )
+        self.assertEqual(findings.errors, [])
 
 
 class Task31EstimatorContractTest(unittest.TestCase):

@@ -98,6 +98,27 @@ def _graph_signature(capture: dict[str, Any]) -> list[tuple[Any, ...]]:
     return signature
 
 
+def _is_task31_stock_main(name: Any) -> bool:
+    lowered = str(name).lower()
+    return (
+        any(token in lowered for token in ("nvjet", "gemm", "sgemm", "mma"))
+        and "reduce" not in lowered
+    )
+
+
+def _is_task31_stock_splitk_reduce(name: Any) -> bool:
+    lowered = str(name).lower()
+    return "splitk" in lowered and "reduce" in lowered
+
+
+def _is_task31_candidate_gemm(name: Any) -> bool:
+    lowered = str(name).lower()
+    return (
+        any(token in lowered for token in ("cutlass", "cute", "tgv"))
+        and any(token in lowered for token in ("gemm", "kernel"))
+    )
+
+
 def _audit_latency_summary(
     findings: Findings,
     recorded: Any,
@@ -1016,6 +1037,7 @@ def _audit_graph_series(
     identity_control: bool,
     candidate_api: str | None,
     exact_target_substitution: bool = False,
+    target_subgraph_substitution: bool = False,
     boundary: str | None = None,
 ) -> dict[str, list[str]] | None:
     prefix = f"series[{index}].graph"
@@ -1281,6 +1303,76 @@ def _audit_graph_series(
                 len(differences) == (0 if identity_control else 1),
                 f"{prefix} region must substitute exactly one GEMM node",
             )
+    if (
+        target_subgraph_substitution
+        and reference_signatures
+        and candidate_signatures
+    ):
+        findings.require(
+            all(
+                signature == reference_signatures[0]
+                for signature in reference_signatures
+            ),
+            f"{prefix} reference graph node sequence is unstable",
+        )
+        findings.require(
+            all(
+                signature == candidate_signatures[0]
+                for signature in candidate_signatures
+            ),
+            f"{prefix} candidate graph node sequence is unstable",
+        )
+        reference_signature = reference_signatures[0]
+        candidate_signature = candidate_signatures[0]
+        stock_prefix = (
+            len(reference_signature) >= 2
+            and "KERNEL" in str(reference_signature[0][0])
+            and "KERNEL" in str(reference_signature[1][0])
+            and _is_task31_stock_main(reference_signature[0][1])
+            and _is_task31_stock_splitk_reduce(reference_signature[1][1])
+        )
+        findings.require(
+            stock_prefix,
+            f"{prefix} stock target is not GEMM plus split-K reduction",
+        )
+        if identity_control:
+            findings.require(
+                candidate_signature == reference_signature,
+                f"{prefix} identity target-subgraph signatures differ",
+            )
+            if boundary == "leaf":
+                findings.require(
+                    len(reference_signature) == 2,
+                    f"{prefix} identity leaf stock target is not exactly two nodes",
+                )
+        else:
+            candidate_prefix = (
+                bool(candidate_signature)
+                and "KERNEL" in str(candidate_signature[0][0])
+                and _is_task31_candidate_gemm(candidate_signature[0][1])
+            )
+            findings.require(
+                candidate_prefix,
+                f"{prefix} candidate target is not one CuTe/CUTLASS GEMM",
+            )
+            if boundary == "leaf":
+                findings.require(
+                    len(reference_signature) == 2,
+                    f"{prefix} leaf stock target is not exactly two nodes",
+                )
+                findings.require(
+                    len(candidate_signature) == 1,
+                    f"{prefix} leaf candidate target is not exactly one node",
+                )
+            elif boundary == "region":
+                findings.require(
+                    len(reference_signature) == len(candidate_signature) + 1,
+                    f"{prefix} region target-subgraph node counts do not close",
+                )
+                findings.require(
+                    reference_signature[2:] == candidate_signature[1:],
+                    f"{prefix} non-target region graph suffix differs",
+                )
     return {
         "reference": [pools["reference"][0], pools["reference"][1]]
         if len(pools["reference"]) == 2
@@ -1297,6 +1389,7 @@ def _audit_kernel_profiles(
     *,
     identity_control: bool,
     exact_target_substitution: bool = False,
+    target_subgraph_substitution: bool = False,
     boundary: str | None = None,
 ) -> None:
     profiles = execution.get("kernel_profiles")
@@ -1387,6 +1480,55 @@ def _audit_kernel_profiles(
                 len(differences) == (0 if identity_control else 1),
                 "region eager sequence must substitute exactly one GEMM event",
             )
+    if target_subgraph_substitution and set(ordered_events) == {
+        "reference",
+        "candidate",
+    }:
+        reference_events = ordered_events["reference"]
+        candidate_events = ordered_events["candidate"]
+        stock_prefix = (
+            len(reference_events) >= 2
+            and _is_task31_stock_main(reference_events[0])
+            and _is_task31_stock_splitk_reduce(reference_events[1])
+        )
+        findings.require(
+            stock_prefix,
+            "stock eager target is not GEMM plus split-K reduction",
+        )
+        if identity_control:
+            findings.require(
+                candidate_events == reference_events,
+                "identity eager target-subgraph sequences differ",
+            )
+            if boundary == "leaf":
+                findings.require(
+                    len(reference_events) == 2,
+                    "identity leaf stock target is not exactly two events",
+                )
+        else:
+            findings.require(
+                bool(candidate_events)
+                and _is_task31_candidate_gemm(candidate_events[0]),
+                "candidate eager target is not one CuTe/CUTLASS GEMM",
+            )
+            if boundary == "leaf":
+                findings.require(
+                    len(reference_events) == 2,
+                    "leaf eager stock target is not exactly two events",
+                )
+                findings.require(
+                    len(candidate_events) == 1,
+                    "leaf eager candidate target is not exactly one event",
+                )
+            elif boundary == "region":
+                findings.require(
+                    len(reference_events) == len(candidate_events) + 1,
+                    "region eager target-subgraph event counts do not close",
+                )
+                findings.require(
+                    reference_events[2:] == candidate_events[1:],
+                    "non-target region eager suffix differs",
+                )
 
 
 def audit_document(
@@ -1665,6 +1807,10 @@ def audit_document(
                         canonical_params.get("graph_node_contract")
                         == "exact_target_substitution_v1"
                     ),
+                    target_subgraph_substitution=(
+                        canonical_params.get("graph_node_contract")
+                        == "exact_target_subgraph_substitution_v2"
+                    ),
                     boundary=canonical_params.get("boundary"),
                 )
             else:
@@ -1700,6 +1846,10 @@ def audit_document(
                 exact_target_substitution=(
                     canonical_params.get("graph_node_contract")
                     == "exact_target_substitution_v1"
+                ),
+                target_subgraph_substitution=(
+                    canonical_params.get("graph_node_contract")
+                    == "exact_target_subgraph_substitution_v2"
                 ),
                 boundary=canonical_params.get("boundary"),
             )

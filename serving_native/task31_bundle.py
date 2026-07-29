@@ -30,12 +30,12 @@ PRODUCTION_SGLANG_ROOT = Path(
 PRODUCTION_PYTHON = Path("/home/qinhaiyan/Kernel-Harness/.venv/bin/python")
 PRODUCTION_CACHE_ROOT = Path(
     "/home/qinhaiyan/glm52-v2-goal-runs/cache/"
-    "31-router_logit_gemm_decode/cutedsl-a-d-v2"
+    "31-router_logit_gemm_decode/cutedsl-a-d-v3"
 )
 PRODUCTION_GPU_LOCK_ROOT = Path("/home/qinhaiyan/glm52-goal-runs/locks")
-EXPECTED_LEASE_SENTINEL = "glm52-task31-router-logit-cutedsl-a-d-v2-flexible-gpu-lease"
+EXPECTED_LEASE_SENTINEL = "glm52-task31-router-logit-cutedsl-a-d-v3-flexible-gpu-lease"
 PROFILE_ID = "task31-b200-cublas-noaux-v1"
-VARIANT = "cutedsl-a-d-v2"
+VARIANT = "cutedsl-a-d-v3"
 TACTICS = ("A", "B", "C", "D")
 MIN_FREE_BYTES = 8 * 1024**3
 TIMING = {"warmup": 3, "repeat": 50, "series": 3}
