@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_down_proj_prefill--b200--20260729a",
+  "date": "2026-07-29",
+  "model": "glm52",
+  "task": "glm52/moe_down_proj_prefill",
+  "op": "moe_down",
+  "family": "moe",
+  "phase": "prefill",
+  "shapes": {
+    "regime": "production contiguous MoE W2 prefill attribution",
+    "E": 32,
+    "valid_rows": 32982,
+    "aligned_rows": 35200,
+    "K": 2048,
+    "N": 6144,
+    "expected_m": 1024,
+    "compiled_dims": "nk",
+    "packed_scale_shape": [
+      35200,
+      4
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "f9e00543c",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "same-base DeepGEMM post1 row-map W2, with stock W13 and stock activation/packed quant in the containing region",
+  "bottleneck": {
+    "kind": "synchronization",
+    "evidence": "The stage-8 PSUM leaf cleared every 1.03 estimator, but reducing the exact specialization from eight to seven pipeline stages regressed every source-effect estimator to about 0.969x; the selected leaf saving diluted to about 1.011x in the unchanged stock-W13/activation/W2 region."
+  },
+  "approaches": [
+    {
+      "technique": "endpoint-psum-expected-m1024-compiled-nk",
+      "summary": "Consumed the retained Task 28 endpoint directly with the stock-source PSUM layout, no gap zeroing, and the production packed-int32 UE8M0 activation scales.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The exact two-CTA kernel passed every leaf estimator but failed every mandatory containing-region series."
+    },
+    {
+      "technique": "exact-stage8-to-stage7-residual",
+      "summary": "Capped only E32/M35200/N6144/K2048 PSUM expected-M1024 compiled-NK from eight to seven stages, reducing calculated shared memory by 25,600 bytes.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Less buffering reduced latency hiding over the 16 K tiles and regressed all four aggregate source-effect estimators to about 0.969x."
+    },
+    {
+      "technique": "default-off-production-selector",
+      "summary": "Integrated exact topology/ABI guards, direct endpoint reuse, explicit warmup, distinct same-base modules, and no retry after a selected launch.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The implementation and failure contracts passed, but production replacement is forbidden after the local containing-region performance failure."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "no-recipe"
+  },
+  "lesson": "For output-heavy two-SM PSUM grouped GEMM on Blackwell, fewer pipeline stages can lose even when they save substantial shared memory because the K-tile pipeline still needs latency hiding. Evaluate endpoint work elimination in the unchanged adjacent-GEMM region: a real 5% leaf gain may contribute only about 1% end to end.",
+  "transfers_to": [
+    "two-CTA tcgen05 grouped GEMM on sm_100",
+    "endpoint/PSUM MoE down projections with output-heavy N",
+    "leaf optimizations diluted by stock W13 and activation work"
+  ],
+  "caveats": [
+    "Serving-native E32 performance numbers are intentionally not copied into the frozen E8 task-runner result fields.",
+    "Production prefill was eager; local CUDA-graph measurements establish semantic liveness only.",
+    "The four-GPU host had no target checkpoint, and the already-failed local region gate made TP8 checkpoint acceptance ineligible."
+  ],
+  "agent": "Codex GPT-5"
+}

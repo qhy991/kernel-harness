@@ -45,6 +45,10 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## default-off-production-selector
+
+- `glm52--moe_down_proj_prefill--b200--20260729a` [no-win] moe_down/prefill — For output-heavy two-SM PSUM grouped GEMM on Blackwell, fewer pipeline stages can lose even when they save substantial shared memory because the K-tile pipeline still needs latency hiding. Evaluate endpoint work elimination in the unchanged adjacent-GEMM region: a real 5% leaf gain may contribute only about 1% end to end.
+
 ## direct-output-two-stage-fallback
 
 - `glm52--routed_swiglu_prefill--b200--20260715a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — Contiguous SwiGLU+FP8 GLM prefill wins that write quantized payloads into provided out buffers ARE real sglang drop-ins at the dsv4/sgl_kernel launch site. If integrate fails on Float8, fix the harness compare path before abandoning the solution.
@@ -57,6 +61,14 @@
 ## effective-topk-table-slice
 
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
+
+## endpoint-psum-expected-m1024-compiled-nk
+
+- `glm52--moe_down_proj_prefill--b200--20260729a` [no-win] moe_down/prefill — For output-heavy two-SM PSUM grouped GEMM on Blackwell, fewer pipeline stages can lose even when they save substantial shared memory because the K-tile pipeline still needs latency hiding. Evaluate endpoint work elimination in the unchanged adjacent-GEMM region: a real 5% leaf gain may contribute only about 1% end to end.
+
+## exact-stage8-to-stage7-residual
+
+- `glm52--moe_down_proj_prefill--b200--20260729a` [no-win] moe_down/prefill — For output-heavy two-SM PSUM grouped GEMM on Blackwell, fewer pipeline stages can lose even when they save substantial shared memory because the K-tile pipeline still needs latency hiding. Evaluate endpoint work elimination in the unchanged adjacent-GEMM region: a real 5% leaf gain may contribute only about 1% end to end.
 
 ## explicit-deepgemm-recipe
 

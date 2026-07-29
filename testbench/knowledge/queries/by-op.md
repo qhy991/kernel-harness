@@ -29,6 +29,10 @@
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
 
+## moe_down
+
+- `glm52--moe_down_proj_prefill--b200--20260729a` [no-win] moe_down/prefill — For output-heavy two-SM PSUM grouped GEMM on Blackwell, fewer pipeline stages can lose even when they save substantial shared memory because the K-tile pipeline still needs latency hiding. Evaluate endpoint work elimination in the unchanged adjacent-GEMM region: a real 5% leaf gain may contribute only about 1% end to end.
+
 ## moe_gate
 
 - `glm52--moe_gate_proj_decode--b200--20260728a` [no-win] moe_gate/decode — For small-active-M SM100 masked grouped GEMMs, leaf speedups are insufficient evidence. First close same-source runtime/cache fairness, then require every alternating-order estimator to pass in a production-shaped graph-containing region before enabling a dispatch.

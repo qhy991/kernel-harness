@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "task": "30_moe_w2_prefill_psum",
+  "recorded_utc": "2026-07-29T12:13:57Z",
+  "disposition": "no-replacement",
+  "production_default_enabled": false,
+  "authoritative_execution_mode": "eager",
+  "selected_candidate": "same-base PSUM stage8 expected-M1024 compiled-NK without gap zeroing",
+  "required_threshold": 1.03,
+  "decision": {
+    "contract": "all_four_estimates_each_series_gte_1p03_v1",
+    "decisive_gate": "stock-W13_stock-activation_stock-rowmap-W2_vs_stock-W13_stock-activation_PSUM-stage8-W2_containing-region_eager",
+    "reason": "Every eager containing-region series was below 1.03 in every required estimator; the aggregate was approximately 1.011x and cannot override the per-series rule.",
+    "aggregate_estimates": {
+      "pooled_speedup": 1.0112635658321014,
+      "order_balanced_speedup": 1.0112383787508712,
+      "ab_median_speedup": 1.0111984772089153,
+      "ba_median_speedup": 1.011278281867328
+    },
+    "series": [
+      {
+        "series_index": 0,
+        "passed": false,
+        "pooled_speedup": 1.0116802283864026,
+        "order_balanced_speedup": 1.0103062429453578,
+        "ab_median_speedup": 1.011278281867328,
+        "ba_median_speedup": 1.0093351383455054
+      },
+      {
+        "series_index": 1,
+        "passed": false,
+        "pooled_speedup": 1.0088280069364082,
+        "order_balanced_speedup": 1.0102803136508873,
+        "ab_median_speedup": 1.0111984772089153,
+        "ba_median_speedup": 1.0093629837811395
+      },
+      {
+        "series_index": 2,
+        "passed": false,
+        "pooled_speedup": 1.0124403411870198,
+        "order_balanced_speedup": 1.0117791388992745,
+        "ab_median_speedup": 1.0102788033077714,
+        "ba_median_speedup": 1.0132817025954155
+      }
+    ]
+  },
+  "controls": {
+    "identity_aggregate": {
+      "pooled_speedup": 1.0003775572581626,
+      "order_balanced_speedup": 1.0006138725291698,
+      "ab_median_speedup": 1.0006612337463934,
+      "ba_median_speedup": 1.0005665135535489
+    },
+    "route_a_stage8_leaf": {
+      "passed": true,
+      "every_series_passed": true,
+      "pooled_speedup": 1.0576606362935825,
+      "order_balanced_speedup": 1.0582830540828159,
+      "ab_median_speedup": 1.0584590840669659,
+      "ba_median_speedup": 1.0581070533738222
+    },
+    "stage8_vs_stage7_source_effect": {
+      "source_nonregression_passed": false,
+      "pooled_speedup": 0.969133979062319,
+      "order_balanced_speedup": 0.9690411543786459,
+      "ab_median_speedup": 0.969039032128136,
+      "ba_median_speedup": 0.9690432766338035
+    }
+  },
+  "correctness_and_contract": {
+    "adversarial_cases": 7,
+    "compared_elements": 1229512704,
+    "failing_elements": 0,
+    "anomaly_mismatches": 0,
+    "maximum_calc_diff": 0.0,
+    "production_valid_row_max_abs_error": 0.0,
+    "w13_stock_in_both_arms": true,
+    "task29_activation_candidate_disabled_in_both_arms": true,
+    "endpoint_consumed_directly": true,
+    "candidate_fallback_count": 0,
+    "selected_failure_propagated_without_stock_w2_retry": true
+  },
+  "graph_semantics": {
+    "production_authoritative": false,
+    "leaf_validation_passed": true,
+    "containing_region_validation_passed": true,
+    "separate_nondefault_stream_captures": true,
+    "mutated_inputs_endpoints_and_poisoned_outputs_replayed": true,
+    "leaf_candidate_kernel_nodes": 1,
+    "region_candidate_kernel_nodes": 3
+  },
+  "codegen": {
+    "tcgen05_mma_cta_group_2_count": 16,
+    "utcqmma_2cta_count": 16,
+    "cluster_dimension": [
+      2,
+      1,
+      1
+    ],
+    "ctas": 148,
+    "clusters": 74,
+    "registers_per_thread": 50,
+    "total_shared_memory_bytes": 214828,
+    "stack_bytes": 0,
+    "local_bytes": 0,
+    "tmem_tma_mbarrier_cluster_invariants_passed": true
+  },
+  "acceptance": {
+    "local_physical_gpu_count": 4,
+    "required_production_gpu_count": 8,
+    "checkpoint_available": false,
+    "external_acceptance_candidate": false,
+    "production_win": false
+  },
+  "provenance": {
+    "kernel_harness_required_base": "a4191d07b0ec3c4ba1d3cf5cd1aef57521f93711",
+    "sglang_required_base": "acf614cb955ab215c467a2d786c4a94818440728",
+    "sglang_integration_commit": "f9e00543c8aece7c2dc37005128a794b7bc5f466",
+    "deepgemm_post1_base": "edcf77b276965de8f03cdc47c23f01b08bf7c7ab",
+    "manifest_sha256": "9bee8aac4df9213cf64f9d92ca611785d0da4b4ecb239377ff7da0bb1cc75891",
+    "formal_evidence_audit_sha256": "22395ca5d894cabf18e03008ed88cd47a086a3254ba93c01b624c862c8d36cee",
+    "formal_evidence_audit_passed": true
+  }
+}

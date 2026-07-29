@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 14,
+  "generated_from_entries": 15,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -94,6 +94,63 @@
       ],
       "whys": [
         "Correctness passed, but repeat-3 regressed/noised out: geomean speedup 1.002 and conservative min speedup 0.8679. Keep routing_method_type=2 for this task."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::exact-stage8-to-stage7-residual",
+      "bottleneck": "synchronization",
+      "technique": "exact-stage8-to-stage7-residual",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_down"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Less buffering reduced latency hiding over the 16 K tiles and regressed all four aggregate source-effect estimators to about 0.969x."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::endpoint-psum-expected-m1024-compiled-nk",
+      "bottleneck": "synchronization",
+      "technique": "endpoint-psum-expected-m1024-compiled-nk",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_down"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The exact two-CTA kernel passed every leaf estimator but failed every mandatory containing-region series."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::default-off-production-selector",
+      "bottleneck": "synchronization",
+      "technique": "default-off-production-selector",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_down"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The implementation and failure contracts passed, but production replacement is forbidden after the local containing-region performance failure."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "command": "python3 testbench/bin/verify_harness.py",
+  "passed": false,
+  "task30_owned_failure": false,
+  "passing_stages": {
+    "py_compile": true,
+    "testbench_selftest_24_tasks": true,
+    "serving_native_selftest_50_workloads": true,
+    "serving_native_contract_tests_34": true,
+    "knowledge_lint": true,
+    "knowledge_index_check_before_task30_entry_install": true,
+    "knowledge_distill_check_before_task30_entry_install": true,
+    "git_diff_check": true
+  },
+  "failure": {
+    "stage": "sync_glm52_tasks.py --check",
+    "configured_python_has_cuda": false,
+    "stale_generated_files_reported": 48,
+    "reason": "The configured SGLang Python omitted generated tensor tables without CUDA, so all 24 frozen problem.json/README.md pairs compare stale. Task 30 did not edit any frozen generated task file."
+  },
+  "pointer_audit": {
+    "advisory": true,
+    "index_rows": 0,
+    "latest_files": 0,
+    "malformed": 1,
+    "first_problem": "runs/index.jsonl is missing"
+  },
+  "post_knowledge_install_checks": {
+    "knowledge_entries": 15,
+    "knowledge_lint_problems": 0,
+    "knowledge_index_stale": 0,
+    "knowledge_distill_up_to_date": true
+  }
+}
