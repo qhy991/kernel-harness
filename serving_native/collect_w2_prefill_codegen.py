@@ -446,7 +446,13 @@ def main() -> int:
     ):
         raise RuntimeError("final binary lost required 2CTA or no-spill invariants")
 
+    shutil.copy2(manifest_path, output_dir / "build_manifest.json")
     shutil.copy2(generated_dir / "kernel.cu", output_dir / "kernel.cu")
+    shutil.copy2(measured_cubin, output_dir / "kernel.cubin")
+    shutil.copy2(
+        Path(record["shared_object"]),
+        output_dir / "deep_gemm_w2_prefill_psum_C.so",
+    )
     (output_dir / "resource_usage.txt").write_text(resource_usage)
     (output_dir / "generated_resource_usage.txt").write_text(
         generated_resource_usage
@@ -580,6 +586,14 @@ def main() -> int:
             "measured_sass": "measured_kernel.sass.gz",
             "measured_elf": "measured_kernel.elf.txt.gz",
             "measured_nvdisasm": "measured_kernel.nvdisasm.txt.gz",
+        },
+        "retained_rebuild_artifacts": {
+            "build_manifest.json": sha256(output_dir / "build_manifest.json"),
+            "kernel.cu": sha256(output_dir / "kernel.cu"),
+            "kernel.cubin": sha256(output_dir / "kernel.cubin"),
+            "deep_gemm_w2_prefill_psum_C.so": sha256(
+                output_dir / "deep_gemm_w2_prefill_psum_C.so"
+            ),
         },
     }
     (output_dir / "summary.json").write_text(
