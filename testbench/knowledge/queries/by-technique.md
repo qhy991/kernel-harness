@@ -114,6 +114,10 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## stock-topology-preflight-before-cutlass-build
+
+- `glm52--q_b_decode--b200--20260729a` [failed] Q-B Projection/decode — Resolve the exact runtime-selected topology before implementing a topology-specific replacement. A source-level kernel family name is insufficient: bind the live symbol to its cubin and close MMA form, TMEM allocator, and cluster geometry first.
+
 ## triton-direct-active-row-kernel
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.

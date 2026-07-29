@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "task": "glm52_prod_03_attn_q_b_decode_1sm",
+  "date": "2026-07-29",
+  "disposition": "no-replacement",
+  "kernel_harness_base": "a648060c502f2ebcdb2126af7ed6f33e49a46cc3",
+  "sglang_base": "0a723222cf653758dcf5ad677453b226f1981444",
+  "production_default": "stock",
+  "candidate_enabled": false,
+  "candidate_kernel_built": false,
+  "stop_condition": {
+    "name": "current-stock-must-be-one-sm",
+    "passed": false,
+    "reason": "Both exact selected stock cubins use kNumMulticast=2, Allocator2Sm, cluster 2x1x1, and UTCQMMA.2CTA."
+  },
+  "buckets": [
+    {
+      "name": "attn_q_b_decode_m16",
+      "m": 16,
+      "n": 16384,
+      "k": 2048,
+      "disposition": "no-replacement",
+      "stock_topology": "two-sm",
+      "utcqmma_1cta_count": 0,
+      "utcqmma_2cta_count": 90,
+      "cubin_sha256": "a478c6d72c4a6b7c3a032f4398fbcebb2566703f0ffd01436668e0312de023ae"
+    },
+    {
+      "name": "attn_q_b_decode_m32",
+      "m": 32,
+      "n": 16384,
+      "k": 2048,
+      "disposition": "no-replacement",
+      "stock_topology": "two-sm",
+      "utcqmma_1cta_count": 0,
+      "utcqmma_2cta_count": 90,
+      "cubin_sha256": "18794f03887d2fcf37a5766c887331470c9008a0a4247ab89e0cd3e951b92d28"
+    }
+  ],
+  "sequence": {
+    "a0": "completed through the authoritative stock-topology gate",
+    "b1": "not-attempted-plan-stop",
+    "b2": "not-eligible",
+    "b3": "not-eligible",
+    "current_source_deepgemm_control": "not-attempted",
+    "ncu": "not-invoked-no-unresolved-profiler-question"
+  },
+  "rollback": "No runtime change exists; retain stock SGLang at the exact base.",
+  "external_acceptance": {
+    "eligible": false,
+    "checkpoint_available": false,
+    "tp8_available": false
+  }
+}

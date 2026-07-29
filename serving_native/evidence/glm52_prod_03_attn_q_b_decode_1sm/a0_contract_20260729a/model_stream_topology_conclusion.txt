@@ -1,0 +1,7 @@
+Current GLM-5.2 route conclusion:
+- Glm4MoeLiteModel creates get_stream("alt").
+- Glm4MoeLiteDecoderLayer receives alt_stream but does not pass it to DeepseekV2AttentionMLA.
+- Therefore self_attn.alt_stream remains the constructor default None.
+- The generic q_b/indexer overlap branch is not reached for this model checkout.
+- q_b_proj, view [M,64,256], 192/64 split, and reached RoPE remain on the attention stream.
+- The synthetic apply trace separately proves the exact q_b projection ABI and graph nodes.

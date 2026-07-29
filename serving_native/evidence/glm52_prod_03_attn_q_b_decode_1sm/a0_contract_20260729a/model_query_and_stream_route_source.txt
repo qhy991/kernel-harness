@@ -1,0 +1,407 @@
+   530	        prefix: str = "",
+   531	        alt_stream: Optional[torch.cuda.Stream] = None,
+   532	    ) -> None:
+   533	
+   534	        super().__init__()
+   535	        # Required for MTP: Glm4MoeLiteModelNextN bypasses Glm4MoeLiteForCausalLM.__init__
+   536	        config.moe_layer_freq = 1
+   537	        self.hidden_size = config.hidden_size
+   538	        self.config = config
+   539	        rope_theta, rope_scaling = get_rope_config(config)
+   540	        max_position_embeddings = getattr(config, "max_position_embeddings", 202752)
+   541	        self.layer_id = layer_id
+   542	        self.is_nextn = is_nextn
+   543	
+   544	        self.self_attn = DeepseekV2AttentionMLA(
+   545	            config=config,
+   546	            hidden_size=config.hidden_size,
+   547	            num_heads=config.num_attention_heads,
+   548	            qk_nope_head_dim=config.qk_nope_head_dim,
+   549	            qk_rope_head_dim=config.qk_rope_head_dim,
+   550	            v_head_dim=config.v_head_dim,
+   551	            q_lora_rank=config.q_lora_rank,
+   552	            kv_lora_rank=config.kv_lora_rank,
+   553	            rope_theta=rope_theta,
+   554	            rope_scaling=rope_scaling,
+   555	            max_position_embeddings=max_position_embeddings,
+   556	            quant_config=quant_config,
+   557	            reduce_results=False,
+   558	            layer_id=layer_id,
+   559	            prefix=add_prefix("self_attn", prefix),
+   560	        )
+   561	
+   562	        self.is_layer_sparse = self._is_layer_sparse(layer_id, is_nextn=is_nextn)
+   563	        is_previous_layer_sparse = self._is_layer_sparse(layer_id - 1, is_nextn=False)
+   564	        is_next_layer_sparse = self._is_layer_sparse(layer_id + 1, is_nextn=False)
+   565	
+   566	        self.layer_scatter_modes = LayerScatterModes.init_new(
+   567	            layer_id=layer_id,
+   568	            num_layers=1 if is_nextn else config.num_hidden_layers,
+   569	            is_layer_sparse=self.is_layer_sparse,
+   570	            is_previous_layer_sparse=is_previous_layer_sparse,
+   571	            is_next_layer_sparse=is_next_layer_sparse,
+   572	        )
+   573	
+   574	        if self.is_layer_sparse:
+   575	            self.mlp = Glm4MoeLiteSparseMoeBlock(
+   576	                config=config,
+   577	                quant_config=quant_config,
+   578	                prefix=add_prefix("mlp", prefix),
+   579	                layer_id=self.layer_id,
+   580	                alt_stream=alt_stream,
+   581	                is_nextn=is_nextn,
+   582	            )
+   583	        else:
+   584	            if enable_moe_dense_fully_dp():
+   585	                mlp_tp_rank, mlp_tp_size = 0, 1
+   770	        if self.pp_group.is_first_rank:
+   771	            self.embed_tokens = VocabParallelEmbedding(
+   772	                config.vocab_size,
+   773	                config.hidden_size,
+   774	                use_attn_tp_group=is_dp_attention_enabled(),
+   775	            )
+   776	        else:
+   777	            self.embed_tokens = PPMissingLayer()
+   778	
+   779	        self.alt_stream = get_stream("alt") if _is_cuda else None
+   780	        self.layers, self.start_layer, self.end_layer = make_layers(
+   781	            config.num_hidden_layers,
+   782	            lambda idx, prefix: Glm4MoeLiteDecoderLayer(
+   783	                config=config,
+   784	                layer_id=idx,
+   785	                quant_config=quant_config,
+   786	                prefix=prefix,
+   787	                alt_stream=self.alt_stream,
+   788	            ),
+   789	            pp_rank=self.pp_group.rank_in_group,
+   790	            pp_size=self.pp_group.world_size,
+   791	            prefix=add_prefix("layers", prefix),
+   792	        )
+   793	        if self.pp_group.is_last_rank:
+   794	            self.norm = RMSNorm(config.hidden_size, eps=config.rms_norm_eps)
+   795	        else:
+  1553	    def __init__(
+  1554	        self,
+  1555	        config: PretrainedConfig,
+  1556	        hidden_size: int,
+  1557	        num_heads: int,
+  1558	        qk_nope_head_dim: int,
+  1559	        qk_rope_head_dim: int,
+  1560	        v_head_dim: int,
+  1561	        q_lora_rank: int,
+  1562	        kv_lora_rank: int,
+  1563	        rope_theta: float = 10000,
+  1564	        rope_scaling: Optional[Dict[str, Any]] = None,
+  1565	        max_position_embeddings: int = 8192,
+  1566	        quant_config: Optional[QuantizationConfig] = None,
+  1567	        reduce_results: bool = True,
+  1568	        layer_id: int = None,
+  1569	        prefix: str = "",
+  1570	        alt_stream: Optional[torch.cuda.Stream] = None,
+  1571	        skip_rope: bool = False,
+  1572	        is_nextn: bool = False,
+  1573	        dsa_enable_prefill_cp: bool = False,
+  1574	        mla_enable_prefill_cp: bool = False,
+  1575	    ) -> None:
+  1576	        super().__init__()
+  1577	        self.layer_id = layer_id
+  1578	        self.hidden_size = hidden_size
+  1579	        self.qk_nope_head_dim = qk_nope_head_dim
+  1580	        self.qk_rope_head_dim = qk_rope_head_dim
+  1581	        self.qk_head_dim = qk_nope_head_dim + qk_rope_head_dim
+  1582	        self.v_head_dim = v_head_dim
+  1583	        self.q_lora_rank = q_lora_rank
+  1584	        self.kv_lora_rank = kv_lora_rank
+  1585	        self.quant_config = quant_config
+  1586	        self.is_nextn = is_nextn
+  1587	        attn_tp_rank = get_parallel().attn_tp_rank
+  1588	        attn_tp_size = get_parallel().attn_tp_size
+  1589	        self.use_dsa = is_deepseek_dsa(config)
+  1590	        self.dsa_enable_prefill_cp = dsa_enable_prefill_cp
+  1591	        self.mla_enable_prefill_cp = mla_enable_prefill_cp
+  1592	        if self.dsa_enable_prefill_cp:
+  1593	            assert self.use_dsa, "CP currently only supports deepseek v3.2 model"
+  1594	        # cp reuses the attn_tp comm group but needs to duplicate the weights;
+  1595	        # store cp_size whenever either CP flavor is active so rebuild_cp_kv_cache
+  1596	        # and the FA3 MLA wrapper can reach it on the dense MLA path too.
+  1597	        if self.dsa_enable_prefill_cp or self.mla_enable_prefill_cp:
+  1598	            self.cp_size = get_parallel().attn_cp_size
+  1599	        self.num_heads = num_heads
+  1600	        assert num_heads % attn_tp_size == 0
+  1601	        self.num_local_heads = num_heads // attn_tp_size
+  1602	        self.scaling = self.qk_head_dim**-0.5
+  1603	        self.rope_theta = rope_theta
+  1604	        self.max_position_embeddings = max_position_embeddings
+  1605	        self.kv_cache_dtype = get_server_args().kv_cache_dtype
+  1606	
+  1607	        # NOTE modification to rope_scaling must be done early enough, b/c e.g. Indexer needs it
+  1608	        if rope_scaling:
+  1609	            rope_scaling["rope_type"] = "deepseek_yarn"
+  1610	
+  1611	        # For tensor parallel attention
+  1612	        if self.q_lora_rank is not None:
+  1613	            self.fused_qkv_a_proj_with_mqa = ReplicatedLinear(
+  1614	                self.hidden_size,
+  1615	                self.q_lora_rank + self.kv_lora_rank + self.qk_rope_head_dim,
+  1616	                bias=False,
+  1617	                quant_config=quant_config,
+  1618	                prefix=add_prefix("fused_qkv_a_proj_with_mqa", prefix),
+  1619	            )
+  1620	            self.q_a_layernorm = RMSNorm(self.q_lora_rank, eps=config.rms_norm_eps)
+  1621	            self.q_b_proj = ColumnParallelLinear(
+  1622	                q_lora_rank,
+  1623	                self.num_heads * self.qk_head_dim,
+  1624	                bias=False,
+  1625	                quant_config=self._get_q_b_proj_quant_config(quant_config),
+  1626	                prefix=add_prefix("q_b_proj", prefix),
+  1627	                tp_rank=attn_tp_rank,
+  1628	                tp_size=attn_tp_size,
+  1629	            )
+  1630	        else:
+  1631	            self.q_proj = ColumnParallelLinear(
+  1632	                self.hidden_size,
+  1633	                self.num_heads * self.qk_head_dim,
+  1634	                bias=False,
+  1635	                quant_config=quant_config,
+  1636	                prefix=add_prefix("q_proj", prefix),
+  1637	                tp_rank=attn_tp_rank,
+  1638	                tp_size=attn_tp_size,
+  1639	            )
+  1640	            self.kv_a_proj_with_mqa = ReplicatedLinear(
+  1641	                self.hidden_size,
+  1642	                self.kv_lora_rank + self.qk_rope_head_dim,
+  1643	                bias=False,
+  1644	                quant_config=quant_config,
+  1645	                prefix=add_prefix("kv_a_proj_with_mqa", prefix),
+  1646	            )
+  1647	
+  1648	        self.skip_topk = None
+  1649	        self.next_skip_topk = None
+  1650	        if self.use_dsa:
+  1651	            is_neox_style = not getattr(config, "indexer_rope_interleave", False)
+  1652	            self.indexer = Indexer(
+  1653	                hidden_size=hidden_size,
+  1654	                index_n_heads=get_dsa_index_n_heads(config),
+  1655	                index_head_dim=get_dsa_index_head_dim(config),
+  1656	                rope_head_dim=qk_rope_head_dim,
+  1657	                index_topk=get_dsa_index_topk(config),
+  1658	                q_lora_rank=q_lora_rank,
+  1659	                max_position_embeddings=max_position_embeddings,
+  1660	                rope_theta=rope_theta,
+  1661	                scale_fmt="ue8m0",
+  1662	                block_size=128,
+  1663	                rope_scaling=rope_scaling,
+  1664	                is_neox_style=is_neox_style,
+  1665	                prefix=add_prefix("indexer", prefix),
+  1666	                quant_config=quant_config,
+  1667	                layer_id=layer_id,
+  1668	                alt_stream=alt_stream,
+   224	    def _split_q_nope_pe(
+   225	        self: DeepseekV2AttentionMLA,
+   226	        q: torch.Tensor,
+   227	        latent_cache: torch.Tensor,
+   228	    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+   229	        q_nope, q_pe = q.split([self.qk_nope_head_dim, self.qk_rope_head_dim], dim=-1)
+   230	        k_pe = latent_cache[..., self.kv_lora_rank :].unsqueeze(1)
+   231	        return q_nope, q_pe, k_pe
+   232	
+   233	    def _make_mla_bmm_fusion_plan(
+   234	        self: DeepseekV2AttentionMLA,
+   235	        q: torch.Tensor,
+   270	        fuse_bmm_attention = (
+   271	            self.q_lora_rank is not None
+   272	            and self._can_fuse_bmm_into_attention(forward_batch)
+   273	        )
+   274	        q_lora = None
+   275	        topk_indices = None
+   276	        q_nope = None
+   277	        q_pe = None
+   278	        k_pe = None
+   279	        fusion_plan: Optional[MlaBmmFusionPlan] = None
+   280	        if self.q_lora_rank is not None:
+   281	            q, latent_cache = (
+   282	                get_attn_tp_context()
+   283	                .fetch_qkv_latent()
+   284	                .split(
+   285	                    [self.q_lora_rank, self.kv_lora_rank + self.qk_rope_head_dim],
+   286	                    dim=-1,
+   287	                )
+   288	            )
+   289	            k_nope = latent_cache[..., : self.kv_lora_rank]
+   290	
+   291	            # overlap qk norm
+   292	            if self.alt_stream is not None and get_is_capture_mode():
+   293	                current_stream = torch.cuda.current_stream()
+   294	                self.alt_stream.wait_stream(current_stream)
+   295	                q = self.q_a_layernorm(q)
+   296	                with torch.cuda.stream(self.alt_stream):
+   297	                    k_nope = self.kv_a_layernorm(k_nope)
+   298	                current_stream.wait_stream(self.alt_stream)
+   299	            else:
+   300	                if _use_aiter_gfx95 and self.q_b_proj.weight.dtype == torch.uint8:
+   301	                    q, _, k_nope, *_ = fused_rms_mxfp4_quant(
+   302	                        q,
+   303	                        self.q_a_layernorm.weight,
+   304	                        self.q_a_layernorm.variance_epsilon,
+   305	                        k_nope,
+   306	                        self.kv_a_layernorm.weight,
+   307	                        self.kv_a_layernorm.variance_epsilon,
+   308	                    )
+   309	                else:
+   310	                    q_lora = None
+   311	                    if (
+   312	                        _use_aiter_gfx95
+   313	                        and self.q_b_proj.weight.dtype == torch.float8_e4m3fn
+   314	                    ):
+   315	                        if self.use_dsa:
+   316	                            q_quanted, q_lora, k_nope, _ = fused_rms_fp8_group_quant(
+   317	                                q,
+   318	                                self.q_a_layernorm.weight,
+   319	                                self.q_a_layernorm.variance_epsilon,
+   320	                                k_nope,
+   321	                                self.kv_a_layernorm.weight,
+   322	                                self.kv_a_layernorm.variance_epsilon,
+   323	                                group_size=128,
+   324	                                dtype_quant=torch.float8_e4m3fn,
+   325	                                res1=None,
+   326	                                output_unquantized_inp1=True,
+   327	                                transpose_scale=False,
+   328	                            )
+   329	                            if _use_aiter_bpreshuffle_gfx95:
+   330	                                q_quanted = materialize_bpreshuffle_fp8_scale_tuple(
+   331	                                    q_quanted
+   332	                                )
+   333	                            q = q_quanted
+   334	                        else:
+   335	                            q, _, k_nope, _ = fused_rms_fp8_group_quant(
+   336	                                q,
+   337	                                self.q_a_layernorm.weight,
+   338	                                self.q_a_layernorm.variance_epsilon,
+   339	                                k_nope,
+   340	                                self.kv_a_layernorm.weight,
+   341	                                self.kv_a_layernorm.variance_epsilon,
+   342	                                group_size=128,
+   343	                                dtype_quant=torch.float8_e4m3fn,
+   344	                                res1=None,
+   345	                                output_unquantized_inp1=False,
+   346	                                transpose_scale=False,
+   347	                            )
+   348	                            if _use_aiter_bpreshuffle_gfx95:
+   349	                                q = materialize_bpreshuffle_fp8_scale_tuple(q)
+   350	
+   351	                    elif _use_aiter:
+   352	                        q, k_nope = fused_qk_rmsnorm_bf16(
+   353	                            q,
+   354	                            self.q_a_layernorm.weight,
+   355	                            self.q_a_layernorm.variance_epsilon,
+   356	                            k_nope,
+   357	                            self.kv_a_layernorm.weight,
+   358	                            self.kv_a_layernorm.variance_epsilon,
+   359	                        )
+   360	                    else:
+   361	                        q = self.q_a_layernorm(q)
+   362	                        k_nope = self.kv_a_layernorm(k_nope)
+   363	
+   364	            # q_lora needed by indexer
+   365	            if self.use_dsa:
+   366	                if q_lora is None:
+   367	                    q_lora = q
+   368	
+   369	            # overlap q_b_proj and indexer during decode
+   370	            if (
+   371	                self.alt_stream is not None
+   372	                and get_is_capture_mode()
+   373	                and forward_batch.forward_mode.is_decode_or_idle()
+   374	                and q_lora is not None
+   375	            ):
+   376	                current_stream = torch.cuda.current_stream()
+   377	                self.alt_stream.wait_stream(current_stream)
+   378	                with torch.cuda.stream(self.alt_stream):
+   379	                    k_nope = k_nope.unsqueeze(1)
+   380	                    q = self.q_b_proj(q)[0].view(
+   381	                        -1, self.num_local_heads, self.qk_head_dim
+   382	                    )
+   383	                if self.should_run_indexer(prev_topk_indices):
+   384	                    topk_indices = self.indexer(
+   385	                        x=hidden_states,
+   386	                        q_lora=q_lora,
+   387	                        positions=positions,
+   388	                        forward_batch=forward_batch,
+   389	                        layer_id=self.layer_id,
+   390	                    )
+   391	                else:
+   392	                    # skip_topk reuses prev layer's indices; mirror into this
+   393	                    # layer's slot so the captured buffer matches what's used.
+   394	                    topk_indices = maybe_capture_indexer_topk(
+   395	                        self.layer_id, prev_topk_indices
+   396	                    )
+   397	                current_stream.wait_stream(self.alt_stream)
+   398	            else:
+   399	                k_nope = k_nope.unsqueeze(1)
+   400	                q = self.q_b_proj(q)[0].view(-1, self.num_local_heads, self.qk_head_dim)
+   401	
+   402	                # Hoist these above the DSA indexer split op so the indexer
+   403	                # and the composite bmm+attention split op are adjacent in FX.
+   404	                if fuse_bmm_attention:
+   405	                    q_nope, q_pe, k_pe = self._split_q_nope_pe(q, latent_cache)
+   406	                    fusion_plan = self._make_mla_bmm_fusion_plan(q, q_nope)
+   407	
+   408	                if q_lora is not None:
+   409	                    if self.should_run_indexer(prev_topk_indices):
+   410	                        topk_indices = self.indexer(
+   411	                            x=hidden_states,
+   412	                            q_lora=q_lora,
+   413	                            positions=positions,
+   414	                            forward_batch=forward_batch,
+   415	                            layer_id=self.layer_id,
+   416	                        )
+   417	                    else:
+   418	                        topk_indices = maybe_capture_indexer_topk(
+   419	                            self.layer_id, prev_topk_indices
+   420	                        )
+   421	        else:
+   422	            q = self.q_proj(hidden_states)[0].view(
+   423	                -1, self.num_local_heads, self.qk_head_dim
+   424	            )
+   425	            latent_cache = self.kv_a_proj_with_mqa(hidden_states)[0]
+   426	            k_nope = latent_cache[..., : self.kv_lora_rank]
+   427	            k_nope = self.kv_a_layernorm(k_nope).unsqueeze(1)
+   428	
+   429	        if q_nope is None:
+   430	            q_nope, q_pe, k_pe = self._split_q_nope_pe(q, latent_cache)
+   431	
+   432	        _kvb_q = None
+   433	        if fusion_plan is not None:
+   434	            # The composite split op fills q_nope_out_buf and attention reads
+   435	            # this transposed alias directly.
+   547	        fuse_rope_for_trtllm_mla = self._fuse_rope_for_trtllm_mla(forward_batch)
+   548	        skip_rope_for_dsa_tilelang_fused = self._skip_rope_for_dsa_tilelang_fused()
+   549	        skip_rope_for_aiter_fused_mla = self._skip_rope_for_aiter_fused_mla()
+   550	        if (
+   551	            self.rotary_emb is not None
+   552	            and (not fuse_rope_for_trtllm_mla)
+   553	            and (not skip_rope_for_dsa_tilelang_fused)
+   554	            and (not skip_rope_for_aiter_fused_mla)
+   555	            and (not _use_aiter or not _is_gfx95_supported or self.use_dsa)
+   556	        ):
+   557	            q_pe, k_pe = self.rotary_emb(positions, q_pe, k_pe)
+   558	
+   559	        dsa_prefill_cp = dsa_use_prefill_cp(forward_batch)
+   560	        mla_prefill_cp = mla_use_prefill_cp(forward_batch)
+   254	def compute_dp_attention_world_info(
+   255	    enable_dp_attention, tp_rank, tp_size, dp_size, attn_cp_size: int = 1
+   256	):
+   257	    attn_dp_size = dp_size if enable_dp_attention else 1
+   258	    attn_tp_size = tp_size // attn_dp_size // attn_cp_size
+   259	    attn_tp_rank = tp_rank % attn_tp_size
+   260	
+   261	    if not enable_dp_attention:
+   262	        attn_dp_rank = 0
+   263	    else:
+   264	        # Rank layout is (dp, cp, tp) where tp is the fastest-changing dim:
+   265	        # tp_rank = (attn_dp_rank * attn_cp_size + attn_cp_rank) * attn_tp_size + attn_tp_rank
+   266	        attn_dp_rank = tp_rank // (attn_tp_size * attn_cp_size)
+   267	
+   268	    return attn_tp_rank, attn_tp_size, attn_dp_rank, attn_dp_size
+   269	
+   270	

@@ -1,0 +1,320 @@
+    95	    ),
+    96	}
+    97	
+    98	
+    99	def _add_decode_bucket(m: int) -> None:
+   100	    """Add the two production CUDA-graph decode buckets (M=16 and M=32)."""
+   101	    suffix = f"m{m}"
+   102	    packed_symbol = (
+   103	        "sglang.kernels.ops.quantization.fp8_kernel."
+   104	        "w8a8_block_fp8_matmul_deepgemm"
+   105	    )
+   106	    linear_specs = {
+   107	        "linear_fused_qkv_a_decode": (
+   108	            2624,
+   109	            6144,
+   110	            "Replicated fused_qkv_a_proj_with_mqa; packed int32 UE8M0 scales.",
+   111	        ),
+   112	        "linear_attn_q_b_decode": (
+   113	            16384,
+   114	            2048,
+   115	            "DP-attention Q-B uses all 64 heads on each rank.",
+   116	        ),
+   117	        "linear_attn_o_decode": (
+   118	            6144,
+   119	            16384,
+   120	            "DP-attention O projection with production packed-scale ABI.",
+   121	        ),
+   122	        "linear_indexer_wq_b_decode": (
+   123	            4096,
+   124	            2048,
+   125	            "Real DSA indexer.wq_b; distinct from self_attn.q_b_proj.",
+   126	        ),
+   127	    }
+   128	    for base, (n, k, notes) in linear_specs.items():
+   129	        name = f"{base}_{suffix}"
+   130	        WORKLOADS[name] = Workload(
+   131	            name,
+   132	            "packed_fp8_gemm",
+   133	            "decode",
+   134	            1,
+   135	            packed_symbol,
+   136	            dict(m=m, n=n, k=k),
+   137	            notes,
+   138	            (
+   139	                ("eager", "cuda_graph")
+   140	                if base == "linear_attn_o_decode"
+   141	                else ("eager",)
+   142	            ),
+   143	        )
+   144	
+   145	    name = f"indexer_wk_weights_decode_{suffix}"
+     1	"""Per-forward op tagging and forward-mode context."""
+     2	
+     3	from __future__ import annotations
+     4	
+     5	from contextlib import contextmanager
+     6	from contextvars import ContextVar
+     7	from typing import TYPE_CHECKING, Iterator, Optional
+     8	
+     9	if TYPE_CHECKING:
+    10	    from sglang.srt.model_executor.forward_batch_info import ForwardMode
+    11	
+    12	_op_name: ContextVar[Optional[str]] = ContextVar("glm52_op_name", default=None)
+    13	_forward_mode: ContextVar[Optional["ForwardMode"]] = ContextVar(
+    14	    "glm52_forward_mode", default=None
+    15	)
+    16	_forward_m: ContextVar[Optional[int]] = ContextVar("glm52_forward_m", default=None)
+    17	
+    18	
+    19	def get_op_name() -> Optional[str]:
+    20	    return _op_name.get()
+    21	
+    22	
+    23	def get_forward_mode() -> Optional["ForwardMode"]:
+    24	    return _forward_mode.get()
+    25	
+    26	
+    27	def get_forward_m() -> Optional[int]:
+    28	    """Return the local token bucket of the current model forward."""
+    29	    return _forward_m.get()
+    30	
+    31	
+    32	def set_forward_mode(mode: Optional["ForwardMode"], m: Optional[int] = None) -> None:
+    33	    _forward_mode.set(mode)
+    34	    _forward_m.set(None if m is None else int(m))
+    35	
+    36	
+    37	@contextmanager
+    38	def op_context(op_name: Optional[str]) -> Iterator[None]:
+    39	    token = _op_name.set(op_name)
+    40	    try:
+    41	        yield
+    42	    finally:
+    43	        _op_name.reset(token)
+    44	
+    45	
+    46	def prefix_to_op_name(prefix: Optional[str]) -> Optional[str]:
+    47	    if not prefix:
+    48	        return None
+    49	    leaf = prefix.rsplit(".", 1)[-1]
+    50	    mapping = {
+    51	        "q_a_proj": "fused_qkv_a_proj",
+    52	        "fused_qkv_a_proj": "fused_qkv_a_proj",
+    53	        "fused_qkv_a_proj_with_mqa": "fused_qkv_a_proj",
+    54	        "q_b_proj": "q_b_proj",
+    55	        # DSA indexer Q up-projection.  This is a replicated [2048, 4096]
+    56	        # linear and must not share the attention q_b_proj tag (which is TP
+    57	        # sharded and has a different production shape).
+    58	        "wq_b": "index_q_upproj",
+    59	        "o_proj": "o_proj",
+    60	        "wk": "index_k_proj",
+    61	        "wk_proj": "index_k_proj",
+    62	        "index_k_proj": "index_k_proj",
+    63	        "q_up_proj": "index_q_upproj",
+    64	        "index_q_upproj": "index_q_upproj",
+    65	        "weights_proj": "index_weights_proj",
+    66	        "index_weights_proj": "index_weights_proj",
+    67	        "gate_proj": "moe_gate_proj",
+    68	        "gate_up_proj": "moe_gate_proj",
+    69	        "up_proj": "moe_up_proj",
+    70	        "down_proj": "moe_down_proj",
+    71	        "w2": "moe_down_proj",
+    72	        "w13": "moe_gate_proj",
+    73	        # Default CUDA fusion is one BF16 [hidden, head_dim + n_heads] linear.
+    74	        # Keep it distinct from the legacy standalone head-gate projection.
+    75	        "wk_weights_proj": "index_wk_weights_proj",
+    76	    }
+    77	    # LinearBase.prefix is the exact module prefix, so its final component is
+    78	    # sufficient.  Substring matching can silently route unrelated or fused
+    79	    # modules to a shape-incompatible kernel.
+    80	    return mapping.get(leaf)
+   940	            if isinstance(x, tuple):
+   941	                return self.w8a8_mxfp8_linear(
+   942	                    input=x[0],
+   943	                    weight=layer.weight,
+   944	                    weight_scale=weight_scale,
+   945	                    input_scale=x[1],
+   946	                    bias=bias,
+   947	                )
+   948	            return self.w8a8_mxfp8_linear(
+   949	                input=x,
+   950	                weight=layer.weight,
+   951	                weight_scale=weight_scale,
+   952	                input_scale=None,
+   953	                bias=bias,
+   954	            )
+   955	
+   956	        if self.block_quant:
+   957	            if use_intel_amx_backend(layer):
+   958	                return torch.ops.sgl_kernel.fp8_scaled_mm_cpu(
+   959	                    x,
+   960	                    layer.weight,
+   961	                    layer.weight_scale_inv,
+   962	                    self.weight_block_size,
+   963	                    bias,
+   964	                    x.dtype,
+   965	                    True,  # is_vnni
+   966	                )
+   967	
+   968	            from sglang.srt.layers.glm52_opt.context import op_context, prefix_to_op_name
+   969	
+   970	            op_name = prefix_to_op_name(getattr(layer, "prefix", None))
+   971	            with op_context(op_name):
+   972	                if isinstance(x, tuple):
+   973	                    return self.w8a8_block_fp8_linear(
+   974	                        input=x[0],
+   975	                        weight=layer.weight,
+   976	                        block_size=self.weight_block_size,
+   977	                        weight_scale=layer.weight_scale_inv,
+   978	                        input_scale=x[1],
+   979	                        bias=bias,
+   980	                    )
+   981	
+   982	                return self.w8a8_block_fp8_linear(
+   983	                    input=x,
+   984	                    weight=layer.weight,
+   985	                    block_size=self.weight_block_size,
+   986	                    weight_scale=layer.weight_scale_inv,
+   987	                    input_scale=None,
+   988	                    bias=bias,
+   989	                )
+   990	
+   991	        return apply_fp8_linear(
+   992	            input=x,
+   993	            weight=layer.weight,
+   994	            weight_scale=layer.weight_scale,
+   995	            input_scale=layer.input_scale,
+   784	def deepgemm_w8a8_block_fp8_linear_with_fallback(
+   785	    input: torch.Tensor,
+   786	    weight: torch.Tensor,
+   787	    block_size: List[int],
+   788	    weight_scale: torch.Tensor,
+   789	    input_scale: Optional[torch.Tensor] = None,
+   790	    bias: Optional[torch.Tensor] = None,
+   791	) -> torch.Tensor:
+   792	    assert input_scale is None
+   793	
+   794	    output_dtype = input.dtype
+   795	    dtype_supported = output_dtype == torch.bfloat16
+   796	
+   797	    # TODO: https://github.com/sgl-project/sglang/pull/6890#issuecomment-2943395737
+   798	    shape_supported = weight.shape[0] % 64 == 0 and weight.shape[1] % 128 == 0
+   799	
+   800	    if not (shape_supported and dtype_supported):
+   801	        # fall back to triton
+   802	        # If weight_scale is in UE8M0 packed format (int32), convert back to float32
+   803	        # UE8M0 format has shape (N, K//block_k//4) with dtype int32
+   804	        # Triton expects shape (N//block_n, K//block_k) with dtype float32
+   805	        if weight_scale.dtype == torch.int32:
+   806	            weight_scale = _unpack_ue8m0_scale_for_triton(
+   807	                weight_scale, weight.shape, block_size
+   808	            )
+   809	        return triton_w8a8_block_fp8_linear(
+   810	            input, weight, block_size, weight_scale, input_scale, bias
+   811	        )
+   812	
+   813	    input_2d = input.view(-1, input.shape[-1])
+   814	    output_shape = [*input.shape[:-1], weight.shape[0]]
+   815	
+   816	    if not _is_musa:
+   817	        q_input, x_scale = sglang_per_token_group_quant_fp8(
+   818	            input_2d,
+   819	            block_size[1],
+   820	            column_major_scales=True,
+   821	            scale_tma_aligned=True,
+   822	            scale_ue8m0=deep_gemm_wrapper.DEEPGEMM_SCALE_UE8M0,
+   823	        )
+   824	    else:
+   825	        q_input, x_scale = sglang_per_token_group_quant_fp8(
+   826	            input_2d,
+   827	            block_size[1],
+   828	        )
+   829	
+   830	    from sglang.srt.layers.glm52_opt.dispatch import try_dispatch_fp8_gemm
+   831	
+   832	    glm52_out = try_dispatch_fp8_gemm(
+   833	        q_input,
+   834	        weight,
+   835	        x_scale,
+   836	        weight_scale,
+   837	        block_size,
+   838	        output_dtype,
+   839	        bias=bias,
+   840	    )
+   841	    if glm52_out is not None:
+   842	        return glm52_out.to(dtype=output_dtype).view(*output_shape)
+   843	
+   844	    output = w8a8_block_fp8_matmul_deepgemm(
+   845	        q_input, weight, x_scale, weight_scale, block_size, output_dtype=output_dtype
+   846	    )
+   847	    if bias is not None:
+   848	        output += bias
+   849	    return output.to(dtype=output_dtype).view(*output_shape)
+   850	
+   851	
+   852	def _unpack_ue8m0_scale_for_triton(
+   853	    sf_packed: torch.Tensor,
+   854	    weight_shape: Tuple[int, int],
+   855	    block_size: List[int],
+  1335	    if As.dtype == torch.float:
+  1336	        assert triton.cdiv(A.shape[-1], block_k) == As.shape[-1]
+  1337	    elif As.dtype == torch.int:
+  1338	        assert (
+  1339	            triton.cdiv(triton.cdiv(A.shape[-1], block_k), 4) == As.shape[-1]
+  1340	        ), f"{A.shape=} {As.shape=} {block_size=}"
+  1341	    else:
+  1342	        raise NotImplementedError
+  1343	
+  1344	    M = A.numel() // A.shape[-1]
+  1345	
+  1346	    assert B.ndim == 2
+  1347	    assert B.is_contiguous()
+  1348	    assert Bs.ndim == 2
+  1349	    N, K = B.shape
+  1350	
+  1351	    if Bs.dtype == torch.float:
+  1352	        assert triton.cdiv(N, block_n) == Bs.shape[0]
+  1353	        assert triton.cdiv(K, block_k) == Bs.shape[1]
+  1354	    elif Bs.dtype == torch.int:
+  1355	        assert N == Bs.shape[0], f"{B.shape=} {Bs.shape=} {block_size=}"
+  1356	        assert (
+  1357	            triton.cdiv(triton.cdiv(K, block_k), 4) == Bs.shape[1]
+  1358	        ), f"{B.shape=} {Bs.shape=} {block_size=}"
+  1359	    else:
+  1360	        raise NotImplementedError
+  1361	
+  1362	    C_shape = A.shape[:-1] + (N,)
+  1363	    C = A.new_empty(C_shape, dtype=output_dtype)
+  1364	
+  1365	    return M, N, K, C
+  1366	
+  1367	
+  1368	def w8a8_block_fp8_matmul_deepgemm(
+  1369	    A: torch.Tensor,
+  1370	    B: torch.Tensor,
+  1371	    As: torch.Tensor,
+  1372	    Bs: torch.Tensor,
+  1373	    block_size: List[int],
+  1374	    output_dtype: torch.dtype,
+  1375	) -> torch.Tensor:
+  1376	    M, N, K, C = prepare_block_fp8_matmul_inputs(A, B, As, Bs, block_size, output_dtype)
+  1377	
+  1378	    # Deepgemm only supports output tensor type as bfloat16
+  1379	    assert C.dtype == torch.bfloat16 and deep_gemm_wrapper.ENABLE_JIT_DEEPGEMM
+  1380	
+  1381	    deep_gemm_fp8_fp8_bf16_nt(A, As, B, Bs, C)
+  1382	
+  1383	    return C
+  1384	
+  1385	
+  1386	def w8a8_mxfp8_matmul_deepgemm(
+  1387	    A: torch.Tensor,
+  1388	    B: torch.Tensor,
+  1389	    As: torch.Tensor,
+  1390	    Bs: torch.Tensor,
+  1391	    output_dtype: torch.dtype,
+  1392	) -> torch.Tensor:
+  1393	    assert A.is_contiguous() and B.is_contiguous()
+  1394	    assert output_dtype == torch.bfloat16 and deep_gemm_wrapper.ENABLE_JIT_DEEPGEMM
+  1395	

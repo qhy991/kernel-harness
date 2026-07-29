@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "glm52--q_b_decode--b200--20260729a",
+  "date": "2026-07-29",
+  "model": "glm52",
+  "task": "glm52/q_b_decode",
+  "op": "Q-B Projection",
+  "family": "gemm",
+  "phase": "decode",
+  "shapes": {
+    "K": 2048,
+    "N": 16384,
+    "M_sweep": [
+      16,
+      32
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "0a723222cf653758dcf5ad677453b226f1981444",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "SGLang production DeepGEMM FP8 E4M3 with packed-int32 UE8M0 scales",
+  "bottleneck": {
+    "kind": "other",
+    "evidence": "The mandatory production-identity gate failed: both exact selected stock cubins use two-SM TMEM allocation, two-CTA UMMA, and a two-CTA cluster, so the task plan forbade candidate timing."
+  },
+  "approaches": [
+    {
+      "technique": "stock-topology-preflight-before-cutlass-build",
+      "summary": "Bound each runtime-selected q_b symbol to its JIT source and cubin, then checked the template topology, TMEM allocator, launch cluster, and disassembly before admitting any CUTLASS tile.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The current denominator contradicted the required one-SM stock premise, triggering the plan's explicit stop condition before B1."
+    }
+  ],
+  "result": {
+    "status": "failed",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "not-run"
+  },
+  "lesson": "Resolve the exact runtime-selected topology before implementing a topology-specific replacement. A source-level kernel family name is insufficient: bind the live symbol to its cubin and close MMA form, TMEM allocator, and cluster geometry first.",
+  "transfers_to": [
+    "Blackwell topology-specific GEMM campaigns",
+    "production JIT kernels with shape-dependent one-SM or two-SM selection"
+  ],
+  "caveats": [
+    "No CUTLASS candidate was built or timed, so this entry contains no candidate performance claim.",
+    "Checkpoint-backed TP8 acceptance was unavailable and is not implied by the controlled apply trace."
+  ],
+  "agent": "codex"
+}

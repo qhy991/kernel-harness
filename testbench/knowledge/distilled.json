@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -94,6 +94,25 @@
       ],
       "whys": [
         "Although it avoided the production prefix-scan mapping, Triton generated a heavier per-row vector program and measured about 52.5 us on both shapes in correctness-only evaluation, slower than the ~42 us baseline."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "other::stock-topology-preflight-before-cutlass-build",
+      "bottleneck": "other",
+      "technique": "stock-topology-preflight-before-cutlass-build",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Q-B Projection"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The current denominator contradicted the required one-SM stock premise, triggering the plan's explicit stop condition before B1."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

@@ -1,0 +1,97 @@
+    70	static void unload_library(const LibraryHandle& library) {
+    71	    const auto error = cudaLibraryUnload(library);
+    72	    DG_HOST_ASSERT(error == cudaSuccess or error == cudaErrorCudartUnloading);
+    73	}
+    74	
+    75	static LaunchConfigHandle construct_launch_config(const KernelHandle& kernel,
+    76	                                                  const cudaStream_t& stream, const int& smem_size,
+    77	                                                  const dim3& grid_dim, const dim3& block_dim, const int& cluster_dim, const bool& enable_pdl) {
+    78	    if (smem_size > 0)
+    79	        DG_CUDA_RUNTIME_CHECK(cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem_size));
+    80	
+    81	    LaunchConfigHandle config;
+    82	    config.gridDim = grid_dim;
+    83	    config.blockDim = block_dim;
+    84	    config.dynamicSmemBytes = smem_size;
+    85	    config.stream = stream;
+    86	
+    87	    // Create attributes
+    88	    // NOTES: must use `static` or the `attr` will be deconstructed
+    89	    static LaunchAttrHandle attrs[2];
+    90	    config.numAttrs = 0;
+    91	    config.attrs = attrs;
+    92	
+    93	    // Cluster size
+    94	    if (cluster_dim > 1) {
+    95	        auto& attr = attrs[config.numAttrs ++];
+    96	        attr.id = cudaLaunchAttributeClusterDimension;
+    97	        attr.val.clusterDim = {static_cast<unsigned>(cluster_dim), 1, 1};
+    98	    }
+    99	
+   100	    // Dependent kernel launch
+   101	    if (enable_pdl) {
+   102	        auto& attr = attrs[config.numAttrs ++];
+   103	        attr.id = cudaLaunchAttributeProgrammaticStreamSerialization;
+   104	        attr.val.programmaticStreamSerializationAllowed = 1;
+   105	    }
+   106	
+   107	    return config;
+   108	}
+   109	
+   110	template<typename... ActTypes>
+   111	static auto launch_kernel(const KernelHandle& kernel, const LaunchConfigHandle& config, ActTypes&&... args) {
+   112	    void *ptr_args[] = { &args... };
+   113	    return cudaLaunchKernelExC(&config, kernel, ptr_args);
+   114	}
+   115	
+   170	#endif
+   171	    DG_HOST_ASSERT(error == CUDA_SUCCESS or error == CUDA_ERROR_DEINITIALIZED);
+   172	}
+   173	
+   174	static LaunchConfigHandle construct_launch_config(const KernelHandle& kernel,
+   175	                                                 const cudaStream_t& stream, const int& smem_size,
+   176	                                                 const dim3& grid_dim, const dim3& block_dim, const int& cluster_dim, const bool& enable_pdl) {
+   177	    if (smem_size > 0)
+   178	        DG_CUDA_DRIVER_CHECK(lazy_cuFuncSetAttribute(kernel, CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES, smem_size));
+   179	
+   180	    LaunchConfigHandle config;
+   181	    config.gridDimX = grid_dim.x;
+   182	    config.gridDimY = grid_dim.y;
+   183	    config.gridDimZ = grid_dim.z;
+   184	    config.blockDimX = block_dim.x;
+   185	    config.blockDimY = block_dim.y;
+   186	    config.blockDimZ = block_dim.z;
+   187	    config.sharedMemBytes = smem_size;
+   188	    config.hStream = stream;
+   189	    
+   190	    // Create attributes
+   191	    // NOTES: must use `static` or the `attr` will be deconstructed
+   192	    static LaunchAttrHandle attrs[2];
+   193	    config.numAttrs = 0;
+   194	    config.attrs = attrs;
+   195	
+   196	    // Cluster size
+   197	    if (cluster_dim > 1) {
+   198	        auto& attr = attrs[config.numAttrs ++];
+   199	        attr.id = CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION;
+   200	        attr.value.clusterDim.x = static_cast<unsigned>(cluster_dim);
+   201	        attr.value.clusterDim.y = 1;
+   202	        attr.value.clusterDim.z = 1;
+   203	    }
+   204	
+   205	    // Dependent kernel launch
+   206	    if (enable_pdl) {
+   207	        auto& attr = attrs[config.numAttrs ++];
+   208	        attr.id = CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_STREAM_SERIALIZATION;
+   209	        attr.value.programmaticStreamSerializationAllowed = 1;
+   210	    }
+   211	
+   212	    return config;
+   213	}
+   214	
+   215	template<typename... ActTypes>
+   216	static auto launch_kernel(const KernelHandle& kernel, const LaunchConfigHandle& config, ActTypes&&... args) {
+   217	    void *ptr_args[] = { &args... };
+   218	    return lazy_cuLaunchKernelEx(&config, kernel, ptr_args, nullptr);
+   219	}
+   220	#endif
