@@ -1,0 +1,593 @@
+{
+  "authoritative_execution_mode": "eager",
+  "codegen": {
+    "artifact_sha256": {
+      "build_manifest.json": "9bee8aac4df9213cf64f9d92ca611785d0da4b4ecb239377ff7da0bb1cc75891",
+      "deep_gemm_w2_prefill_psum_C.so": "f8cca6b3d7859e0d4b9a3d34e24d2bc6edd7dfec95a4802065da184924fd2de7",
+      "jit_kernel.sass.gz": "75a0533c3bc3b186c993868bc4c637a1583be84ef375d1efeb01c05b19901d32",
+      "kernel.cu": "11a8d53168dc4ef47a7abc6f63828ff609238301d2577f263342aaea250d54f0",
+      "kernel.cubin": "d80be5e594ec23caa3beeb943eec751ce16793c312f22c1ebf6fbb37566663d5",
+      "kernel.ptx.gz": "96cb0ded54e591a45789fe37c45a3aeeb79396b2b46719cbf5133b54a096c5b3",
+      "measured_kernel.elf.txt.gz": "fa964e0f364b754e2bb049ef8e51c5e4a86b0e09cb29cc798ab60443242524a1",
+      "measured_kernel.nvdisasm.txt.gz": "704d879fc149c889055ce3995b15fcb78efc09a512821d25c77fe530723ecca3",
+      "measured_kernel.sass.gz": "75a0533c3bc3b186c993868bc4c637a1583be84ef375d1efeb01c05b19901d32"
+    },
+    "device": {
+      "capability": [
+        10,
+        0
+      ],
+      "cuda_visible_devices": "3",
+      "multi_processor_count": 148,
+      "name": "NVIDIA B200"
+    },
+    "instruction_counts": {
+      "elf": {
+        "AT_ENTRY_FRAGMENT_TMEM_CTA2": 1,
+        "EIATTR_REGCOUNT": 1,
+        "EIATTR_TCGEN05_2CTA_USED": 1
+      },
+      "ptx": {
+        "barrier.cluster": 6,
+        "cp.async.bulk.tensor": 16,
+        "mapa.shared::cluster": 5,
+        "mbarrier": 66,
+        "tcgen05.alloc": 1,
+        "tcgen05.commit.cta_group::2": 5,
+        "tcgen05.dealloc": 1,
+        "tcgen05.ld": 12,
+        "tcgen05.mma.cta_group::2": 16
+      },
+      "sass": {
+        "LDL": 0,
+        "SR_CgaCtaId": 15,
+        "STL": 0,
+        "UTCATOMSWS.2CTA": 2,
+        "UTCBAR.2CTA": 5,
+        "UTCCP": 2,
+        "UTCQMMA.2CTA": 16,
+        "UTMALDG": 10,
+        "UTMASTG": 6
+      }
+    },
+    "invariants": {
+      "actual_74_clusters_148_ctas": true,
+      "actual_two_cta_cluster": true,
+      "cluster_sync_present": true,
+      "elf_marks_tcgen05_2cta": true,
+      "mbarrier_present": true,
+      "no_stack_local_or_ldl_stl_spill": true,
+      "stage8_total_shared_memory_214828": true,
+      "tcgen05_mma_cta_group_2": true,
+      "tma_present": true,
+      "tmem_present": true,
+      "two_cta_barrier_present": true,
+      "utcqmma_2cta": true
+    },
+    "launch_geometry": {
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "cluster_dimension": [
+        2,
+        1,
+        1
+      ],
+      "clusters": 74,
+      "ctas": 148,
+      "ctas_per_cluster": 2,
+      "dynamic_shared_memory_bytes": 213804,
+      "grid": [
+        148,
+        1,
+        1
+      ],
+      "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb0ELNS_8GemmTypeE5ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+      "raw_graph_handle": 106248127542848,
+      "wave_interpretation": "148 CTAs / 2 CTAs per cluster = 74 clusters across 148 B200 SMs, one full-device cluster wave"
+    },
+    "resources": {
+      "dynamic_shared_memory_bytes": 213804,
+      "local_bytes": 0,
+      "registers_per_thread": 50,
+      "stack_bytes": 0,
+      "static_shared_memory_bytes": 1024,
+      "total_shared_memory_bytes": 214828
+    },
+    "sha256": "db15017cc147e7df5d000de5bceb16747b6eb32b6b34c7c2c3bdb9373dd894d6"
+  },
+  "correctness": {
+    "all_cases_bit_exact_on_compared_elements": true,
+    "case_count": 7,
+    "case_names": [
+      "exact_32982_of_35200_random",
+      "empty_repeated_endpoints_poisoned",
+      "uniform_zero",
+      "highly_skewed_ramp",
+      "one_dominant_maximum_extreme_finite",
+      "repeated_zero_length_intervals_poisoned_gaps",
+      "endpoint_tile_boundaries_poisoned_valid"
+    ],
+    "compared_elements": 1229512704,
+    "sha256": "9036b78ec0006caecac69972cc162f1e6578c71cba4d1bd266de156f7fed4458",
+    "status": "pass"
+  },
+  "passed": true,
+  "problems": [],
+  "production": {
+    "conclusion": {
+      "candidate_w2_launched_once": true,
+      "endpoint_consumed_directly_without_new_launch_or_copy": true,
+      "explicit_selection_never_silently_timed_stock": true,
+      "production_default_enabled": false,
+      "stock_activation_and_packed_quant": true,
+      "task29_activation_candidate_disabled": true,
+      "w13_stock": true
+    },
+    "device": {
+      "capability": [
+        10,
+        0
+      ],
+      "cuda_visible_devices": "3",
+      "name": "NVIDIA B200"
+    },
+    "production_event_count": 3,
+    "same_base_max_abs_error": 0.0,
+    "selected_failure_propagated_without_stock_w2_retry": true,
+    "selected_leaf_event_count": 1,
+    "sha256": "50247fb1313088a03386ec03f70e5d12d2a1be1dd54b5f1189d68439b728dcdc"
+  },
+  "production_default_enabled": false,
+  "route_and_endpoint": {
+    "aligned_rows": 35200,
+    "authoritative_execution_mode": "eager",
+    "endpoint": [
+      1061,
+      2127,
+      3161,
+      4246,
+      5396,
+      6553,
+      7672,
+      8707,
+      9875,
+      11043,
+      12201,
+      13326,
+      14485,
+      15606,
+      16611,
+      17655,
+      18768,
+      19867,
+      21015,
+      22116,
+      23167,
+      24167,
+      25187,
+      26200,
+      27313,
+      28421,
+      29597,
+      30693,
+      31741,
+      32794,
+      33926,
+      35101
+    ],
+    "sha256": "82ee460f50ed2c672aeb55e0990f179d78bcd066522660e50b68e7231ed94ad7",
+    "source": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/30-moe-w2-prefill-psum/kernel-harness/serving_native/evidence/28_moe_w13_prefill_psum/route_and_endpoint.json",
+    "valid_rows": 32982
+  },
+  "runner_results": {
+    "identity_leaf_eager.json": {
+      "aggregate_estimates": {
+        "ab_median_speedup": 1.0006612337463934,
+        "all_finite": true,
+        "ba_median_speedup": 1.0005665135535489,
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "order_balanced_speedup": 1.0006138725291698,
+        "pair_count": 30,
+        "pooled_speedup": 1.0003775572581626
+      },
+      "auditor": {
+        "errors": [],
+        "execution_mode": "eager",
+        "performance_gate_passed": false,
+        "schema_version": 2,
+        "valid": true,
+        "warnings": [],
+        "workload": "moe_w2_grouped_prefill_m4096"
+      },
+      "physical_gpu": 2,
+      "run_id": "20260729T113102729018Z-93acf298",
+      "series": [
+        {
+          "estimates": {
+            "ab_median_speedup": 1.0002831860710082,
+            "all_finite": true,
+            "ba_median_speedup": 0.9997167794963123,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9999999426816077,
+            "pair_count": 10,
+            "pooled_speedup": 0.9999528427576694
+          },
+          "passes_3pct_gate": false,
+          "series_id": "20260729T113102729018Z-93acf298:series-01",
+          "start_order": "AB"
+        },
+        {
+          "estimates": {
+            "ab_median_speedup": 1.0000943545550476,
+            "all_finite": true,
+            "ba_median_speedup": 1.0022654504910278,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.001179314010057,
+            "pair_count": 10,
+            "pooled_speedup": 1.001415995380619
+          },
+          "passes_3pct_gate": false,
+          "series_id": "20260729T113102729018Z-93acf298:series-02",
+          "start_order": "BA"
+        },
+        {
+          "estimates": {
+            "ab_median_speedup": 1.0025488504764357,
+            "all_finite": true,
+            "ba_median_speedup": 1.0006609215617306,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0016044411984224,
+            "pair_count": 10,
+            "pooled_speedup": 1.0016993647319699
+          },
+          "passes_3pct_gate": false,
+          "series_id": "20260729T113102729018Z-93acf298:series-03",
+          "start_order": "AB"
+        }
+      ],
+      "sha256": "00969bc98c96b074de9af56a92f0ec695f4d6b0fd6c8821467d8292217e723bb"
+    },
+    "psum_stage8_vs_stage7_leaf_eager.json": {
+      "aggregate_estimates": {
+        "ab_median_speedup": 0.969039032128136,
+        "all_finite": true,
+        "ba_median_speedup": 0.9690432766338035,
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "order_balanced_speedup": 0.9690411543786459,
+        "pair_count": 30,
+        "pooled_speedup": 0.969133979062319
+      },
+      "auditor": {
+        "errors": [],
+        "execution_mode": "eager",
+        "performance_gate_passed": false,
+        "schema_version": 2,
+        "valid": true,
+        "warnings": [],
+        "workload": "moe_w2_grouped_prefill_m4096"
+      },
+      "physical_gpu": 2,
+      "run_id": "20260729T113540594411Z-1961c917",
+      "series": [
+        {
+          "estimates": {
+            "ab_median_speedup": 0.9693156667817862,
+            "all_finite": true,
+            "ba_median_speedup": 0.9688497503754526,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9690826805781584,
+            "pair_count": 10,
+            "pooled_speedup": 0.9690387391178058
+          },
+          "passes_3pct_gate": false,
+          "series_id": "20260729T113540594411Z-1961c917:series-01",
+          "start_order": "AB"
+        },
+        {
+          "estimates": {
+            "ab_median_speedup": 0.9685717126501004,
+            "all_finite": true,
+            "ba_median_speedup": 0.969230803673172,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.968901202118646,
+            "pair_count": 10,
+            "pooled_speedup": 0.9689465135046281
+          },
+          "passes_3pct_gate": false,
+          "series_id": "20260729T113540594411Z-1961c917:series-02",
+          "start_order": "BA"
+        },
+        {
+          "estimates": {
+            "ab_median_speedup": 0.9690402808745026,
+            "all_finite": true,
+            "ba_median_speedup": 0.9696969860907524,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9693685778714622,
+            "pair_count": 10,
+            "pooled_speedup": 0.9692746913594156
+          },
+          "passes_3pct_gate": false,
+          "series_id": "20260729T113540594411Z-1961c917:series-03",
+          "start_order": "AB"
+        }
+      ],
+      "sha256": "f0a4498d639864c18e9042f262cee60852cb4958371446186b2f079248a88c8a"
+    },
+    "stock_rowmap_vs_psum_stage8_leaf_eager.json": {
+      "aggregate_estimates": {
+        "ab_median_speedup": 1.0584590840669659,
+        "all_finite": true,
+        "ba_median_speedup": 1.0581070533738222,
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "order_balanced_speedup": 1.0582830540828159,
+        "pair_count": 30,
+        "pooled_speedup": 1.0576606362935825
+      },
+      "auditor": {
+        "errors": [],
+        "execution_mode": "eager",
+        "performance_gate_passed": true,
+        "schema_version": 2,
+        "valid": true,
+        "warnings": [],
+        "workload": "moe_w2_grouped_prefill_m4096"
+      },
+      "physical_gpu": 2,
+      "run_id": "20260729T113158254902Z-fa291f21",
+      "series": [
+        {
+          "estimates": {
+            "ab_median_speedup": 1.0640910209980372,
+            "all_finite": true,
+            "ba_median_speedup": 1.0578957614133493,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0609888693439846,
+            "pair_count": 10,
+            "pooled_speedup": 1.0581331723871943
+          },
+          "passes_3pct_gate": true,
+          "series_id": "20260729T113158254902Z-fa291f21:series-01",
+          "start_order": "AB"
+        },
+        {
+          "estimates": {
+            "ab_median_speedup": 1.05740818950183,
+            "all_finite": true,
+            "ba_median_speedup": 1.0581070533738222,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0577575637201226,
+            "pair_count": 10,
+            "pooled_speedup": 1.0575578929124083
+          },
+          "passes_3pct_gate": true,
+          "series_id": "20260729T113158254902Z-fa291f21:series-02",
+          "start_order": "BA"
+        },
+        {
+          "estimates": {
+            "ab_median_speedup": 1.058347465851661,
+            "all_finite": true,
+            "ba_median_speedup": 1.0638939313957507,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0611170747036605,
+            "pair_count": 10,
+            "pooled_speedup": 1.0577134528178855
+          },
+          "passes_3pct_gate": true,
+          "series_id": "20260729T113158254902Z-fa291f21:series-03",
+          "start_order": "AB"
+        }
+      ],
+      "sha256": "0b9b905c03c3d62f6aabb25263015993d9d1dde077d7efcb99ee068b73bfe3a9"
+    },
+    "stock_rowmap_vs_psum_stage8_leaf_graph_liveness.json": {
+      "aggregate_estimates": {
+        "ab_median_speedup": 1.0576405673529774,
+        "all_finite": true,
+        "ba_median_speedup": 1.058534609597822,
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "order_balanced_speedup": 1.058087494046595,
+        "pair_count": 30,
+        "pooled_speedup": 1.05779856429719
+      },
+      "auditor": {
+        "errors": [],
+        "execution_mode": "cuda_graph",
+        "performance_gate_passed": true,
+        "schema_version": 2,
+        "valid": true,
+        "warnings": [],
+        "workload": "moe_w2_grouped_prefill_m4096"
+      },
+      "physical_gpu": 2,
+      "run_id": "20260729T113644676946Z-b2919c9e",
+      "series": [
+        {
+          "estimates": {
+            "ab_median_speedup": 1.0573248130171606,
+            "all_finite": true,
+            "ba_median_speedup": 1.0640961665885669,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0607050864262573,
+            "pair_count": 10,
+            "pooled_speedup": 1.0573802981196312
+          },
+          "passes_3pct_gate": true,
+          "series_id": "20260729T113644676946Z-b2919c9e:series-01",
+          "start_order": "AB"
+        },
+        {
+          "estimates": {
+            "ab_median_speedup": 1.057529632317144,
+            "all_finite": true,
+            "ba_median_speedup": 1.0573248130171606,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0574272177080704,
+            "pair_count": 10,
+            "pooled_speedup": 1.057430076185469
+          },
+          "passes_3pct_gate": true,
+          "series_id": "20260729T113644676946Z-b2919c9e:series-02",
+          "start_order": "BA"
+        },
+        {
+          "estimates": {
+            "ab_median_speedup": 1.064108911468384,
+            "all_finite": true,
+            "ba_median_speedup": 1.058534609597822,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0613181008400587,
+            "pair_count": 10,
+            "pooled_speedup": 1.0637360290536466
+          },
+          "passes_3pct_gate": true,
+          "series_id": "20260729T113644676946Z-b2919c9e:series-03",
+          "start_order": "AB"
+        }
+      ],
+      "sha256": "730a1143f67f73a85712c036b38ea970e39b916a9243cd46e0f54859a801b349"
+    },
+    "stock_rowmap_vs_psum_stage8_region_eager.json": {
+      "aggregate_estimates": {
+        "ab_median_speedup": 1.0111984772089153,
+        "all_finite": true,
+        "ba_median_speedup": 1.011278281867328,
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "order_balanced_speedup": 1.0112383787508712,
+        "pair_count": 30,
+        "pooled_speedup": 1.0112635658321014
+      },
+      "auditor": {
+        "errors": [],
+        "execution_mode": "eager",
+        "performance_gate_passed": false,
+        "schema_version": 2,
+        "valid": true,
+        "warnings": [],
+        "workload": "moe_w2_region_prefill_m4096"
+      },
+      "physical_gpu": 3,
+      "run_id": "20260729T113240519787Z-a46fe605",
+      "series": [
+        {
+          "estimates": {
+            "ab_median_speedup": 1.011278281867328,
+            "all_finite": true,
+            "ba_median_speedup": 1.0093351383455054,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0103062429453578,
+            "pair_count": 10,
+            "pooled_speedup": 1.0116802283864026
+          },
+          "passes_3pct_gate": false,
+          "series_id": "20260729T113240519787Z-a46fe605:series-01",
+          "start_order": "AB"
+        },
+        {
+          "estimates": {
+            "ab_median_speedup": 1.0111984772089153,
+            "all_finite": true,
+            "ba_median_speedup": 1.0093629837811395,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0102803136508873,
+            "pair_count": 10,
+            "pooled_speedup": 1.0088280069364082
+          },
+          "passes_3pct_gate": false,
+          "series_id": "20260729T113240519787Z-a46fe605:series-02",
+          "start_order": "BA"
+        },
+        {
+          "estimates": {
+            "ab_median_speedup": 1.0102788033077714,
+            "all_finite": true,
+            "ba_median_speedup": 1.0132817025954155,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0117791388992745,
+            "pair_count": 10,
+            "pooled_speedup": 1.0124403411870198
+          },
+          "passes_3pct_gate": false,
+          "series_id": "20260729T113240519787Z-a46fe605:series-03",
+          "start_order": "AB"
+        }
+      ],
+      "sha256": "f3967ec711b1475dc319ff5d6eaeaa8cc602e5565c5c2e97fcd4926eb521c407"
+    },
+    "stock_rowmap_vs_psum_stage8_region_graph_liveness.json": {
+      "aggregate_estimates": {
+        "ab_median_speedup": 1.0113159881798948,
+        "all_finite": true,
+        "ba_median_speedup": 1.010984184939998,
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "order_balanced_speedup": 1.0111500729500245,
+        "pair_count": 30,
+        "pooled_speedup": 1.0112863893448307
+      },
+      "auditor": {
+        "errors": [],
+        "execution_mode": "cuda_graph",
+        "performance_gate_passed": false,
+        "schema_version": 2,
+        "valid": true,
+        "warnings": [],
+        "workload": "moe_w2_region_prefill_m4096"
+      },
+      "physical_gpu": 3,
+      "run_id": "20260729T113808716711Z-56866dfc",
+      "series": [
+        {
+          "estimates": {
+            "ab_median_speedup": 1.0149161765829278,
+            "all_finite": true,
+            "ba_median_speedup": 1.0091758929786399,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.012041964940952,
+            "pair_count": 10,
+            "pooled_speedup": 1.0113158225813215
+          },
+          "passes_3pct_gate": false,
+          "series_id": "20260729T113808716711Z-56866dfc:series-01",
+          "start_order": "AB"
+        },
+        {
+          "estimates": {
+            "ab_median_speedup": 1.0092805134927174,
+            "all_finite": true,
+            "ba_median_speedup": 1.0114911436858172,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0103852240074365,
+            "pair_count": 10,
+            "pooled_speedup": 1.0113751344102977
+          },
+          "passes_3pct_gate": false,
+          "series_id": "20260729T113808716711Z-56866dfc:series-02",
+          "start_order": "BA"
+        },
+        {
+          "estimates": {
+            "ab_median_speedup": 1.0113159881798948,
+            "all_finite": true,
+            "ba_median_speedup": 1.0112062813599572,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0112611332822308,
+            "pair_count": 10,
+            "pooled_speedup": 1.010294271192177
+          },
+          "passes_3pct_gate": false,
+          "series_id": "20260729T113808716711Z-56866dfc:series-03",
+          "start_order": "AB"
+        }
+      ],
+      "sha256": "b37ca08ebcedfd8865d169b047be84add017b1568882209bc1dd512e7348ca98"
+    }
+  },
+  "schema": "task30_w2_prefill_evidence_audit_v1",
+  "stage7_source_effect_all_series_nonregressive": false,
+  "terminal_disposition": "no-replacement",
+  "threshold": 1.03
+}

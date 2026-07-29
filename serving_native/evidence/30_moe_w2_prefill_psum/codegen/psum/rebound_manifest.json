@@ -1,0 +1,135 @@
+{
+  "build": {
+    "build_directory_template": "<OUTPUT>/compile/<VARIANT>",
+    "compile_api": "tvm_ffi.cpp.build",
+    "cpp_files_template": [
+      "<SOURCE>/csrc/tvm_ffi_api.cpp"
+    ],
+    "cuda_arch": "10.0a",
+    "cuda_home": "/usr/local/cuda-13.2",
+    "cxx": "x86_64-linux-gnu-g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "cxx11_abi": true,
+    "cxx_identity": {
+      "path": "/usr/bin/x86_64-linux-gnu-g++-13",
+      "sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769"
+    },
+    "extra_cflags": [
+      "-std=c++17",
+      "-O3",
+      "-fPIC",
+      "-Wno-psabi",
+      "-Wno-deprecated-declarations",
+      "-D_GLIBCXX_USE_CXX11_ABI=1"
+    ],
+    "extra_include_path_template": [
+      "/usr/local/cuda-13.2/include",
+      "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/30-moe-w2-prefill-psum/kernel-harness/.venv/include/python3.12",
+      "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include",
+      "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include",
+      "<SOURCE>/deep_gemm/include",
+      "<SOURCE>/third-party/cutlass/include",
+      "<SOURCE>/third-party/fmt/include",
+      "/usr/local/cuda-13.2/include/cccl"
+    ],
+    "extra_ldflags": [
+      "-L/usr/local/cuda-13.2/lib64",
+      "-L/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib",
+      "-lcudart",
+      "-lnvrtc",
+      "-lcublasLt",
+      "-lcublas",
+      "-ltorch",
+      "-ltorch_cpu",
+      "-lc10",
+      "-lc10_cuda",
+      "-ltorch_cuda"
+    ],
+    "force_clean_build_directories": true,
+    "jit_cache_template": "<OUTPUT>/jit/<VARIANT>",
+    "jit_compiler": "nvcc",
+    "max_jobs": "1",
+    "normalized_build_plan_sha256": "9c3896ef36e436ee9de3a5808cad755f58e00adc34e0440498bca2973b109c46",
+    "nvcc": "Build cuda_13.2.r13.2/compiler.37668154_0",
+    "nvcc_identity": {
+      "path": "/usr/local/cuda-13.2/bin/nvcc",
+      "sha256": "02afd6a20bd29fae33bf278fa847a4e9711db25afec4a1bf648be81a3b210af0"
+    },
+    "package_template": "<OUTPUT>/artifacts/<VARIANT>/site/deep_gemm_w2_prefill_<VARIANT>",
+    "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+    "python": "3.12.13 | packaged by Anaconda, Inc. | (main, Jul  9 2026, 14:38:16) [GCC 14.3.0]",
+    "python_executable": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/30-moe-w2-prefill-psum/kernel-harness/.venv/bin/python",
+    "source_materialization": "git archive(base) + git archive(CUTLASS) + git archive(fmt) + stage7-only tracked patch",
+    "submodule_update": false,
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "tvm_ffi": "0.1.11",
+    "variant_command_identical": true
+  },
+  "schema_version": 3,
+  "source": {
+    "base_blob_sha256": {
+      "csrc/apis/gemm.hpp": "0840d64249e2a5a4a994d495e8320a0fff26bad9ca107426a1a1226e7d621186",
+      "csrc/jit_kernels/heuristics/sm100.hpp": "487cac2ff19027c781b08e9a0391836e77c03cdffcb7ceb3346d8633c8eb0884",
+      "csrc/jit_kernels/impls/sm100_fp8_fp4_gemm_1d1d.hpp": "cca1ddb5b5787942c31b39a9d5618929ee609c6c3b57b877fe636df39540366b",
+      "csrc/tvm_ffi_api.cpp": "c09aeec8187a2e29a3ebfc61c9ce1168a89fea775040a47bcf73739131ea57c0",
+      "deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh": "9c1e70677ede6ba09ab98e629482da7874182f8227907382efe0a81658da5a37",
+      "sgl_deep_gemm/__init__.py": "b33e89deacdce241f01f5070d321918f5e5480e3e6d3af569678d4192db4f2a7"
+    },
+    "commit": "edcf77b276965de8f03cdc47c23f01b08bf7c7ab",
+    "complete_source_diff_sha256": "8cccdd7135a04a532c96605743466471410fac1d5e612067fb1cda10be1bd53e",
+    "cutlass_commit": "f3fde58372d33e9a5650ba7b80fc48b3b49d40c8",
+    "fmt_commit": "553ec11ec06fbe0beebfbb45f9dc3c9eabd83d28",
+    "psum_source_tree_sha256": "4bfc233540d0478bf88860d924c53e105be29e01ddd039a68a8c5242addb2af5",
+    "remote": "https://github.com/sgl-project/DeepGEMM",
+    "repository": "/home/qinhaiyan/DeepGEMM-GLM52",
+    "stage7_patch": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/30-moe-w2-prefill-psum/sglang/third_party/deepgemm_w2_prefill/patches/0001-exact-w2-psum-stage7.patch",
+    "stage7_source_tree_sha256": "c02885d8fac2549b34b66a25ed106c7d369cbd5cbbf043465b6c084056ed86f2",
+    "stock_source_tree_sha256": "4bfc233540d0478bf88860d924c53e105be29e01ddd039a68a8c5242addb2af5",
+    "tag": "v0.1.4.post1"
+  },
+  "task": "30_moe_w2_prefill_psum",
+  "variants": {
+    "psum": {
+      "build_ninja": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/compile/psum/build.ninja",
+      "build_ninja_sha256": "e36ddabfbccd25f410dede3a9959c91de75a2e574313eb96d76e351e20054406",
+      "jit_cache": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/codegen_jit/psum",
+      "normalized_build_plan_sha256": "9c3896ef36e436ee9de3a5808cad755f58e00adc34e0440498bca2973b109c46",
+      "package": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/artifacts/psum/site/deep_gemm_w2_prefill_psum",
+      "package_init_sha256": "b33e89deacdce241f01f5070d321918f5e5480e3e6d3af569678d4192db4f2a7",
+      "patched": false,
+      "pipeline_stages": 8,
+      "shared_object": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/artifacts/psum/site/deep_gemm_w2_prefill_psum/_C.so",
+      "shared_object_sha256": "f8cca6b3d7859e0d4b9a3d34e24d2bc6edd7dfec95a4802065da184924fd2de7",
+      "source": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/sources/psum",
+      "source_tree_sha256": "4bfc233540d0478bf88860d924c53e105be29e01ddd039a68a8c5242addb2af5"
+    },
+    "stage7": {
+      "build_ninja": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/compile/stage7/build.ninja",
+      "build_ninja_sha256": "49db55682322b5aa54652f837efc1ba53b4b6ec7d0ade08a91429a31f345d3db",
+      "jit_cache": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/jit/stage7",
+      "normalized_build_plan_sha256": "9c3896ef36e436ee9de3a5808cad755f58e00adc34e0440498bca2973b109c46",
+      "package": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/artifacts/stage7/site/deep_gemm_w2_prefill_stage7",
+      "package_init_sha256": "b33e89deacdce241f01f5070d321918f5e5480e3e6d3af569678d4192db4f2a7",
+      "patched": true,
+      "pipeline_stages": 7,
+      "shared_object": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/artifacts/stage7/site/deep_gemm_w2_prefill_stage7/_C.so",
+      "shared_object_sha256": "49db8339e1c7dacd4d045f346c971722879403aa63b35dff49369884cac3e787",
+      "source": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/sources/stage7",
+      "source_tree_sha256": "c02885d8fac2549b34b66a25ed106c7d369cbd5cbbf043465b6c084056ed86f2"
+    },
+    "stock": {
+      "build_ninja": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/compile/stock/build.ninja",
+      "build_ninja_sha256": "2087bd3bff07ce57de7b76bd2c8efe0b038a5af3ed84e623ae4d4007ba413466",
+      "jit_cache": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/jit/stock",
+      "normalized_build_plan_sha256": "9c3896ef36e436ee9de3a5808cad755f58e00adc34e0440498bca2973b109c46",
+      "package": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/artifacts/stock/site/deep_gemm_w2_prefill_stock",
+      "package_init_sha256": "b33e89deacdce241f01f5070d321918f5e5480e3e6d3af569678d4192db4f2a7",
+      "patched": false,
+      "pipeline_stages": 8,
+      "shared_object": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/artifacts/stock/site/deep_gemm_w2_prefill_stock/_C.so",
+      "shared_object_sha256": "4bf3d73962a4d851f6fe662d9007a2144e507b5dbf7d97514db02fac143dbff9",
+      "source": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/sources/stock",
+      "source_tree_sha256": "4bfc233540d0478bf88860d924c53e105be29e01ddd039a68a8c5242addb2af5"
+    }
+  }
+}

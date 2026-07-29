@@ -1,0 +1,138 @@
+{
+  "cache_preexisted_from_prior_collector_attempt": false,
+  "compiler_mode": {
+    "dump_ptx": true,
+    "dump_sass": true,
+    "flag_changing_debug_verbose_check_lineinfo": false,
+    "jit_compiler": "nvcc",
+    "nvrtc": false
+  },
+  "compressed_artifacts": {
+    "jit_sass": "jit_kernel.sass.gz",
+    "measured_elf": "measured_kernel.elf.txt.gz",
+    "measured_nvdisasm": "measured_kernel.nvdisasm.txt.gz",
+    "measured_sass": "measured_kernel.sass.gz",
+    "ptx": "kernel.ptx.gz"
+  },
+  "device": {
+    "capability": [
+      10,
+      0
+    ],
+    "cuda_visible_devices": "3",
+    "multi_processor_count": 148,
+    "name": "NVIDIA B200"
+  },
+  "elf_attribute_counts": {
+    "AT_ENTRY_FRAGMENT_TMEM_CTA2": 1,
+    "EIATTR_REGCOUNT": 1,
+    "EIATTR_TCGEN05_2CTA_USED": 1
+  },
+  "generated_and_measured_cubin_bit_identical": false,
+  "generated_and_measured_cuda_source_identical": true,
+  "generated_and_measured_resource_text_identical": true,
+  "generated_and_measured_sass_text_identical": true,
+  "generated_cubin_sha256": "c7f5e70e36656564cee38fac96ed7720f2de5d4722c5cc54ba6477acde91d17d",
+  "generated_kernel_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/codegen_jit/psum/cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.f80a24fefd5dcc4e470d684ef8ae2878",
+  "invariants": {
+    "actual_74_clusters_148_ctas": true,
+    "actual_two_cta_cluster": true,
+    "cluster_sync_present": true,
+    "elf_marks_tcgen05_2cta": true,
+    "mbarrier_present": true,
+    "no_stack_local_or_ldl_stl_spill": true,
+    "stage8_total_shared_memory_214828": true,
+    "tcgen05_mma_cta_group_2": true,
+    "tma_present": true,
+    "tmem_present": true,
+    "two_cta_barrier_present": true,
+    "utcqmma_2cta": true
+  },
+  "isolated_task_local_cache": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/codegen_jit/psum",
+  "jit_sass_sha256": "8c56a21b02fa64b374e2458f47721008d291c8965df87deace9cb5aa18582381",
+  "kernel_cu_sha256": "11a8d53168dc4ef47a7abc6f63828ff609238301d2577f263342aaea250d54f0",
+  "kind": "task30_w2_prefill_codegen",
+  "launch_geometry": {
+    "block": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dimension": [
+      2,
+      1,
+      1
+    ],
+    "clusters": 74,
+    "ctas": 148,
+    "ctas_per_cluster": 2,
+    "dynamic_shared_memory_bytes": 213804,
+    "grid": [
+      148,
+      1,
+      1
+    ],
+    "kernel": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj6144ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj128ELj128ELj2ELb1ELj148ELb1ELb0ELNS_8GemmTypeE5ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+    "raw_graph_handle": 106248127542848,
+    "wave_interpretation": "148 CTAs / 2 CTAs per cluster = 74 clusters across 148 B200 SMs, one full-device cluster wave"
+  },
+  "manifest": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/manifest.json",
+  "manifest_sha256": "9bee8aac4df9213cf64f9d92ca611785d0da4b4ecb239377ff7da0bb1cc75891",
+  "measured_cache": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/jit/psum",
+  "measured_cubin_sha256": "d80be5e594ec23caa3beeb943eec751ce16793c312f22c1ebf6fbb37566663d5",
+  "measured_kernel_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/jit/psum/cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.f80a24fefd5dcc4e470d684ef8ae2878",
+  "measured_profile_kernel": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 2048u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, false, (deep_gemm::GemmType)5, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+  "measured_result": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/30-moe-w2-prefill-psum/kernel-harness/serving_native/evidence/30_moe_w2_prefill_psum/stock_rowmap_vs_psum_stage8_leaf_eager.json",
+  "measured_result_sha256": "0b9b905c03c3d62f6aabb25263015993d9d1dde077d7efcb99ee068b73bfe3a9",
+  "measured_run_id": "20260729T113158254902Z-fa291f21",
+  "ptx_instruction_counts": {
+    "barrier.cluster": 6,
+    "cp.async.bulk.tensor": 16,
+    "mapa.shared::cluster": 5,
+    "mbarrier": 66,
+    "tcgen05.alloc": 1,
+    "tcgen05.commit.cta_group::2": 5,
+    "tcgen05.dealloc": 1,
+    "tcgen05.ld": 12,
+    "tcgen05.mma.cta_group::2": 16
+  },
+  "ptx_sha256": "6eeca31d6276b3e7e241a8ff113dd5fdc8d0c480a959960e2b69ad314a7579e6",
+  "rebound_manifest": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/30-moe-w2-prefill-psum/kernel-harness/serving_native/evidence/30_moe_w2_prefill_psum/codegen/psum/rebound_manifest.json",
+  "reproducibility_interpretation": "The isolated rebuild used byte-identical generated CUDA, the same JIT key, source package, compiler and flags. CUBIN bytes may carry nondeterministic metadata; measured-cache SASS is authoritative.",
+  "resources": {
+    "dynamic_shared_memory_bytes": 213804,
+    "local_bytes": 0,
+    "registers_per_thread": 50,
+    "stack_bytes": 0,
+    "static_shared_memory_bytes": 1024,
+    "total_shared_memory_bytes": 214828
+  },
+  "retained_rebuild_artifacts": {
+    "build_manifest.json": "9bee8aac4df9213cf64f9d92ca611785d0da4b4ecb239377ff7da0bb1cc75891",
+    "deep_gemm_w2_prefill_psum_C.so": "f8cca6b3d7859e0d4b9a3d34e24d2bc6edd7dfec95a4802065da184924fd2de7",
+    "kernel.cu": "11a8d53168dc4ef47a7abc6f63828ff609238301d2577f263342aaea250d54f0",
+    "kernel.cubin": "d80be5e594ec23caa3beeb943eec751ce16793c312f22c1ebf6fbb37566663d5"
+  },
+  "sass_instruction_counts": {
+    "LDL": 0,
+    "SR_CgaCtaId": 15,
+    "STL": 0,
+    "UTCATOMSWS.2CTA": 2,
+    "UTCBAR.2CTA": 5,
+    "UTCCP": 2,
+    "UTCQMMA.2CTA": 16,
+    "UTMALDG": 10,
+    "UTMASTG": 6
+  },
+  "schema_version": 1,
+  "shared_object": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/artifacts/psum/site/deep_gemm_w2_prefill_psum/_C.so",
+  "shared_object_sha256": "f8cca6b3d7859e0d4b9a3d34e24d2bc6edd7dfec95a4802065da184924fd2de7",
+  "source_header": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/sources/psum/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh",
+  "source_header_sha256": "9c1e70677ede6ba09ab98e629482da7874182f8227907382efe0a81658da5a37",
+  "variant": "psum_stage8",
+  "versions": {
+    "cuobjdump": "cuobjdump: NVIDIA (R) fat binary listing tool\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Thu_Mar_19_11:12:51_PM_PDT_2026\nCuda compilation tools, release 13.2, V13.2.78\nBuild cuda_13.2.r13.2/compiler.37668154_0",
+    "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Thu_Mar_19_11:12:51_PM_PDT_2026\nCuda compilation tools, release 13.2, V13.2.78\nBuild cuda_13.2.r13.2/compiler.37668154_0",
+    "nvdisasm": "nvdisasm: NVIDIA (R) CUDA disassembler\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Thu_Mar_19_11:09:51_PM_PDT_2026\nCuda compilation tools, release 13.2, V13.2.78\nBuild cuda_13.2.r13.2/compiler.37668154_0"
+  }
+}
