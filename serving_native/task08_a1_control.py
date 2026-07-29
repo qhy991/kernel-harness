@@ -25,6 +25,7 @@ from serving_native.task08_performance import (  # noqa: E402
     M,
     MERGED_N,
     _build_inputs,
+    _initialize_production_pdl,
     _module_record,
     _run_lane,
 )
@@ -55,6 +56,7 @@ def main() -> int:
         raise RuntimeError(
             "Task08 A1 requires one scheduler-selected logical GPU"
         )
+    pdl = _initialize_production_pdl(deep_gemm)
     inputs = _build_inputs(torch, deep_gemm)
     packed_a = (inputs["x_fp8"], inputs["x_scale"])
     packed_b = (inputs["weight_fp8"], inputs["weight_scale"])
@@ -189,6 +191,7 @@ def main() -> int:
         "dimensions": {"m": M, "n": MERGED_N, "k": K},
         "bounded_portfolio": ["", "nk", "mnk"],
         "broad_sweep": False,
+        "production_pdl": pdl,
         "environment": {
             "python": sys.executable,
             "torch": torch.__version__,

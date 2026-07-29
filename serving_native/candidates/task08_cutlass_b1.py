@@ -149,6 +149,7 @@ def load_module() -> tuple[Any, dict[str, Any]]:
             "scale_abi": "production packed int32 UE8M0 K128",
             "scale_workspace": False,
             "physical_transpose": False,
+            "launch_with_pdl": True,
         },
     }
     manifest = cache_root / "build_manifest.json"
@@ -157,4 +158,3 @@ def load_module() -> tuple[Any, dict[str, Any]]:
 
 
 MODULE, BUILD_METADATA = load_module()
-

@@ -210,11 +210,17 @@ def main() -> int:
         MODULE,
     )
     from serving_native.contract_v2 import inspect_cuda_graph
+    from serving_native.task08_performance import (
+        _initialize_production_pdl,
+    )
 
     if torch.cuda.device_count() != 1:
         raise RuntimeError(
             "Task08 probe requires one scheduler-selected logical GPU"
         )
+    pdl = _initialize_production_pdl(deep_gemm)
+    if not bool(MODULE.pdl):
+        raise RuntimeError("Task08 CUTLASS B1 must launch with PDL enabled")
     inputs = _build_inputs(torch)
     abi = _abi(inputs)
     packed_a = (inputs["x_fp8"], inputs["x_scale"])
@@ -345,6 +351,10 @@ def main() -> int:
         "reference": "current-source DeepGEMM compiled_dims=nk",
         "fresh_production_packed_inputs": True,
         "non_default_stream": True,
+        "production_pdl": {
+            "stock": pdl,
+            "cutlass_launch_with_pdl": bool(MODULE.pdl),
+        },
         "abi": abi,
         "inputs_immutable": inputs_immutable,
         "variants": variants,

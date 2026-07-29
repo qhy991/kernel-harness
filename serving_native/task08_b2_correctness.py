@@ -207,11 +207,15 @@ def main() -> int:
         source_artifacts,
     )
     from serving_native.contract_v2 import inspect_cuda_graph
+    from serving_native.task08_performance import (
+        _initialize_production_pdl,
+    )
 
     if torch.cuda.device_count() != 1:
         raise RuntimeError(
             "Task08 probe requires one scheduler-selected logical GPU"
         )
+    pdl = _initialize_production_pdl(stock, candidate)
     if (
         candidate.get_num_sms() != stock.get_num_sms()
         or candidate.get_pdl() != stock.get_pdl()
@@ -378,6 +382,7 @@ def main() -> int:
             "candidate_num_sms": candidate.get_num_sms(),
             "stock_pdl": stock.get_pdl(),
             "candidate_pdl": candidate.get_pdl(),
+            "production_pdl_initialization": pdl,
         },
         "build": BUILD_METADATA,
         "artifacts": {

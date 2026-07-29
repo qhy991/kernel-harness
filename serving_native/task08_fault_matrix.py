@@ -262,11 +262,17 @@ def main() -> int:
         BUILD_METADATA as B2_BUILD,
         DEEP_GEMM as b2_candidate,
     )
+    from serving_native.task08_performance import (
+        _initialize_production_pdl,
+    )
 
     if torch.cuda.device_count() != 1:
         raise RuntimeError(
             "Task08 fault matrix requires one scheduler-selected logical GPU"
         )
+    pdl = _initialize_production_pdl(stock, b2_candidate)
+    if not bool(b1_module.pdl):
+        raise RuntimeError("Task08 CUTLASS B1 must launch with PDL enabled")
     stream = torch.cuda.Stream(device="cuda")
     stream.wait_stream(torch.cuda.current_stream())
     inputs = _build_inputs(torch, stock)
@@ -623,7 +629,11 @@ def main() -> int:
         "controls_unchanged": (
             stock.get_num_sms() == b2_candidate.get_num_sms()
             and stock.get_pdl() == b2_candidate.get_pdl()
+            and stock.get_pdl()
+            and bool(b1_module.pdl)
         ),
+        "production_pdl_initialization": pdl,
+        "cutlass_launch_with_pdl": bool(b1_module.pdl),
     }
 
     inputs_immutable = all(

@@ -65,6 +65,7 @@ def main() -> int:
     import torch
 
     from sglang.srt.arg_groups.overrides import resolved_view
+    from sglang.srt.environ import envs
     from sglang.srt.server_args import prepare_server_args
 
     resolver_argv = [
@@ -110,6 +111,9 @@ def main() -> int:
         / "sgl-kernel/csrc/elementwise/activation.cu",
         "quantizer": SGLANG_ROOT
         / "python/sglang/kernels/ops/quantization/fp8_kernel.py",
+        "environment": SGLANG_ROOT / "python/sglang/srt/environ.py",
+        "deep_gemm_entrypoint": SGLANG_ROOT
+        / "python/sglang/srt/layers/deep_gemm_wrapper/entrypoint.py",
     }
     source_hashes = {
         name: {
@@ -200,6 +204,7 @@ def main() -> int:
         and str(resolved.moe_a2a_backend) == "deepep"
         and prefill_backend == "disabled"
         and not server_args.enforce_shared_experts_fusion
+        and envs.SGLANG_DEEPGEMM_PDL.get()
     )
     document = {
         "schema": "task08_current_mode_resolution_v1",
@@ -216,6 +221,9 @@ def main() -> int:
             "capability": list(torch.cuda.get_device_capability(0)),
         },
         "frozen_external_server_argv": external_argv,
+        "frozen_external_environment": {
+            "SGLANG_DEEPGEMM_PDL": "1",
+        },
         "architecture": architecture,
         "shape_and_activation_config": exact_shape_config,
         "resolved": {
@@ -232,6 +240,7 @@ def main() -> int:
             ),
             "use_mla_backend": bool(server_args.use_mla_backend()),
             "attention_arch": str(model_config.attention_arch),
+            "deep_gemm_pdl": bool(envs.SGLANG_DEEPGEMM_PDL.get()),
             "disable_shared_experts_fusion": (
                 server_args.disable_shared_experts_fusion
             ),
@@ -245,6 +254,8 @@ def main() -> int:
             ),
             "graph_performance_promotional": prefill_backend != "disabled",
             "graph_semantic_liveness_required": True,
+            "production_deep_gemm_pdl": True,
+            "pdl_is_not_a_candidate_sweep": True,
             "standalone_shared_expert_source_reachable": True,
             "standalone_reason": standalone_source_condition,
             "early_dense_excluded": (

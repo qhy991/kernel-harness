@@ -28,6 +28,7 @@ from serving_native.task08_performance import (  # noqa: E402
     MERGED_N,
     _build_inputs,
     _compare,
+    _initialize_production_pdl,
 )
 
 
@@ -75,6 +76,11 @@ def main() -> int:
 
     from serving_native.contract_v2 import inspect_cuda_graph
 
+    if torch.cuda.device_count() != 1:
+        raise RuntimeError(
+            "Task08 stock identity requires one scheduler-selected logical GPU"
+        )
+    pdl = _initialize_production_pdl(deep_gemm)
     inputs = _build_inputs(torch, deep_gemm)
     packed_a = (inputs["x_fp8"], inputs["x_scale"])
     packed_b = (inputs["weight_fp8"], inputs["weight_scale"])
@@ -206,6 +212,7 @@ def main() -> int:
         "passed": passed,
         "api": "current-source DeepGEMM fp8_gemm_nt compiled_dims=nk",
         "dimensions": {"m": M, "n": MERGED_N, "k": K},
+        "production_pdl": pdl,
         "module": {
             "path": str(Path(deep_gemm.__file__).resolve()),
             "extension": str((package / "_C.so").resolve(strict=True)),

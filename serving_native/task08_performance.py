@@ -42,6 +42,7 @@ REL_TOL = 2.01 / 128
 ABS_TOL_FACTOR = 1e-4
 NEAR_ZERO_FLOOR = 1e-3
 DIFF_TOL = 5e-6
+PRODUCTION_PDL = True
 
 Fn = Callable[[], None]
 
@@ -52,6 +53,26 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _initialize_production_pdl(*modules: Any) -> dict[str, Any]:
+    """Apply SGLang's production PDL default once, before measured work."""
+    before = [bool(module.get_pdl()) for module in modules]
+    for module in modules:
+        module.set_pdl(PRODUCTION_PDL)
+    after = [bool(module.get_pdl()) for module in modules]
+    if not after or not all(after):
+        raise RuntimeError("Task08 requires production DeepGEMM PDL=true")
+    return {
+        "source": (
+            "sglang.srt.environ.SGLANG_DEEPGEMM_PDL=EnvBool(True); "
+            "update_deep_gemm_config calls set_pdl(True)"
+        ),
+        "initialization_only": True,
+        "performance_sweep_or_toggle": False,
+        "before_initialization": before,
+        "after_initialization": after,
+    }
 
 
 def _calc_diff(torch: Any, reference: Any, value: Any) -> float:
@@ -538,6 +559,7 @@ def main() -> int:
         raise RuntimeError(
             "Task08 timing requires one scheduler-selected logical GPU"
         )
+    pdl = _initialize_production_pdl(stock, b2_candidate)
     if M != 4096 or MERGED_N != 4096 or FUSED_N != 2048 or K != 6144:
         raise AssertionError("Task08 exact dimensions changed")
     if (
@@ -798,6 +820,7 @@ def main() -> int:
             "warmup_pairs": args.warmup,
             "repeat_pairs": args.repeat,
             "series_initial_orders": ["AB", "BA", "AB"],
+            "production_pdl": pdl,
         },
         "lanes": lanes,
         "identity_controls": identities,

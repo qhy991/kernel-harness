@@ -588,7 +588,7 @@ void run_impl(
       workspace_size,
       " bytes");
   check_status(gemm.initialize(arguments, nullptr, stream), "initialize");
-  check_status(gemm.run(stream), "run");
+  check_status(gemm.run(stream, nullptr, true), "run_with_pdl");
   check_cuda(cudaGetLastError(), "Task08 B1 launch");
 }
 
@@ -617,8 +617,8 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
   module.def("run_256", &task08::run_256);
   module.attr("cutlass_version") = "4.2.1";
   module.attr("cluster_shape") = "2x1x1";
+  module.attr("pdl") = true;
   module.attr("tile_portfolio") = "128x128x128,128x256x128 per CTA";
   module.attr("scale_abi") = "packed_int32_ue8m0_k128";
   module.attr("tail_strategy") = "exact_divisible_m4096_n4096_k6144";
 }
-
