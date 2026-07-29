@@ -24,7 +24,7 @@
         10,
         0
       ],
-      "cuda_visible_devices": "1",
+      "cuda_visible_devices": "0",
       "logical_index": 0,
       "name": "NVIDIA B200",
       "sm_count": 148
@@ -33,12 +33,12 @@
   "host": {
     "disk": {
       "above_stop_gate": true,
-      "free_bytes": 49196298240,
-      "free_gib": 45.817623138427734,
+      "free_bytes": 49158254592,
+      "free_gib": 45.78219223022461,
       "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/kernel-harness",
       "stop_gate_gib": 8,
       "total_bytes": 518934663168,
-      "used_bytes": 416035241984
+      "used_bytes": 416073285632
     },
     "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
     "python": "3.12.13 | packaged by Anaconda, Inc. | (main, Jul  9 2026, 14:38:16) [GCC 14.3.0]"
@@ -46,45 +46,29 @@
   "kind": "task28_environment_topology_audit",
   "repositories": {
     "kernel_harness": {
-      "head": "d432ea821494b591d6f5bbbf2adb4301c4ce6579",
-      "head_is_required_base": true,
+      "head": "80d295fd783a8b783f88f68cc16eee628f57c51b",
+      "head_is_required_base": false,
       "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/kernel-harness",
       "required_base": "d432ea821494b591d6f5bbbf2adb4301c4ce6579",
       "required_base_is_ancestor": true,
       "status": [
-        "M serving_native/audit_result.py",
-        " M serving_native/runner.py",
-        " M serving_native/selftest.py",
-        " M serving_native/workloads.py",
-        "?? profile/task28-w13-psum-stock-source-20260729/",
-        "?? profile/task28-w13-psum-xor-comparison-20260729/",
-        "?? profile/task28-w13-psum-xor-source-20260729/",
-        "?? serving_native/audit_w13_prefill.py",
-        "?? serving_native/audit_w13_prefill_route.py",
-        "?? serving_native/candidates/w13_prefill_common.py",
-        "?? serving_native/candidates/w13_prefill_psum.py",
-        "?? serving_native/candidates/w13_prefill_stock_identity.py",
-        "?? serving_native/candidates/w13_prefill_xor.py",
-        "?? serving_native/collect_task28_environment.py",
-        "?? serving_native/collect_w13_prefill_codegen.py",
-        "?? serving_native/evidence/28_moe_w13_prefill_psum/",
-        "?? serving_native/validate_w13_prefill_production.py",
-        "?? serving_native/w13_prefill_runtime.py"
+        "M serving_native/evidence/28_moe_w13_prefill_psum/identity_leaf_eager.json",
+        " M serving_native/evidence/28_moe_w13_prefill_psum/production_validation.json",
+        " M serving_native/evidence/28_moe_w13_prefill_psum/route_and_endpoint.json",
+        " M serving_native/evidence/28_moe_w13_prefill_psum/stock_psum_vs_xor_psum_leaf_eager.json",
+        " M serving_native/evidence/28_moe_w13_prefill_psum/stock_rowmap_vs_stock_psum_leaf_eager.json",
+        " M serving_native/evidence/28_moe_w13_prefill_psum/stock_rowmap_vs_stock_psum_leaf_graph_liveness.json",
+        " M serving_native/evidence/28_moe_w13_prefill_psum/stock_rowmap_vs_stock_psum_region_eager.json",
+        " M serving_native/evidence/28_moe_w13_prefill_psum/stock_rowmap_vs_stock_psum_region_graph_liveness.json"
       ]
     },
     "sglang": {
-      "head": "1c671bf3a30360100e7947c87e0c873a387ad0be",
-      "head_is_required_base": true,
+      "head": "3df09d5576a5e5c153859b9d7231f93f0c9fc888",
+      "head_is_required_base": false,
       "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/sglang",
       "required_base": "1c671bf3a30360100e7947c87e0c873a387ad0be",
       "required_base_is_ancestor": true,
-      "status": [
-        "M python/sglang/srt/layers/deep_gemm_wrapper/entrypoint.py",
-        " M python/sglang/srt/layers/moe/moe_runner/deep_gemm.py",
-        "?? python/sglang/srt/layers/glm52_opt/w13_prefill.py",
-        "?? test/registered/kernels/test_glm52_w13_prefill_contract.py",
-        "?? third_party/deepgemm_w13_prefill/"
-      ]
+      "status": []
     }
   },
   "scheduler_wrapper": {
