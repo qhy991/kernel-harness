@@ -1,0 +1,412 @@
+{
+  "conclusion": {
+    "candidate_w2_launched_once": true,
+    "endpoint_consumed_directly_without_new_launch_or_copy": true,
+    "explicit_selection_never_silently_timed_stock": true,
+    "production_default_enabled": false,
+    "stock_activation_and_packed_quant": true,
+    "task29_activation_candidate_disabled": true,
+    "w13_stock": true
+  },
+  "default_off_import": {
+    "activation_state": {
+      "enabled": false,
+      "gpu_id": null,
+      "graph_mode": false,
+      "reason": "default_off",
+      "topology": {},
+      "triton_version": "",
+      "variant": ""
+    },
+    "candidate_modules_loaded": [],
+    "cuda_initialized": false,
+    "w13_state": {
+      "enabled": false,
+      "gpu_id": null,
+      "jit_use_nvrtc": null,
+      "manifest": "",
+      "modules": {},
+      "reason": "not_initialized",
+      "runtime_state": {},
+      "state_independence": {},
+      "topology": {},
+      "variant": ""
+    },
+    "w2_initialization_requested": false,
+    "w2_state": {
+      "enabled": false,
+      "gpu_id": null,
+      "jit_use_nvrtc": null,
+      "manifest": "",
+      "modules": {},
+      "reason": "not_initialized",
+      "runtime_state": {},
+      "state_independence": {},
+      "topology": {},
+      "variant": ""
+    }
+  },
+  "device": {
+    "capability": [
+      10,
+      0
+    ],
+    "cuda_visible_devices": "3",
+    "name": "NVIDIA B200"
+  },
+  "fallback_and_failure": {
+    "exact_target_rejections_before_candidate": {
+      "bad_packed_scale_stride": "selected W2 prefill PSUM call violates the packed ABI",
+      "changed_recipe": "selected W2 prefill PSUM call changed the FP8 recipe",
+      "missing_endpoint": "selected W2 prefill PSUM call has no Task 28 endpoint"
+    },
+    "failure_path_stock_gemm_identity": "W13 only",
+    "installed_stock_gemm_delta_on_failure": 1,
+    "selected_failure": "injected selected W2 failure",
+    "selected_failure_propagated_without_stock_w2_retry": true,
+    "unsupported_shape_returned_false_before_candidate": true
+  },
+  "kind": "task30_w2_prefill_production_validation",
+  "manifest": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/manifest.json",
+  "manifest_sha256": "9bee8aac4df9213cf64f9d92ca611785d0da4b4ecb239377ff7da0bb1cc75891",
+  "production_compute_region": {
+    "activation_and_quant_path": "stock silu_and_mul_contig_post_quant",
+    "candidate_w2_call": {
+      "activation_dtype": "torch.float8_e4m3fn",
+      "activation_scale_dtype": "torch.int32",
+      "activation_scale_shape": [
+        35200,
+        4
+      ],
+      "activation_scale_storage_offset": 0,
+      "activation_scale_stride": [
+        1,
+        35200
+      ],
+      "activation_shape": [
+        35200,
+        2048
+      ],
+      "activation_stride": [
+        2048,
+        1
+      ],
+      "compiled_dims": "nk",
+      "disable_ue8m0_cast": true,
+      "ensure_zero_padding": false,
+      "expected_m_for_psum_layout": 1024,
+      "layout_data_ptr": 137683593248256,
+      "layout_dtype": "torch.int32",
+      "layout_shape": [
+        32
+      ],
+      "layout_stride": [
+        1
+      ],
+      "out_data_ptr": 137681082253312,
+      "out_dtype": "torch.bfloat16",
+      "out_shape": [
+        35200,
+        6144
+      ],
+      "out_stride": [
+        6144,
+        1
+      ],
+      "stream": 0,
+      "use_psum_layout": true,
+      "weight_scale_shape": [
+        32,
+        6144,
+        4
+      ],
+      "weight_scale_stride": [
+        24576,
+        1,
+        6144
+      ],
+      "weight_shape": [
+        32,
+        6144,
+        2048
+      ]
+    },
+    "candidate_w2_calls": 1,
+    "events": [
+      {
+        "duration_us": 523.8959999999997,
+        "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 4096u, 6144u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+      },
+      {
+        "duration_us": 61.57100000000037,
+        "name": "void (anonymous namespace)::silu_mul_quant_contig_kernel<true, true, true, true, false>((anonymous namespace)::SiluMulQuantContigParams)"
+      },
+      {
+        "duration_us": 270.9870000000001,
+        "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 2048u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, false, (deep_gemm::GemmType)5, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+      }
+    ],
+    "extra_helper_copy_set_events": [],
+    "installed_stock_gemm_calls": 1,
+    "installed_stock_w13_call": {
+      "activation_shape": [
+        35200,
+        6144
+      ],
+      "layout_data_ptr": 137683593107456,
+      "layout_shape": [
+        35200
+      ],
+      "out_shape": [
+        35200,
+        4096
+      ],
+      "recipe_a": null,
+      "recipe_b": null,
+      "stream": 0,
+      "weight_shape": [
+        32,
+        4096,
+        6144
+      ]
+    },
+    "output_shape": [
+      35200,
+      6144
+    ],
+    "same_base_stock_comparison": {
+      "atol": 0.02,
+      "max_abs_error": 0.0,
+      "passed": true,
+      "rtol": 0.02,
+      "valid_rows": 32982
+    },
+    "task28_w13_selector_state": {
+      "enabled": false,
+      "gpu_id": null,
+      "jit_use_nvrtc": null,
+      "manifest": "",
+      "modules": {},
+      "reason": "not_initialized",
+      "runtime_state": {},
+      "state_independence": {},
+      "topology": {},
+      "variant": ""
+    },
+    "task29_selector_state": {
+      "enabled": false,
+      "gpu_id": null,
+      "graph_mode": false,
+      "reason": "default_off",
+      "topology": {},
+      "triton_version": "",
+      "variant": ""
+    }
+  },
+  "schema_version": 1,
+  "selected_dispatch_state": {
+    "enabled": true,
+    "gpu_id": 0,
+    "jit_use_nvrtc": false,
+    "manifest": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/manifest.json",
+    "modules": {
+      "psum": {
+        "jit_artifacts": {
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.3e1450e48f2e155ecec18a729643bff5/kernel.cu": "624e80af24c5bd80a3e7154ddabf5a42c5128e39858557f1d863724389914ee7",
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.3e1450e48f2e155ecec18a729643bff5/kernel.cubin": "75722600c13f339f45566dffe0774fdbfd62ea2b60ecee026b27ce58f25c98a5",
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.f80a24fefd5dcc4e470d684ef8ae2878/kernel.cu": "11a8d53168dc4ef47a7abc6f63828ff609238301d2577f263342aaea250d54f0",
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.f80a24fefd5dcc4e470d684ef8ae2878/kernel.cubin": "d80be5e594ec23caa3beeb943eec751ce16793c312f22c1ebf6fbb37566663d5"
+        },
+        "jit_cache": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/jit/psum",
+        "package": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/artifacts/psum/site/deep_gemm_w2_prefill_psum",
+        "package_init_sha256": "b33e89deacdce241f01f5070d321918f5e5480e3e6d3af569678d4192db4f2a7",
+        "shared_object": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/artifacts/psum/site/deep_gemm_w2_prefill_psum/_C.so",
+        "shared_object_sha256": "f8cca6b3d7859e0d4b9a3d34e24d2bc6edd7dfec95a4802065da184924fd2de7"
+      },
+      "stock": {
+        "jit_artifacts": {
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.28b4dc6b1167928463dee0b211aca200/kernel.cu": "624e80af24c5bd80a3e7154ddabf5a42c5128e39858557f1d863724389914ee7",
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.28b4dc6b1167928463dee0b211aca200/kernel.cubin": "0a011518533938433cc7d937b0926704f2841c7fa26ae2e6a8ddce5fa4fb18c1",
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.8f4bdc9fb8a74ef6d18f17ec425d60b0/kernel.cu": "71e794efb4dd9a2eff8c12b67d895ae06bc246263d43db06daa69fe6f1f9fd8c",
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.8f4bdc9fb8a74ef6d18f17ec425d60b0/kernel.cubin": "7e575ba03ca8d34547185e58888285d7131c16e24655dbe0fd68df2a95864136",
+          "cache/kernel.transpose_and_pack_fp32_into_ue8m0.375bbc636db2fa6ff7a52453a83da891/kernel.cu": "116a973e3a41b0e9155fd1fbf21fffcd9c30e6ae591b3d0e62cd003ec4f6b389",
+          "cache/kernel.transpose_and_pack_fp32_into_ue8m0.375bbc636db2fa6ff7a52453a83da891/kernel.cubin": "965e687a18cfea14c412b263a9291dcb90693a61559f0109ac878103e7c3ed45",
+          "cache/kernel.transpose_and_pack_fp32_into_ue8m0.a55be31025d2ba5ad2b127d0128b65e7/kernel.cu": "0696e00bb9b1300fc4fef8f2b57cff9a3e24c63f2bf89c18e088b47fdcab55f9",
+          "cache/kernel.transpose_and_pack_fp32_into_ue8m0.a55be31025d2ba5ad2b127d0128b65e7/kernel.cubin": "85deaa4cc04071dcf9062ff4c7f5463c74dd85c3b6a5046c76150a5f1efdc35f"
+        },
+        "jit_cache": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/jit/stock",
+        "package": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/artifacts/stock/site/deep_gemm_w2_prefill_stock",
+        "package_init_sha256": "b33e89deacdce241f01f5070d321918f5e5480e3e6d3af569678d4192db4f2a7",
+        "shared_object": "/home/qinhaiyan/glm52-v2-goal-runs/cache/30_moe_w2_prefill_psum/deepgemm/w2_prefill_variants/artifacts/stock/site/deep_gemm_w2_prefill_stock/_C.so",
+        "shared_object_sha256": "4bf3d73962a4d851f6fe662d9007a2144e507b5dbf7d97514db02fac143dbff9"
+      }
+    },
+    "reason": "ready",
+    "runtime_state": {
+      "psum": {
+        "num_sms": 148,
+        "pdl": true,
+        "tc_util": 100
+      },
+      "stock": {
+        "num_sms": 148,
+        "pdl": true,
+        "tc_util": 100
+      }
+    },
+    "state_independence": {
+      "num_sms": {
+        "mutate_candidate": {
+          "mutated_value": 147,
+          "restored": 148,
+          "stock_unchanged": 148
+        },
+        "mutate_stock": {
+          "candidate_unchanged": 148,
+          "mutated_value": 147,
+          "restored": 148
+        }
+      },
+      "pdl": {
+        "mutate_candidate": {
+          "mutated_value": false,
+          "restored": true,
+          "stock_unchanged": true
+        },
+        "mutate_stock": {
+          "candidate_unchanged": true,
+          "mutated_value": false,
+          "restored": true
+        }
+      },
+      "tc_util": {
+        "mutate_candidate": {
+          "mutated_value": 99,
+          "restored": 100,
+          "stock_unchanged": 100
+        },
+        "mutate_stock": {
+          "candidate_unchanged": 100,
+          "mutated_value": 99,
+          "restored": 100
+        }
+      }
+    },
+    "topology": {
+      "deepep_mode": "auto",
+      "dp_size": 8,
+      "enable_dp_attention": true,
+      "ep_num_redundant_experts": 0,
+      "ep_size": 8,
+      "moe_a2a_backend": "deepep",
+      "moe_dp_size": 1,
+      "moe_runner_backend": "deep_gemm",
+      "pp_size": 1,
+      "tp_size": 8
+    },
+    "variant": "psum"
+  },
+  "selected_w2_leaf": {
+    "candidate_call": {
+      "activation_dtype": "torch.float8_e4m3fn",
+      "activation_scale_dtype": "torch.int32",
+      "activation_scale_shape": [
+        35200,
+        4
+      ],
+      "activation_scale_storage_offset": 0,
+      "activation_scale_stride": [
+        1,
+        35200
+      ],
+      "activation_shape": [
+        35200,
+        2048
+      ],
+      "activation_stride": [
+        2048,
+        1
+      ],
+      "compiled_dims": "nk",
+      "disable_ue8m0_cast": true,
+      "ensure_zero_padding": false,
+      "expected_m_for_psum_layout": 1024,
+      "layout_data_ptr": 137683593248256,
+      "layout_dtype": "torch.int32",
+      "layout_shape": [
+        32
+      ],
+      "layout_stride": [
+        1
+      ],
+      "out_data_ptr": 137684840349696,
+      "out_dtype": "torch.bfloat16",
+      "out_shape": [
+        35200,
+        6144
+      ],
+      "out_stride": [
+        6144,
+        1
+      ],
+      "stream": 0,
+      "use_psum_layout": true,
+      "weight_scale_shape": [
+        32,
+        6144,
+        4
+      ],
+      "weight_scale_stride": [
+        24576,
+        1,
+        6144
+      ],
+      "weight_shape": [
+        32,
+        6144,
+        2048
+      ]
+    },
+    "events": [
+      {
+        "duration_us": 272.75599999999986,
+        "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 2048u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, false, (deep_gemm::GemmType)5, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+      }
+    ],
+    "exactly_one_candidate_kernel_no_helper_or_copy": true
+  },
+  "source_provenance": {
+    "activation_selector": {
+      "file_sha256": "edb275f704c699607badf39b8e242b8af2b783263422cd55348f9724a27fa238",
+      "line_count": 64,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/30-moe-w2-prefill-psum/sglang/python/sglang/srt/layers/glm52_opt/swiglu_quant_prefill.py",
+      "source_sha256": "ec93ece716441fe7045cc58e3e94533ab67b65bdf43179430521dba7c8df156d",
+      "start_line": 629,
+      "symbol": "sglang.srt.layers.glm52_opt.swiglu_quant_prefill.maybe_silu_mul_quant_packed"
+    },
+    "production_region": {
+      "file_sha256": "24dc1e90c6e1750d09cd8f5c16f5ce4f98ce80fb07f4a80e86a2a62c7d1abc08",
+      "line_count": 174,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/30-moe-w2-prefill-psum/sglang/python/sglang/srt/layers/moe/moe_runner/deep_gemm.py",
+      "source_sha256": "1bb08fe3941d93e92259e08057d805d6d442b049d91916e9865ba94aac654d1c",
+      "start_line": 185,
+      "symbol": "sglang.srt.layers.moe.moe_runner.deep_gemm.DeepGemmRunnerCore._run_contiguous_gemm"
+    },
+    "selector": {
+      "file_sha256": "ebac1fa8eaa9b8b730887d5f456ec0ecb69006e266d79af28144442f30245f6d",
+      "line_count": 40,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/30-moe-w2-prefill-psum/sglang/python/sglang/srt/layers/glm52_opt/w2_prefill.py",
+      "source_sha256": "c68adc92fa651ca771410ce222f4414beeebd061ac9cb29a5ca0bcdbf14d61b8",
+      "start_line": 477,
+      "symbol": "sglang.srt.layers.glm52_opt.w2_prefill.try_dispatch_w2_prefill"
+    },
+    "startup": {
+      "file_sha256": "65ee4d504e5b4b46ab5e7b32b21bc262f61fc9b209e54a68002a4c199d96cbd5",
+      "line_count": 116,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/30-moe-w2-prefill-psum/sglang/python/sglang/srt/layers/deep_gemm_wrapper/entrypoint.py",
+      "source_sha256": "55e39989ec02d4cfc3c7fac689014dc72ba95f0bca9b0dae86251ede67bd459b",
+      "start_line": 335,
+      "symbol": "sglang.srt.layers.deep_gemm_wrapper.entrypoint.update_deep_gemm_config"
+    }
+  }
+}
