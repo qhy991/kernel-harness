@@ -155,7 +155,7 @@ class Task33SourceContractTest(unittest.TestCase):
             "use_2cta=True",
             "use_pdl=False",
             "pdl_launch=False",
-            "use_tvm_ffi_env_stream=_USE_TVM_FFI",
+            "environment-stream shortcut",
             "attach_args_spec_converter",
             "TVMFFIJitCompiledFunction",
             "tuple(out.stride())",
