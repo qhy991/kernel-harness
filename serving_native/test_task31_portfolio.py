@@ -276,7 +276,7 @@ if os.environ.get("TASK31_TEST_FAIL_READY") == "1":
     raise SystemExit(7)
 print(json.dumps({
     "status": "READY",
-    "variant": "cutedsl-a-d-v1",
+    "variant": "cutedsl-a-d-v2",
     "contract_sha256": "c" * 64,
     "kernel_harness": {"head": "fixture"},
     "sglang": {"head": "fixture"},
@@ -305,6 +305,7 @@ event(
     warm=args.warm_cache,
     keep=os.environ.get("CUTE_DSL_KEEP"),
     dump=os.environ.get("CUTE_DSL_DUMP_DIR"),
+    arch=os.environ.get("CUTE_DSL_ARCH"),
     profile=os.environ.get("SGLANG_GLM52_ROUTER_LOGIT_GEMM_PROFILE"),
     tactics=os.environ.get("SGLANG_GLM52_ROUTER_LOGIT_GEMM_TACTICS"),
 )
@@ -369,6 +370,7 @@ event(
         name: os.environ.get(name)
         for name in (
             "CUDA_PATH",
+            "CUTE_DSL_ARCH",
             "CUTE_DSL_CACHE_DIR",
             "CUTE_DSL_KEEP",
             "CUTE_DSL_TEST_POISON",
@@ -583,6 +585,7 @@ print("3, GPU-fixture, NVIDIA B200, 999.0, 1000 MHz, 2000 MHz, P0")
             self.assertIsNone(child["CUTE_DSL_TEST_POISON"])
             self.assertIsNone(child["SGLANG_TEST_POISON"])
             self.assertIsNone(child["TRITON_TEST_POISON"])
+            self.assertEqual(child["CUTE_DSL_ARCH"], "sm_100a")
             self.assertEqual(
                 child["PYTHONPATH"],
                 f"{self.sglang / 'python'}:{self.kernel_harness}",
@@ -596,6 +599,8 @@ print("3, GPU-fixture, NVIDIA B200, 999.0, 1000 MHz, 2000 MHz, P0")
         ]
         self.assertEqual(len(proof_events), 8)
         self.assertEqual(len(warm_events), 7)
+        self.assertTrue(all(event["arch"] == "sm_100a" for event in proof_events))
+        self.assertTrue(all(event["arch"] == "sm_100a" for event in warm_events))
         self.assertTrue(all(event["keep"] == "ir,ptx,cubin" for event in proof_events))
         self.assertTrue(all(event["keep"] is None for event in warm_events))
 

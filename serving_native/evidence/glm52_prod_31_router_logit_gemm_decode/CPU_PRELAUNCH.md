@@ -55,3 +55,19 @@ distribution-tree identities for CuTe-DSL 4.5.2 and CUDA Python 13.3.1. GPU
 work is allowed only under the inherited scheduler lock and the exact Task 31
 lease sentinel. Production dispatch remains off unless the evidence bundle
 passes local audit and later checkpoint-backed external acceptance.
+
+## V1 immutable outcome and V2 correction
+
+The first immutable GPU attempt,
+`cutedsl-a-d-v1/evidence/20260729T011116Z-847b30428c54`, closed before timing.
+All eight `(M, tactic)` proofs independently rejected the frozen
+`CUTE_DSL_ARCH=sm_100` setting: CuTe-DSL 4.5.2 requires the
+architecture-qualified `sm_100a` target for `MmaF16BF16Op`/tcgen05 on B200.
+V1 remains sealed as a no-replacement harness result and is never mutated or
+reused.
+
+V2 changes only the controlled architecture target to `sm_100a`, which is
+also the B200 target reported by the pinned CuTe-DSL runtime. It uses a new
+variant name, cache root, lease sentinel, source commit, and content-addressed
+READY record; all correctness, topology, timing, cache, and promotion gates
+remain unchanged.

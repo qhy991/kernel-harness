@@ -30,12 +30,12 @@ PRODUCTION_SGLANG_ROOT = Path(
 PRODUCTION_PYTHON = Path("/home/qinhaiyan/Kernel-Harness/.venv/bin/python")
 PRODUCTION_CACHE_ROOT = Path(
     "/home/qinhaiyan/glm52-v2-goal-runs/cache/"
-    "31-router_logit_gemm_decode/cutedsl-a-d-v1"
+    "31-router_logit_gemm_decode/cutedsl-a-d-v2"
 )
 PRODUCTION_GPU_LOCK_ROOT = Path("/home/qinhaiyan/glm52-goal-runs/locks")
-EXPECTED_LEASE_SENTINEL = "glm52-task31-router-logit-cutedsl-a-d-v1-flexible-gpu-lease"
+EXPECTED_LEASE_SENTINEL = "glm52-task31-router-logit-cutedsl-a-d-v2-flexible-gpu-lease"
 PROFILE_ID = "task31-b200-cublas-noaux-v1"
-VARIANT = "cutedsl-a-d-v1"
+VARIANT = "cutedsl-a-d-v2"
 TACTICS = ("A", "B", "C", "D")
 MIN_FREE_BYTES = 8 * 1024**3
 TIMING = {"warmup": 3, "repeat": 50, "series": 3}
@@ -494,7 +494,7 @@ def _make_environment(
             "SGLANG_GLM52_ENV_FILE": str(empty_env),
             "SGLANG_OPT_BF16_FP32_GEMM_ALGO": "cublas",
             "CUDA_HOME": "/usr/local/cuda",
-            "CUTE_DSL_ARCH": "sm_100",
+            "CUTE_DSL_ARCH": "sm_100a",
             "CUTE_DSL_CACHE_DIR": str(cache / "cute"),
             "CUTE_DSL_NO_CACHE": "0",
             "CUTE_DSL_DISABLE_FILE_CACHING": "0",

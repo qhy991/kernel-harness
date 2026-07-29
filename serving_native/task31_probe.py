@@ -84,7 +84,7 @@ def _require_environment(
         "SGLANG_GLM52_ROUTER_LOGIT_GEMM_PROFILE": PROFILE_ID,
         "SGLANG_GLM52_ROUTER_LOGIT_GEMM_TACTICS": f"m{m}={tactic}",
         "TASK31_ROUTER_TACTIC": tactic,
-        "CUTE_DSL_ARCH": "sm_100",
+        "CUTE_DSL_ARCH": "sm_100a",
         "CUTE_DSL_NO_CACHE": "0",
         "CUTE_DSL_DISABLE_FILE_CACHING": "0",
         "CUTE_DSL_ENABLE_TVM_FFI": "0",

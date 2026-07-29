@@ -29,7 +29,7 @@ from serving_native.runner import _load_candidate
 
 SCHEMA_VERSION = 1
 TASK = "31"
-VARIANT = "cutedsl-a-d-v1"
+VARIANT = "cutedsl-a-d-v2"
 TACTICS = ("A", "B", "C", "D")
 EXPECTED_PYTHON = Path("/home/qinhaiyan/Kernel-Harness/.venv/bin/python")
 EXPECTED_NVCC = Path("/usr/local/cuda/bin/nvcc")
