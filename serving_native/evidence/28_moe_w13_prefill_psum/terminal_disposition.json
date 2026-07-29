@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "task": "28_moe_w13_prefill_psum",
+  "recorded_utc": "2026-07-29T04:46:12Z",
+  "disposition": "no-replacement",
+  "production_default_enabled": false,
+  "authoritative_execution_mode": "eager",
+  "decision": {
+    "contract": "all_four_estimates_each_series_gte_1p03_v1",
+    "threshold": 1.03,
+    "decisive_gate": "stock_rowmap_vs_stock_psum_containing_region_eager",
+    "reason": "Containing-region series 2 and 3 failed the mandatory per-series four-estimator threshold.",
+    "aggregate_estimates": {
+      "pooled_speedup": 1.0304463372411397,
+      "order_balanced_speedup": 1.0311764582727814,
+      "ab_median_speedup": 1.0322303350227204,
+      "ba_median_speedup": 1.0301236574999437
+    },
+    "series": [
+      {
+        "series_index": 0,
+        "passed": true,
+        "pooled_speedup": 1.0316801284813002,
+        "order_balanced_speedup": 1.0308495478539619,
+        "ab_median_speedup": 1.031252765110783,
+        "ba_median_speedup": 1.0304464882540816
+      },
+      {
+        "series_index": 1,
+        "passed": false,
+        "pooled_speedup": 1.02950880971247,
+        "order_balanced_speedup": 1.0276150261328039,
+        "ab_median_speedup": 1.0267809230406844,
+        "ba_median_speedup": 1.0284498068066283
+      },
+      {
+        "series_index": 2,
+        "passed": false,
+        "pooled_speedup": 1.029572528929708,
+        "order_balanced_speedup": 1.0313857729342268,
+        "ab_median_speedup": 1.0342009792813567,
+        "ba_median_speedup": 1.0285782298816941
+      }
+    ]
+  },
+  "controls": {
+    "identity": {
+      "run_id": "20260729T043852905303Z-358ae824",
+      "correct": true,
+      "pooled_speedup": 1.0000239360684995,
+      "order_balanced_speedup": 1.0012237705801734,
+      "ab_median_speedup": 1.0012921911094934,
+      "ba_median_speedup": 1.001155354726181
+    },
+    "stock_rowmap_vs_stock_source_psum_leaf": {
+      "run_id": "20260729T043914989114Z-73f72cf6",
+      "correct": true,
+      "passed": true,
+      "every_series_passed": true,
+      "pooled_speedup": 1.0449906241797646,
+      "order_balanced_speedup": 1.0445745910814137,
+      "ab_median_speedup": 1.0429105535811012,
+      "ba_median_speedup": 1.046241283671171
+    },
+    "stock_source_psum_vs_xor_psum_leaf": {
+      "run_id": "20260729T043936564369Z-01907c8c",
+      "correct": true,
+      "passed": false,
+      "every_series_passed": false,
+      "pooled_speedup": 0.9820400766666773,
+      "order_balanced_speedup": 0.9842530883498631,
+      "ab_median_speedup": 0.9840531296673944,
+      "ba_median_speedup": 0.9844530876637504
+    }
+  },
+  "graph_liveness": {
+    "production_authoritative": false,
+    "reason": "AUTO prefill resolves to normal DeepEP and disables breakable prefill CUDA graph, so eager is authoritative.",
+    "leaf": {
+      "run_id": "20260729T044032348857Z-76e96547",
+      "correct": true,
+      "graph_validation": true,
+      "performance_gate_passed": false
+    },
+    "containing_region": {
+      "run_id": "20260729T044130402765Z-283114bb",
+      "correct": true,
+      "graph_validation": true,
+      "performance_gate_passed": false
+    }
+  },
+  "production_contract": {
+    "auto_prefill_route": "normal_deepep_eager",
+    "endpoint_retained_without_new_launch_or_copy": true,
+    "endpoint_convention": "aligned exclusive expert start plus actual valid assignment count",
+    "packed_scale_dtype": "torch.int32",
+    "packed_scale_shape": [
+      35200,
+      12
+    ],
+    "packed_scale_stride": [
+      1,
+      35200
+    ],
+    "explicit_candidate_failure_propagates_without_stock_retry": true,
+    "activation_and_quant_unchanged": true,
+    "w2_pinned_stock": true,
+    "required_topology": {
+      "tp_size": 8,
+      "dp_size": 8,
+      "ep_size": 8,
+      "pp_size": 1,
+      "moe_dp_size": 1,
+      "enable_dp_attention": true,
+      "moe_a2a_backend": "deepep",
+      "deepep_mode": "auto",
+      "moe_runner_backend": "deep_gemm",
+      "ep_num_redundant_experts": 0
+    }
+  },
+  "codegen_invariants": {
+    "psum_tcgen05_mma_cta_group_2_count": 16,
+    "psum_utcqmma_2cta_count": 16,
+    "xor_tcgen05_mma_cta_group_2_count": 16,
+    "xor_utcqmma_2cta_count": 16,
+    "tmem_tma_mbarrier_cluster_present": true,
+    "generated_and_measured_sass_text_identical": true,
+    "generated_and_measured_resource_text_identical": true,
+    "generated_and_measured_cubin_bit_identical": false,
+    "cubin_difference_interpretation": "Nondeterministic container metadata; measured-cache SASS is authoritative."
+  },
+  "ncu_diagnostic": {
+    "question": "Did XOR reduce shared-memory conflicts without introducing a larger code-generation cost?",
+    "answer": "No",
+    "psum_duration_us": 496.608,
+    "xor_duration_us": 500.128,
+    "xor_duration_change_pct": 0.7088085572523939,
+    "total_shared_conflict_change_pct": -2.121251068001373,
+    "shared_store_instruction_change_pct": 299.78991994246456,
+    "xor_local_load_instructions": 844800,
+    "xor_local_store_instructions": 211200,
+    "source_line_mapping_available": false
+  },
+  "provenance": {
+    "kernel_harness_required_base": "d432ea821494b591d6f5bbbf2adb4301c4ce6579",
+    "kernel_harness_source_commit": "80d295fd783a8b783f88f68cc16eee628f57c51b",
+    "kernel_harness_refreshed_evidence_commit": "a0dc5b9760b21f895b50cde7855023d4e32c566d",
+    "sglang_required_base": "1c671bf3a30360100e7947c87e0c873a387ad0be",
+    "sglang_integration_commit": "3df09d5576a5e5c153859b9d7231f93f0c9fc888",
+    "deepgemm_post1_base": "edcf77b276965de8f03cdc47c23f01b08bf7c7ab",
+    "manifest_sha256": "e43e5fe5d732076ab19015a626196d19632433480912a069a0a52390f3ead6b7",
+    "complete_source_diff_sha256": "e5d75cf8116a3497e5677ab28e2800dda3af2a78b977092417c33b039735e134"
+  },
+  "acceptance": {
+    "local_physical_gpu_count": 4,
+    "required_production_gpu_count": 8,
+    "checkpoint_available": false,
+    "tp8_checkpoint_server_validation_run": false,
+    "external_acceptance_candidate": false,
+    "production_win": false
+  }
+}
