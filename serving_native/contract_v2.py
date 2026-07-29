@@ -424,6 +424,29 @@ def _kernel_name(cuda_driver: Any, params: Any) -> str:
     return f"func:{int(getattr(params, 'func', 0))}"
 
 
+def _kernel_cluster_dimension(cuda_driver: Any, node: Any) -> list[int] | None:
+    """Read the launch cluster attribute retained by a CUDA graph kernel node."""
+    getter = getattr(cuda_driver, "cuGraphKernelNodeGetAttribute", None)
+    attr_enum = getattr(cuda_driver, "CUkernelNodeAttrID", None)
+    if getter is None or attr_enum is None:
+        return None
+    attr_id = getattr(
+        attr_enum,
+        "CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION",
+        None,
+    )
+    if attr_id is None:
+        return None
+    result = getter(node, attr_id)
+    if int(result[0]) != 0:
+        return None
+    value = result[1]
+    cluster = getattr(value, "clusterDim", None)
+    if cluster is None:
+        return None
+    return [int(cluster.x), int(cluster.y), int(cluster.z)]
+
+
 def inspect_cuda_graph(raw_graph: int) -> dict[str, Any]:
     """Return CUDA graph node types and kernel identities without replaying it."""
     from cuda.bindings import driver as cuda_driver
@@ -467,6 +490,9 @@ def inspect_cuda_graph(raw_graph: int) -> dict[str, Any]:
                     "shared_memory_bytes": int(params.sharedMemBytes),
                 }
             )
+            cluster = _kernel_cluster_dimension(cuda_driver, node)
+            if cluster is not None:
+                item["cluster"] = cluster
         rendered.append(item)
     forbidden = graph_forbidden_nodes(rendered)
     return {

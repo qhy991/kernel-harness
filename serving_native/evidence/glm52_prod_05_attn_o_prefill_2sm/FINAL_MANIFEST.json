@@ -1,0 +1,105 @@
+{
+  "schema": "glm52-task05-final-manifest-v1",
+  "task": "05_attn_o_prefill",
+  "date": "2026-07-29",
+  "disposition": "no-replacement",
+  "repositories": {
+    "kernel_harness": {
+      "branch": "goal/glm52-v2-05-attn-o-prefill",
+      "campaign_base": "a648060c502f2ebcdb2126af7ed6f33e49a46cc3",
+      "final_commit_binding": "the Git commit containing this manifest"
+    },
+    "sglang": {
+      "branch": "goal/glm52-v2-05-attn-o-prefill",
+      "campaign_base": "0a723222cf653758dcf5ad677453b226f1981444",
+      "documentation_commit": "02813f8f3ca592f7065a3a5f71d87d3f281670cf",
+      "runtime_changed": false
+    }
+  },
+  "dependencies": {
+    "deepgemm_source_commit": "731e7c7a97d269e4b9f482ea18d0e709a948f293",
+    "deepgemm_version": "0.1.4",
+    "deepgemm_loaded_so_sha256": "0901459aa5687df50b030f1516d1de38afb24ed920d060583d932fb465f70a07",
+    "cutlass_version": "4.2.1",
+    "cutlass_revision": "f3fde58372d33e9a5650ba7b80fc48b3b49d40c8",
+    "cutlass_tree": "5b393769cfb402384cb360823af13dd615ba1048"
+  },
+  "bucket": {
+    "m": 4096,
+    "n": 6144,
+    "k": 16384,
+    "caller_input": "bfloat16",
+    "activation": "float8_e4m3fn",
+    "weight": "float8_e4m3fn",
+    "activation_scale": "int32_packed_ue8m0_k128",
+    "weight_scale": "int32_packed_ue8m0_k128",
+    "output": "bfloat16"
+  },
+  "environment": {
+    "gpu": "NVIDIA B200",
+    "compute_capability": "10.0",
+    "sm_count": 148,
+    "gpu_uuid": "30b619de-87f2-1862-0d07-a595da8fe417",
+    "driver": "610.43.02",
+    "cuda_nvcc": "13.2.78",
+    "torch": "2.11.0+cu130",
+    "triton": "3.6.0",
+    "sglang": "0.5.15",
+    "ncu": "2026.1.1",
+    "nsys": "2025.6.3",
+    "cmake": "3.31.10",
+    "ninja": "1.11.1",
+    "cuda_scheduler": "/home/qinhaiyan/glm52-goal-runs/with_flexible_gpu.sh",
+    "cache_root": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill"
+  },
+  "stock": {
+    "generated_source_sha256": "c4abf34ff496c7ba655ab5fb3b30ddcfca5efe33142d7f14efe349946bc4dd2c",
+    "runtime_cubin_sha256": "c1067023082d38ebbf82499d3061695e56131763aaa21989b3fe2b468a054c83",
+    "reproduction_cubin_sha256": "ac6589d6f798426f0cecf18d41d9515fc2bea04ef38f5f69ab4a6c0830292b42",
+    "executable_sass_sha256": "37566754c4adadc5e8a44b5aeb9249040cd62fbed538b12d0ef30d130dc20ec8",
+    "tile": "swap_ab_240x128x128",
+    "cluster": "1x2",
+    "stages": 6,
+    "pdl": true,
+    "num_sms": 148,
+    "registers": 42,
+    "stack_bytes": 0,
+    "local_bytes": 0,
+    "spill_bytes": 0,
+    "utcqmma_2cta_count": 90
+  },
+  "tracked_source_sha256": {
+    "serving_native_runner": "7d226cb6d304485f840bd50a4fb613e476ec89ff217e1b1ccb7f8836f6db9105",
+    "serving_native_workloads": "6cacf270532d799968583952eb64453f09bdf230d0707aacfaf3996fdef34478",
+    "serving_native_contract": "a387b2a8ef452e499b378f8619cb5796c613ab0b9d736fda04bac4b20992ebc4",
+    "deepgemm_overlay": "8b8d629e7c78ad27133a1dc5076e296de9181848c0857cfaab284c4935b1a55a",
+    "cutlass_candidate": "6cfbc0f1e7751487eae3f198d413babe6029552126847f56ef7716c561635d5a",
+    "cutlass_binding": "ce2726556442c5f6d3294e17064a8b7514bb0b5b91a7e77dfc4d9880761584b2",
+    "cutlass_cuda": "8af97c167be1bcb5df243f52dc1b90eacd128780827841aefb677bc932dfa3fc",
+    "cutlass_patch": "f3813347b2ab2281597d0304793e69f2da25672a057cfe152027b6e5b1af1810",
+    "cutlass_prepare": "e46ab094c8744bbfb8f76e72b1d043627d1cc4b98ce4596f2fde1bb45ef806ed",
+    "cutlass_builder": "09de47557b56a127128daa75ece77ba782990188dd58005b3b35830b11bcea64"
+  },
+  "candidate_binaries": {
+    "deepgemm_local146_cubin_sha256": "4602094398a270ba6b759c29f7f1ad63b6d967a4f705381cb276b3d19cd9f164",
+    "cutlass_direct_128x256_so_sha256": "bd5eef1fc22e7c8a252cf9a5e211f64c9d53c9ca77e041af6cbdf798db729148",
+    "cutlass_direct_256x128_so_sha256": "ccd2666db2dc1fc1b2f0b81f6a08ba9badbc8541723bf1fd774b56a53aa1c5bf",
+    "cutlass_transpose_256x128_so_sha256": "153358dc5363915db04a81e5640e128d5b89da49b17f4674d5d1858c78a57e3d"
+  },
+  "audits": {
+    "retained_result_count": 20,
+    "strict_valid_count": 20,
+    "invalid_count": 0,
+    "performance_pass_count": 0,
+    "superseded_not_packaged_count": 12,
+    "artifact_count": 85,
+    "artifact_sha256_manifest_sha256": "3bfee7852c48a66e92c92540852975d6d01dd46c6d8fe4aec5e2402f595ec152"
+  },
+  "production": {
+    "candidate_installed": false,
+    "feature_flag_added": false,
+    "default": "stock",
+    "external_acceptance_pending": false,
+    "rollback": "retain stock"
+  }
+}

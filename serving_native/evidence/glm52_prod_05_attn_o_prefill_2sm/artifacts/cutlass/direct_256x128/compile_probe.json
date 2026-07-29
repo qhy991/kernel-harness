@@ -1,0 +1,163 @@
+{
+  "abi": {
+    "activation": {
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        4096,
+        16384
+      ],
+      "stride": [
+        16384,
+        1
+      ]
+    },
+    "activation_scale": {
+      "dtype": "torch.int32",
+      "shape": [
+        4096,
+        32
+      ],
+      "stride": [
+        1,
+        4096
+      ]
+    },
+    "output": {
+      "dtype": "torch.bfloat16",
+      "shape": [
+        4096,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    },
+    "weight": {
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        6144,
+        16384
+      ],
+      "stride": [
+        16384,
+        1
+      ]
+    },
+    "weight_scale": {
+      "dtype": "torch.int32",
+      "shape": [
+        6144,
+        32
+      ],
+      "stride": [
+        1,
+        6144
+      ]
+    }
+  },
+  "accounting": {
+    "candidate": {
+      "api": "callable_v1",
+      "by_phase": {
+        "compile_probe_candidate": {
+          "candidate_fallbacks": 0,
+          "candidate_hits": 1,
+          "candidate_reference_delegations": 0,
+          "candidate_trusted_config_calls": 0,
+          "reference_calls": 0
+        },
+        "compile_probe_stock": {
+          "candidate_fallbacks": 0,
+          "candidate_hits": 0,
+          "candidate_reference_delegations": 0,
+          "candidate_trusted_config_calls": 0,
+          "reference_calls": 1
+        }
+      },
+      "declared_fallback": false,
+      "fallback_count": 0,
+      "hit_count": 1,
+      "identity": "task05-cutlass-direct_256x128-ccd2666db2dc",
+      "identity_control": false,
+      "reference_delegations": 0,
+      "trusted_config_call_count": 0
+    },
+    "reference": {
+      "call_count": 1,
+      "identity": "SGLANG_GLM52_OPT=0 production path"
+    }
+  },
+  "deep_gemm_stock_policy": {
+    "num_sms": 148,
+    "pdl": true
+  },
+  "launch_metadata": [
+    256,
+    128,
+    128,
+    2,
+    1,
+    1,
+    32,
+    48,
+    1,
+    384,
+    1,
+    1,
+    222720,
+    8,
+    0,
+    1,
+    2,
+    128,
+    128,
+    128,
+    0
+  ],
+  "launch_metadata_fields": [
+    "tile_m",
+    "tile_n",
+    "tile_k",
+    "cluster_x",
+    "cluster_y",
+    "cluster_z",
+    "grid_x",
+    "grid_y",
+    "grid_z",
+    "block_x",
+    "block_y",
+    "block_z",
+    "dynamic_shared_memory_bytes",
+    "mainloop_stages",
+    "workspace_bytes",
+    "max_active_blocks_per_sm",
+    "mma_cta_group",
+    "cta_tile_m",
+    "cta_tile_n",
+    "cta_tile_k",
+    "transpose_equivalent"
+  ],
+  "manifest": {
+    "cuda_arch_list": "10.0a+PTX",
+    "cutlass_revision": "f3fde58372d33e9a5650ba7b80fc48b3b49d40c8",
+    "cutlass_root": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/b1_cutlass/source/cutlass",
+    "cutlass_tree_sha256": "5b393769cfb402384cb360823af13dd615ba1048",
+    "module_name": "task05_cutlass_direct_256x128",
+    "schema": "glm52-task05-cutlass-build-v1",
+    "shared_object": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/b1_cutlass/build/direct_256x128/task05_cutlass_direct_256x128.so",
+    "shared_object_sha256": "ccd2666db2dc1fc1b2f0b81f6a08ba9badbc8541723bf1fd774b56a53aa1c5bf",
+    "sources": {
+      "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/b1_cutlass/source/cutlass/include/cutlass/gemm/collective/sm100_mma_warpspecialized_blockwise_scaling.hpp": "d582501ca3fd8000a85b5bb0d1f393dd2c6987b93963922a0024d06f30cc5931",
+      "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/profile/attn-o-prefill-two-sm-20260729/candidates/cutlass_packed/binding.cpp": "ce2726556442c5f6d3294e17064a8b7514bb0b5b91a7e77dfc4d9880761584b2",
+      "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/profile/attn-o-prefill-two-sm-20260729/candidates/cutlass_packed/build_variant.py": "09de47557b56a127128daa75ece77ba782990188dd58005b3b35830b11bcea64",
+      "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/profile/attn-o-prefill-two-sm-20260729/candidates/cutlass_packed/cutlass_packed_gemm.cu": "8af97c167be1bcb5df243f52dc1b90eacd128780827841aefb677bc932dfa3fc"
+    },
+    "tile_m": 256,
+    "tile_n": 128,
+    "transpose": 0,
+    "variant": "direct_256x128"
+  },
+  "status": "PASS",
+  "workload": "linear_attn_o_prefill_m4096"
+}

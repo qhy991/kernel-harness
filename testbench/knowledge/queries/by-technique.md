@@ -19,11 +19,31 @@
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
 
+## current-source-stock-reproduction
+
+- `glm52--o_proj_prefill--b200--20260729a` [failed] Attention O Projection/prefill — For this large B200 packed-FP8 O-projection, DeepGEMM's current six-stage two-SM kernel is already much closer to the viable tensor pipeline than CUTLASS 4.2.1's generic software-blockwise path. Prove legal TMEM columns and run an order-balanced leaf stop screen before investing in containing-boundary integration; correct cooperative code generation alone is not evidence of speed.
+
+## cutlass-two-sm-direct-packed-scale
+
+- `glm52--o_proj_prefill--b200--20260729a` [failed] Attention O Projection/prefill — For this large B200 packed-FP8 O-projection, DeepGEMM's current six-stage two-SM kernel is already much closer to the viable tensor pipeline than CUTLASS 4.2.1's generic software-blockwise path. Prove legal TMEM columns and run an order-balanced leaf stop screen before investing in containing-boundary integration; correct cooperative code generation alone is not evidence of speed.
+
+## cutlass-two-sm-transpose-equivalent
+
+- `glm52--o_proj_prefill--b200--20260729a` [failed] Attention O Projection/prefill — For this large B200 packed-FP8 O-projection, DeepGEMM's current six-stage two-SM kernel is already much closer to the viable tensor pipeline than CUTLASS 4.2.1's generic software-blockwise path. Prove legal TMEM columns and run an order-balanced leaf stop screen before investing in containing-boundary integration; correct cooperative code generation alone is not evidence of speed.
+
 ## decode-specialized-dispatch
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
+
+## deepgemm-adjacent-m256-tile
+
+- `glm52--o_proj_prefill--b200--20260729a` [failed] Attention O Projection/prefill — For this large B200 packed-FP8 O-projection, DeepGEMM's current six-stage two-SM kernel is already much closer to the viable tensor pipeline than CUTLASS 4.2.1's generic software-blockwise path. Prove legal TMEM columns and run an order-balanced leaf stop screen before investing in containing-boundary integration; correct cooperative code generation alone is not evidence of speed.
+
+## deepgemm-local-useful-cluster
+
+- `glm52--o_proj_prefill--b200--20260729a` [failed] Attention O Projection/prefill — For this large B200 packed-FP8 O-projection, DeepGEMM's current six-stage two-SM kernel is already much closer to the viable tensor pipeline than CUTLASS 4.2.1's generic software-blockwise path. Prove legal TMEM columns and run an order-balanced leaf stop screen before investing in containing-boundary integration; correct cooperative code generation alone is not evidence of speed.
 
 ## deepgemm-num-sms-sweep
 

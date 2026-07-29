@@ -2,6 +2,10 @@
 
 # by-bottleneck
 
+## compute
+
+- `glm52--o_proj_prefill--b200--20260729a` [failed] Attention O Projection/prefill — For this large B200 packed-FP8 O-projection, DeepGEMM's current six-stage two-SM kernel is already much closer to the viable tensor pipeline than CUTLASS 4.2.1's generic software-blockwise path. Prove legal TMEM columns and run an order-balanced leaf stop screen before investing in containing-boundary integration; correct cooperative code generation alone is not evidence of speed.
+
 ## kernel-count
 
 - `glm52--routed_swiglu_prefill--b200--20260715a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — Contiguous SwiGLU+FP8 GLM prefill wins that write quantized payloads into provided out buffers ARE real sglang drop-ins at the dsv4/sgl_kernel launch site. If integrate fails on Float8, fix the harness compare path before abandoning the solution.

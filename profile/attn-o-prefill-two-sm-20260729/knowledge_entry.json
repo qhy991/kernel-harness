@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "id": "glm52--o_proj_prefill--b200--20260729a",
+  "date": "2026-07-29",
+  "model": "glm52",
+  "task": "glm52/o_proj_prefill",
+  "op": "Attention O Projection",
+  "family": "gemm",
+  "phase": "prefill",
+  "shapes": {
+    "K": 16384,
+    "N": 6144,
+    "M_sweep": [
+      4096
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "0a723222cf653758dcf5ad677453b226f1981444",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "SGLang production DeepGEMM FP8 E4M3 two-SM GEMM with packed-int32 UE8M0 K128 scales",
+  "bottleneck": {
+    "kind": "compute",
+    "evidence": "Current-source stock reproduced the 240x128x128, six-stage, 148-SM two-CTA tensor-core kernel at 42 registers and zero spills. A local useful-cluster change failed all full 3x10 four-estimator series, and the best genuine CUTLASS tile reached only a 0.3121848464 minimum eager estimator."
+  },
+  "approaches": [
+    {
+      "technique": "current-source-stock-reproduction",
+      "summary": "Rebuilt the exact current DeepGEMM source twice and bound selected JIT source, cubin, graph node, resources, and eager leaf/apply/RowParallel identity controls.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "Both no-edit builds reproduced the selected stock source, SASS, resources, and valid non-win timing controls, leaving no source-identity discrepancy to exploit."
+    },
+    {
+      "technique": "deepgemm-adjacent-m256-tile",
+      "summary": "Tested compile feasibility of the evidence-chosen adjacent 256x128x128 DeepGEMM tile without changing PDL, stages, compiled dimensions, or global SM policy.",
+      "outcome": "error",
+      "geomean_speedup": null,
+      "why": "Compilation proved the tile illegal because its aligned tensor-memory demand was 524 columns, exceeding the architectural 512-column limit."
+    },
+    {
+      "technique": "deepgemm-local-useful-cluster",
+      "summary": "Kept the stock 240x128x128 six-stage kernel and changed only the per-kernel useful launch from 148 to 146 SMs without mutating process-global state.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The correct candidate preserved 42 registers, zero spills, two-SM code generation, and graph liveness, but its three full eager series had minimum estimators 0.9804588407, 0.9934942650, and 0.9869200081."
+    },
+    {
+      "technique": "cutlass-two-sm-direct-packed-scale",
+      "summary": "Built CUTLASS 4.2.1 direct 128x256x128 and 256x128x128 software-blockwise kernels that unpack the existing int32 UE8M0 words only into the mainloop's CTA-local scale slots.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Both variants passed six adversarial cases and proved two-CTA TMEM, TMA, CLC, UTCQMMA.2CTA, actual 2x1x1 graph clusters, and one-node launches, but their minimum eager estimators were only 0.2045351770 and 0.2106879347."
+    },
+    {
+      "technique": "cutlass-two-sm-transpose-equivalent",
+      "summary": "Tested D-transpose equals W times X-transpose with column-major output addressing and no physical transpose, helper, workspace, copy, or scale conversion.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The transpose-equivalent tile reduced spills to 16 store and 4 load bytes but still reached only a 0.3121848464 minimum eager estimator, far outside the 10-percent refinement window."
+    }
+  ],
+  "result": {
+    "status": "failed",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": 10,
+    "integrate": "not-run"
+  },
+  "lesson": "For this large B200 packed-FP8 O-projection, DeepGEMM's current six-stage two-SM kernel is already much closer to the viable tensor pipeline than CUTLASS 4.2.1's generic software-blockwise path. Prove legal TMEM columns and run an order-balanced leaf stop screen before investing in containing-boundary integration; correct cooperative code generation alone is not evidence of speed.",
+  "transfers_to": [
+    "Blackwell packed-scale FP8 prefill GEMMs",
+    "DeepGEMM two-SM useful-cluster scheduling",
+    "CUTLASS SM100 software-blockwise scale kernels"
+  ],
+  "caveats": [
+    "The old compiled-dimension, PDL-off, global SM-count, 148-to-144 SM, and six-to-five-stage experiments were authoritative negative evidence and were not rerun.",
+    "The CUTLASS timings are the plan-mandated 3x2 leaf stop screen, not promotion measurements; every route was already more than 10 percent slower.",
+    "Checkpoint-backed TP8/DP8/EP8 acceptance was unavailable, but local leaf failures independently force no replacement."
+  ],
+  "agent": "codex"
+}

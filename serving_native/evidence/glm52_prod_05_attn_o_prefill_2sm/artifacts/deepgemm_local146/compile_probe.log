@@ -1,0 +1,111 @@
+allocated physical GPU 0 (GPU-30b619de-87f2-1862-0d07-a595da8fe417) as logical GPU 0 for one locked command
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=146, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+{
+  "abi": {
+    "activation": {
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        4096,
+        16384
+      ],
+      "stride": [
+        16384,
+        1
+      ]
+    },
+    "activation_scale": {
+      "dtype": "torch.int32",
+      "shape": [
+        4096,
+        32
+      ],
+      "stride": [
+        1,
+        4096
+      ]
+    },
+    "output": {
+      "dtype": "torch.bfloat16",
+      "shape": [
+        4096,
+        6144
+      ],
+      "stride": [
+        6144,
+        1
+      ]
+    },
+    "weight": {
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        6144,
+        16384
+      ],
+      "stride": [
+        16384,
+        1
+      ]
+    },
+    "weight_scale": {
+      "dtype": "torch.int32",
+      "shape": [
+        6144,
+        32
+      ],
+      "stride": [
+        1,
+        6144
+      ]
+    }
+  },
+  "accounting": {
+    "candidate": {
+      "api": "callable_v1",
+      "by_phase": {
+        "compile_probe_candidate": {
+          "candidate_fallbacks": 0,
+          "candidate_hits": 1,
+          "candidate_reference_delegations": 0,
+          "candidate_trusted_config_calls": 0,
+          "reference_calls": 0
+        },
+        "compile_probe_stock": {
+          "candidate_fallbacks": 0,
+          "candidate_hits": 0,
+          "candidate_reference_delegations": 0,
+          "candidate_trusted_config_calls": 0,
+          "reference_calls": 1
+        }
+      },
+      "declared_fallback": false,
+      "fallback_count": 0,
+      "hit_count": 1,
+      "identity": "task05-dg-local146-731e",
+      "identity_control": false,
+      "reference_delegations": 0,
+      "trusted_config_call_count": 0
+    },
+    "reference": {
+      "call_count": 1,
+      "identity": "SGLANG_GLM52_OPT=0 production path"
+    }
+  },
+  "deep_gemm_policy": {
+    "candidate_num_sms": 148,
+    "candidate_pdl": true,
+    "stock_num_sms": 148,
+    "stock_pdl": true
+  },
+  "manifest": {
+    "active_commit": "731e7c7a97d269e4b9f482ea18d0e709a948f293-task05-local146",
+    "fork_root": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/a1_local146/DeepGEMM-v0.1.4",
+    "import_name": "deep_gemm_experimental",
+    "jit_cache_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/a1_local146/DeepGEMM-v0.1.4/overlays/731e7c7a97d269e4b9f482ea18d0e709a948f293-task05-local146/jit_cache",
+    "overlay_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/a1_local146/DeepGEMM-v0.1.4/overlays/731e7c7a97d269e4b9f482ea18d0e709a948f293-task05-local146",
+    "package_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/a1_local146/DeepGEMM-v0.1.4/overlays/731e7c7a97d269e4b9f482ea18d0e709a948f293-task05-local146/site/deep_gemm_experimental",
+    "provenance": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/a1_local146/DeepGEMM-v0.1.4/overlays/731e7c7a97d269e4b9f482ea18d0e709a948f293-task05-local146/provenance.json"
+  },
+  "status": "PASS",
+  "workload": "linear_attn_o_prefill_m4096"
+}

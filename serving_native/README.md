@@ -23,7 +23,7 @@ is always a non-win.
 |---|---:|---|
 | decode | `M=16` and `M=32` on every DP rank | observed production CUDA-graph buckets; DP8 does not divide M |
 | prefill | `M=4096` per DP rank | 32768-token balanced chunk split across DP8 |
-| O-projection smoke | decode M16/M32 eager + graph; prefill M4096 eager | exact packed-FP8 compute contract consumed by V2 goals |
+| O-projection smoke | decode M16/M32 eager + graph; prefill M4096 leaf/apply/RowParallel eager + graph-liveness | exact packed-FP8 compute and containing-region contracts consumed by V2 goals |
 | DeepEP buffer | max dispatch 128 per rank | current SGLang production default |
 | DeepEP-LL MoE | E=32, slab=1024, expected M=4/8 | EP8 packed receive layout at decode M=16/32 |
 | topology | 8 ranks | official single-node B200 TP8/DP8/EP8 lane |
@@ -48,6 +48,10 @@ serving_native/run.sh linear_indexer_wq_b_decode_m16 \
 # Exact O-projection V2 controls (three series are the default)
 serving_native/run.sh linear_attn_o_prefill_m4096 \
   --execution-mode eager --output /tmp/o-prefill-eager.json
+serving_native/run.sh linear_attn_o_apply_prefill_m4096 \
+  --execution-mode eager --output /tmp/o-prefill-apply-eager.json
+serving_native/run.sh linear_attn_o_rowparallel_prefill_m4096 \
+  --execution-mode cuda_graph --output /tmp/o-prefill-row-graph.json
 serving_native/run.sh linear_attn_o_decode_m16 \
   --execution-mode cuda_graph --output /tmp/o-decode-m16-graph.json
 python3 serving_native/audit_result.py /tmp/o-decode-m16-graph.json
@@ -96,9 +100,12 @@ or graph-node captures on one physical B200. An exit status of 75 is scheduler
 back-pressure; retry later without bypassing the wrapper.
 
 Execution modes are workload allowlists, not an unchecked global switch.
-`linear_attn_o_decode_m16/m32` allow eager and `cuda_graph`; the exact
-`linear_attn_o_prefill_m4096` workload is eager-only. Other workloads remain
-eager until their own graph semantics are implemented and tested.
+`linear_attn_o_decode_m16/m32` and the exact Task-05 M4096 attention-O
+leaf/apply/RowParallel boundaries allow eager and `cuda_graph`. Current normal
+MLA prefill resolves to eager; the Task-05 graph lanes are retained for
+semantic liveness and as diagnostic evidence for the separately registered
+explicit breakable-graph lane. Other workloads remain eager until their own
+graph semantics are implemented and tested.
 
 The runner pins the reference process to `SGLANG_GLM52_OPT=0` after consuming
 any worker side-channel env file, so a stale deployment configuration cannot

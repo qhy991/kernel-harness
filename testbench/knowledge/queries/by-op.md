@@ -4,6 +4,7 @@
 
 ## Attention O Projection
 
+- `glm52--o_proj_prefill--b200--20260729a` [failed] Attention O Projection/prefill — For this large B200 packed-FP8 O-projection, DeepGEMM's current six-stage two-SM kernel is already much closer to the viable tensor pipeline than CUTLASS 4.2.1's generic software-blockwise path. Prove legal TMEM columns and run an order-balanced leaf stop screen before investing in containing-boundary integration; correct cooperative code generation alone is not evidence of speed.
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
 ## Routed Expert Down

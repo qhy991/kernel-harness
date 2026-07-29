@@ -1,0 +1,203 @@
+--- a/include/cutlass/gemm/collective/sm100_mma_warpspecialized_blockwise_scaling.hpp
++++ b/include/cutlass/gemm/collective/sm100_mma_warpspecialized_blockwise_scaling.hpp
+@@ -151,6 +151,10 @@
+                        "Static cluster shape used: TileShape should be evenly divided by TiledMma");
+ 
+   using CtaShape_MNK = decltype(shape_div(TileShape{}, AtomThrShapeMNK{}));
++  static constexpr int ScaleMsPerCta =
++      size<0>(CtaShape_MNK{}) / ScaleGranularityM;
++  static constexpr int ScaleNsPerCta =
++      size<1>(CtaShape_MNK{}) / ScaleGranularityN;
+ 
+   static_assert(size<0>(CtaShape_MNK{}) >= ScaleGranularityM, "Scale Granularity must be smaller than or equal to the tile shape");
+   static_assert(size<1>(CtaShape_MNK{}) >= ScaleGranularityN, "Scale Granularity must be smaller than or equal to the tile shape");
+@@ -174,6 +178,10 @@
+   static constexpr bool IsRuntimeDataType = IsRuntimeDataTypeA && IsRuntimeDataTypeB;
+ 
+   using ElementAccumulator = typename TiledMma::ValTypeC;
++  // Task 05 keeps four UE8M0 exponent bytes in each K-major int32 word.
++  // The scale producer below materializes only the FP32 slots consumed by
++  // CUTLASS's software-blockwise accumulator transform.
++  using ElementScaleStorage = uint32_t;
+   using GmemTiledCopyA = cute::remove_cvref_t<decltype(get<0>(GmemTiledCopyPairA_{}))>;
+   using GmemTiledCopySFA = cute::remove_cvref_t<decltype(get<1>(GmemTiledCopyPairA_{}))>;
+   using GmemTiledCopyB = cute::remove_cvref_t<decltype(get<0>(GmemTiledCopyPairB_{}))>;
+@@ -209,8 +217,9 @@
+       (size<0,1>(LayoutSFB{}.stride()) == 1 ? ScaleGranularityN : ScaleGranularityK) : 1);
+ 
+ 
+-  // Two arrivals per thread in the warp (1 arrival and 1 arrival through cp.async.mbarrier)
+-  static constexpr int NumMainloopSFProducerThreadEvents = 64;
++  // The packed-scale producer performs synchronous word loads, so each of
++  // the 32 scale-warp lanes contributes exactly one full-barrier arrival.
++  static constexpr int NumMainloopSFProducerThreadEvents = 32;
+ 
+   static_assert(rank(SmemLayoutAtomA{}) == 2, "SmemLayoutAtomA must be rank 2 (M,K)");
+   static_assert(((size<0,0>(MmaShapeA_MK{}) * size<1>(MmaShapeA_MK{})) % size<0>(SmemLayoutAtomA{})) == 0,
+@@ -364,6 +373,10 @@
+ 
+     LayoutSFA layout_SFA;
+     LayoutSFB layout_SFB;
++    ElementScaleStorage const* packed_SFA;
++    ElementScaleStorage const* packed_SFB;
++    int32_t rows_SFA;
++    int32_t rows_SFB;
+ 
+     CUTLASS_DEVICE
+     LoadSFParams (
+@@ -371,12 +384,17 @@
+         GTensorScaleA gSFA_mkl_, GTensorScaleB gSFB_nkl_,
+         IdentTensorScaleA identSFA_mkl_, IdentTensorScaleB identSFB_nkl_,
+         STensorScaleA sSFA_, STensorScaleB sSFB_,
+-        LayoutSFA layout_SFA_, LayoutSFB layout_SFB_)
++        LayoutSFA layout_SFA_, LayoutSFB layout_SFB_,
++        ElementScaleStorage const* packed_SFA_,
++        ElementScaleStorage const* packed_SFB_,
++        int32_t rows_SFA_, int32_t rows_SFB_)
+     : k_tiles(k_tiles_)
+     , gSFA_mkl(gSFA_mkl_), gSFB_nkl(gSFB_nkl_)
+     , identSFA_mkl(identSFA_mkl_), identSFB_nkl(identSFB_nkl_)
+     , sSFA(sSFA_), sSFB(sSFB_)
+-    , layout_SFA(layout_SFA_), layout_SFB(layout_SFB_) {}
++    , layout_SFA(layout_SFA_), layout_SFB(layout_SFB_)
++    , packed_SFA(packed_SFA_), packed_SFB(packed_SFB_)
++    , rows_SFA(rows_SFA_), rows_SFB(rows_SFB_) {}
+   };
+ 
+   template<class FragmentA, class FragmentB>
+@@ -415,9 +433,9 @@
+     StrideA dA{};
+     ArrayElementB const* ptr_B{nullptr};
+     StrideB dB{};
+-    ElementAccumulator const* ptr_SFA{nullptr};
++    ElementScaleStorage const* ptr_SFA{nullptr};
+     LayoutSFA layout_SFA{};
+-    ElementAccumulator const* ptr_SFB{nullptr};
++    ElementScaleStorage const* ptr_SFB{nullptr};
+     LayoutSFB layout_SFB{};
+     RuntimeDataTypeA runtime_data_type_a{};
+     RuntimeDataTypeB runtime_data_type_b{};
+@@ -454,9 +472,9 @@
+     RuntimeDataTypeA runtime_data_type_a;
+     RuntimeDataTypeB runtime_data_type_b;
+ 
+-    ElementAccumulator const* ptr_SFA;
++    ElementScaleStorage const* ptr_SFA;
+     LayoutSFA layout_SFA;
+-    ElementAccumulator const* ptr_SFB;
++    ElementScaleStorage const* ptr_SFB;
+     LayoutSFB layout_SFB;
+   };
+ 
+@@ -743,7 +761,11 @@
+       identSFA_mkl, identSFB_nkl,                     // for predicating scale tensor copies
+       sSFA, sSFB,                                     // for scale tensor values
+       mainloop_params.layout_SFA,                     // for predicating scale tensor copies
+-      mainloop_params.layout_SFB                      // for predicating scale tensor copies
++      mainloop_params.layout_SFB,                     // for predicating scale tensor copies
++      mainloop_params.ptr_SFA,
++      mainloop_params.ptr_SFB,
++      static_cast<int32_t>(M),
++      static_cast<int32_t>(N)
+     };
+     return load_params;
+   }
+@@ -906,41 +928,18 @@
+           gSFA_mkl, gSFB_nkl,
+           identSFA_mkl, identSFB_nkl,
+           sSFA, sSFB,
+-          layout_SFA, layout_SFB] = load_inputs;
+-
+-    // slice out the work coord from partitioned tensors
+-    GmemTiledCopySFA scale_copy_a{};
+-    GmemTiledCopySFB scale_copy_b{};
+-
+-    Tensor gSFA_k_compact = filter_zeros(
+-      gSFA_mkl(_, _, get<0>(cta_coord_mnkl), _, get<3>(cta_coord_mnkl)));               // (BLK_M_CPT, BLK_K_CPT, k_cpt)
+-    Tensor gSFB_k_compact = filter_zeros(
+-      gSFB_nkl(_, _, get<1>(cta_coord_mnkl), _, get<3>(cta_coord_mnkl)));               // (BLK_N_CPT, BLK_K_CPT, k_cpt)
+-
+-    Tensor identSFA_k_compact = filter_zeros(
+-        identSFA_mkl(_, _, get<0>(cta_coord_mnkl), _, get<3>(cta_coord_mnkl)),
+-        gSFA_k_compact.stride());                                                       // (BLK_M_CPT, BLK_K_CPT, k_cpt)
+-    Tensor identSFB_k_compact = filter_zeros(
+-        identSFB_nkl(_, _, get<1>(cta_coord_mnkl), _, get<3>(cta_coord_mnkl)),
+-        gSFB_k_compact.stride());                                                       // (BLK_N_CPT, BLK_K_CPT, k_cpt)
++          layout_SFA, layout_SFB,
++          packed_SFA, packed_SFB,
++          rows_SFA, rows_SFB] = load_inputs;
+ 
+     Tensor sSFA_compact = filter_zeros(sSFA);                                               // (BLK_M_CPT, BLK_K_CPT, P)
+     Tensor sSFB_compact = filter_zeros(sSFB);                                               // (BLK_N_CPT, BLK_K_CPT, P)
+ 
+-    ThrCopy thr_scale_copy_a = scale_copy_a.get_slice(threadIdx.x % size(scale_copy_a));
+-    ThrCopy thr_scale_copy_b = scale_copy_b.get_slice(threadIdx.x % size(scale_copy_b));
+-
+-    Tensor tSFAgSFA_k_compact = thr_scale_copy_a.partition_S(gSFA_k_compact);                  // (CPY, BLK_M, BLK_K, k)
+-    Tensor tSFAIdentSFA_k_compact = thr_scale_copy_a.partition_S(identSFA_k_compact);          // (CPY, BLK_M, BLK_K, k)
+-
+-    Tensor tSFAsSFA_compact = thr_scale_copy_a.partition_D(sSFA_compact);
+-
+-    Tensor tSFBgSFB_k_compact = thr_scale_copy_b.partition_S(gSFB_k_compact);                  // (CPY, BLK_N, BLK_K, k)
+-    Tensor tSFBIdentSFB_k_compact = thr_scale_copy_b.partition_S(identSFB_k_compact);          // (CPY, BLK_N, BLK_K, k)
+-    Tensor tSFBsSFB_compact = thr_scale_copy_b.partition_D(sSFB_compact);
+-
+-    Tensor thr_tile_pSFA = make_fragment_like<bool>(tSFAgSFA_k_compact(_0{},_,_,_0{}));
+-    Tensor thr_tile_pSFB = make_fragment_like<bool>(tSFBgSFB_k_compact(_0{},_,_,_0{}));
++    static_assert(ScaleGranularityM == 1);
++    static_assert(ScaleGranularityN == 1);
++    static_assert(ScaleGranularityK == 128);
++    static_assert(size<2>(CtaShape_MNK{}) == 128);
++    static_assert(ScaleKsPerTile == 1);
+ 
+     // Issue the loads
+     CUTLASS_PRAGMA_NO_UNROLL
+@@ -948,25 +947,35 @@
+       // LOCK pipe_producer_state for _writing_
+       mainloop_sf_pipeline.producer_acquire(mainloop_sf_pipe_producer_state);
+ 
++      int const lane = static_cast<int>(threadIdx.x) & 31;
++      int const stage = mainloop_sf_pipe_producer_state.index();
++      int const k128 = static_cast<int>(*k_tile_iter);
++      int const word_column = k128 >> 2;
++      int const byte_shift = (k128 & 3) * 8;
++      int const cta_m_base =
++          static_cast<int>(get<0>(cta_coord_mnkl)) * size<0>(CtaShape_MNK{});
++      int const cta_n_base =
++          static_cast<int>(get<1>(cta_coord_mnkl)) * size<1>(CtaShape_MNK{});
++
+       CUTLASS_PRAGMA_UNROLL
+-      for (int i = 0; i < size(thr_tile_pSFA); ++i) {
+-        Tensor tSFAIdentSFA_compact = tSFAIdentSFA_k_compact(_0{},_,_,*k_tile_iter);
+-        thr_tile_pSFA(i) = elem_less(tSFAIdentSFA_compact(i),
+-            shape(filter_zeros(layout_SFA))) && threadIdx.x % 32 < size(scale_copy_a);
++      for (int i = lane; i < ScaleMsPerCta; i += 32) {
++        uint32_t const packed =
++            packed_SFA[(cta_m_base + i) + rows_SFA * word_column];
++        uint32_t const exponent =
++            ((packed >> byte_shift) & 0xffu) << 23;
++        sSFA_compact(i, 0, stage) = __uint_as_float(exponent);
+       }
+ 
+       CUTLASS_PRAGMA_UNROLL
+-      for (int i = 0; i < size(thr_tile_pSFB); ++i) {
+-        Tensor tSFBIdentSFB_compact = tSFBIdentSFB_k_compact(_0{},_,_,*k_tile_iter);
+-        thr_tile_pSFB(i) = elem_less(tSFBIdentSFB_compact(i),
+-            shape(filter_zeros(layout_SFB))) && threadIdx.x % 32 < size(scale_copy_b);
++      for (int i = lane; i < ScaleNsPerCta; i += 32) {
++        uint32_t const packed =
++            packed_SFB[(cta_n_base + i) + rows_SFB * word_column];
++        uint32_t const exponent =
++            ((packed >> byte_shift) & 0xffu) << 23;
++        sSFB_compact(i, 0, stage) = __uint_as_float(exponent);
+       }
+ 
+-      copy_if(scale_copy_a, thr_tile_pSFA, tSFAgSFA_k_compact(_,_,_,*k_tile_iter),
+-          tSFAsSFA_compact(_,_,_,mainloop_sf_pipe_producer_state.index()));
+-      copy_if(scale_copy_b, thr_tile_pSFB, tSFBgSFB_k_compact(_,_,_,*k_tile_iter),
+-          tSFBsSFB_compact(_,_,_,mainloop_sf_pipe_producer_state.index()));
+-      mainloop_sf_pipeline.producer_commit(mainloop_sf_pipe_producer_state, cutlass::arch::cpasync_barrier_arrive_noinc);
++      mainloop_sf_pipeline.producer_commit(mainloop_sf_pipe_producer_state);
+ 
+       __syncwarp();
+ 

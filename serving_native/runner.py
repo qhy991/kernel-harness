@@ -18,7 +18,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
@@ -231,6 +231,7 @@ class Runtime:
         self._deepep_buffer_facade = None
         self._normal_dispatch_config = None
         self._normal_combine_config = None
+        self._model_parallel_initialized = False
         self.accounting = CallAccounting()
         self._inside_candidate = False
         self._candidate_reference_calls = 0
@@ -239,12 +240,38 @@ class Runtime:
             raise RuntimeError("serving-native workloads require CUDA")
         torch.cuda.set_device(self.local_rank)
         self.device = torch.device("cuda", self.local_rank)
+        if workload.name in {
+            "linear_attn_o_prefill_m4096",
+            "linear_attn_o_apply_prefill_m4096",
+            "linear_attn_o_rowparallel_prefill_m4096",
+        }:
+            self._apply_task05_production_deep_gemm_policy()
 
         if workload.distributed:
             self._init_distributed()
+        elif workload.family == "fp8_row_parallel_region":
+            self._init_rank_local_parallel()
         elif self.world_size != 1:
             raise RuntimeError(
                 f"local task {workload.name} must not run inside WORLD_SIZE={self.world_size}"
+            )
+
+    def _apply_task05_production_deep_gemm_policy(self) -> None:
+        """Run the same PDL/config hook used by a production TP worker."""
+        import deep_gemm
+        from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
+            update_deep_gemm_config,
+        )
+
+        update_deep_gemm_config(
+            self.local_rank,
+            SimpleNamespace(chunked_prefill_size=4096, base_gpu_id=self.local_rank),
+        )
+        self.deep_gemm_pdl = bool(deep_gemm.get_pdl())
+        self.deep_gemm_num_sms = int(deep_gemm.get_num_sms())
+        if not self.deep_gemm_pdl or self.deep_gemm_num_sms != 148:
+            raise RuntimeError(
+                "Task 05 requires production PDL and the physical 148-SM policy"
             )
 
     def _init_distributed(self) -> None:
@@ -284,16 +311,52 @@ class Runtime:
         )
         self.device_group = coordinator.device_group
         self.torch.distributed.barrier(group=self.device_group)
+        self._model_parallel_initialized = True
+
+    def _init_rank_local_parallel(self) -> None:
+        """Initialize the real TP=1 RowParallelLinear runtime outside timing."""
+        if self.world_size != 1:
+            raise RuntimeError(
+                f"local task {self.workload.name} requires WORLD_SIZE=1"
+            )
+
+        from sglang.srt.distributed import init_distributed_environment
+        from sglang.srt.distributed.parallel_state import (
+            get_tp_group,
+            initialize_model_parallel,
+        )
+
+        probe = socket.socket()
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+        probe.close()
+        init_distributed_environment(
+            world_size=1,
+            rank=0,
+            local_rank=self.local_rank,
+            distributed_init_method=f"tcp://127.0.0.1:{port}",
+            backend="nccl",
+        )
+        initialize_model_parallel(
+            tensor_model_parallel_size=1,
+            expert_model_parallel_size=1,
+            attention_data_parallel_size=1,
+        )
+        self.tp_group = get_tp_group()
+        self.device_group = self.tp_group.device_group
+        self._model_parallel_initialized = True
 
     def close(self) -> None:
-        if self.workload.distributed and self.torch.distributed.is_initialized():
-            self.torch.distributed.barrier(group=self.device_group)
+        if self._model_parallel_initialized and self.torch.distributed.is_initialized():
+            if self.workload.distributed:
+                self.torch.distributed.barrier(group=self.device_group)
             try:
                 from sglang.srt.distributed.parallel_state import destroy_model_parallel
 
                 destroy_model_parallel()
             finally:
                 self.torch.distributed.destroy_process_group()
+                self._model_parallel_initialized = False
 
     def _generator(self, offset: int = 0):
         generator = self.torch.Generator(device=self.device)
@@ -304,6 +367,10 @@ class Runtime:
         family = self.workload.family
         if family == "packed_fp8_gemm":
             return self._build_packed_fp8_gemm()
+        if family == "fp8_linear_apply":
+            return self._build_fp8_linear_apply()
+        if family == "fp8_row_parallel_region":
+            return self._build_fp8_row_parallel_region()
         if family == "bf16_linear":
             return self._build_bf16_linear()
         if family == "moe_grouped_masked":
@@ -356,6 +423,120 @@ class Runtime:
             "weight_scale": weight_scale,
             "block_size": [128, 128],
         }
+
+    def _build_attn_o_caller_and_weights(self) -> dict[str, Any]:
+        """Build the exact shared BF16 caller and packed checkpoint tensors."""
+        import deep_gemm
+        from sglang.srt.layers.quantization.fp8_utils import transform_scale_ue8m0
+
+        p = self.workload.params
+        m, n, k = p["m"], p["n"], p["k"]
+        x = self.torch.randn(
+            (m, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(21),
+        )
+        weight_bf16 = self.torch.randn(
+            (n, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(22),
+        )
+        weight_fp8, weight_scale_blocks = deep_gemm.utils.math.per_block_cast_to_fp8(
+            weight_bf16,
+            use_ue8m0=True,
+            gran_k=128,
+        )
+        weight_scale = transform_scale_ue8m0(weight_scale_blocks, mn=n)
+        del weight_bf16, weight_scale_blocks
+        if (
+            weight_fp8.dtype != self.torch.float8_e4m3fn
+            or tuple(weight_fp8.shape) != (6144, 16384)
+            or tuple(weight_fp8.stride()) != (16384, 1)
+            or weight_scale.dtype != self.torch.int32
+            or tuple(weight_scale.shape) != (6144, 32)
+            or tuple(weight_scale.stride()) != (1, 6144)
+        ):
+            raise RuntimeError(
+                "exact attention O task requires FP8 weights and packed UE8M0 scales"
+            )
+        return {
+            "x": x,
+            "weight_fp8": weight_fp8,
+            "weight_scale": weight_scale,
+        }
+
+    def _build_fp8_linear_apply(self) -> dict[str, Any]:
+        """Build the exact BF16 -> quantizer -> Fp8LinearMethod.apply boundary."""
+        from sglang.srt.layers.quantization.fp8 import Fp8Config, Fp8LinearMethod
+
+        tensors = self._build_attn_o_caller_and_weights()
+        config = Fp8Config(
+            is_checkpoint_fp8_serialized=True,
+            activation_scheme="dynamic",
+            weight_block_size=[128, 128],
+        )
+        common = {
+            "weight": tensors["weight_fp8"],
+            "weight_scale_inv": tensors["weight_scale"],
+            "prefix": "model.layers.0.self_attn.o_proj",
+            "input_size_per_partition": 16384,
+        }
+        tensors["stock_layer"] = SimpleNamespace(
+            **common,
+            quant_method=Fp8LinearMethod(config),
+        )
+        tensors["candidate_layer"] = SimpleNamespace(
+            **common,
+            quant_method=Fp8LinearMethod(config),
+        )
+        return tensors
+
+    def _build_fp8_row_parallel_region(self) -> dict[str, Any]:
+        """Build the reached real RowParallelLinear containing boundary."""
+        from sglang.srt.layers.linear import RowParallelLinear
+        from sglang.srt.layers.quantization.fp8 import Fp8Config
+
+        if not self._model_parallel_initialized:
+            raise RuntimeError("rank-local model parallel was not initialized")
+        tensors = self._build_attn_o_caller_and_weights()
+        config = Fp8Config(
+            is_checkpoint_fp8_serialized=True,
+            activation_scheme="dynamic",
+            weight_block_size=[128, 128],
+        )
+        layers = []
+        for _ in range(2):
+            with self.torch.device(self.device):
+                layer = RowParallelLinear(
+                    input_size=16384,
+                    output_size=6144,
+                    bias=False,
+                    input_is_parallel=True,
+                    skip_bias_add=False,
+                    params_dtype=self.torch.bfloat16,
+                    reduce_results=False,
+                    quant_config=config,
+                    prefix="model.layers.0.self_attn.o_proj",
+                    tp_rank=0,
+                    tp_size=1,
+                    use_presharded_weights=False,
+                    use_dp_attention_reduce=False,
+                )
+            layers.append(layer)
+
+        shared_weight = self.torch.nn.Parameter(
+            tensors["weight_fp8"], requires_grad=False
+        )
+        shared_scale = self.torch.nn.Parameter(
+            tensors["weight_scale"], requires_grad=False
+        )
+        for layer in layers:
+            layer.weight = shared_weight
+            layer.weight_scale_inv = shared_scale
+        tensors["stock_layer"], tensors["candidate_layer"] = layers
+        return tensors
 
     def _build_bf16_linear(self) -> dict[str, Any]:
         p = self.workload.params
@@ -682,6 +863,14 @@ class Runtime:
                 self.torch.bfloat16,
             )
             return TaskResult(out)
+        if family == "fp8_linear_apply":
+            layer = inputs["stock_layer"]
+            return TaskResult(layer.quant_method.apply(layer, inputs["x"]))
+        if family == "fp8_row_parallel_region":
+            output, output_bias = inputs["stock_layer"](inputs["x"])
+            if output_bias is not None:
+                raise RuntimeError("bias-free attention O region returned a bias")
+            return TaskResult(output)
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
         if family == "moe_grouped_masked":
@@ -1023,6 +1212,27 @@ def _candidate_result(
     return value if isinstance(value, TaskResult) else TaskResult(value)
 
 
+def _prepare_candidate(
+    module: ModuleType,
+    inputs: dict[str, Any],
+    runtime: Runtime,
+) -> None:
+    """Apply an optional candidate-local binding outside every timed region."""
+    prepare = getattr(module, "prepare", None)
+    if prepare is None:
+        return
+    if not callable(prepare):
+        raise TypeError("candidate prepare must be callable")
+    before = runtime._candidate_reference_calls
+    runtime._inside_candidate = True
+    try:
+        prepare(inputs, runtime)
+    finally:
+        runtime._inside_candidate = False
+    if runtime._candidate_reference_calls != before:
+        raise RuntimeError("candidate prepare must not delegate to the reference")
+
+
 def _correctness_snapshot(
     runtime: Runtime,
     inputs: dict[str, Any],
@@ -1294,11 +1504,21 @@ def _validate_graph_replicas(
     reference_snapshot: TaskResult,
     replicas: list[GraphReplica],
 ) -> None:
-    if runtime.workload.family != "packed_fp8_gemm":
+    supported_families = {
+        "packed_fp8_gemm",
+        "fp8_linear_apply",
+        "fp8_row_parallel_region",
+    }
+    if runtime.workload.family not in supported_families:
         raise RuntimeError(
-            "schema-v2 graph validation currently supports packed_fp8_gemm only"
+            "schema-v2 graph validation currently supports only the exact "
+            "packed FP8 leaf/apply/RowParallelLinear boundaries"
         )
-    mutation_target = inputs["x_fp8"]
+    mutation_target = (
+        inputs["x_fp8"]
+        if runtime.workload.family == "packed_fp8_gemm"
+        else inputs["x"]
+    )
     original = mutation_target.clone()
     runtime.accounting.phase = "graph_validation"
     mutation_target.zero_()
@@ -1617,6 +1837,12 @@ def run_task(args: argparse.Namespace) -> int:
             inputs,
             eager_reference_fn,
         )
+        # Let stock perform any one-time runtime/JIT initialization before the
+        # candidate binds its independent implementation. This ordering is
+        # outside timing and keeps dual-version compiler/cache state isolated.
+        runtime.accounting.phase = "candidate_prepare"
+        _prepare_candidate(candidate_module, inputs, runtime)
+        runtime.accounting.phase = "pre_timing_correctness"
         candidate_snapshot = _correctness_snapshot(
             runtime,
             inputs,
@@ -1726,6 +1952,7 @@ def run_task(args: argparse.Namespace) -> int:
 
         runtime.accounting.phase = "fresh_inputs_correctness"
         fresh_inputs = runtime.build_inputs()
+        _prepare_candidate(candidate_module, fresh_inputs, runtime)
         fresh_reference = _correctness_snapshot(
             runtime,
             fresh_inputs,

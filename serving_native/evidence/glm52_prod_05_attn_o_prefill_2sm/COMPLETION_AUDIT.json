@@ -1,0 +1,110 @@
+{
+  "schema": "glm52-task05-completion-audit-v1",
+  "task": "05_attn_o_prefill",
+  "date": "2026-07-29",
+  "terminal_disposition": "no-replacement",
+  "checks": [
+    {
+      "requirement": "Read Task 05, V2 common rules, environment audit, older production contract, Task 00, Task 27, and every named Goal 13 artifact before source changes",
+      "status": "pass",
+      "evidence": "PRIOR_EVIDENCE_AUDIT.md"
+    },
+    {
+      "requirement": "Do not repeat compiled_dims NK/MNK, PDL-off, global SM count, 148-to-144, or six-to-five-stage historical negatives",
+      "status": "pass",
+      "evidence": "PRIOR_EVIDENCE_AUDIT.md and ATTEMPT_LEDGER.md"
+    },
+    {
+      "requirement": "Prove current runtime reachability and exact o_proj identity",
+      "status": "pass",
+      "evidence": "artifacts/runtime/current_runtime_reachability.json"
+    },
+    {
+      "requirement": "Prove eager/PCG/BCG mode",
+      "status": "pass",
+      "evidence": "artifacts/runtime/current_mode_resolution.json; normal and DP8 prefill are eager, explicit breakable graph is diagnostic"
+    },
+    {
+      "requirement": "Prove ABI, stream, row-parallel topology, allocation, fallback, and stock binary identity",
+      "status": "pass",
+      "evidence": "artifacts/runtime, artifacts/stock_runtime_binary, SOURCE.md"
+    },
+    {
+      "requirement": "Two no-edit same-source stock reproductions",
+      "status": "pass",
+      "evidence": "identical generated source, byte-identical executable SASS, identical resources and configuration in artifacts/current_source_stock"
+    },
+    {
+      "requirement": "Stock identity controls at leaf, apply, and containing RowParallel eager boundaries",
+      "status": "pass",
+      "evidence": "artifacts/a0/eager_identity_four_estimators.json"
+    },
+    {
+      "requirement": "Graph semantic liveness at leaf, apply, and containing boundaries",
+      "status": "pass",
+      "evidence": "six strict A0 graph captures/replays; production graph performance correctly classified diagnostic"
+    },
+    {
+      "requirement": "One evidence-chosen DeepGEMM source mechanism and at most two eligible refinements",
+      "status": "concluded-non-win",
+      "evidence": "M256 statically illegal; local146 full leaf minima 0.980459, 0.993494, 0.986920; zero A2 slots eligible"
+    },
+    {
+      "requirement": "Mandatory genuine CUTLASS 4.2.1 software-blockwise packed-scale two-SM direct and transpose-equivalent tiles",
+      "status": "concluded-non-win",
+      "evidence": "three correct B1 variants with eager minima 0.204535, 0.210688, 0.312185; zero B2 slots eligible"
+    },
+    {
+      "requirement": "Prove tcgen05 group-2, UTCQMMA.2CTA, actual two-CTA cluster, two-SM TMEM, and no helper",
+      "status": "pass",
+      "evidence": "PTX, SASS, ELF/resources, compile probes, and graph launch records for every retained two-SM candidate"
+    },
+    {
+      "requirement": "No scale transforms, transpose/copy/workspace adapters, allocations, global state, or faster wrapper",
+      "status": "pass",
+      "evidence": "CUTLASS mechanism/source audit, zero workspace, one kernel node, existing output buffer; DeepGEMM overlay fail-closed"
+    },
+    {
+      "requirement": "Preserve quantizer, output storage, attention O-projection, row-parallel behavior, streams, graph nodes, and non-target kernels",
+      "status": "pass",
+      "evidence": "runtime reachability, A0/apply/region controls, graph traces, and no SGLang runtime diff"
+    },
+    {
+      "requirement": "Same-process, pooled/order-balanced/AB/BA 1.03 gates",
+      "status": "concluded-non-win",
+      "evidence": "all retained results strict-valid; every actual candidate fails the first required leaf gate and therefore cannot advance"
+    },
+    {
+      "requirement": "Invoke NCU only for a concrete profiler question",
+      "status": "not-eligible",
+      "evidence": "no route entered the refinement window after static binary/resource and leaf evidence"
+    },
+    {
+      "requirement": "Exact external TP8/DP8/EP8 checkpoint commands",
+      "status": "pass-not-pending",
+      "evidence": "EXTERNAL_ACCEPTANCE.md; stock-only future diagnostic because no candidate survived locally"
+    },
+    {
+      "requirement": "Every executed CUDA command uses the scheduler wrapper and task-local caches",
+      "status": "pass",
+      "evidence": "SOURCE.md and retained environment/cache manifests"
+    },
+    {
+      "requirement": "Append-only knowledge entry and full evidence package",
+      "status": "pass",
+      "evidence": "glm52--o_proj_prefill--b200--20260729a.json, RESULT_AUDIT.json, and SHA256SUMS"
+    },
+    {
+      "requirement": "Production default off and no push",
+      "status": "pass",
+      "evidence": "SGLang is documentation-only; no candidate installed; local branches only"
+    }
+  ],
+  "summary": {
+    "required_local_candidate_passes": 0,
+    "external_acceptance_candidate": false,
+    "production_win": false,
+    "production_default": "stock",
+    "safe_remaining_experiment": false
+  }
+}

@@ -1,0 +1,104 @@
+CUDA_VISIBLE_DEVICES=0
+0, GPU-30b619de-87f2-1862-0d07-a595da8fe417, NVIDIA B200, 10.0, 183359 MiB, 610.43.02
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+NVIDIA (R) Nsight Compute Command Line Profiler
+Copyright (c) 2018-2026 NVIDIA Corporation
+Version 2026.1.1.0 (build 37634170) (public-release)
+NVIDIA Nsight Systems version 2025.6.3.541-256337736014v0
+bash: line 10: cmake: command not found
+1.11.1
+{
+  "cache_env": {
+    "CUDA_CACHE_PATH": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/stock_repro_b/cuda",
+    "CUDA_VISIBLE_DEVICES": "0",
+    "DG_JIT_CACHE_DIR": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/stock_repro_b/deepgemm",
+    "SGLANG_DG_CACHE_DIR": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/stock_repro_b/sglang_deepgemm",
+    "TORCH_EXTENSIONS_DIR": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/stock_repro_b/torch_extensions",
+    "TRITON_CACHE_DIR": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/stock_repro_b/triton",
+    "XDG_CACHE_HOME": "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/stock_repro_b/xdg"
+  },
+  "current_device": 0,
+  "current_stream": 0,
+  "default_stream": 0,
+  "device": {
+    "major": 10,
+    "minor": 0,
+    "name": "NVIDIA B200",
+    "sms": 148,
+    "total_memory": 191490555904,
+    "uuid": "30b619de-87f2-1862-0d07-a595da8fe417"
+  },
+  "executable": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/.venv/bin/python",
+  "files": {
+    "deep_gemm": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/.venv/lib/python3.12/site-packages/deep_gemm/__init__.py",
+      "sha256": "243eeaa71fa65cecaddd7298245438cb371ca765d7bf914a9427e132be8d5f26",
+      "shared_objects": [
+        {
+          "path": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/deep_gemm/_C.so",
+          "sha256": "0901459aa5687df50b030f1516d1de38afb24ed920d060583d932fb465f70a07"
+        }
+      ]
+    },
+    "sgl_kernel": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/.venv/lib/python3.12/site-packages/sgl_kernel/__init__.py",
+      "sha256": "82119a6bef1cae7195162b580a1c4e28075bc32ba125345470c291d46a04cc54",
+      "shared_objects": [
+        {
+          "path": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/flash_ops.abi3.so",
+          "sha256": "f579d97c3489e0513156879079165d29860b98f47b3470529a3bfe26a9b2acaf"
+        },
+        {
+          "path": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/flashmla_ops.abi3.so",
+          "sha256": "d8d97150bd86381c73406603cb7d6b682767535e0526053f04e3acefadb13316"
+        },
+        {
+          "path": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/sm100/common_ops.abi3.so",
+          "sha256": "d4aa37b79437590e65e5fac2ac60498f42454ccbe3e2981027712f819b490332"
+        },
+        {
+          "path": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/sm90/common_ops.abi3.so",
+          "sha256": "edd836c085a340e22519b2233f6ae82a119d9374a2845e554f09bccf0504001c"
+        },
+        {
+          "path": "/mnt/OS-oKqEXySb/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/sgl_kernel/spatial_ops.abi3.so",
+          "sha256": "035217172f10d5ae9b72f2950d77bcd92a39313d376b01943d1e8cefe5c77d53"
+        }
+      ]
+    },
+    "sglang": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/sglang/python/sglang/__init__.py",
+      "sha256": "ffda05a78218ed47a7fad82a86c8a1068ac6549cb0ddecf9959fe8752034b9c8",
+      "shared_objects": []
+    }
+  },
+  "import_errors": [
+    {
+      "error": "ModuleNotFoundError(\"No module named 'deep_gemm.jit'\")",
+      "import_error": "deep_gemm.jit"
+    },
+    {
+      "error": "ModuleNotFoundError(\"No module named 'deep_gemm.jit'\")",
+      "import_error": "deep_gemm.jit.runtime"
+    }
+  ],
+  "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "python": "3.12.13 | packaged by Anaconda, Inc. | (main, Jul  9 2026, 14:38:16) [GCC 14.3.0]",
+  "torch": "2.11.0+cu130",
+  "torch_cuda": "13.0",
+  "versions": {
+    "nvidia-cutlass-dsl": "4.5.2",
+    "sglang": "0.5.15",
+    "torch": "2.11.0"
+  }
+}
+a648060c502f2ebcdb2126af7ed6f33e49a46cc3
+0a723222cf653758dcf5ad677453b226f1981444
+gateway-v0.3.1-6440-g0a723222c
+0a723222cf653758dcf5ad677453b226f1981444
+56da45c56d15a551165a11d8f73e357b7a84510120ee75b59d1d6434e3cbe2cf  /home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/sglang/third_party/DeepGEMM-GLM52/csrc/jit_kernels/heuristics/sm100.hpp
+ddb9540b67ab79df2f12e0490610332d2659841d8cf858986d4199e3a5fb67cd  /home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/cutlass/include/cutlass/gemm/collective/sm100_mma_warpspecialized_blockwise_scaling.hpp

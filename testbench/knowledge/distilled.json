@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -305,6 +305,101 @@
         "The swizzled DSV4 kernel requires a different scale tensor layout and rejected the task buffer with a TensorMatcher stride/size error."
       ],
       "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "compute::deepgemm-local-useful-cluster",
+      "bottleneck": "compute",
+      "technique": "deepgemm-local-useful-cluster",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Attention O Projection"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The correct candidate preserved 42 registers, zero spills, two-SM code generation, and graph liveness, but its three full eager series had minimum estimators 0.9804588407, 0.9934942650, and 0.9869200081."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "compute::deepgemm-adjacent-m256-tile",
+      "bottleneck": "compute",
+      "technique": "deepgemm-adjacent-m256-tile",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Attention O Projection"
+      ],
+      "outcomes": [
+        "error"
+      ],
+      "whys": [
+        "Compilation proved the tile illegal because its aligned tensor-memory demand was 524 columns, exceeding the architectural 512-column limit."
+      ],
+      "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "compute::cutlass-two-sm-transpose-equivalent",
+      "bottleneck": "compute",
+      "technique": "cutlass-two-sm-transpose-equivalent",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Attention O Projection"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The transpose-equivalent tile reduced spills to 16 store and 4 load bytes but still reached only a 0.3121848464 minimum eager estimator, far outside the 10-percent refinement window."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "compute::cutlass-two-sm-direct-packed-scale",
+      "bottleneck": "compute",
+      "technique": "cutlass-two-sm-direct-packed-scale",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Attention O Projection"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Both variants passed six adversarial cases and proved two-CTA TMEM, TMA, CLC, UTCQMMA.2CTA, actual 2x1x1 graph clusters, and one-node launches, but their minimum eager estimators were only 0.2045351770 and 0.2106879347."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "compute::current-source-stock-reproduction",
+      "bottleneck": "compute",
+      "technique": "current-source-stock-reproduction",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Attention O Projection"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Both no-edit builds reproduced the selected stock source, SASS, resources, and valid non-win timing controls, leaving no source-identity discrepancy to exploit."
+      ],
+      "suggested_owner": "doc|reviewer",
       "promoted": false,
       "recurring": false
     }

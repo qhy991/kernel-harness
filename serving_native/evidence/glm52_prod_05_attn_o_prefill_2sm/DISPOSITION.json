@@ -1,0 +1,31 @@
+{
+  "schema": "glm52-task05-disposition-v1",
+  "task": "05_attn_o_prefill",
+  "date": "2026-07-29",
+  "bucket": {
+    "m": 4096,
+    "n": 6144,
+    "k": 16384,
+    "caller_dtype": "bfloat16",
+    "activation_dtype": "float8_e4m3fn",
+    "weight_dtype": "float8_e4m3fn",
+    "scale_dtype": "int32_packed_ue8m0_k128",
+    "output_dtype": "bfloat16"
+  },
+  "disposition": "no-replacement",
+  "production_default": "stock",
+  "candidate_installed": false,
+  "candidate_feature_flag_added": false,
+  "sglang_runtime_changed": false,
+  "reasons": [
+    "The DeepGEMM M256 tile is compile-ineligible because its aligned TMEM demand is 524 columns, above the 512-column limit.",
+    "The exact-call 146-CTA useful-cluster candidate fails the 1.03 leaf gate in all three full 3x10 series.",
+    "All three mandatory genuine CUTLASS 4.2.1 two-SM packed-scale candidates are more than 10 percent slower than stock at the first eligible leaf screen.",
+    "No route enters the profiler-justified refinement window, so no A2 or B2 candidate exists."
+  ],
+  "ncu_invoked_for_current_routes": false,
+  "ncu_reason": "No surviving route posed a concrete profiler question after final binary, resource, topology, and first-screen evidence.",
+  "rollback": "No-op: retain the unmodified SGLang stock path.",
+  "external_acceptance_pending": false
+}
+

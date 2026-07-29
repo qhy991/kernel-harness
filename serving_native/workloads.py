@@ -51,7 +51,35 @@ WORKLOADS: dict[str, Workload] = {
             "DP8 attention O projection at the balanced local prefill bucket; "
             "packed int32 UE8M0 activation and weight scales."
         ),
-        ("eager",),
+        ("eager", "cuda_graph"),
+    ),
+    "linear_attn_o_apply_prefill_m4096": Workload(
+        "linear_attn_o_apply_prefill_m4096",
+        "fp8_linear_apply",
+        "prefill",
+        1,
+        "sglang.srt.layers.quantization.fp8.Fp8LinearMethod.apply",
+        dict(m=4096, n=6144, k=16384),
+        (
+            "Exact GLM-5.2 attention O apply boundary: BF16 caller input, "
+            "unchanged group-128 dynamic FP8 quantization, packed int32 UE8M0 "
+            "scales, and BF16 O-projection output."
+        ),
+        ("eager", "cuda_graph"),
+    ),
+    "linear_attn_o_rowparallel_prefill_m4096": Workload(
+        "linear_attn_o_rowparallel_prefill_m4096",
+        "fp8_row_parallel_region",
+        "prefill",
+        1,
+        "sglang.srt.layers.linear.RowParallelLinear.forward",
+        dict(m=4096, n=6144, k=16384),
+        (
+            "Reached rank-local attention O RowParallelLinear containing region "
+            "with input_is_parallel=True, attention TP=1, reduce_results=False, "
+            "no bias, and the unchanged Fp8LinearMethod.apply boundary."
+        ),
+        ("eager", "cuda_graph"),
     ),
     "dp_allgather_prefill": Workload(
         "dp_allgather_prefill",

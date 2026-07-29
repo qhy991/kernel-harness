@@ -1,0 +1,42 @@
+allocated physical GPU 0 (GPU-30b619de-87f2-1862-0d07-a595da8fe417) as logical GPU 0 for one locked command
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=240, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=120, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=208684, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=124, num_cycles=0)
+GemmDesc(gemm_type=0, kernel_type=0, m=4096, n=6144, k=16384, num_groups=1, major_a=0, major_b=0, mma_kind=1, a_dtype=Float8_e4m3fn, b_dtype=Float8_e4m3fn, cd_dtype=BFloat16, with_accumulation=0, num_sms=148, tc_util=100, compiled_dims=, ensure_zero_padding=1, expected_m=0, expected_n=0, expected_k=0, expected_num_groups=0): GemmConfig(layout=Layout(swap_ab=1, block_m=256, block_n=128, block_k=128, cluster_m=1, cluster_n=2), storage_config=StorageConfig(load_block_m=128, load_block_n=128, store_block_m=16, store_block_n=128, swizzle_a_mode=128, swizzle_b_mode=128, swizzle_cd_mode=128), pipeline_config=PipelineConfig(smem_size=214828, num_stages=6), launch_config=LaunchConfig(num_sms=148, num_sms_per_cluster=2, num_threads=256, num_tma_threads=32, num_math_threads=128, num_non_epilogue_threads=128, num_epilogue_threads=128)), LayoutInfo(num_waves=6, last_wave_util=28, num_cycles=0)
+NVCC compilation failed: /home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/a1_tile_m256/DeepGEMM-v0.1.4/overlays/731e7c7a97d269e4b9f482ea18d0e709a948f293-task05-m256/site/deep_gemm_experimental/include/deep_gemm/common/utils.cuh(69): error: static assertion failed with "Too many tensor memory columns"
+      static_assert(kNumCols <= 512, "Too many tensor memory columns");
+      ^
+          detected during:
+            instantiation of "uint32_t deep_gemm::utils::get_num_aligned_tmem_cols<kNumCols>() [with kNumCols=524U]" at line 100 of /home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/a1_tile_m256/DeepGEMM-v0.1.4/overlays/731e7c7a97d269e4b9f482ea18d0e709a948f293-task05-m256/site/deep_gemm_experimental/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh
+            instantiation of "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<kMajorA,kMajorB,kGranKA,kGranKB,kKAlignment,SHAPE_M,SHAPE_N,SHAPE_K,BLOCK_M,BLOCK_N,BLOCK_K,kNumGroups,kSwizzleAMode,kSwizzleBMode,kSwizzleCDMode,kNumStages,kNumNonEpilogueThreads,kNumEpilogueThreads,kNumMulticast,kIsMulticastOnA,kNumSMs,kSwapAB,kEnsureZeroPadding,kGemmType,kWithAccumulation,a_dtype_t,b_dtype_t,cd_dtype_t,epilogue_type_t>(int *, uint32_t, uint32_t, uint32_t, cute::TmaDescriptor, cute::TmaDescriptor, cute::TmaDescriptor, cute::TmaDescriptor, cute::TmaDescriptor) [with kMajorA=cute::UMMA::Major::K, kMajorB=cute::UMMA::Major::K, kGranKA=128U, kGranKB=128U, kKAlignment=128U, SHAPE_M=0U, SHAPE_N=0U, SHAPE_K=0U, BLOCK_M=256U, BLOCK_N=128U, BLOCK_K=128U, kNumGroups=1U, kSwizzleAMode=128U, kSwizzleBMode=128U, kSwizzleCDMode=128U, kNumStages=6U, kNumNonEpilogueThreads=128U, kNumEpilogueThreads=128U, kNumMulticast=2U, kIsMulticastOnA=true, kNumSMs=148U, kSwapAB=true, kEnsureZeroPadding=true, kGemmType=deep_gemm::GemmType::Normal, kWithAccumulation=false, a_dtype_t=cutlass::float_e4m3_t, b_dtype_t=cutlass::float_e4m3_t, cd_dtype_t=cutlass::bfloat16_t, epilogue_type_t=deep_gemm::epilogue::transform::EpilogueIdentity]" 
+
+1 error detected in the compilation of "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/a1_tile_m256/DeepGEMM-v0.1.4/overlays/731e7c7a97d269e4b9f482ea18d0e709a948f293-task05-m256/jit_cache/tmp/2077891-148df563-b103204c-b9e3fad2/kernel.cu".
+
+Traceback (most recent call last):
+  File "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/profile/attn-o-prefill-two-sm-20260729/harness/compile_deepgemm_target.py", line 112, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/profile/attn-o-prefill-two-sm-20260729/harness/compile_deepgemm_target.py", line 54, in main
+    candidate_result = _correctness_snapshot(
+                       ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/serving_native/runner.py", line 1243, in _correctness_snapshot
+    result = fn()
+             ^^^^
+  File "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/profile/attn-o-prefill-two-sm-20260729/harness/compile_deepgemm_target.py", line 57, in <lambda>
+    lambda: _candidate_result(module, inputs, runtime),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/serving_native/runner.py", line 1198, in _candidate_result
+    value = module.run(inputs, runtime)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/profile/attn-o-prefill-two-sm-20260729/candidates/deepgemm_overlay.py", line 237, in run
+    return _matmul(
+           ^^^^^^^^
+  File "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/profile/attn-o-prefill-two-sm-20260729/candidates/deepgemm_overlay.py", line 161, in _matmul
+    task05_deep_gemm_fp8_fp8_bf16_nt(a, a_scale, b, b_scale, out)
+  File "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1269, in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/05-attn-o-prefill/kernel-harness/profile/attn-o-prefill-two-sm-20260729/candidates/deepgemm_overlay.py", line 138, in task05_deep_gemm_fp8_fp8_bf16_nt
+    _FORK.fp8_gemm_nt(lhs, rhs, out)
+  File "/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/a1_tile_m256/DeepGEMM-v0.1.4/overlays/731e7c7a97d269e4b9f482ea18d0e709a948f293-task05-m256/site/deep_gemm_experimental/__init__.py", line 153, in fp8_fp4_gemm_nt
+    _C.fp8_fp4_gemm_nt(a_data, a_sf, b_data, b_sf, d, c, recipe, recipe_a, recipe_b, compiled_dims, disable_ue8m0_cast)
+  File "python/tvm_ffi/cython/function.pxi", line 968, in tvm_ffi.core.Function.__call__
+RuntimeError: Assertion error (/home/qinhaiyan/glm52-v2-goal-runs/cache/05-attn_o_prefill/a1_tile_m256/DeepGEMM-v0.1.4/csrc/apis/../jit_kernels/impls/../../jit/compiler.hpp:228): false and "NVCC compilation failed"
