@@ -142,6 +142,83 @@ def _add_decode_bucket(m: int) -> None:
             ),
         )
 
+    # Task 06 keeps the four required timing boundaries separate.  They share
+    # one exact standalone shared-expert identity and production packed-scale
+    # ABI; only the caller boundary differs.
+    shared_gate_up = dict(
+        m=m,
+        n=4096,
+        k=6144,
+        fused_n=2048,
+        block_size=[128, 128],
+        layer_kind="standalone_shared_expert",
+        weight_identity="glm52_shared_expert_merged_gate_up",
+        weight_order=["gate", "up"],
+        semantic_mode="standalone_gate_up_swiglu",
+        fused_shared_mode=False,
+        stream_contract="caller_current_stream",
+        overlap_contract="no_internal_overlap_arguments",
+        activation="silu",
+        activation_clamp=None,
+        activation_alpha=None,
+    )
+    for base, boundary, source_symbol, notes in (
+        (
+            "shared_gate_up_leaf_decode",
+            "prequant_gate_up_leaf",
+            "deep_gemm.fp8_gemm_nt",
+            (
+                "Task-06 B1 leaf: packed FP8 gate-up GEMM into caller-owned "
+                "BF16 [M,4096]."
+            ),
+        ),
+        (
+            "shared_gate_up_apply_decode",
+            "bf16_gate_up_apply",
+            (
+                "sglang.srt.layers.quantization.fp8_utils."
+                "deepgemm_w8a8_block_fp8_linear_with_fallback"
+            ),
+            (
+                "Task-06 B1 production apply boundary: stock BF16 caller "
+                "quantization plus packed-scale gate-up GEMM."
+            ),
+        ),
+        (
+            "shared_gate_up_swiglu_decode",
+            "prequant_gate_up_swiglu",
+            "deep_gemm.fp8_gemm_nt -> sgl_kernel.silu_and_mul",
+            (
+                "Task-06 B2 enlarged prequantized denominator: stock gate-up "
+                "GEMM plus stock SwiGLU, never GEMM alone."
+            ),
+        ),
+        (
+            "shared_expert_prefix_decode",
+            "bf16_standalone_shared_prefix",
+            (
+                "sglang.srt.layers.quantization.fp8_utils."
+                "deepgemm_w8a8_block_fp8_linear_with_fallback -> "
+                "sgl_kernel.silu_and_mul"
+            ),
+            (
+                "Task-06 standalone shared-expert BF16-caller prefix through "
+                "SwiGLU; early-dense, routed and fused-shared modes excluded."
+            ),
+        ),
+    ):
+        name = f"{base}_{suffix}"
+        WORKLOADS[name] = Workload(
+            name,
+            "shared_gate_up",
+            "decode",
+            1,
+            source_symbol,
+            dict(**shared_gate_up, boundary=boundary),
+            notes,
+            ("eager", "cuda_graph"),
+        )
+
     name = f"indexer_wk_weights_decode_{suffix}"
     WORKLOADS[name] = Workload(
         name,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import statistics
 import sys
 import tempfile
 import types
@@ -16,7 +17,7 @@ from serving_native.contract_v2 import (
     latency_summary,
     module_path_snapshot,
 )
-from serving_native.runner import _load_candidate
+from serving_native.runner import _load_candidate, _performance_estimates
 from serving_native.workloads import as_dict, get_workload
 
 HERE = Path(__file__).resolve().parent
@@ -176,6 +177,7 @@ class ContractV2AuditTest(unittest.TestCase):
             "candidate": latency_summary([1.0, 1.0]),
             "paired_speedups": [1.0, 1.0],
             "median_speedup": 1.0,
+            "performance_estimates": _performance_estimates(samples),
             "passes_3pct_gate": False,
         }
         if mode == "cuda_graph":
@@ -492,6 +494,17 @@ class ContractV2AuditTest(unittest.TestCase):
                 "completed_series": SERIES,
                 "threshold": 1.03,
                 "every_series_passes_3pct": False,
+                "series_gate_contract": (
+                    "all_four_estimates_each_series_gte_1p03_v1"
+                ),
+                "required_estimates_finite": True,
+                "performance_estimates": _performance_estimates(
+                    [
+                        sample
+                        for item in series
+                        for sample in item["raw_ordered_samples"]
+                    ]
+                ),
                 "performance_gate_passed": False,
                 "identity_control_forced_non_win": identity_control,
             },
@@ -524,7 +537,17 @@ class ContractV2AuditTest(unittest.TestCase):
             series["candidate"] = latency_summary(candidate_values)
             series["paired_speedups"] = ratios
             series["median_speedup"] = median
-            series["passes_3pct_gate"] = median >= 1.03
+            estimates = _performance_estimates(series["raw_ordered_samples"])
+            series["performance_estimates"] = estimates
+            series["passes_3pct_gate"] = all(
+                estimates[field] >= 1.03
+                for field in (
+                    "pooled_speedup",
+                    "order_balanced_speedup",
+                    "ab_median_speedup",
+                    "ba_median_speedup",
+                )
+            )
             medians.append(median)
             all_reference.extend(reference_values)
             all_candidate.extend(candidate_values)
@@ -533,6 +556,15 @@ class ContractV2AuditTest(unittest.TestCase):
         result["candidate"]["series_median_speedups"] = medians
         every = all(item["passes_3pct_gate"] for item in result["series"])
         result["aggregate"]["every_series_passes_3pct"] = every
+        all_raw_samples = [
+            sample
+            for series in result["series"]
+            for sample in series["raw_ordered_samples"]
+        ]
+        result["aggregate"]["required_estimates_finite"] = True
+        result["aggregate"]["performance_estimates"] = _performance_estimates(
+            all_raw_samples
+        )
         candidate = result["implementations"]["candidate"]
         trusted = candidate["api"] == TRUSTED_CONFIG_API
         result["aggregate"]["performance_gate_passed"] = (
@@ -813,6 +845,79 @@ class ContractV2AuditTest(unittest.TestCase):
                 result = copy.deepcopy(self.valid_eager)
                 mutate(result)
                 self.assert_invalid(result, needle)
+
+    def test_four_estimator_records_are_recomputed_fail_closed(self) -> None:
+        for scope, field, value in (
+            ("series", "ba_median_speedup", 9.0),
+            ("aggregate", "pooled_speedup", float("nan")),
+        ):
+            with self.subTest(scope=scope, field=field):
+                result = copy.deepcopy(self.valid_eager)
+                estimates = (
+                    result["series"][0]["performance_estimates"]
+                    if scope == "series"
+                    else result["aggregate"]["performance_estimates"]
+                )
+                estimates[field] = value
+                self.assert_invalid(result, field)
+
+    def test_paired_median_cannot_hide_failing_ba_stratum(self) -> None:
+        result = self._valid_fixture(
+            "eager",
+            identity_control=False,
+            candidate_api=CALLABLE_API,
+        )
+        all_reference: list[float] = []
+        all_candidate: list[float] = []
+        all_samples: list[dict] = []
+        medians: list[float] = []
+        for series in result["series"]:
+            reference_values: list[float] = []
+            candidate_values: list[float] = []
+            ratios: list[float] = []
+            for sample in series["raw_ordered_samples"]:
+                if sample["implementation"] == "reference":
+                    sample["latency_ms"] = 1.0
+                    reference_values.append(1.0)
+                else:
+                    ratio = 1.10 if sample["order"] == "AB" else 1.00
+                    sample["latency_ms"] = 1.0 / ratio
+                    candidate_values.append(sample["latency_ms"])
+            for offset in range(0, len(series["raw_ordered_samples"]), 2):
+                pair = series["raw_ordered_samples"][offset : offset + 2]
+                values = {
+                    sample["implementation"]: sample["latency_ms"]
+                    for sample in pair
+                }
+                ratios.append(values["reference"] / values["candidate"])
+            estimates = _performance_estimates(series["raw_ordered_samples"])
+            self.assertGreaterEqual(statistics.median(ratios), 1.03)
+            self.assertGreaterEqual(estimates["pooled_speedup"], 1.03)
+            self.assertGreaterEqual(estimates["order_balanced_speedup"], 1.03)
+            self.assertGreaterEqual(estimates["ab_median_speedup"], 1.03)
+            self.assertLess(estimates["ba_median_speedup"], 1.03)
+            series["reference"] = latency_summary(reference_values)
+            series["candidate"] = latency_summary(candidate_values)
+            series["paired_speedups"] = ratios
+            series["median_speedup"] = statistics.median(ratios)
+            series["performance_estimates"] = estimates
+            series["passes_3pct_gate"] = False
+            medians.append(series["median_speedup"])
+            all_reference.extend(reference_values)
+            all_candidate.extend(candidate_values)
+            all_samples.extend(series["raw_ordered_samples"])
+        result["reference"] = latency_summary(all_reference)
+        result["candidate"].update(latency_summary(all_candidate))
+        result["candidate"]["series_median_speedups"] = medians
+        result["aggregate"]["every_series_passes_3pct"] = False
+        result["aggregate"]["required_estimates_finite"] = True
+        result["aggregate"]["performance_estimates"] = _performance_estimates(
+            all_samples
+        )
+        result["aggregate"]["performance_gate_passed"] = False
+        report = audit_document(result, verify_files=True)
+        self.assertTrue(report["valid"], report)
+        self.assertFalse(report["performance_gate_passed"], report)
 
     def test_workload_hash_is_fail_closed(self) -> None:
         result = copy.deepcopy(self.valid_eager)

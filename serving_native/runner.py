@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import os
 import socket
 import statistics
@@ -234,6 +235,7 @@ class Runtime:
         self.accounting = CallAccounting()
         self._inside_candidate = False
         self._candidate_reference_calls = 0
+        self._task06_input_generation = 0
 
         if not torch.cuda.is_available():
             raise RuntimeError("serving-native workloads require CUDA")
@@ -304,6 +306,8 @@ class Runtime:
         family = self.workload.family
         if family == "packed_fp8_gemm":
             return self._build_packed_fp8_gemm()
+        if family == "shared_gate_up":
+            return self._build_shared_gate_up()
         if family == "bf16_linear":
             return self._build_bf16_linear()
         if family == "moe_grouped_masked":
@@ -355,6 +359,80 @@ class Runtime:
             "x_scale": x_scale,
             "weight_scale": weight_scale,
             "block_size": [128, 128],
+        }
+
+    def _build_shared_gate_up(self) -> dict[str, Any]:
+        """Build the exact standalone GLM-5.2 shared-expert gate/up ABI."""
+
+        import deep_gemm
+        from sglang.kernels.ops.quantization.fp8_kernel import (
+            sglang_per_token_group_quant_fp8,
+        )
+        from sglang.srt.layers.quantization.fp8_utils import transform_scale_ue8m0
+
+        p = self.workload.params
+        m, n, k = p["m"], p["n"], p["k"]
+        generation = self._task06_input_generation
+        self._task06_input_generation += 1
+        x_bf16 = self.torch.randn(
+            (m, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(21 + generation * 100),
+        )
+        x_fp8, x_scale = sglang_per_token_group_quant_fp8(
+            x_bf16,
+            p["block_size"][1],
+            column_major_scales=True,
+            scale_tma_aligned=True,
+            scale_ue8m0=True,
+        )
+        # Match model-weight scale rather than allowing an unbounded random
+        # GEMM to dominate the SwiGLU numerical envelope.
+        weight_bf16 = self.torch.randn(
+            (n, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(22 + generation * 100),
+        ) * (k**-0.5)
+        weight_fp8, weight_scale_blocks = deep_gemm.utils.math.per_block_cast_to_fp8(
+            weight_bf16,
+            use_ue8m0=True,
+            gran_k=p["block_size"][1],
+        )
+        weight_scale = transform_scale_ue8m0(weight_scale_blocks, mn=n)
+        del weight_bf16, weight_scale_blocks
+
+        expected_scale_columns = k // p["block_size"][1] // 4
+        if (
+            x_fp8.dtype != self.torch.float8_e4m3fn
+            or weight_fp8.dtype != self.torch.float8_e4m3fn
+            or x_scale.dtype != self.torch.int32
+            or weight_scale.dtype != self.torch.int32
+            or tuple(x_scale.shape) != (m, expected_scale_columns)
+            or tuple(weight_scale.shape) != (n, expected_scale_columns)
+            or x_scale.stride(0) != 1
+            or weight_scale.stride(0) != 1
+        ):
+            raise RuntimeError(
+                "Task 06 requires production FP8 E4M3 with column-major "
+                "packed-int32 UE8M0 K128 scales"
+            )
+        return {
+            "x_bf16": x_bf16,
+            "x_fp8": x_fp8,
+            "x_scale": x_scale,
+            "weight_fp8": weight_fp8,
+            "weight_scale": weight_scale,
+            "block_size": list(p["block_size"]),
+            "gate_up_out": self.torch.empty(
+                (m, n), device=self.device, dtype=self.torch.bfloat16
+            ),
+            "swiglu_out": self.torch.empty(
+                (m, p["fused_n"]),
+                device=self.device,
+                dtype=self.torch.bfloat16,
+            ),
         }
 
     def _build_bf16_linear(self) -> dict[str, Any]:
@@ -551,6 +629,13 @@ class Runtime:
         """Restore destructive collective inputs outside the timed window."""
         if self.workload.family == "allreduce":
             inputs["local"].copy_(inputs["source"])
+        if self.workload.family == "shared_gate_up":
+            boundary = self.workload.params["boundary"]
+            if boundary == "prequant_gate_up_leaf":
+                inputs["gate_up_out"].fill_(float("nan"))
+            elif boundary == "prequant_gate_up_swiglu":
+                inputs["gate_up_out"].fill_(float("nan"))
+                inputs["swiglu_out"].fill_(float("nan"))
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
         if self.deep_ep_buffer is not None:
@@ -682,6 +767,59 @@ class Runtime:
                 self.torch.bfloat16,
             )
             return TaskResult(out)
+        if family == "shared_gate_up":
+            import deep_gemm
+            import sgl_kernel
+
+            boundary = self.workload.params["boundary"]
+            packed_a = (inputs["x_fp8"], inputs["x_scale"])
+            packed_b = (inputs["weight_fp8"], inputs["weight_scale"])
+            if boundary == "prequant_gate_up_leaf":
+                deep_gemm.fp8_gemm_nt(
+                    packed_a,
+                    packed_b,
+                    inputs["gate_up_out"],
+                    compiled_dims="nk",
+                )
+                return TaskResult(inputs["gate_up_out"])
+            if boundary == "bf16_gate_up_apply":
+                from sglang.srt.layers.quantization.fp8_utils import (
+                    deepgemm_w8a8_block_fp8_linear_with_fallback,
+                )
+
+                return TaskResult(
+                    deepgemm_w8a8_block_fp8_linear_with_fallback(
+                        inputs["x_bf16"],
+                        inputs["weight_fp8"],
+                        inputs["block_size"],
+                        inputs["weight_scale"],
+                    )
+                )
+            if boundary == "prequant_gate_up_swiglu":
+                deep_gemm.fp8_gemm_nt(
+                    packed_a,
+                    packed_b,
+                    inputs["gate_up_out"],
+                    compiled_dims="nk",
+                )
+                sgl_kernel.silu_and_mul(
+                    inputs["gate_up_out"],
+                    inputs["swiglu_out"],
+                )
+                return TaskResult(inputs["swiglu_out"])
+            if boundary == "bf16_standalone_shared_prefix":
+                from sglang.srt.layers.quantization.fp8_utils import (
+                    deepgemm_w8a8_block_fp8_linear_with_fallback,
+                )
+
+                gate_up = deepgemm_w8a8_block_fp8_linear_with_fallback(
+                    inputs["x_bf16"],
+                    inputs["weight_fp8"],
+                    inputs["block_size"],
+                    inputs["weight_scale"],
+                )
+                return TaskResult(sgl_kernel.silu_and_mul(gate_up))
+            raise RuntimeError(f"unknown Task 06 boundary: {boundary}")
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
         if family == "moe_grouped_masked":
@@ -1294,11 +1432,18 @@ def _validate_graph_replicas(
     reference_snapshot: TaskResult,
     replicas: list[GraphReplica],
 ) -> None:
-    if runtime.workload.family != "packed_fp8_gemm":
+    if runtime.workload.family not in {"packed_fp8_gemm", "shared_gate_up"}:
         raise RuntimeError(
-            "schema-v2 graph validation currently supports packed_fp8_gemm only"
+            "schema-v2 graph validation does not support "
+            f"{runtime.workload.family}"
         )
-    mutation_target = inputs["x_fp8"]
+    mutation_target = (
+        inputs["x_bf16"]
+        if runtime.workload.family == "shared_gate_up"
+        and runtime.workload.params["boundary"]
+        in {"bf16_gate_up_apply", "bf16_standalone_shared_prefix"}
+        else inputs["x_fp8"]
+    )
     original = mutation_target.clone()
     runtime.accounting.phase = "graph_validation"
     mutation_target.zero_()
@@ -1421,6 +1566,74 @@ def _series_order(start_order: str, pair_index: int) -> str:
     return "BA" if start_order == "AB" else "AB"
 
 
+def _performance_estimates(
+    raw_samples: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Recompute every promotion estimator from complete ordered pairs."""
+
+    if not raw_samples or len(raw_samples) % 2 != 0:
+        raise RuntimeError("performance estimates require complete ordered pairs")
+    reference_values: list[float] = []
+    candidate_values: list[float] = []
+    by_order: dict[str, list[float]] = {"AB": [], "BA": []}
+    for offset in range(0, len(raw_samples), 2):
+        pair = raw_samples[offset : offset + 2]
+        order = pair[0].get("order")
+        if order not in by_order or pair[1].get("order") != order:
+            raise RuntimeError("performance estimate pair order is malformed")
+        values = {
+            str(sample.get("implementation")): float(sample["latency_ms"])
+            for sample in pair
+        }
+        if set(values) != {"reference", "candidate"}:
+            raise RuntimeError("performance estimate pair is incomplete")
+        reference_ms = values["reference"]
+        candidate_ms = values["candidate"]
+        if not all(
+            math.isfinite(value) and value > 0.0
+            for value in (reference_ms, candidate_ms)
+        ):
+            raise RuntimeError("performance estimate latency is non-finite")
+        ratio = reference_ms / candidate_ms
+        if not math.isfinite(ratio) or ratio <= 0.0:
+            raise RuntimeError("performance estimate ratio is non-finite")
+        reference_values.append(reference_ms)
+        candidate_values.append(candidate_ms)
+        by_order[order].append(ratio)
+    if not by_order["AB"] or not by_order["BA"]:
+        raise RuntimeError("both AB and BA samples are required")
+
+    pooled = statistics.median(reference_values) / statistics.median(candidate_values)
+    ab_estimate = statistics.median(by_order["AB"])
+    ba_estimate = statistics.median(by_order["BA"])
+    order_balanced = math.sqrt(ab_estimate * ba_estimate)
+    estimates = (pooled, order_balanced, ab_estimate, ba_estimate)
+    if not all(math.isfinite(value) and value > 0.0 for value in estimates):
+        raise RuntimeError("required performance estimate is non-finite")
+    return {
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "pair_count": len(raw_samples) // 2,
+        "pooled_speedup": pooled,
+        "order_balanced_speedup": order_balanced,
+        "ab_median_speedup": ab_estimate,
+        "ba_median_speedup": ba_estimate,
+        "all_finite": True,
+    }
+
+
+def _four_estimator_gate_passes(estimates: dict[str, Any]) -> bool:
+    return all(
+        math.isfinite(float(estimates[field]))
+        and float(estimates[field]) >= PERFORMANCE_THRESHOLD
+        for field in (
+            "pooled_speedup",
+            "order_balanced_speedup",
+            "ab_median_speedup",
+            "ba_median_speedup",
+        )
+    )
+
+
 def _measure_series(
     runtime: Runtime,
     reference_pool: ExecutionPool,
@@ -1499,6 +1712,8 @@ def _measure_series(
         )
     ]
     median_speedup = statistics.median(paired_speedups)
+    performance_estimates = _performance_estimates(raw_samples)
+    strict_estimator_pass = _four_estimator_gate_passes(performance_estimates)
     series = {
         "series_index": series_index,
         "series_id": series_id,
@@ -1512,7 +1727,10 @@ def _measure_series(
         "candidate": latency_summary(candidate_values),
         "paired_speedups": paired_speedups,
         "median_speedup": median_speedup,
-        "passes_3pct_gate": median_speedup >= PERFORMANCE_THRESHOLD,
+        "performance_estimates": performance_estimates,
+        # The paired median is diagnostic only. Promotion requires both order
+        # strata plus pooled and order-balanced estimates.
+        "passes_3pct_gate": strict_estimator_pass,
     }
     if graph_record is not None:
         series["graph"] = graph_record
@@ -1527,9 +1745,17 @@ def _profile_eager_pool(
 ) -> dict[str, Any]:
     runtime.accounting.phase = phase
     pool.reset()
+    # Poison/restore belongs outside the profiled boundary just as it belongs
+    # before the start event in `_time_one`.
+    runtime.prepare_inputs(runtime._active_inputs)
+    runtime.barrier()
+    replica = pool.next()
+    if not isinstance(replica, EagerReplica):
+        raise RuntimeError("eager profiler received a graph replica")
 
     def invoke() -> TaskResult:
-        result, _capture_id = _invoke_sync(runtime, pool)
+        result = replica.invoke()
+        runtime.torch.cuda.synchronize(runtime.device)
         return result
 
     return profile_cuda_callable(runtime.torch, invoke)
@@ -1574,6 +1800,17 @@ def _write_result(path: Path, rendered: str) -> None:
 def run_task(args: argparse.Namespace) -> int:
     started_utc = utc_now()
     workload = get_workload(args.task)
+    task06_precompile = os.environ.get("SGLANG_JIT_DEEPGEMM_PRECOMPILE")
+    task06_precompile_disabled = (
+        isinstance(task06_precompile, str)
+        and task06_precompile.casefold() in {"0", "false", "no", "n"}
+    )
+    if workload.family == "shared_gate_up" and not task06_precompile_disabled:
+        raise RuntimeError(
+            "Task 06 forbids the default DeepGEMM all-M precompile sweep; "
+            "launch with SGLANG_JIT_DEEPGEMM_PRECOMPILE=0 so only the exact "
+            "M16/M32 artifacts can JIT during pre-timing correctness/warmup"
+        )
     execution_mode = args.execution_mode or "eager"
     if execution_mode not in workload.execution_modes:
         raise RuntimeError(
@@ -1758,19 +1995,54 @@ def run_task(args: argparse.Namespace) -> int:
             }
 
         clock_samples.append(clock_sample())
+        device_profile_summary = None
+        if kernel_profiles is not None:
+            device_totals_us = {
+                implementation: sum(
+                    float(event["duration_us"])
+                    for event in profile["events"]
+                )
+                for implementation, profile in kernel_profiles.items()
+            }
+            device_profile_summary = {
+                "scope": (
+                    "one untimed CUPTI capture; sum of CUDA kernel durations "
+                    "only, excluding Python/CPU submission"
+                ),
+                "reference_total_kernel_us": device_totals_us["reference"],
+                "candidate_total_kernel_us": device_totals_us["candidate"],
+                "reference_over_candidate_speedup": (
+                    device_totals_us["reference"]
+                    / device_totals_us["candidate"]
+                    if device_totals_us["candidate"] > 0.0
+                    else None
+                ),
+                "promotional_estimator": False,
+            }
         workload_record = as_dict(workload)
-        all_reference = [
-            float(sample["latency_ms"])
+        all_raw_samples = [
+            sample
             for series in series_results
             for sample in series["raw_ordered_samples"]
+        ]
+        all_reference = [
+            float(sample["latency_ms"])
+            for sample in all_raw_samples
             if sample["implementation"] == "reference"
         ]
         all_candidate = [
             float(sample["latency_ms"])
-            for series in series_results
-            for sample in series["raw_ordered_samples"]
+            for sample in all_raw_samples
             if sample["implementation"] == "candidate"
         ]
+        aggregate_estimates = _performance_estimates(all_raw_samples)
+        required_estimates_finite = bool(
+            aggregate_estimates["all_finite"]
+            and all(
+                series["performance_estimates"]["all_finite"]
+                for series in series_results
+            )
+        )
         every_series_passes = all(
             series["passes_3pct_gate"] for series in series_results
         )
@@ -1785,6 +2057,7 @@ def run_task(args: argparse.Namespace) -> int:
         candidate_api = implementation_record["candidate"]["api"]
         performance_gate_passed = (
             every_series_passes
+            and required_estimates_finite
             and not identity_control
             and fallback_count == 0
             and (
@@ -1795,7 +2068,15 @@ def run_task(args: argparse.Namespace) -> int:
         hardware["clock_samples"] = clock_samples
         execution_record: dict[str, Any] = {
             "mode": execution_mode,
-            "timer": "CUDA events; maximum rank latency for distributed workloads",
+            "timer": (
+                "CUDA events bracketing one Python boundary invocation; "
+                "maximum rank latency for distributed workloads"
+            ),
+            "timer_scope": (
+                "boundary submission-to-device-completion; may include device "
+                "idle while Python submits kernels"
+            ),
+            "device_profile_summary": device_profile_summary,
             "reference_candidate_captured_separately": (
                 execution_mode == "cuda_graph"
             ),
@@ -1879,6 +2160,15 @@ def run_task(args: argparse.Namespace) -> int:
                         "TORCH_EXTENSIONS_DIR",
                     )
                 },
+                "setup_controls": (
+                    {
+                        "SGLANG_JIT_DEEPGEMM_PRECOMPILE": task06_precompile,
+                        "broad_jit_sweep": False,
+                        "bounded_exact_shape_jit_only": True,
+                    }
+                    if workload.family == "shared_gate_up"
+                    else {}
+                ),
             },
             "implementations": implementation_record,
             "series": series_results,
@@ -1897,6 +2187,11 @@ def run_task(args: argparse.Namespace) -> int:
                 "completed_series": len(series_results),
                 "threshold": PERFORMANCE_THRESHOLD,
                 "every_series_passes_3pct": every_series_passes,
+                "series_gate_contract": (
+                    "all_four_estimates_each_series_gte_1p03_v1"
+                ),
+                "required_estimates_finite": required_estimates_finite,
+                "performance_estimates": aggregate_estimates,
                 "performance_gate_passed": performance_gate_passed,
                 "identity_control_forced_non_win": identity_control,
             },

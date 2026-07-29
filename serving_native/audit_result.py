@@ -556,6 +556,34 @@ def _audit_hardware(findings: Findings, provenance: dict[str, Any]) -> None:
         )
 
 
+def _audit_setup_controls(
+    findings: Findings,
+    provenance: dict[str, Any],
+    workload: dict[str, Any],
+) -> None:
+    if workload.get("family") != "shared_gate_up":
+        return
+    controls = provenance.get("setup_controls")
+    if not findings.require(
+        _mapping(controls), "Task 06 setup controls are missing"
+    ):
+        return
+    precompile = controls.get("SGLANG_JIT_DEEPGEMM_PRECOMPILE")
+    findings.require(
+        isinstance(precompile, str)
+        and precompile.casefold() in {"0", "false", "no", "n"},
+        "Task 06 evidence did not disable the forbidden broad all-M precompile",
+    )
+    findings.require(
+        controls.get("broad_jit_sweep") is False,
+        "Task 06 setup controls report a broad JIT sweep",
+    )
+    findings.require(
+        controls.get("bounded_exact_shape_jit_only") is True,
+        "Task 06 exact-shape JIT control is missing",
+    )
+
+
 def _audit_jit(
     findings: Findings,
     provenance: dict[str, Any],
@@ -649,6 +677,119 @@ def _expected_order(start_order: str, pair_index: int) -> str:
     if pair_index % 2 == 0:
         return start_order
     return "BA" if start_order == "AB" else "AB"
+
+
+def _recompute_performance_estimates(
+    raw_samples: list[Any],
+) -> dict[str, Any]:
+    if not raw_samples or len(raw_samples) % 2:
+        raise ValueError("incomplete ordered sample pairs")
+    reference_values: list[float] = []
+    candidate_values: list[float] = []
+    by_order: dict[str, list[float]] = {"AB": [], "BA": []}
+    for offset in range(0, len(raw_samples), 2):
+        pair = raw_samples[offset : offset + 2]
+        if not all(_mapping(sample) for sample in pair):
+            raise ValueError("sample pair is not object-valued")
+        order = pair[0].get("order")
+        if order not in by_order or pair[1].get("order") != order:
+            raise ValueError("sample pair order mismatch")
+        values: dict[str, float] = {}
+        for sample in pair:
+            implementation = sample.get("implementation")
+            latency = sample.get("latency_ms")
+            if (
+                implementation not in ("reference", "candidate")
+                or implementation in values
+                or not _number(latency)
+                or float(latency) <= 0.0
+            ):
+                raise ValueError("sample pair latency/implementation invalid")
+            values[implementation] = float(latency)
+        if set(values) != {"reference", "candidate"}:
+            raise ValueError("sample pair is incomplete")
+        ratio = values["reference"] / values["candidate"]
+        if not math.isfinite(ratio) or ratio <= 0.0:
+            raise ValueError("sample pair ratio is non-finite")
+        reference_values.append(values["reference"])
+        candidate_values.append(values["candidate"])
+        by_order[order].append(ratio)
+    if not by_order["AB"] or not by_order["BA"]:
+        raise ValueError("both AB and BA observations are required")
+    pooled = statistics.median(reference_values) / statistics.median(candidate_values)
+    ab_estimate = statistics.median(by_order["AB"])
+    ba_estimate = statistics.median(by_order["BA"])
+    order_balanced = math.sqrt(ab_estimate * ba_estimate)
+    if not all(
+        math.isfinite(value) and value > 0.0
+        for value in (pooled, order_balanced, ab_estimate, ba_estimate)
+    ):
+        raise ValueError("performance estimate is non-finite")
+    return {
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "pair_count": len(raw_samples) // 2,
+        "pooled_speedup": pooled,
+        "order_balanced_speedup": order_balanced,
+        "ab_median_speedup": ab_estimate,
+        "ba_median_speedup": ba_estimate,
+        "all_finite": True,
+    }
+
+
+def _four_estimator_gate_passes(estimates: dict[str, Any]) -> bool:
+    return all(
+        _number(estimates.get(field))
+        and float(estimates[field]) >= PERFORMANCE_THRESHOLD
+        for field in (
+            "pooled_speedup",
+            "order_balanced_speedup",
+            "ab_median_speedup",
+            "ba_median_speedup",
+        )
+    )
+
+
+def _audit_performance_estimates(
+    findings: Findings,
+    recorded: Any,
+    raw_samples: list[Any],
+    *,
+    prefix: str,
+) -> bool:
+    if not findings.require(
+        _mapping(recorded),
+        f"{prefix} performance estimates are missing",
+    ):
+        return False
+    try:
+        expected = _recompute_performance_estimates(raw_samples)
+    except ValueError as exc:
+        findings.require(False, f"{prefix} estimates cannot be recomputed: {exc}")
+        return False
+    findings.require(
+        set(recorded) == set(expected),
+        f"{prefix} performance-estimate fields do not close",
+    )
+    valid = True
+    for field, expected_value in expected.items():
+        if isinstance(expected_value, float):
+            matches = _close(recorded.get(field), expected_value)
+        else:
+            matches = recorded.get(field) == expected_value
+            if field == "pair_count":
+                matches = bool(
+                    matches
+                    and isinstance(recorded.get(field), int)
+                    and not isinstance(recorded.get(field), bool)
+                )
+            if field == "all_finite":
+                matches = recorded.get(field) is True
+        findings.require(
+            matches,
+            f"{prefix}.performance_estimates.{field} mismatch",
+        )
+        valid = bool(valid and matches)
+    return valid
 
 
 def _audit_one_series(
@@ -794,7 +935,20 @@ def _audit_one_series(
         _close(series.get("median_speedup"), median_speedup),
         f"{prefix}.median_speedup mismatch",
     )
-    passed = median_speedup >= PERFORMANCE_THRESHOLD
+    estimates_valid = _audit_performance_estimates(
+        findings,
+        series.get("performance_estimates"),
+        samples,
+        prefix=prefix,
+    )
+    try:
+        recomputed_estimates = _recompute_performance_estimates(samples)
+    except ValueError:
+        passed = False
+    else:
+        passed = bool(
+            estimates_valid and _four_estimator_gate_passes(recomputed_estimates)
+        )
     findings.require(
         series.get("passes_3pct_gate") is passed,
         f"{prefix}.passes_3pct_gate mismatch",
@@ -1248,6 +1402,8 @@ def audit_document(
         _audit_imports(findings, provenance, by_role, verify_files=verify_files)
         _audit_repositories(findings, provenance)
         _audit_hardware(findings, provenance)
+        if canonical_workload is not None:
+            _audit_setup_controls(findings, provenance, canonical_workload)
         _audit_jit(
             findings,
             provenance,
@@ -1311,6 +1467,7 @@ def audit_document(
     series_medians: list[float] = []
     all_reference: list[float] = []
     all_candidate: list[float] = []
+    all_raw_samples: list[Any] = []
     series_ids: set[str] = set()
     exact_series_count = (
         isinstance(requested_series, int)
@@ -1356,6 +1513,9 @@ def audit_document(
                 series_medians.append(median)
             all_reference.extend(reference_values)
             all_candidate.extend(candidate_values)
+            samples = item.get("raw_ordered_samples")
+            if _list(samples):
+                all_raw_samples.extend(samples)
         if mode == "eager" and _mapping(execution):
             _audit_kernel_profiles(
                 findings,
@@ -1427,8 +1587,35 @@ def audit_document(
             aggregate.get("every_series_passes_3pct") is every_passes,
             "aggregate all-series gate mismatch",
         )
+        findings.require(
+            aggregate.get("series_gate_contract")
+            == "all_four_estimates_each_series_gte_1p03_v1",
+            "aggregate series-gate contract mismatch",
+        )
+        aggregate_estimates_valid = _audit_performance_estimates(
+            findings,
+            aggregate.get("performance_estimates"),
+            all_raw_samples,
+            prefix="aggregate",
+        )
+        required_estimates_finite = bool(
+            aggregate_estimates_valid
+            and all_raw_samples
+            and all(
+                _mapping(item)
+                and _mapping(item.get("performance_estimates"))
+                and item["performance_estimates"].get("all_finite") is True
+                for item in series
+            )
+        )
+        findings.require(
+            aggregate.get("required_estimates_finite")
+            is required_estimates_finite,
+            "aggregate required-estimates-finite mismatch",
+        )
         expected_gate = (
             every_passes
+            and required_estimates_finite
             and not identity_control
             and fallback_count == 0
             and (

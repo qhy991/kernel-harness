@@ -27,7 +27,7 @@ def main() -> int:
     )
 
     names = set(WORKLOADS)
-    assert len(names) == 40
+    assert len(names) == 48
     assert "linear_attn_o_prefill_m4096" in names
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
@@ -44,6 +44,11 @@ def main() -> int:
     assert "ep4_deepep_ll_dispatch_decode_m16" in names
     assert "ep4_deepep_ll_combine_decode_m32" in names
     assert "ep4_deepep_normal_dispatch_prefill" in names
+    for m in (16, 32):
+        assert f"shared_gate_up_leaf_decode_m{m}" in names
+        assert f"shared_gate_up_apply_decode_m{m}" in names
+        assert f"shared_gate_up_swiglu_decode_m{m}" in names
+        assert f"shared_expert_prefix_decode_m{m}" in names
     assert not any("index_k_proj" in name for name in names)
     assert not any("moe_gate" in name or "moe_up" in name for name in names)
 
@@ -52,7 +57,8 @@ def main() -> int:
         workload.params["m"]
         for workload in WORKLOADS.values()
         if workload.phase == "decode"
-        and workload.family in ("packed_fp8_gemm", "bf16_linear")
+        and workload.family
+        in ("packed_fp8_gemm", "bf16_linear", "shared_gate_up")
     } == decode_ms
     assert {
         (
@@ -70,6 +76,33 @@ def main() -> int:
     } == {
         "linear_attn_o_decode_m16",
         "linear_attn_o_decode_m32",
+        "shared_gate_up_leaf_decode_m16",
+        "shared_gate_up_leaf_decode_m32",
+        "shared_gate_up_apply_decode_m16",
+        "shared_gate_up_apply_decode_m32",
+        "shared_gate_up_swiglu_decode_m16",
+        "shared_gate_up_swiglu_decode_m32",
+        "shared_expert_prefix_decode_m16",
+        "shared_expert_prefix_decode_m32",
+    }
+    task06 = [
+        workload
+        for workload in WORKLOADS.values()
+        if workload.family == "shared_gate_up"
+    ]
+    assert len(task06) == 8
+    assert {workload.params["m"] for workload in task06} == decode_ms
+    assert {
+        (workload.params["n"], workload.params["k"], workload.params["fused_n"])
+        for workload in task06
+    } == {(4096, 6144, 2048)}
+    assert {
+        workload.params["boundary"] for workload in task06
+    } == {
+        "prequant_gate_up_leaf",
+        "bf16_gate_up_apply",
+        "prequant_gate_up_swiglu",
+        "bf16_standalone_shared_prefix",
     }
     assert {
         workload.params["batch"]
