@@ -156,6 +156,8 @@ class Task33SourceContractTest(unittest.TestCase):
             "use_pdl=False",
             "pdl_launch=False",
             "use_tvm_ffi_env_stream=_USE_TVM_FFI",
+            "attach_args_spec_converter",
+            "TVMFFIJitCompiledFunction",
             "tuple(out.stride())",
             "tuple(tactic)",
         ):
