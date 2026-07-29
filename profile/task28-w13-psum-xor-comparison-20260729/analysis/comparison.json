@@ -1,0 +1,164 @@
+{
+  "answer": "No. Total shared conflicts fell 2.12% and shared-store conflicts fell 4.83%, but scalarization quadrupled shared-store instructions, introduced local loads/stores, raised long-scoreboard and barrier pressure, reduced tensor-pipe activity, and increased NCU duration.",
+  "decision": "reject_xor_source_attempt",
+  "fixed_launch_invariants": {
+    "block": 256,
+    "cluster_size": 2,
+    "grid": 148,
+    "registers_per_thread": 50,
+    "shared_memory_per_block_bytes": 214828,
+    "waves_per_sm": 1
+  },
+  "launch": {
+    "launch__block_size": {
+      "psum": 256,
+      "xor": 256
+    },
+    "launch__grid_size": {
+      "psum": 148,
+      "xor": 148
+    },
+    "launch__registers_per_thread": {
+      "psum": 50,
+      "xor": 50
+    },
+    "launch__shared_mem_per_block": {
+      "psum": 214828,
+      "xor": 214828
+    },
+    "launch__waves_per_multiprocessor": {
+      "psum": 1.0,
+      "xor": 1.0
+    },
+    "sm__maximum_warps_per_active_cycle_pct": {
+      "psum": 12.5,
+      "xor": 12.5
+    },
+    "sm__warps_active.avg.pct_of_peak_sustained_active": {
+      "psum": 12.514085535315767,
+      "xor": 12.523968436373309
+    }
+  },
+  "metrics": {
+    "barrier_ratio": {
+      "metric": "smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio",
+      "psum": 4.16760401657664,
+      "xor": 4.654622843201775,
+      "xor_vs_psum_pct": 11.685822949781643
+    },
+    "dram_read_bytes": {
+      "metric": "dram__bytes_read.sum",
+      "psum": 1023657984.0,
+      "xor": 1023719936.0,
+      "xor_vs_psum_pct": 0.00605202137513583
+    },
+    "dram_write_bytes": {
+      "metric": "dram__bytes_write.sum",
+      "psum": 259804416.0,
+      "xor": 260477696.0,
+      "xor_vs_psum_pct": 0.2591487898342626
+    },
+    "duration_ns": {
+      "metric": "gpu__time_duration.sum",
+      "psum": 496608.0,
+      "xor": 500128.0,
+      "xor_vs_psum_pct": 0.7088085572523939
+    },
+    "eligible_warps_per_cycle": {
+      "metric": "smsp__warps_eligible.avg.per_cycle_active",
+      "psum": 0.11558727407546938,
+      "xor": 0.10469578204294608,
+      "xor_vs_psum_pct": -9.422743221206186
+    },
+    "l1_hit_pct": {
+      "metric": "l1tex__t_sector_hit_rate.pct",
+      "psum": 97.85714285714285,
+      "xor": 98.97780095088284,
+      "xor_vs_psum_pct": 1.145198051997065
+    },
+    "l2_hit_pct": {
+      "metric": "lts__t_sector_hit_rate.pct",
+      "psum": 78.51186286244946,
+      "xor": 78.81235739627654,
+      "xor_vs_psum_pct": 0.3827377454455938
+    },
+    "local_load_instructions": {
+      "metric": "smsp__sass_inst_executed_op_local_ld.sum",
+      "psum": 0.0,
+      "xor": 844800.0,
+      "xor_vs_psum_pct": null
+    },
+    "local_store_instructions": {
+      "metric": "smsp__sass_inst_executed_op_local_st.sum",
+      "psum": 0.0,
+      "xor": 211200.0,
+      "xor_vs_psum_pct": null
+    },
+    "long_scoreboard_ratio": {
+      "metric": "smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio",
+      "psum": 10.271988266884927,
+      "xor": 11.577251922333941,
+      "xor_vs_psum_pct": 12.707020506019795
+    },
+    "shared_conflicts_total": {
+      "metric": "l1tex__data_bank_conflicts_pipe_lsu_mem_shared.sum",
+      "psum": 3843628.0,
+      "xor": 3762095.0,
+      "xor_vs_psum_pct": -2.121251068001373
+    },
+    "shared_load_conflicts": {
+      "metric": "l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum",
+      "psum": 466884.0,
+      "xor": 518315.0,
+      "xor_vs_psum_pct": 11.015798356765272
+    },
+    "shared_load_instructions": {
+      "metric": "smsp__sass_inst_executed_op_shared_ld.sum",
+      "psum": 846058.0,
+      "xor": 846058.0,
+      "xor_vs_psum_pct": 0.0
+    },
+    "shared_load_wavefronts": {
+      "metric": "l1tex__data_pipe_lsu_wavefronts_mem_shared_op_ld.sum",
+      "psum": 1314422.0,
+      "xor": 1365853.0,
+      "xor_vs_psum_pct": 3.9128225181866982
+    },
+    "shared_store_conflicts": {
+      "metric": "l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum",
+      "psum": 3161522.0,
+      "xor": 3008925.0,
+      "xor_vs_psum_pct": -4.82669423144928
+    },
+    "shared_store_instructions": {
+      "metric": "smsp__sass_inst_executed_op_shared_st.sum",
+      "psum": 211348.0,
+      "xor": 844948.0,
+      "xor_vs_psum_pct": 299.78991994246456
+    },
+    "shared_store_wavefronts": {
+      "metric": "l1tex__data_pipe_lsu_wavefronts_mem_shared_op_st.sum",
+      "psum": 6134786.0,
+      "xor": 5982189.0,
+      "xor_vs_psum_pct": -2.4874054286490144
+    },
+    "sm_throughput_pct": {
+      "metric": "sm__throughput.avg.pct_of_peak_sustained_elapsed",
+      "psum": 82.98839588257482,
+      "xor": 81.43010811834061,
+      "xor_vs_psum_pct": -1.8777176587906563
+    },
+    "tensor_pipe_elapsed_pct": {
+      "metric": "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_elapsed",
+      "psum": 76.00514524111259,
+      "xor": 74.70960074362995,
+      "xor_vs_psum_pct": -1.7045484136274713
+    }
+  },
+  "question": "Did the bounded XOR packed-scale transpose reduce shared-memory conflicts without introducing a larger code-generation cost?",
+  "schema_version": 1,
+  "source_mapping": {
+    "caveat": "The exact measured JIT cubins lack debug-line mappings; source reports provide PC/SASS sampling but report ?:0 for source lines.",
+    "lineinfo_available": false
+  }
+}

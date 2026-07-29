@@ -245,6 +245,7 @@ class Runtime:
         self._inside_candidate = False
         self._candidate_reference_calls = 0
         self.w13_runtime = None
+        self.w13_prefill_runtime = None
 
         if not torch.cuda.is_available():
             raise RuntimeError("serving-native workloads require CUDA")
@@ -276,6 +277,60 @@ class Runtime:
                 self.device,
                 manifest_path=Path(manifest),
                 variant=variant,
+            )
+
+        if workload.family in ("moe_grouped_contig", "moe_w13_contig_region"):
+            manifest = os.environ.get(
+                "SGLANG_GLM52_W13_PREFILL_MANIFEST", ""
+            ).strip()
+            if not manifest:
+                raise RuntimeError(
+                    "prefill W13 workloads require "
+                    "SGLANG_GLM52_W13_PREFILL_MANIFEST"
+                )
+            if candidate_module is None:
+                raise RuntimeError("prefill W13 workload requires a candidate")
+            declarations = {
+                "reference_variant": str(
+                    getattr(
+                        candidate_module,
+                        "W13_PREFILL_REFERENCE_VARIANT",
+                        "",
+                    )
+                )
+                .strip()
+                .lower(),
+                "reference_layout": str(
+                    getattr(
+                        candidate_module,
+                        "W13_PREFILL_REFERENCE_LAYOUT",
+                        "",
+                    )
+                )
+                .strip()
+                .lower(),
+                "candidate_variant": str(
+                    getattr(candidate_module, "W13_PREFILL_VARIANT", "")
+                )
+                .strip()
+                .lower(),
+                "candidate_layout": str(
+                    getattr(candidate_module, "W13_PREFILL_LAYOUT", "")
+                )
+                .strip()
+                .lower(),
+            }
+            if not all(declarations.values()):
+                raise RuntimeError(
+                    "prefill W13 candidate must declare both arm variants/layouts"
+                )
+            from serving_native.w13_prefill_runtime import W13PrefillRuntime
+
+            self.w13_prefill_runtime = W13PrefillRuntime(
+                torch,
+                self.device,
+                manifest_path=Path(manifest),
+                **declarations,
             )
 
         if workload.distributed:
@@ -348,6 +403,10 @@ class Runtime:
             return self._build_moe_grouped_masked()
         if family == "moe_w13_region":
             return self._build_moe_w13_region()
+        if family == "moe_grouped_contig":
+            return self._build_moe_grouped_contig()
+        if family == "moe_w13_contig_region":
+            return self._build_moe_w13_contig_region()
         if family == "moe_swiglu_quant":
             return self._build_moe_swiglu_quant()
         if family == "dsa_trtllm":
@@ -573,6 +632,209 @@ class Runtime:
         )
         return inputs
 
+    def _build_moe_grouped_contig(self) -> dict[str, Any]:
+        """Build the exact fused-W13 ABI emitted by normal DeepEP scatter."""
+
+        if self.w13_prefill_runtime is None:
+            raise RuntimeError("prefill W13 runtime is not initialized")
+        from sglang.kernels.ops.quantization.fp8_kernel import (
+            sglang_per_token_group_quant_fp8,
+        )
+
+        p = self.workload.params
+        experts = int(p["experts_per_rank"])
+        all_tokens = int(p["all_tokens"])
+        k = int(p["k"])
+        n = int(p["n"])
+        aligned_m = tuple(int(value) for value in p["aligned_m"])
+        raw_m = tuple(int(value) for value in p["raw_m"])
+        if (
+            len(aligned_m) != experts
+            or sum(aligned_m) != all_tokens
+            or len(raw_m) != experts
+            or any(raw < 0 or raw > aligned for raw, aligned in zip(raw_m, aligned_m))
+        ):
+            raise RuntimeError("prefill W13 fixed endpoint fixture is inconsistent")
+
+        activation_bf16 = self.torch.randn(
+            (all_tokens, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(14),
+        )
+        aligned_start = 0
+        for raw, aligned in zip(raw_m, aligned_m):
+            activation_bf16[
+                aligned_start + raw : aligned_start + aligned
+            ].zero_()
+            aligned_start += aligned
+        activation_fp8, activation_scale = sglang_per_token_group_quant_fp8(
+            activation_bf16,
+            int(p["group_size"]),
+            column_major_scales=True,
+            scale_tma_aligned=True,
+            scale_ue8m0=True,
+        )
+
+        stock = self.w13_prefill_runtime.stock
+        weight_bf16 = self.torch.randn(
+            (experts, n, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(15),
+        ) * (k**-0.5)
+        weight_pairs = [
+            stock.utils.math.per_block_cast_to_fp8(
+                weight_bf16[expert], use_ue8m0=True
+            )
+            for expert in range(experts)
+        ]
+        weight_fp8 = self.torch.stack([pair[0] for pair in weight_pairs])
+        weight_scale = self.torch.stack([pair[1] for pair in weight_pairs])
+        weight_scale = stock.transform_sf_into_required_layout(
+            weight_scale,
+            mn=n,
+            k=k,
+            recipe=(1, 128, 128),
+            num_groups=experts,
+            is_sfa=False,
+        )
+
+        m_indices = self.torch.repeat_interleave(
+            self.torch.arange(experts, device=self.device, dtype=self.torch.int32),
+            self.torch.tensor(aligned_m, device=self.device, dtype=self.torch.int64),
+        )
+        endpoints = []
+        replay_endpoints = []
+        raw_m_replay = []
+        aligned_start = 0
+        for expert, (raw, aligned) in enumerate(zip(raw_m, aligned_m)):
+            replay_raw = raw - 1 if expert % 2 == 0 else min(raw + 1, aligned)
+            if replay_raw == raw:
+                replay_raw = raw - 1
+            raw_m_replay.append(replay_raw)
+            endpoints.append(aligned_start + raw)
+            replay_endpoints.append(aligned_start + replay_raw)
+            aligned_start += aligned
+        if tuple(raw_m_replay) == raw_m:
+            raise RuntimeError("prefill W13 graph endpoint replay did not change")
+        endpoint = self.torch.tensor(
+            endpoints, device=self.device, dtype=self.torch.int32
+        )
+        endpoint_replay = self.torch.tensor(
+            replay_endpoints, device=self.device, dtype=self.torch.int32
+        )
+        del activation_bf16, weight_bf16, weight_pairs
+
+        if (
+            activation_fp8.shape != (35200, 6144)
+            or activation_fp8.stride() != (6144, 1)
+            or activation_fp8.dtype != self.torch.float8_e4m3fn
+            or activation_scale.shape != (35200, 12)
+            or activation_scale.stride() != (1, 35200)
+            or activation_scale.dtype != self.torch.int32
+            or weight_fp8.shape != (32, 4096, 6144)
+            or weight_fp8.stride() != (4096 * 6144, 6144, 1)
+            or weight_fp8.dtype != self.torch.float8_e4m3fn
+            or weight_scale.shape != (32, 4096, 12)
+            or weight_scale.stride() != (4096 * 12, 1, 4096)
+            or weight_scale.dtype != self.torch.int32
+            or m_indices.shape != (35200,)
+            or endpoint.shape != (32,)
+        ):
+            raise RuntimeError("prefill W13 packed-int32 ABI construction drifted")
+
+        return {
+            "activation_fp8": activation_fp8,
+            "activation_scale": activation_scale,
+            "weight_fp8": weight_fp8,
+            "weight_scale": weight_scale,
+            "m_indices": m_indices,
+            "endpoint": endpoint,
+            "endpoint_replay": endpoint_replay,
+            "raw_m_initial_cpu": raw_m,
+            "raw_m_replay_cpu": tuple(raw_m_replay),
+            "aligned_m_cpu": aligned_m,
+            "out": self.torch.empty(
+                (all_tokens, n), device=self.device, dtype=self.torch.bfloat16
+            ),
+        }
+
+    def _build_moe_w13_contig_region(self) -> dict[str, Any]:
+        if self.w13_prefill_runtime is None:
+            raise RuntimeError("prefill W13 runtime is not initialized")
+        from sglang.kernels.ops.quantization.fp8_kernel import (
+            create_per_token_group_quant_fp8_output_scale,
+        )
+
+        inputs = self._build_moe_grouped_contig()
+        p = self.workload.params
+        experts = int(p["experts_per_rank"])
+        all_tokens = int(p["all_tokens"])
+        w2_k = int(p["w2_k"])
+        w2_n = int(p["w2_n"])
+        stock = self.w13_prefill_runtime.stock
+        w2_bf16 = self.torch.randn(
+            (experts, w2_n, w2_k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(16),
+        ) * (w2_k**-0.5)
+        w2_pairs = [
+            stock.utils.math.per_block_cast_to_fp8(
+                w2_bf16[expert], use_ue8m0=True
+            )
+            for expert in range(experts)
+        ]
+        w2_weight_fp8 = self.torch.stack([pair[0] for pair in w2_pairs])
+        w2_weight_scale = self.torch.stack([pair[1] for pair in w2_pairs])
+        w2_weight_scale = stock.transform_sf_into_required_layout(
+            w2_weight_scale,
+            mn=w2_n,
+            k=w2_k,
+            recipe=(1, 128, 128),
+            num_groups=experts,
+            is_sfa=False,
+        )
+        down_input_fp8 = self.torch.empty(
+            (all_tokens, w2_k),
+            device=self.device,
+            dtype=self.torch.float8_e4m3fn,
+        )
+        down_input_scale = create_per_token_group_quant_fp8_output_scale(
+            x_shape=(all_tokens, w2_k),
+            device=self.device,
+            group_size=int(p["group_size"]),
+            column_major_scales=True,
+            scale_tma_aligned=True,
+            scale_ue8m0=True,
+        )
+        del w2_bf16, w2_pairs
+        if (
+            down_input_scale.dtype != self.torch.int32
+            or down_input_scale.shape != (35200, 4)
+            or down_input_scale.stride() != (1, 35200)
+            or w2_weight_fp8.shape != (32, 6144, 2048)
+            or w2_weight_scale.shape != (32, 6144, 4)
+            or w2_weight_scale.stride() != (6144 * 4, 1, 6144)
+            or w2_weight_scale.dtype != self.torch.int32
+        ):
+            raise RuntimeError("prefill W13 region W2 packed ABI drifted")
+        inputs.update(
+            {
+                "down_input_fp8": down_input_fp8,
+                "down_input_scale": down_input_scale,
+                "w2_weight_fp8": w2_weight_fp8,
+                "w2_weight_scale": w2_weight_scale,
+                "down_out": self.torch.empty(
+                    (all_tokens, w2_n),
+                    device=self.device,
+                    dtype=self.torch.bfloat16,
+                ),
+            }
+        )
+        return inputs
+
     def _build_moe_swiglu_quant(self) -> dict[str, Any]:
         p = self.workload.params
         experts, slab, gate_up = p["experts_per_rank"], p["expert_slab"], p["gate_up"]
@@ -671,6 +933,13 @@ class Runtime:
         if self.workload.family in ("moe_grouped_masked", "moe_w13_region"):
             inputs["out"].fill_(MOE_OUTPUT_POISON)
             if self.workload.family == "moe_w13_region":
+                inputs["down_out"].fill_(MOE_OUTPUT_POISON)
+        if self.workload.family in (
+            "moe_grouped_contig",
+            "moe_w13_contig_region",
+        ):
+            inputs["out"].fill_(MOE_OUTPUT_POISON)
+            if self.workload.family == "moe_w13_contig_region":
                 inputs["down_out"].fill_(MOE_OUTPUT_POISON)
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
@@ -820,6 +1089,24 @@ class Runtime:
             f"W13 candidate cannot run workload family {self.workload.family}"
         )
 
+    def candidate_w13_prefill(self, inputs: dict[str, Any]) -> TaskResult:
+        if self.w13_prefill_runtime is None:
+            raise RuntimeError("candidate prefill W13 runtime is not initialized")
+        if self.workload.family == "moe_grouped_contig":
+            return self.run_w13_prefill_leaf(
+                inputs,
+                launcher=self.w13_prefill_runtime.candidate_launcher,
+            )
+        if self.workload.family == "moe_w13_contig_region":
+            return self.run_w13_prefill_region(
+                inputs,
+                launcher=self.w13_prefill_runtime.candidate_launcher,
+            )
+        raise RuntimeError(
+            "prefill W13 candidate cannot run family "
+            f"{self.workload.family}"
+        )
+
     def run_w13_leaf(
         self,
         inputs: dict[str, Any],
@@ -874,6 +1161,50 @@ class Runtime:
             raise RuntimeError("masked W2 no-overlap launcher must return exactly None")
         return TaskResult(self._observe_masked_output(inputs, "down_out"))
 
+    def run_w13_prefill_leaf(
+        self,
+        inputs: dict[str, Any],
+        *,
+        launcher: Callable[..., Any],
+    ) -> TaskResult:
+        launcher(
+            (inputs["activation_fp8"], inputs["activation_scale"]),
+            (inputs["weight_fp8"], inputs["weight_scale"]),
+            inputs["out"],
+            inputs["m_indices"],
+            inputs["endpoint"],
+        )
+        return TaskResult(inputs["out"])
+
+    def run_w13_prefill_region(
+        self,
+        inputs: dict[str, Any],
+        *,
+        launcher: Callable[..., Any],
+    ) -> TaskResult:
+        if self.w13_prefill_runtime is None:
+            raise RuntimeError("prefill W13 region has no pinned stock W2")
+        from sglang.jit_kernel.dsv4 import silu_and_mul_contig_post_quant
+
+        self.run_w13_prefill_leaf(inputs, launcher=launcher)
+        silu_and_mul_contig_post_quant(
+            input=inputs["out"],
+            output=inputs["down_input_fp8"],
+            output_scale=inputs["down_input_scale"],
+            quant_group_size=int(self.workload.params["group_size"]),
+            scale_ue8m0=True,
+            transposed=True,
+            swiglu_limit=None,
+            swizzle=True,
+        )
+        self.w13_prefill_runtime.stock_w2_launcher(
+            (inputs["down_input_fp8"], inputs["down_input_scale"]),
+            (inputs["w2_weight_fp8"], inputs["w2_weight_scale"]),
+            inputs["down_out"],
+            inputs["m_indices"],
+        )
+        return TaskResult(inputs["down_out"])
+
     def reference(self, inputs: dict[str, Any], *, config: Any = None) -> TaskResult:
         if self._inside_candidate:
             self._candidate_reference_calls += 1
@@ -907,6 +1238,20 @@ class Runtime:
             return self.run_w13_region(
                 inputs,
                 launcher=self._production_w13_launcher,
+            )
+        if family == "moe_grouped_contig":
+            if self.w13_prefill_runtime is None:
+                raise RuntimeError("prefill W13 reference runtime is missing")
+            return self.run_w13_prefill_leaf(
+                inputs,
+                launcher=self.w13_prefill_runtime.reference_launcher,
+            )
+        if family == "moe_w13_contig_region":
+            if self.w13_prefill_runtime is None:
+                raise RuntimeError("prefill W13 reference runtime is missing")
+            return self.run_w13_prefill_region(
+                inputs,
+                launcher=self.w13_prefill_runtime.reference_launcher,
             )
         if family == "moe_swiglu_quant":
             from sglang.srt.layers.moe.moe_runner.deep_gemm import (
@@ -1147,6 +1492,39 @@ def _compare_masked(
         )
 
 
+def _compare_contiguous_experts(
+    reference: TaskResult,
+    candidate: TaskResult,
+    counts: tuple[int, ...],
+    aligned_counts: tuple[int, ...],
+) -> None:
+    """Compare only rows consumed by combine, using CPU-owned endpoints."""
+
+    import torch
+
+    ref = reference.observed
+    cand = candidate.observed
+    if (
+        not torch.is_tensor(ref)
+        or not torch.is_tensor(cand)
+        or ref.shape != cand.shape
+        or ref.dtype != cand.dtype
+        or ref.ndim != 2
+        or len(counts) != len(aligned_counts)
+        or sum(aligned_counts) != ref.shape[0]
+    ):
+        raise AssertionError("contiguous W13 output/endpoint structure mismatch")
+    start = 0
+    for expert, (count, aligned) in enumerate(zip(counts, aligned_counts)):
+        if count < 0 or count > aligned:
+            raise AssertionError(f"invalid endpoint count for expert {expert}: {count}")
+        _compare(
+            TaskResult(ref[start : start + count]),
+            TaskResult(cand[start : start + count]),
+        )
+        start += aligned
+
+
 def _compare_for_workload(
     runtime: Runtime,
     inputs: dict[str, Any],
@@ -1160,6 +1538,17 @@ def _compare_for_workload(
             reference,
             candidate,
             counts if counts is not None else inputs["masked_m_initial_cpu"],
+        )
+        return
+    if runtime.workload.family in {
+        "moe_grouped_contig",
+        "moe_w13_contig_region",
+    }:
+        _compare_contiguous_experts(
+            reference,
+            candidate,
+            counts if counts is not None else inputs["raw_m_initial_cpu"],
+            inputs["aligned_m_cpu"],
         )
         return
     _compare(reference, candidate)
@@ -1518,6 +1907,12 @@ def _capture_one_graph(
             if runtime.workload.family in ("moe_grouped_masked", "moe_w13_region")
             else None
         ),
+        "endpoint_mutation_replayed": (
+            False
+            if runtime.workload.family
+            in ("moe_grouped_contig", "moe_w13_contig_region")
+            else None
+        ),
         "output_poison_replayed": False,
         "untouched_masked_regions_preserved": (
             False
@@ -1562,6 +1957,8 @@ def _replay_for_validation(
             if replica.runtime.workload.family in (
                 "moe_grouped_masked",
                 "moe_w13_region",
+                "moe_grouped_contig",
+                "moe_w13_contig_region",
             ):
                 replica.runtime.prepare_inputs(inputs)
             else:
@@ -1573,9 +1970,14 @@ def _replay_for_validation(
         if replica.runtime.workload.family in (
             "moe_grouped_masked",
             "moe_w13_region",
+            "moe_grouped_contig",
+            "moe_w13_contig_region",
         ):
             output_names = ["out"]
-            if replica.runtime.workload.family == "moe_w13_region":
+            if replica.runtime.workload.family in (
+                "moe_w13_region",
+                "moe_w13_contig_region",
+            ):
                 output_names.append("down_out")
             poison_visible = all(
                 bool(inputs[name].eq(MOE_OUTPUT_POISON).all().item())
@@ -1674,6 +2076,8 @@ def _validate_graph_replicas(
         "packed_fp8_gemm",
         "moe_grouped_masked",
         "moe_w13_region",
+        "moe_grouped_contig",
+        "moe_w13_contig_region",
     }
     if runtime.workload.family not in supported_families:
         raise RuntimeError(
@@ -1683,13 +2087,24 @@ def _validate_graph_replicas(
         "moe_grouped_masked",
         "moe_w13_region",
     }
-    mutation_target = inputs["activation_fp8"] if is_masked else inputs["x_fp8"]
+    is_contig = runtime.workload.family in {
+        "moe_grouped_contig",
+        "moe_w13_contig_region",
+    }
+    mutation_target = (
+        inputs["activation_fp8"]
+        if is_masked or is_contig
+        else inputs["x_fp8"]
+    )
     original = mutation_target.clone()
     original_mask = inputs["masked_m"].clone() if is_masked else None
+    original_endpoint = inputs["endpoint"].clone() if is_contig else None
     runtime.accounting.phase = "graph_validation"
     mutation_target.zero_()
     if is_masked:
         inputs["masked_m"].copy_(inputs["masked_m_replay"])
+    if is_contig:
+        inputs["endpoint"].copy_(inputs["endpoint_replay"])
     runtime.torch.cuda.synchronize(runtime.device)
     mutated_reference = _correctness_snapshot(
         runtime,
@@ -1713,7 +2128,11 @@ def _validate_graph_replicas(
             inputs,
             mutated_reference,
             first_snapshot,
-            counts=inputs["masked_m_replay_cpu"] if is_masked else None,
+            counts=(
+                inputs["masked_m_replay_cpu"]
+                if is_masked
+                else inputs["raw_m_replay_cpu"] if is_contig else None
+            ),
         )
         masked_store_observation = None
         if is_masked:
@@ -1738,7 +2157,11 @@ def _validate_graph_replicas(
             inputs,
             mutated_reference,
             second_snapshot,
-            counts=inputs["masked_m_replay_cpu"] if is_masked else None,
+            counts=(
+                inputs["masked_m_replay_cpu"]
+                if is_masked
+                else inputs["raw_m_replay_cpu"] if is_contig else None
+            ),
         )
         if is_masked:
             second_masked_store_observation = _assert_untouched_masked_regions(
@@ -1762,6 +2185,7 @@ def _validate_graph_replicas(
                 ),
                 "input_mutation_replayed": True,
                 "masked_m_mutation_replayed": True if is_masked else None,
+                "endpoint_mutation_replayed": True if is_contig else None,
                 "output_poison_replayed": poison_visible and second_poison_visible,
                 "untouched_masked_regions_preserved": (True if is_masked else None),
                 "masked_store_contract": (
@@ -1779,6 +2203,9 @@ def _validate_graph_replicas(
     if is_masked:
         assert original_mask is not None
         inputs["masked_m"].copy_(original_mask)
+    if is_contig:
+        assert original_endpoint is not None
+        inputs["endpoint"].copy_(original_endpoint)
     runtime.torch.cuda.synchronize(runtime.device)
     restored_reference = _correctness_snapshot(
         runtime,
@@ -2120,15 +2547,21 @@ def run_task(args: argparse.Namespace) -> int:
         + f"-{uuid.uuid4().hex[:8]}"
     )
     runtime = Runtime(workload, candidate_module)
-    if runtime.w13_runtime is not None:
+    if runtime.w13_runtime is not None or runtime.w13_prefill_runtime is not None:
         known = set(artifacts_for_snapshot)
-        for module in runtime.w13_runtime.identity["modules"].values():
-            cache = Path(module["jit_cache"])
-            for relative in module["jit_artifacts"]:
-                artifact = (cache / relative).resolve()
-                if artifact not in known:
-                    known.add(artifact)
-                    artifacts_for_snapshot.append(artifact)
+        owners = [
+            owner
+            for owner in (runtime.w13_runtime, runtime.w13_prefill_runtime)
+            if owner is not None
+        ]
+        for owner in owners:
+            for module in owner.identity["modules"].values():
+                cache = Path(module["jit_cache"])
+                for relative in module["jit_artifacts"]:
+                    artifact = (cache / relative).resolve()
+                    if artifact not in known:
+                        known.add(artifact)
+                        artifacts_for_snapshot.append(artifact)
     runtime._active_inputs = None
     try:
         hardware = collect_hardware_provenance(runtime.torch, runtime.device)
@@ -2448,6 +2881,11 @@ def run_task(args: argparse.Namespace) -> int:
                 "w13_runtime": (
                     runtime.w13_runtime.identity
                     if runtime.w13_runtime is not None
+                    else None
+                ),
+                "w13_prefill_runtime": (
+                    runtime.w13_prefill_runtime.identity
+                    if runtime.w13_prefill_runtime is not None
                     else None
                 ),
             },

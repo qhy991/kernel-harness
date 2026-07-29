@@ -27,6 +27,7 @@ from serving_native.contract_v2 import (
     latency_summary,
     sha256_file,
 )
+from serving_native.audit_w13_prefill import audit_w13_prefill_runtime
 from serving_native.workloads import WORKLOADS, as_dict
 
 CALLABLE_CANDIDATE_API = "callable_v1"
@@ -1789,11 +1790,21 @@ def audit_document(
         if canonical_workload is not None and str(
             canonical_workload.get("name", "")
         ).startswith("moe_w13_"):
-            _audit_w13_runtime(
-                findings,
-                provenance,
-                verify_files=verify_files,
-            )
+            if canonical_workload.get("family") in (
+                "moe_grouped_contig",
+                "moe_w13_contig_region",
+            ):
+                audit_w13_prefill_runtime(
+                    findings,
+                    provenance,
+                    verify_files=verify_files,
+                )
+            else:
+                _audit_w13_runtime(
+                    findings,
+                    provenance,
+                    verify_files=verify_files,
+                )
 
     identity_control = False
     fallback_count = 0

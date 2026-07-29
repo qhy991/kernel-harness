@@ -1,0 +1,316 @@
+{
+  "conclusion": {
+    "activation_quant_unchanged": true,
+    "endpoint_consumed_directly_without_new_launch_or_copy": true,
+    "explicit_selection_never_silently_timed_stock": true,
+    "production_default_enabled": false,
+    "w2_pinned_stock": true
+  },
+  "default_off_import": {
+    "candidate_modules_loaded": [],
+    "cuda_initialized": false,
+    "initialization_requested": false,
+    "state": {
+      "enabled": false,
+      "gpu_id": null,
+      "jit_use_nvrtc": null,
+      "manifest": "",
+      "modules": {},
+      "reason": "not_initialized",
+      "runtime_state": {},
+      "state_independence": {},
+      "topology": {},
+      "variant": ""
+    }
+  },
+  "device": {
+    "capability": [
+      10,
+      0
+    ],
+    "cuda_visible_devices": "0",
+    "name": "NVIDIA B200"
+  },
+  "fallback_and_failure": {
+    "exact_target_rejections_before_candidate": {
+      "bad_packed_scale_stride": "selected W13 prefill PSUM call violates the packed ABI",
+      "changed_recipe": "selected W13 prefill PSUM call changed the FP8 recipe",
+      "missing_endpoint": "selected W13 prefill PSUM call has no scatter endpoint"
+    },
+    "selected_failure": "injected selected prefill failure",
+    "selected_failure_propagated_without_stock_retry": true,
+    "unsupported_shape_returned_false_before_candidate": true
+  },
+  "kind": "task28_w13_prefill_production_validation",
+  "manifest": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/deepgemm/w13_prefill_variants/manifest.json",
+  "manifest_sha256": "e43e5fe5d732076ab19015a626196d19632433480912a069a0a52390f3ead6b7",
+  "production_compute_region": {
+    "activation_and_quant_path": "unmodified DeepGemmRunnerCore._run_contiguous_gemm",
+    "candidate_call": {
+      "compiled_dims": "nk",
+      "disable_ue8m0_cast": true,
+      "ensure_zero_padding": false,
+      "expected_m_for_psum_layout": 1024,
+      "label": "candidate_psum",
+      "layout_data_ptr": 134243324444160,
+      "layout_dtype": "torch.int32",
+      "layout_shape": [
+        32
+      ],
+      "layout_stride": [
+        1
+      ],
+      "out_shape": [
+        35200,
+        4096
+      ],
+      "stream": 0,
+      "use_psum_layout": true
+    },
+    "candidate_w13_calls": 1,
+    "events": [
+      {
+        "duration_us": 496.6149999999998,
+        "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 4096u, 6144u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, false, (deep_gemm::GemmType)5, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+      },
+      {
+        "duration_us": 138.4659999999999,
+        "name": "void (anonymous namespace)::act_and_mul_kernel<__nv_bfloat16, ((anonymous namespace)::ActivationKind)0, true, false>((anonymous namespace)::ActivationParams)"
+      },
+      {
+        "duration_us": 40.065000000000055,
+        "name": "void (anonymous namespace)::per_token_group_quant_8bit_v2_kernel<(anonymous namespace)::NaiveScheduler, 128, 8, __nv_bfloat16, __nv_fp8_e4m3, true, true, false, true, unsigned int>(__nv_bfloat16 const*, __nv_fp8_e4m3*, unsigned int*, int const*, int, int, int, int, int)"
+      },
+      {
+        "duration_us": 303.0450000000001,
+        "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 2048u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+      }
+    ],
+    "extra_copy_or_memset_events": [],
+    "output_shape": [
+      35200,
+      6144
+    ],
+    "pinned_stock_w2_calls": 1,
+    "stock_call": {
+      "compiled_dims": "nk",
+      "disable_ue8m0_cast": true,
+      "ensure_zero_padding": null,
+      "expected_m_for_psum_layout": null,
+      "label": "pinned_stock",
+      "layout_data_ptr": 134243324303360,
+      "layout_dtype": "torch.int32",
+      "layout_shape": [
+        35200
+      ],
+      "layout_stride": [
+        1
+      ],
+      "out_shape": [
+        35200,
+        6144
+      ],
+      "stream": 0,
+      "use_psum_layout": null
+    }
+  },
+  "schema_version": 1,
+  "selected_dispatch_state": {
+    "enabled": true,
+    "gpu_id": 0,
+    "jit_use_nvrtc": false,
+    "manifest": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/deepgemm/w13_prefill_variants/manifest.json",
+    "modules": {
+      "psum": {
+        "jit_artifacts": {
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.1fc882548005f20401338ab62efe9493/kernel.cu": "71e794efb4dd9a2eff8c12b67d895ae06bc246263d43db06daa69fe6f1f9fd8c",
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.1fc882548005f20401338ab62efe9493/kernel.cubin": "011e93931ee09a85fe61bdbb3ce8b0ce49101ed49da2d807927831820979ff2d",
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.d5a885bad2e4153aa458c00492b278df/kernel.cu": "cc98f83b7d46302395a564da91fab4a406c2753f3a9e11830a47ceb4e5e4547c",
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.d5a885bad2e4153aa458c00492b278df/kernel.cubin": "a59a780f9c06eed9004449aac5e7d211e996b4deafc19ef8712c8d9b1ca6003c"
+        },
+        "jit_cache": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/deepgemm/w13_prefill_variants/jit/psum",
+        "package": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/deepgemm/w13_prefill_variants/artifacts/psum/site/deep_gemm_w13_prefill_psum",
+        "package_init_sha256": "b33e89deacdce241f01f5070d321918f5e5480e3e6d3af569678d4192db4f2a7",
+        "shared_object": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/deepgemm/w13_prefill_variants/artifacts/psum/site/deep_gemm_w13_prefill_psum/_C.so",
+        "shared_object_sha256": "1c2d8c8ea1f6833e3625d831ae396c2fee8d398e9441f929f6b1113ddd6dee97"
+      },
+      "stock": {
+        "jit_artifacts": {
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.76ad7fcc3126aba11453618659987d1d/kernel.cu": "624e80af24c5bd80a3e7154ddabf5a42c5128e39858557f1d863724389914ee7",
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.76ad7fcc3126aba11453618659987d1d/kernel.cubin": "4c37e46d091c49eed60353f51d0af5f8c5690167259143cd2bc27187a6b8f971",
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.b0d8b62d9829200bec6fd0ce72621ad8/kernel.cu": "71e794efb4dd9a2eff8c12b67d895ae06bc246263d43db06daa69fe6f1f9fd8c",
+          "cache/kernel.sm100_m_grouped_fp8_fp4_gemm_contiguous_1d1d.b0d8b62d9829200bec6fd0ce72621ad8/kernel.cubin": "54a611ec1eeca0d989aa8271014923997fe79cec6722085d67eea231c5f25524",
+          "cache/kernel.transpose_and_pack_fp32_into_ue8m0.1f2e6964cf04cb6afbe4b7c19f777016/kernel.cu": "116a973e3a41b0e9155fd1fbf21fffcd9c30e6ae591b3d0e62cd003ec4f6b389",
+          "cache/kernel.transpose_and_pack_fp32_into_ue8m0.1f2e6964cf04cb6afbe4b7c19f777016/kernel.cubin": "89a3cbb24dd08bf6a43a7afd70dc1d6384b5268aa71733d70076c226f16ff3d7",
+          "cache/kernel.transpose_and_pack_fp32_into_ue8m0.9bfc27292b151072ac8b588bace3c207/kernel.cu": "0696e00bb9b1300fc4fef8f2b57cff9a3e24c63f2bf89c18e088b47fdcab55f9",
+          "cache/kernel.transpose_and_pack_fp32_into_ue8m0.9bfc27292b151072ac8b588bace3c207/kernel.cubin": "be22ffbcc81ed8db7682b49cb75737bb703ace6e55f4ff22fedfd1cdd235ddc4"
+        },
+        "jit_cache": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/deepgemm/w13_prefill_variants/jit/stock",
+        "package": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/deepgemm/w13_prefill_variants/artifacts/stock/site/deep_gemm_w13_prefill_stock",
+        "package_init_sha256": "b33e89deacdce241f01f5070d321918f5e5480e3e6d3af569678d4192db4f2a7",
+        "shared_object": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/deepgemm/w13_prefill_variants/artifacts/stock/site/deep_gemm_w13_prefill_stock/_C.so",
+        "shared_object_sha256": "c2c7e0bb64cf2f1f00be95164adc96468e3077d72c5b76e4b19fd0eeaf9b009c"
+      }
+    },
+    "reason": "ready",
+    "runtime_state": {
+      "psum": {
+        "num_sms": 148,
+        "pdl": true,
+        "tc_util": 100
+      },
+      "stock": {
+        "num_sms": 148,
+        "pdl": true,
+        "tc_util": 100
+      }
+    },
+    "state_independence": {
+      "num_sms": {
+        "mutate_candidate": {
+          "mutated_value": 147,
+          "restored": 148,
+          "stock_unchanged": 148
+        },
+        "mutate_stock": {
+          "candidate_unchanged": 148,
+          "mutated_value": 147,
+          "restored": 148
+        }
+      },
+      "pdl": {
+        "mutate_candidate": {
+          "mutated_value": false,
+          "restored": true,
+          "stock_unchanged": true
+        },
+        "mutate_stock": {
+          "candidate_unchanged": true,
+          "mutated_value": false,
+          "restored": true
+        }
+      },
+      "tc_util": {
+        "mutate_candidate": {
+          "mutated_value": 99,
+          "restored": 100,
+          "stock_unchanged": 100
+        },
+        "mutate_stock": {
+          "candidate_unchanged": 100,
+          "mutated_value": 99,
+          "restored": 100
+        }
+      }
+    },
+    "topology": {
+      "deepep_mode": "auto",
+      "dp_size": 8,
+      "enable_dp_attention": true,
+      "ep_num_redundant_experts": 0,
+      "ep_size": 8,
+      "moe_a2a_backend": "deepep",
+      "moe_dp_size": 1,
+      "moe_runner_backend": "deep_gemm",
+      "pp_size": 1,
+      "tp_size": 8
+    },
+    "variant": "psum"
+  },
+  "selected_w13_leaf": {
+    "candidate_call": {
+      "compiled_dims": "nk",
+      "disable_ue8m0_cast": true,
+      "ensure_zero_padding": false,
+      "expected_m_for_psum_layout": 1024,
+      "label": "candidate_psum",
+      "layout_data_ptr": 134243324444160,
+      "layout_dtype": "torch.int32",
+      "layout_shape": [
+        32
+      ],
+      "layout_stride": [
+        1
+      ],
+      "out_shape": [
+        35200,
+        4096
+      ],
+      "stream": 0,
+      "use_psum_layout": true
+    },
+    "events": [
+      {
+        "duration_us": 496.5749999999998,
+        "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 4096u, 6144u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, false, (deep_gemm::GemmType)5, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+      }
+    ],
+    "exactly_one_candidate_kernel_no_copy": true,
+    "stock_call_delta": 0
+  },
+  "source_provenance": {
+    "production_region": {
+      "file_sha256": "43b85bcece9728d6b8458af1e3522c10fe1e5d516b957fb3aaea2908b29d655f",
+      "line_count": 149,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/sglang/python/sglang/srt/layers/moe/moe_runner/deep_gemm.py",
+      "source_sha256": "3ec0adaf7522d45949a7e26e2c05f27e414344c5075e86c7b824cc47d1b6e2f2",
+      "start_line": 182,
+      "symbol": "sglang.srt.layers.moe.moe_runner.deep_gemm.DeepGemmRunnerCore._run_contiguous_gemm"
+    },
+    "selector": {
+      "file_sha256": "3515777d52c6d54cbdb387b26710c9250e781e1d7bf019672fdaf5d898c95386",
+      "line_count": 40,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/sglang/python/sglang/srt/layers/glm52_opt/w13_prefill.py",
+      "source_sha256": "dc7f247ee7946e2033f78a6ebb1ad87149437b339efd9ca89b29f86fd8cd5715",
+      "start_line": 791,
+      "symbol": "sglang.srt.layers.glm52_opt.w13_prefill.try_dispatch_w13_prefill"
+    },
+    "startup": {
+      "file_sha256": "5a9b9852eba511bcbd10f1332a40a22e80466f64db2510621afb28f4e327015b",
+      "line_count": 89,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/sglang/python/sglang/srt/layers/deep_gemm_wrapper/entrypoint.py",
+      "source_sha256": "46c74846c2fbc9de82ebd040d5042b4aa7a840cd7bcdde5d9482f5612e724a13",
+      "start_line": 317,
+      "symbol": "sglang.srt.layers.deep_gemm_wrapper.entrypoint.update_deep_gemm_config"
+    },
+    "stock_w2": {
+      "file_sha256": "3515777d52c6d54cbdb387b26710c9250e781e1d7bf019672fdaf5d898c95386",
+      "line_count": 34,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/sglang/python/sglang/srt/layers/glm52_opt/w13_prefill.py",
+      "source_sha256": "2cfbe865818b3c2b34f2a0779b266b884c9907ca24e18edbf6c856d2182452d8",
+      "start_line": 876,
+      "symbol": "sglang.srt.layers.glm52_opt.w13_prefill.try_dispatch_w2_prefill_stock"
+    }
+  },
+  "stock_w2_leaf": {
+    "candidate_call_delta": 0,
+    "events": [
+      {
+        "duration_us": 305.6390000000001,
+        "name": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 6144u, 2048u, 128u, 128u, 128u, 32u, 128u, 128u, 128u, 8u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)1, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+      }
+    ],
+    "exactly_one_pinned_stock_kernel_no_copy": true,
+    "stock_call": {
+      "compiled_dims": "nk",
+      "disable_ue8m0_cast": true,
+      "ensure_zero_padding": null,
+      "expected_m_for_psum_layout": null,
+      "label": "pinned_stock",
+      "layout_data_ptr": 134243324303360,
+      "layout_dtype": "torch.int32",
+      "layout_shape": [
+        35200
+      ],
+      "layout_stride": [
+        1
+      ],
+      "out_shape": [
+        35200,
+        6144
+      ],
+      "stream": 0,
+      "use_psum_layout": null
+    }
+  }
+}

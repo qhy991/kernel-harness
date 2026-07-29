@@ -34,6 +34,74 @@ class Workload:
 
 _COMMON = dict(hidden=6144, experts=256, topk=8)
 _DECODE_M_BUCKETS = (16, 32)
+_PREFILL_RAW_M = (
+    1061,
+    975,
+    985,
+    1046,
+    1044,
+    1049,
+    1016,
+    1027,
+    1043,
+    1059,
+    1065,
+    1038,
+    1045,
+    1014,
+    995,
+    1015,
+    1104,
+    1051,
+    1047,
+    996,
+    1023,
+    999,
+    995,
+    984,
+    1073,
+    1029,
+    1053,
+    997,
+    1021,
+    1050,
+    1030,
+    1053,
+)
+_PREFILL_ALIGNED_M = (
+    1152,
+    1024,
+    1024,
+    1152,
+    1152,
+    1152,
+    1024,
+    1152,
+    1152,
+    1152,
+    1152,
+    1152,
+    1152,
+    1024,
+    1024,
+    1024,
+    1152,
+    1152,
+    1152,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1152,
+    1152,
+    1152,
+    1024,
+    1024,
+    1152,
+    1152,
+    1152,
+)
 
 
 WORKLOADS: dict[str, Workload] = {
@@ -89,6 +157,64 @@ WORKLOADS: dict[str, Workload] = {
             topk=_COMMON["topk"],
         ),
         "Normal DeepEP combine with a handle produced by the exact dispatch path.",
+    ),
+    "moe_w13_grouped_prefill_m4096": Workload(
+        "moe_w13_grouped_prefill_m4096",
+        "moe_grouped_contig",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+            "grouped_gemm_nt_f8f8bf16_contig"
+        ),
+        dict(
+            experts_per_rank=32,
+            all_tokens=35200,
+            valid_tokens=32982,
+            k=6144,
+            n=4096,
+            group_size=128,
+            expert_alignment=128,
+            expected_m_per_expert=1024,
+            raw_m=list(_PREFILL_RAW_M),
+            aligned_m=list(_PREFILL_ALIGNED_M),
+        ),
+        (
+            "Exact selected EP8 rank-5 normal-DeepEP prefill W13 leaf: stock "
+            "row map or existing scatter endpoint, packed-int32 UE8M0."
+        ),
+        ("eager", "cuda_graph"),
+    ),
+    "moe_w13_region_prefill_m4096": Workload(
+        "moe_w13_region_prefill_m4096",
+        "moe_w13_contig_region",
+        "prefill",
+        1,
+        (
+            "grouped_gemm_nt_f8f8bf16_contig -> "
+            "silu_and_mul_contig_post_quant -> "
+            "grouped_gemm_nt_f8f8bf16_contig"
+        ),
+        dict(
+            experts_per_rank=32,
+            all_tokens=35200,
+            valid_tokens=32982,
+            k=6144,
+            n=4096,
+            group_size=128,
+            topk=8,
+            expert_alignment=128,
+            expected_m_per_expert=1024,
+            raw_m=list(_PREFILL_RAW_M),
+            aligned_m=list(_PREFILL_ALIGNED_M),
+            w2_k=2048,
+            w2_n=6144,
+        ),
+        (
+            "Containing eager production compute region: selected W13 plus "
+            "stock contiguous SwiGLU/packed quant and pinned-stock row-map W2."
+        ),
+        ("eager", "cuda_graph"),
     ),
 }
 

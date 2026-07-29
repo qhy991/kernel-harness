@@ -1,0 +1,113 @@
+{
+  "acceptance_availability": {
+    "checkpoint_available_per_campaign_environment_audit": false,
+    "local_gpu_count": 4,
+    "required_production_gpu_count": 8,
+    "tp4_ep4_diagnostic_is_not_a_substitute_for_tp8_dp8_ep8": true
+  },
+  "deepgemm": {
+    "base_commit": "edcf77b276965de8f03cdc47c23f01b08bf7c7ab",
+    "cache_root": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum",
+    "manifest": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/deepgemm/w13_prefill_variants/manifest.json",
+    "manifest_sha256": "e43e5fe5d732076ab19015a626196d19632433480912a069a0a52390f3ead6b7"
+  },
+  "gpu": {
+    "inventory": [
+      "0, GPU-30b619de-87f2-1862-0d07-a595da8fe417, NVIDIA B200, 610.43.02, 183359",
+      "1, GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54, NVIDIA B200, 610.43.02, 183359",
+      "2, GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99, NVIDIA B200, 610.43.02, 183359",
+      "3, GPU-705cc39e-af1d-c4c0-d97d-4155237646af, NVIDIA B200, 610.43.02, 183359"
+    ],
+    "topology_matrix": "\u001b[4mGPU0\tGPU1\tGPU2\tGPU3\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\u001b[0m\nGPU0\t X \tNV18\tNV18\tNV18\t0-119\t0\t\tN/A\nGPU1\tNV18\t X \tNV18\tNV18\t0-119\t0\t\tN/A\nGPU2\tNV18\tNV18\t X \tNV18\t0-119\t0\t\tN/A\nGPU3\tNV18\tNV18\tNV18\t X \t0-119\t0\t\tN/A\n\nLegend:\n\n  X    = Self\n  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)\n  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node\n  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)\n  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)\n  PIX  = Connection traversing at most a single PCIe bridge\n  NV#  = Connection traversing a bonded set of # NVLinks",
+    "visible_device": {
+      "capability": [
+        10,
+        0
+      ],
+      "cuda_visible_devices": "1",
+      "logical_index": 0,
+      "name": "NVIDIA B200",
+      "sm_count": 148
+    }
+  },
+  "host": {
+    "disk": {
+      "above_stop_gate": true,
+      "free_bytes": 49196298240,
+      "free_gib": 45.817623138427734,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/kernel-harness",
+      "stop_gate_gib": 8,
+      "total_bytes": 518934663168,
+      "used_bytes": 416035241984
+    },
+    "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+    "python": "3.12.13 | packaged by Anaconda, Inc. | (main, Jul  9 2026, 14:38:16) [GCC 14.3.0]"
+  },
+  "kind": "task28_environment_topology_audit",
+  "repositories": {
+    "kernel_harness": {
+      "head": "d432ea821494b591d6f5bbbf2adb4301c4ce6579",
+      "head_is_required_base": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/kernel-harness",
+      "required_base": "d432ea821494b591d6f5bbbf2adb4301c4ce6579",
+      "required_base_is_ancestor": true,
+      "status": [
+        "M serving_native/audit_result.py",
+        " M serving_native/runner.py",
+        " M serving_native/selftest.py",
+        " M serving_native/workloads.py",
+        "?? profile/task28-w13-psum-stock-source-20260729/",
+        "?? profile/task28-w13-psum-xor-comparison-20260729/",
+        "?? profile/task28-w13-psum-xor-source-20260729/",
+        "?? serving_native/audit_w13_prefill.py",
+        "?? serving_native/audit_w13_prefill_route.py",
+        "?? serving_native/candidates/w13_prefill_common.py",
+        "?? serving_native/candidates/w13_prefill_psum.py",
+        "?? serving_native/candidates/w13_prefill_stock_identity.py",
+        "?? serving_native/candidates/w13_prefill_xor.py",
+        "?? serving_native/collect_task28_environment.py",
+        "?? serving_native/collect_w13_prefill_codegen.py",
+        "?? serving_native/evidence/28_moe_w13_prefill_psum/",
+        "?? serving_native/validate_w13_prefill_production.py",
+        "?? serving_native/w13_prefill_runtime.py"
+      ]
+    },
+    "sglang": {
+      "head": "1c671bf3a30360100e7947c87e0c873a387ad0be",
+      "head_is_required_base": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/28-moe-w13-prefill-psum/sglang",
+      "required_base": "1c671bf3a30360100e7947c87e0c873a387ad0be",
+      "required_base_is_ancestor": true,
+      "status": [
+        "M python/sglang/srt/layers/deep_gemm_wrapper/entrypoint.py",
+        " M python/sglang/srt/layers/moe/moe_runner/deep_gemm.py",
+        "?? python/sglang/srt/layers/glm52_opt/w13_prefill.py",
+        "?? test/registered/kernels/test_glm52_w13_prefill_contract.py",
+        "?? third_party/deepgemm_w13_prefill/"
+      ]
+    }
+  },
+  "scheduler_wrapper": {
+    "available_physical_gpu_count": 4,
+    "leased_one_physical_gpu_as_logical_zero": true,
+    "local_tp8_impossible": true,
+    "path": "/home/qinhaiyan/glm52-goal-runs/with_flexible_gpu.sh",
+    "sha256": "ee129e7355f43c2b4448d33866aac57c3f3ca4ac01314bfc2f2d57c9d43ce5c0"
+  },
+  "schema_version": 1,
+  "task_local_caches": {
+    "CUDA_CACHE_PATH": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/cuda",
+    "DG_JIT_CACHE_DIR": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/deepgemm",
+    "SGLANG_DG_CACHE_DIR": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/deepgemm",
+    "TORCH_EXTENSIONS_DIR": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/torch_extensions",
+    "TRITON_CACHE_DIR": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/triton",
+    "XDG_CACHE_HOME": "/home/qinhaiyan/glm52-v2-goal-runs/cache/28-moe_w13_prefill_psum/xdg"
+  },
+  "toolchain": {
+    "ncu": "NVIDIA (R) Nsight Compute Command Line Profiler\nCopyright (c) 2018-2026 NVIDIA Corporation\nVersion 2026.1.1.0 (build 37634170) (public-release)",
+    "nsys": "NVIDIA Nsight Systems version 2025.6.3.541-256337736014v0",
+    "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Thu_Mar_19_11:12:51_PM_PDT_2026\nCuda compilation tools, release 13.2, V13.2.78\nBuild cuda_13.2.r13.2/compiler.37668154_0",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0"
+  }
+}

@@ -27,7 +27,7 @@ def main() -> int:
     )
 
     names = set(WORKLOADS)
-    assert len(names) == 46
+    assert len(names) == 48
     assert "linear_attn_o_prefill_m4096" in names
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
@@ -39,6 +39,8 @@ def main() -> int:
     assert "moe_w13_grouped_decode_m32_em9" in names
     assert "moe_w13_region_decode_m16_em4" in names
     assert "moe_w13_region_decode_m32_em9" in names
+    assert "moe_w13_grouped_prefill_m4096" in names
+    assert "moe_w13_region_prefill_m4096" in names
     assert "moe_w2_grouped_decode_m32" in names
     assert "deepep_normal_dispatch_prefill" in names
     assert "deepep_ll_combine_decode_m16" in names
@@ -83,6 +85,8 @@ def main() -> int:
         "moe_w13_region_decode_m16_em5",
         "moe_w13_region_decode_m32_em8",
         "moe_w13_region_decode_m32_em9",
+        "moe_w13_grouped_prefill_m4096",
+        "moe_w13_region_prefill_m4096",
     }
     assert {
         workload.params["batch"]
@@ -116,7 +120,8 @@ def main() -> int:
             workload.family,
         )
         for workload in WORKLOADS.values()
-        if workload.name.startswith(("moe_w13_grouped", "moe_w13_region"))
+        if workload.phase == "decode"
+        and workload.name.startswith(("moe_w13_grouped", "moe_w13_region"))
     } == {
         (16, 4, "moe_grouped_masked"),
         (16, 5, "moe_grouped_masked"),
@@ -127,6 +132,18 @@ def main() -> int:
         (32, 8, "moe_w13_region"),
         (32, 9, "moe_w13_region"),
     }
+    prefill_leaf = WORKLOADS["moe_w13_grouped_prefill_m4096"]
+    prefill_region = WORKLOADS["moe_w13_region_prefill_m4096"]
+    assert prefill_leaf.family == "moe_grouped_contig"
+    assert prefill_region.family == "moe_w13_contig_region"
+    for workload in (prefill_leaf, prefill_region):
+        assert workload.params["all_tokens"] == 35200
+        assert workload.params["valid_tokens"] == 32982
+        assert len(workload.params["raw_m"]) == 32
+        assert len(workload.params["aligned_m"]) == 32
+        assert sum(workload.params["raw_m"]) == 32982
+        assert sum(workload.params["aligned_m"]) == 35200
+        assert workload.params["expected_m_per_expert"] == 1024
 
     paired_sglang = REPO_ROOT.parent / "sglang"
     default_sglang = (
@@ -147,9 +164,12 @@ def main() -> int:
         ),
         "python/sglang/srt/layers/moe/moe_runner/deep_gemm.py": (
             "def _varlen_deep_gemm_silu_mul_quant",
+            "try_dispatch_w13_prefill(",
+            "try_dispatch_w2_prefill_stock(",
         ),
         "python/sglang/srt/layers/deep_gemm_wrapper/entrypoint.py": (
             "def grouped_gemm_nt_f8f8bf16_masked",
+            "def grouped_gemm_nt_f8f8bf16_contig",
             "fp8_m_grouped_gemm_nt_masked",
         ),
         "python/sglang/srt/layers/moe/token_dispatcher/deepep.py": (
