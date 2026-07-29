@@ -58,8 +58,12 @@ def _number(value: Any) -> bool:
 
 
 def _close(left: Any, right: Any, *, tolerance: float = 1e-9) -> bool:
-    return _number(left) and _number(right) and math.isclose(
-        float(left), float(right), rel_tol=tolerance, abs_tol=tolerance
+    return (
+        _number(left)
+        and _number(right)
+        and math.isclose(
+            float(left), float(right), rel_tol=tolerance, abs_tol=tolerance
+        )
     )
 
 
@@ -167,13 +171,19 @@ def _audit_accounting(
     run: dict[str, Any],
 ) -> tuple[bool, int, int, str | None]:
     implementations = result.get("implementations")
-    if not findings.require(_mapping(implementations), "missing implementation accounting"):
+    if not findings.require(
+        _mapping(implementations), "missing implementation accounting"
+    ):
         return False, 0, 0, None
     reference = implementations.get("reference")
     candidate = implementations.get("candidate")
-    if not findings.require(_mapping(reference), "missing reference implementation accounting"):
+    if not findings.require(
+        _mapping(reference), "missing reference implementation accounting"
+    ):
         reference = {}
-    if not findings.require(_mapping(candidate), "missing candidate implementation accounting"):
+    if not findings.require(
+        _mapping(candidate), "missing candidate implementation accounting"
+    ):
         return False, 0, 0, None
 
     findings.require(
@@ -224,7 +234,9 @@ def _audit_accounting(
         and isinstance(warmup, int)
         and isinstance(repeat, int)
     ):
-        findings.errors.append("cannot close implementation counts from invalid run metadata")
+        findings.errors.append(
+            "cannot close implementation counts from invalid run metadata"
+        )
         return identity_control, 0, 0, candidate_api
     expected = _expected_phase_counts(
         run_id=run_id,
@@ -234,7 +246,9 @@ def _audit_accounting(
         repeat=repeat,
     )
     by_phase = candidate.get("by_phase")
-    if not findings.require(_mapping(by_phase), "candidate by_phase accounting missing"):
+    if not findings.require(
+        _mapping(by_phase), "candidate by_phase accounting missing"
+    ):
         return identity_control, 0, 0, candidate_api
     findings.require(
         set(by_phase) == set(expected),
@@ -280,7 +294,9 @@ def _audit_accounting(
         fallbacks = item.get("candidate_fallbacks")
         delegations = item.get("candidate_reference_delegations")
         trusted = item.get("candidate_trusted_config_calls")
-        if all(isinstance(value, int) for value in (hits, fallbacks, delegations, trusted)):
+        if all(
+            isinstance(value, int) for value in (hits, fallbacks, delegations, trusted)
+        ):
             findings.require(
                 fallbacks <= hits and delegations <= hits and trusted <= hits,
                 f"{prefix} candidate sub-count exceeds hit count",
@@ -349,7 +365,9 @@ def _audit_artifacts(
     verify_files: bool,
 ) -> dict[str, dict[str, Any]]:
     artifacts = provenance.get("artifacts")
-    if not findings.require(_list(artifacts) and bool(artifacts), "missing provenance.artifacts"):
+    if not findings.require(
+        _list(artifacts) and bool(artifacts), "missing provenance.artifacts"
+    ):
         return {}
     by_role: dict[str, dict[str, Any]] = {}
     for index, artifact in enumerate(artifacts):
@@ -425,7 +443,9 @@ def _audit_imports(
             f"python executable does not exist: {executable}",
         )
     modules = imports.get("modules")
-    if not findings.require(_list(modules) and bool(modules), "missing actual Python import paths"):
+    if not findings.require(
+        _list(modules) and bool(modules), "missing actual Python import paths"
+    ):
         return
     module_names: set[str] = set()
     candidate_paths: set[str] = set()
@@ -436,7 +456,9 @@ def _audit_imports(
             continue
         name = item.get("module")
         path_raw = item.get("path")
-        findings.require(isinstance(name, str) and bool(name), f"{prefix}.module missing")
+        findings.require(
+            isinstance(name, str) and bool(name), f"{prefix}.module missing"
+        )
         findings.require(
             isinstance(path_raw, str) and Path(path_raw).is_absolute(),
             f"{prefix}.path must be absolute",
@@ -448,10 +470,13 @@ def _audit_imports(
         if item.get("kind") == "shared_object" and isinstance(path_raw, str):
             shared_module_paths.add(str(Path(path_raw).resolve()))
         if verify_files and isinstance(path_raw, str):
-            findings.require(Path(path_raw).is_file(), f"{prefix}.path not found: {path_raw}")
+            findings.require(
+                Path(path_raw).is_file(), f"{prefix}.path not found: {path_raw}"
+            )
     for root in ("torch", "sglang", "deep_gemm", "serving_native_candidate"):
         findings.require(
-            root in module_names or any(name.startswith(f"{root}.") for name in module_names),
+            root in module_names
+            or any(name.startswith(f"{root}.") for name in module_names),
             f"actual import provenance omits {root}",
         )
     candidate_artifact = by_role.get("candidate")
@@ -492,7 +517,9 @@ def _audit_repositories(findings: Findings, provenance: dict[str, Any]) -> None:
         return
     for name in ("kernel_harness", "sglang"):
         item = repositories.get(name)
-        if not findings.require(_mapping(item), f"missing repository provenance: {name}"):
+        if not findings.require(
+            _mapping(item), f"missing repository provenance: {name}"
+        ):
             continue
         findings.require(
             isinstance(item.get("path"), str) and Path(item["path"]).is_absolute(),
@@ -518,8 +545,7 @@ def _audit_hardware(findings: Findings, provenance: dict[str, Any]) -> None:
     if not findings.require(_mapping(hardware), "missing provenance.hardware"):
         return
     findings.require(
-        isinstance(hardware.get("uuid"), str)
-        and hardware["uuid"].startswith("GPU-"),
+        isinstance(hardware.get("uuid"), str) and hardware["uuid"].startswith("GPU-"),
         "GPU UUID missing or invalid",
     )
     findings.require(
@@ -533,7 +559,9 @@ def _audit_hardware(findings: Findings, provenance: dict[str, Any]) -> None:
         "CUDA runtime version missing",
     )
     clocks = hardware.get("clock_samples")
-    if not findings.require(_list(clocks) and len(clocks) >= 2, "GPU clock samples incomplete"):
+    if not findings.require(
+        _list(clocks) and len(clocks) >= 2, "GPU clock samples incomplete"
+    ):
         return
     for index, sample in enumerate(clocks):
         prefix = f"provenance.hardware.clock_samples[{index}]"
@@ -545,8 +573,7 @@ def _audit_hardware(findings: Findings, provenance: dict[str, Any]) -> None:
             f"{prefix} GPU UUID mismatch",
         )
         findings.require(
-            isinstance(sample.get("sm_clock_mhz"), int)
-            and sample["sm_clock_mhz"] > 0,
+            isinstance(sample.get("sm_clock_mhz"), int) and sample["sm_clock_mhz"] > 0,
             f"{prefix} SM clock invalid",
         )
         findings.require(
@@ -568,8 +595,7 @@ def _audit_jit(
     findings.require(jit.get("warmup_completed") is True, "JIT/warmup did not complete")
     warmup_activity = jit.get("warmup_activity")
     findings.require(
-        _mapping(warmup_activity)
-        and warmup_activity.get("phase") == "jit_warmup",
+        _mapping(warmup_activity) and warmup_activity.get("phase") == "jit_warmup",
         "JIT warmup activity record missing",
     )
     observations = jit.get("observations")
@@ -622,7 +648,9 @@ def _audit_correctness(
     correctness = result.get("correctness")
     if not findings.require(_mapping(correctness), "missing correctness record"):
         return
-    findings.require(correctness.get("status") == "pass", "correctness status is not pass")
+    findings.require(
+        correctness.get("status") == "pass", "correctness status is not pass"
+    )
     for field in (
         "pre_timing_reference",
         "pre_timing_candidate",
@@ -630,7 +658,9 @@ def _audit_correctness(
         "post_timing_candidate",
         "fresh_inputs_post_timing",
     ):
-        findings.require(correctness.get(field) is True, f"correctness.{field} did not pass")
+        findings.require(
+            correctness.get(field) is True, f"correctness.{field} did not pass"
+        )
     tolerance = correctness.get("tolerance")
     findings.require(
         _mapping(tolerance)
@@ -651,6 +681,127 @@ def _expected_order(start_order: str, pair_index: int) -> str:
     return "BA" if start_order == "AB" else "AB"
 
 
+def _recompute_performance_estimates(
+    raw_samples: list[Any],
+) -> dict[str, Any]:
+    """Independently close the runner's four-estimator contract."""
+
+    if not raw_samples or len(raw_samples) % 2:
+        raise ValueError("incomplete ordered sample pairs")
+    reference_values: list[float] = []
+    candidate_values: list[float] = []
+    by_order: dict[str, list[float]] = {"AB": [], "BA": []}
+    for offset in range(0, len(raw_samples), 2):
+        pair = raw_samples[offset : offset + 2]
+        if not all(_mapping(sample) for sample in pair):
+            raise ValueError("sample pair is not object-valued")
+        order = pair[0].get("order")
+        if order not in by_order or pair[1].get("order") != order:
+            raise ValueError("sample pair order mismatch")
+        values: dict[str, float] = {}
+        for sample in pair:
+            implementation = sample.get("implementation")
+            latency = sample.get("latency_ms")
+            if (
+                implementation not in ("reference", "candidate")
+                or implementation in values
+                or not _number(latency)
+                or not math.isfinite(float(latency))
+                or float(latency) <= 0.0
+            ):
+                raise ValueError("sample pair latency/implementation invalid")
+            values[implementation] = float(latency)
+        if set(values) != {"reference", "candidate"}:
+            raise ValueError("sample pair is incomplete")
+        ratio = values["reference"] / values["candidate"]
+        if not math.isfinite(ratio) or ratio <= 0.0:
+            raise ValueError("sample pair ratio is non-finite")
+        reference_values.append(values["reference"])
+        candidate_values.append(values["candidate"])
+        by_order[order].append(ratio)
+    if not by_order["AB"] or not by_order["BA"]:
+        raise ValueError("both AB and BA observations are required")
+
+    pooled = statistics.median(reference_values) / statistics.median(candidate_values)
+    ab_estimate = statistics.median(by_order["AB"])
+    ba_estimate = statistics.median(by_order["BA"])
+    order_balanced = math.sqrt(ab_estimate * ba_estimate)
+    if not all(
+        math.isfinite(value) and value > 0.0
+        for value in (pooled, order_balanced, ab_estimate, ba_estimate)
+    ):
+        raise ValueError("performance estimate is non-finite")
+    return {
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "pair_count": len(raw_samples) // 2,
+        "pooled_speedup": pooled,
+        "order_balanced_speedup": order_balanced,
+        "ab_median_speedup": ab_estimate,
+        "ba_median_speedup": ba_estimate,
+        "all_finite": True,
+    }
+
+
+def _four_estimator_gate_passes(estimates: dict[str, Any]) -> bool:
+    return all(
+        _number(estimates.get(field))
+        and math.isfinite(float(estimates[field]))
+        and float(estimates[field]) >= PERFORMANCE_THRESHOLD
+        for field in (
+            "pooled_speedup",
+            "order_balanced_speedup",
+            "ab_median_speedup",
+            "ba_median_speedup",
+        )
+    )
+
+
+def _audit_performance_estimates(
+    findings: Findings,
+    recorded: Any,
+    raw_samples: list[Any],
+    *,
+    prefix: str,
+    required: bool,
+) -> bool:
+    if not required and recorded is None:
+        return True
+    if not findings.require(
+        _mapping(recorded),
+        f"{prefix} performance estimates are missing",
+    ):
+        return False
+    try:
+        expected = _recompute_performance_estimates(raw_samples)
+    except ValueError as exc:
+        findings.require(False, f"{prefix} estimates cannot be recomputed: {exc}")
+        return False
+    findings.require(
+        set(recorded) == set(expected),
+        f"{prefix} performance-estimate fields do not close",
+    )
+    valid = True
+    for field, expected_value in expected.items():
+        if isinstance(expected_value, float):
+            matches = _close(recorded.get(field), expected_value)
+        elif field == "pair_count":
+            matches = (
+                recorded.get(field) == expected_value
+                and isinstance(recorded.get(field), int)
+                and not isinstance(recorded.get(field), bool)
+            )
+        elif field == "all_finite":
+            matches = recorded.get(field) is True
+        else:
+            matches = recorded.get(field) == expected_value
+        findings.require(
+            matches,
+            f"{prefix}.performance_estimates.{field} mismatch",
+        )
+        valid = bool(valid and matches)
+    return valid
+
+
 def _audit_one_series(
     findings: Findings,
     series: dict[str, Any],
@@ -661,16 +812,21 @@ def _audit_one_series(
     expected_repeat: int,
     expected_warmup: int,
     capture_pools: dict[str, list[str]] | None,
+    require_estimates: bool,
 ) -> tuple[float | None, bool | None, list[float], list[float]]:
     prefix = f"series[{index}]"
-    findings.require(series.get("series_index") == index, f"{prefix}.series_index mismatch")
+    findings.require(
+        series.get("series_index") == index, f"{prefix}.series_index mismatch"
+    )
     expected_series_id = f"{run_id}:series-{index + 1:02d}"
     findings.require(
         series.get("series_id") == expected_series_id,
         f"{prefix}.series_id is not bound to run identity",
     )
     findings.require(series.get("independent") is True, f"{prefix} is not independent")
-    findings.require(series.get("execution_mode") == mode, f"{prefix} execution-mode mismatch")
+    findings.require(
+        series.get("execution_mode") == mode, f"{prefix} execution-mode mismatch"
+    )
     expected_start = "AB" if index % 2 == 0 else "BA"
     start_order = series.get("start_order")
     findings.require(start_order == expected_start, f"{prefix} start order mismatch")
@@ -698,7 +854,9 @@ def _audit_one_series(
             continue
         pair_index = sample.get("pair_index")
         position = sample.get("position")
-        findings.require(sample.get("sequence") == sequence, f"{sample_prefix}.sequence mismatch")
+        findings.require(
+            sample.get("sequence") == sequence, f"{sample_prefix}.sequence mismatch"
+        )
         findings.require(
             isinstance(pair_index, int) and 0 <= pair_index < repeat,
             f"{sample_prefix}.pair_index invalid",
@@ -708,12 +866,12 @@ def _audit_one_series(
             continue
         order = _expected_order(start_order, pair_index)
         expected_impl = (
-            ("reference", "candidate")
-            if order == "AB"
-            else ("candidate", "reference")
+            ("reference", "candidate") if order == "AB" else ("candidate", "reference")
         )[position]
         implementation = sample.get("implementation")
-        findings.require(sample.get("order") == order, f"{sample_prefix}.order mismatch")
+        findings.require(
+            sample.get("order") == order, f"{sample_prefix}.order mismatch"
+        )
         findings.require(
             implementation == expected_impl,
             f"{sample_prefix}.implementation breaks AB/BA ordering",
@@ -726,10 +884,13 @@ def _audit_one_series(
             pools = capture_pools or {}
             pool = pools.get(str(implementation), [])
             capture_id = sample.get("graph_capture_id")
-            if findings.require(
-                bool(pool),
-                f"{sample_prefix} has no independently captured graph pool",
-            ) and implementation in capture_ordinals:
+            if (
+                findings.require(
+                    bool(pool),
+                    f"{sample_prefix} has no independently captured graph pool",
+                )
+                and implementation in capture_ordinals
+            ):
                 ordinal = capture_ordinals[implementation]
                 expected_capture_id = pool[ordinal % len(pool)]
                 findings.require(
@@ -794,10 +955,32 @@ def _audit_one_series(
         _close(series.get("median_speedup"), median_speedup),
         f"{prefix}.median_speedup mismatch",
     )
-    passed = median_speedup >= PERFORMANCE_THRESHOLD
+    uses_strict_estimator_gate = bool(
+        require_estimates or _mapping(series.get("performance_estimates"))
+    )
+    if uses_strict_estimator_gate:
+        try:
+            recomputed_estimates = _recompute_performance_estimates(samples)
+        except ValueError as exc:
+            findings.require(
+                False,
+                f"{prefix} strict estimates cannot be recomputed: {exc}",
+            )
+            passed = False
+        else:
+            passed = _four_estimator_gate_passes(recomputed_estimates)
+    else:
+        passed = median_speedup >= PERFORMANCE_THRESHOLD
     findings.require(
         series.get("passes_3pct_gate") is passed,
         f"{prefix}.passes_3pct_gate mismatch",
+    )
+    _audit_performance_estimates(
+        findings,
+        series.get("performance_estimates"),
+        samples,
+        prefix=prefix,
+        required=require_estimates,
     )
     return median_speedup, passed, reference_values, candidate_values
 
@@ -823,7 +1006,9 @@ def _audit_graph_series(
         f"{prefix} did not independently capture reference and candidate",
     )
     captures = graph.get("captures")
-    if not findings.require(_list(captures) and len(captures) == 4, f"{prefix} capture set incomplete"):
+    if not findings.require(
+        _list(captures) and len(captures) == 4, f"{prefix} capture set incomplete"
+    ):
         return None
     expected_implementations = ("reference", "candidate", "candidate", "reference")
     expected_suffixes = ("R-first", "C-after-R", "C-first", "R-after-C")
@@ -836,7 +1021,9 @@ def _audit_graph_series(
     pools: dict[str, list[str]] = {"reference": [], "candidate": []}
     for capture_index, capture in enumerate(captures):
         capture_prefix = f"{prefix}.captures[{capture_index}]"
-        if not findings.require(_mapping(capture), f"{capture_prefix} must be an object"):
+        if not findings.require(
+            _mapping(capture), f"{capture_prefix} must be an object"
+        ):
             continue
         capture_id = capture.get("capture_id")
         expected_capture_id = f"{series_id}:{expected_suffixes[capture_index]}"
@@ -845,17 +1032,17 @@ def _audit_graph_series(
             f"{capture_prefix}.capture_id is not bound to its series/capture order",
         )
         if isinstance(capture_id, str):
-            findings.require(capture_id not in capture_ids, f"duplicate graph capture id: {capture_id}")
+            findings.require(
+                capture_id not in capture_ids,
+                f"duplicate graph capture id: {capture_id}",
+            )
             capture_ids.add(capture_id)
         implementation = capture.get("implementation")
         findings.require(
             implementation == expected_implementations[capture_index],
             f"{capture_prefix}.implementation/capture order mismatch",
         )
-        if (
-            isinstance(capture_id, str)
-            and implementation in ("reference", "candidate")
-        ):
+        if isinstance(capture_id, str) and implementation in ("reference", "candidate"):
             pools[implementation].append(capture_id)
 
         raw_graph_handle = capture.get("raw_graph_handle")
@@ -886,7 +1073,9 @@ def _audit_graph_series(
             capture.get("non_default_stream") is computed_non_default,
             f"{capture_prefix}.non_default_stream does not match stream IDs",
         )
-        findings.require(computed_non_default, f"{capture_prefix} did not use a non-default stream")
+        findings.require(
+            computed_non_default, f"{capture_prefix} did not use a non-default stream"
+        )
         if isinstance(stream_id, int):
             findings.require(
                 stream_id not in stream_ids,
@@ -906,11 +1095,15 @@ def _audit_graph_series(
                 f"{capture_prefix}.{field} did not pass",
             )
         nodes = capture.get("nodes")
-        findings.require(_list(nodes) and bool(nodes), f"{capture_prefix}.nodes missing")
+        findings.require(
+            _list(nodes) and bool(nodes), f"{capture_prefix}.nodes missing"
+        )
         if _list(nodes):
             for node_index, node in enumerate(nodes):
                 node_prefix = f"{capture_prefix}.nodes[{node_index}]"
-                if not findings.require(_mapping(node), f"{node_prefix} must be an object"):
+                if not findings.require(
+                    _mapping(node), f"{node_prefix} must be an object"
+                ):
                     continue
                 findings.require(
                     node.get("index") == node_index,
@@ -923,8 +1116,7 @@ def _audit_graph_series(
                 )
                 if isinstance(node_type, str) and "KERNEL" in node_type:
                     findings.require(
-                        isinstance(node.get("kernel"), str)
-                        and bool(node["kernel"]),
+                        isinstance(node.get("kernel"), str) and bool(node["kernel"]),
                         f"{node_prefix}.kernel identity missing",
                     )
                     for dimension in ("grid", "block"):
@@ -967,7 +1159,9 @@ def _audit_graph_series(
                 capture.get("forbidden_nodes") == forbidden,
                 f"{capture_prefix}.forbidden_nodes do not match nodes",
             )
-            findings.require(not forbidden, f"{capture_prefix} has forbidden graph nodes")
+            findings.require(
+                not forbidden, f"{capture_prefix} has forbidden graph nodes"
+            )
             findings.require(bool(kernels), f"{capture_prefix} has no kernel identity")
         fallback = capture.get("fallback")
         reference_delegated = capture.get("reference_delegated")
@@ -1012,9 +1206,7 @@ def _audit_graph_series(
         elif implementation == "candidate":
             candidate_signatures.append(_graph_signature(capture))
     independent = (
-        len(capture_ids) == 4
-        and len(raw_graph_handles) == 4
-        and len(stream_ids) == 4
+        len(capture_ids) == 4 and len(raw_graph_handles) == 4 and len(stream_ids) == 4
     )
     findings.require(
         graph.get("reference_candidate_captured_independently") is independent,
@@ -1024,7 +1216,10 @@ def _audit_graph_series(
     if identity_control and reference_signatures and candidate_signatures:
         canonical = reference_signatures[0]
         findings.require(
-            all(signature == canonical for signature in reference_signatures + candidate_signatures),
+            all(
+                signature == canonical
+                for signature in reference_signatures + candidate_signatures
+            ),
             f"{prefix} identity A/B graph signatures differ",
         )
     return {
@@ -1044,7 +1239,9 @@ def _audit_kernel_profiles(
     identity_control: bool,
 ) -> None:
     profiles = execution.get("kernel_profiles")
-    if not findings.require(_mapping(profiles), "eager execution lacks kernel profiler capture"):
+    if not findings.require(
+        _mapping(profiles), "eager execution lacks kernel profiler capture"
+    ):
         return
     identities: dict[str, list[str]] = {}
     for implementation in ("reference", "candidate"):
@@ -1054,7 +1251,9 @@ def _audit_kernel_profiles(
             continue
         findings.require(profile.get("captured") is True, f"{prefix} was not captured")
         kernels = profile.get("kernel_identities")
-        findings.require(_list(kernels) and bool(kernels), f"{prefix} kernel identities missing")
+        findings.require(
+            _list(kernels) and bool(kernels), f"{prefix} kernel identities missing"
+        )
         events = profile.get("events")
         findings.require(_list(events) and bool(events), f"{prefix} events missing")
         recomputed: list[str] = []
@@ -1062,7 +1261,9 @@ def _audit_kernel_profiles(
             names: set[str] = set()
             for event_index, event in enumerate(events):
                 event_prefix = f"{prefix}.events[{event_index}]"
-                if not findings.require(_mapping(event), f"{event_prefix} must be an object"):
+                if not findings.require(
+                    _mapping(event), f"{event_prefix} must be an object"
+                ):
                     continue
                 name = event.get("name")
                 findings.require(
@@ -1102,8 +1303,14 @@ def audit_document(
 ) -> dict[str, Any]:
     findings = Findings()
     if not findings.require(_mapping(result), "result root must be an object"):
-        return {"valid": False, "errors": findings.errors, "warnings": findings.warnings}
-    findings.require(result.get("schema_version") == SCHEMA_VERSION, "schema_version must be 2")
+        return {
+            "valid": False,
+            "errors": findings.errors,
+            "warnings": findings.warnings,
+        }
+    findings.require(
+        result.get("schema_version") == SCHEMA_VERSION, "schema_version must be 2"
+    )
     findings.require(
         result.get("result_kind") == "serving_native_v2",
         "result_kind must be serving_native_v2",
@@ -1116,7 +1323,9 @@ def audit_document(
                 isinstance(run.get(field), str) and bool(run[field]),
                 f"run.{field} missing",
             )
-        findings.require(_list(run.get("command")) and bool(run["command"]), "run.command missing")
+        findings.require(
+            _list(run.get("command")) and bool(run["command"]), "run.command missing"
+        )
         findings.require(
             isinstance(run.get("requested_series"), int)
             and not isinstance(run["requested_series"], bool)
@@ -1148,14 +1357,13 @@ def audit_document(
             )
         findings.require(_mapping(workload.get("params")), "workload.params missing")
         findings.require(
-            _list(workload.get("execution_modes")) and bool(workload["execution_modes"]),
+            _list(workload.get("execution_modes"))
+            and bool(workload["execution_modes"]),
             "workload.execution_modes missing",
         )
         workload_name = workload.get("name")
         registered = (
-            WORKLOADS.get(workload_name)
-            if isinstance(workload_name, str)
-            else None
+            WORKLOADS.get(workload_name) if isinstance(workload_name, str) else None
         )
         if findings.require(
             registered is not None,
@@ -1171,6 +1379,14 @@ def audit_document(
     execution_value = result.get("execution")
     execution: dict[str, Any] = execution_value if _mapping(execution_value) else {}
     mode: str | None = None
+    canonical_params = (
+        canonical_workload.get("params", {}) if _mapping(canonical_workload) else {}
+    )
+    require_estimates = (
+        _mapping(canonical_params)
+        and canonical_params.get("performance_estimator_contract")
+        == "strict_four_estimator_every_series_1p03_v1"
+    )
     if findings.require(bool(execution), "missing execution contract"):
         mode = execution.get("mode")
         findings.require(mode in ("eager", "cuda_graph"), "execution.mode invalid")
@@ -1185,14 +1401,12 @@ def audit_document(
             "execution graph-capture contract mismatch",
         )
         findings.require(
-            isinstance(execution.get("timer"), str)
-            and bool(execution["timer"]),
+            isinstance(execution.get("timer"), str) and bool(execution["timer"]),
             "execution timer identity missing",
         )
         if mode == "cuda_graph":
             findings.require(
-                execution.get("capture_stream")
-                == "independent non-default streams",
+                execution.get("capture_stream") == "independent non-default streams",
                 "execution capture-stream contract mismatch",
             )
             findings.require(
@@ -1234,9 +1448,7 @@ def audit_document(
             expected_jit_phases.append(f"{series_id}:timing")
 
     provenance_value = result.get("provenance")
-    provenance: dict[str, Any] = (
-        provenance_value if _mapping(provenance_value) else {}
-    )
+    provenance: dict[str, Any] = provenance_value if _mapping(provenance_value) else {}
     by_role: dict[str, dict[str, Any]] = {}
     if findings.require(bool(provenance), "missing provenance"):
         findings.require(
@@ -1258,11 +1470,7 @@ def audit_document(
     fallback_count = 0
     reference_delegations = 0
     candidate_api: str | None = None
-    if (
-        mode in ("eager", "cuda_graph")
-        and canonical_workload is not None
-        and run
-    ):
+    if mode in ("eager", "cuda_graph") and canonical_workload is not None and run:
         (
             identity_control,
             fallback_count,
@@ -1311,6 +1519,7 @@ def audit_document(
     series_medians: list[float] = []
     all_reference: list[float] = []
     all_candidate: list[float] = []
+    all_raw_samples: list[Any] = []
     series_ids: set[str] = set()
     exact_series_count = (
         isinstance(requested_series, int)
@@ -1318,13 +1527,20 @@ def audit_document(
         and len(series) == requested_series
         and len(series) >= MIN_REQUIRED_SERIES
     )
-    if findings.require(exact_series_count, "requested/raw series counts do not close exactly") and isinstance(mode, str):
+    if findings.require(
+        exact_series_count, "requested/raw series counts do not close exactly"
+    ) and isinstance(mode, str):
         for index, item in enumerate(series):
-            if not findings.require(_mapping(item), f"series[{index}] must be an object"):
+            if not findings.require(
+                _mapping(item), f"series[{index}] must be an object"
+            ):
                 continue
             series_id = item.get("series_id")
             if isinstance(series_id, str):
-                findings.require(series_id not in series_ids, f"duplicate series identity: {series_id}")
+                findings.require(
+                    series_id not in series_ids,
+                    f"duplicate series identity: {series_id}",
+                )
                 series_ids.add(series_id)
             capture_pools = None
             if mode == "cuda_graph":
@@ -1349,6 +1565,7 @@ def audit_document(
                 expected_repeat=int(run.get("repeat", 0)),
                 expected_warmup=int(run.get("warmup", 0)),
                 capture_pools=capture_pools,
+                require_estimates=require_estimates,
             )
             if passed is not None:
                 series_passes.append(passed)
@@ -1356,6 +1573,9 @@ def audit_document(
                 series_medians.append(median)
             all_reference.extend(reference_values)
             all_candidate.extend(candidate_values)
+            raw_samples = item.get("raw_ordered_samples")
+            if _list(raw_samples):
+                all_raw_samples.extend(raw_samples)
         if mode == "eager" and _mapping(execution):
             _audit_kernel_profiles(
                 findings,
@@ -1378,9 +1598,7 @@ def audit_document(
             prefix="candidate",
             allow_extra_fields=True,
         )
-        recorded_series_medians = candidate_record.get(
-            "series_median_speedups"
-        )
+        recorded_series_medians = candidate_record.get("series_median_speedups")
         findings.require(
             _list(recorded_series_medians)
             and len(recorded_series_medians) == len(series_medians)
@@ -1396,9 +1614,7 @@ def audit_document(
 
     expected_gate = False
     aggregate_value = result.get("aggregate")
-    aggregate: dict[str, Any] = (
-        aggregate_value if _mapping(aggregate_value) else {}
-    )
+    aggregate: dict[str, Any] = aggregate_value if _mapping(aggregate_value) else {}
     if findings.require(bool(aggregate), "missing aggregate gate"):
         required = aggregate.get("required_series")
         completed = aggregate.get("completed_series")
@@ -1427,8 +1643,27 @@ def audit_document(
             aggregate.get("every_series_passes_3pct") is every_passes,
             "aggregate all-series gate mismatch",
         )
+        if require_estimates:
+            findings.require(
+                aggregate.get("series_gate_contract")
+                == "all_four_estimates_each_series_gte_1p03_v1",
+                "aggregate strict four-estimator gate contract mismatch",
+            )
+        estimates_finite = _audit_performance_estimates(
+            findings,
+            aggregate.get("performance_estimates"),
+            all_raw_samples,
+            prefix="aggregate",
+            required=require_estimates,
+        )
+        if require_estimates or "required_estimates_finite" in aggregate:
+            findings.require(
+                aggregate.get("required_estimates_finite") is estimates_finite,
+                "aggregate required-estimates disposition mismatch",
+            )
         expected_gate = (
             every_passes
+            and (estimates_finite if require_estimates else True)
             and not identity_control
             and fallback_count == 0
             and (
@@ -1446,8 +1681,7 @@ def audit_document(
                 "identity A/B must not pass the performance gate",
             )
         findings.require(
-            aggregate.get("identity_control_forced_non_win")
-            is identity_control,
+            aggregate.get("identity_control_forced_non_win") is identity_control,
             "aggregate identity-control disposition mismatch",
         )
         if (

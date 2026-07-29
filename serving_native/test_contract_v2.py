@@ -9,14 +9,23 @@ import types
 import unittest
 from pathlib import Path
 
-from serving_native.audit_result import audit_document
+from serving_native.audit_result import (
+    Findings,
+    _audit_performance_estimates,
+    _recompute_performance_estimates,
+    audit_document,
+)
 from serving_native.contract_v2 import (
     canonical_sha256,
     file_artifact,
     latency_summary,
     module_path_snapshot,
 )
-from serving_native.runner import _load_candidate
+from serving_native.runner import (
+    _four_estimator_gate_passes,
+    _load_candidate,
+    _performance_estimates,
+)
 from serving_native.workloads import as_dict, get_workload
 
 HERE = Path(__file__).resolve().parent
@@ -41,7 +50,9 @@ class ContractV2AuditTest(unittest.TestCase):
         self.root = Path(self.temporary.name)
         self.runner = HERE / "runner.py"
         self.workloads = HERE / "workloads.py"
-        self.candidate = self._file("candidate.py", "def run(inputs, runtime):\n    pass\n")
+        self.candidate = self._file(
+            "candidate.py", "def run(inputs, runtime):\n    pass\n"
+        )
         self.torch = self._file("torch.py", "torch\n")
         self.sglang = self._file("sglang.py", "sglang\n")
         self.deep_gemm = self._file("deep_gemm.py", "deep_gemm\n")
@@ -77,11 +88,7 @@ class ContractV2AuditTest(unittest.TestCase):
         capture_ids = cls._capture_ids(series_index)
         capture_ordinals = {"reference": 0, "candidate": 0}
         for pair_index in range(REPEAT):
-            order = (
-                start
-                if pair_index % 2 == 0
-                else ("BA" if start == "AB" else "AB")
-            )
+            order = start if pair_index % 2 == 0 else ("BA" if start == "AB" else "AB")
             implementations = (
                 ("reference", "candidate")
                 if order == "AB"
@@ -105,6 +112,98 @@ class ContractV2AuditTest(unittest.TestCase):
                     capture_ordinals[implementation] += 1
                 samples.append(sample)
         return samples
+
+    @staticmethod
+    def _estimator_samples(
+        *,
+        ab_ratio: float,
+        ba_ratio: float,
+    ) -> list[dict]:
+        samples: list[dict] = []
+        for pair_index, order in enumerate(("AB", "BA", "AB", "BA")):
+            ratio = ab_ratio if order == "AB" else ba_ratio
+            implementations = (
+                ("reference", "candidate")
+                if order == "AB"
+                else ("candidate", "reference")
+            )
+            latencies = {"reference": 1.0, "candidate": 1.0 / ratio}
+            for position, implementation in enumerate(implementations):
+                samples.append(
+                    {
+                        "sequence": len(samples),
+                        "pair_index": pair_index,
+                        "position": position,
+                        "order": order,
+                        "implementation": implementation,
+                        "label": ("A" if implementation == "reference" else "B"),
+                        "latency_ms": latencies[implementation],
+                    }
+                )
+        return samples
+
+    def test_four_estimators_are_independently_recomputed(self) -> None:
+        samples = self._estimator_samples(ab_ratio=1.10, ba_ratio=1.04)
+        runner_estimates = _performance_estimates(samples)
+        auditor_estimates = _recompute_performance_estimates(samples)
+        self.assertEqual(runner_estimates, auditor_estimates)
+        self.assertTrue(_four_estimator_gate_passes(runner_estimates))
+
+        findings = Findings()
+        self.assertTrue(
+            _audit_performance_estimates(
+                findings,
+                runner_estimates,
+                samples,
+                prefix="fixture",
+                required=True,
+            )
+        )
+        self.assertEqual(findings.errors, [])
+
+        tampered = copy.deepcopy(runner_estimates)
+        tampered["ab_median_speedup"] = 9.0
+        findings = Findings()
+        self.assertFalse(
+            _audit_performance_estimates(
+                findings,
+                tampered,
+                samples,
+                prefix="fixture",
+                required=True,
+            )
+        )
+        self.assertTrue(any("ab_median_speedup" in error for error in findings.errors))
+
+    def test_order_stratum_can_veto_a_passing_paired_median(self) -> None:
+        samples = self._estimator_samples(ab_ratio=1.10, ba_ratio=1.00)
+        ratios = [
+            samples[offset]["latency_ms"] / samples[offset + 1]["latency_ms"]
+            if samples[offset]["implementation"] == "reference"
+            else samples[offset + 1]["latency_ms"] / samples[offset]["latency_ms"]
+            for offset in range(0, len(samples), 2)
+        ]
+        self.assertGreaterEqual(sorted(ratios)[len(ratios) // 2], 1.03)
+        estimates = _performance_estimates(samples)
+        self.assertGreaterEqual(estimates["pooled_speedup"], 1.03)
+        self.assertGreaterEqual(estimates["order_balanced_speedup"], 1.03)
+        self.assertGreaterEqual(estimates["ab_median_speedup"], 1.03)
+        self.assertLess(estimates["ba_median_speedup"], 1.03)
+        self.assertFalse(_four_estimator_gate_passes(estimates))
+
+    def test_incomplete_or_nonfinite_estimator_samples_fail_closed(self) -> None:
+        samples = self._estimator_samples(ab_ratio=1.10, ba_ratio=1.04)
+        with self.assertRaisesRegex(RuntimeError, "complete ordered pairs"):
+            _performance_estimates(samples[:-1])
+        with self.assertRaisesRegex(ValueError, "incomplete ordered sample"):
+            _recompute_performance_estimates(samples[:-1])
+
+        poisoned = copy.deepcopy(samples)
+        poisoned[0]["latency_ms"] = float("nan")
+        with self.assertRaisesRegex(RuntimeError, "non-finite"):
+            _performance_estimates(poisoned)
+        with self.assertRaisesRegex(ValueError, "latency/implementation"):
+            _recompute_performance_estimates(poisoned)
 
     @staticmethod
     def _capture(
@@ -346,9 +445,7 @@ class ContractV2AuditTest(unittest.TestCase):
                 "timer": "CUDA events",
                 "reference_candidate_captured_separately": mode == "cuda_graph",
                 "capture_stream": (
-                    "independent non-default streams"
-                    if mode == "cuda_graph"
-                    else None
+                    "independent non-default streams" if mode == "cuda_graph" else None
                 ),
                 "graph_capture_policy": (
                     "bidirectional_R-C_then_C-R_round_robin"
@@ -469,9 +566,7 @@ class ContractV2AuditTest(unittest.TestCase):
                     "declared_fallback": False,
                     "hit_count": totals["candidate_hits"],
                     "fallback_count": totals["candidate_fallbacks"],
-                    "reference_delegations": totals[
-                        "candidate_reference_delegations"
-                    ],
+                    "reference_delegations": totals["candidate_reference_delegations"],
                     "trusted_config_call_count": totals[
                         "candidate_trusted_config_calls"
                     ],
@@ -602,9 +697,7 @@ class ContractV2AuditTest(unittest.TestCase):
         module = _load_candidate(str(path))
         try:
             self.assertEqual(module.__candidate_api__, CALLABLE_API)
-            self.assertFalse(
-                hasattr(module, "__trusted_reference_delegation__")
-            )
+            self.assertFalse(hasattr(module, "__trusted_reference_delegation__"))
         finally:
             sys.modules.pop("serving_native_candidate", None)
 
@@ -635,17 +728,13 @@ class ContractV2AuditTest(unittest.TestCase):
     def test_self_consistent_but_noncanonical_workload_is_rejected(self) -> None:
         result = copy.deepcopy(self.valid_eager)
         result["workload"]["params"]["m"] = 17
-        result["provenance"]["workload_sha256"] = canonical_sha256(
-            result["workload"]
-        )
+        result["provenance"]["workload_sha256"] = canonical_sha256(result["workload"])
         self.assert_invalid(result, "canonical WORKLOADS registry")
 
     def test_unknown_workload_is_rejected(self) -> None:
         result = copy.deepcopy(self.valid_eager)
         result["workload"]["name"] = "forged_workload"
-        result["provenance"]["workload_sha256"] = canonical_sha256(
-            result["workload"]
-        )
+        result["provenance"]["workload_sha256"] = canonical_sha256(result["workload"])
         self.assert_invalid(result, "absent from the canonical WORKLOADS")
 
     def test_candidate_hit_zero_is_rejected(self) -> None:
@@ -709,11 +798,31 @@ class ContractV2AuditTest(unittest.TestCase):
 
     def test_series_and_repeat_counts_close_exactly(self) -> None:
         cases = (
-            ("requested", "requested/raw series counts", lambda value: value["run"].update(requested_series=4)),
-            ("completed", "requested/completed/raw", lambda value: value["aggregate"].update(completed_series=2)),
-            ("repeat", "repeat does not close", lambda value: value["series"][0].update(repeat=3)),
-            ("warmup", "warmup_pairs does not close", lambda value: value["series"][0].update(warmup_pairs=4)),
-            ("raw", "raw ordered samples incomplete", lambda value: value["series"][0]["raw_ordered_samples"].pop()),
+            (
+                "requested",
+                "requested/raw series counts",
+                lambda value: value["run"].update(requested_series=4),
+            ),
+            (
+                "completed",
+                "requested/completed/raw",
+                lambda value: value["aggregate"].update(completed_series=2),
+            ),
+            (
+                "repeat",
+                "repeat does not close",
+                lambda value: value["series"][0].update(repeat=3),
+            ),
+            (
+                "warmup",
+                "warmup_pairs does not close",
+                lambda value: value["series"][0].update(warmup_pairs=4),
+            ),
+            (
+                "raw",
+                "raw ordered samples incomplete",
+                lambda value: value["series"][0]["raw_ordered_samples"].pop(),
+            ),
         )
         for name, needle, mutate in cases:
             with self.subTest(name=name):
@@ -834,7 +943,9 @@ class ContractV2AuditTest(unittest.TestCase):
                 result["series"][0]["graph"]["captures"][0][field] = False
                 self.assert_invalid(result, needle)
 
-    def test_graph_capture_ids_are_bound_to_independent_round_robin_captures(self) -> None:
+    def test_graph_capture_ids_are_bound_to_independent_round_robin_captures(
+        self,
+    ) -> None:
         mutations = (
             (
                 "missing_sample_id",
@@ -870,9 +981,7 @@ class ContractV2AuditTest(unittest.TestCase):
                 "duplicate_stream",
                 "reuses a capture stream",
                 lambda value: value["series"][0]["graph"]["captures"][1].update(
-                    stream_id=value["series"][0]["graph"]["captures"][0][
-                        "stream_id"
-                    ]
+                    stream_id=value["series"][0]["graph"]["captures"][0]["stream_id"]
                 ),
             ),
             (
@@ -928,7 +1037,9 @@ class ContractV2AuditTest(unittest.TestCase):
                 mutate(result["series"][0]["graph"]["captures"][0])
                 self.assert_invalid(result, needle)
 
-    def test_graph_copy_and_adapter_nodes_are_rejected_after_recomputation(self) -> None:
+    def test_graph_copy_and_adapter_nodes_are_rejected_after_recomputation(
+        self,
+    ) -> None:
         for name, node in (
             (
                 "copy_node",
@@ -960,18 +1071,16 @@ class ContractV2AuditTest(unittest.TestCase):
                     else {"CU_GRAPH_NODE_TYPE_KERNEL": 2}
                 )
                 capture["kernel_identities"] = [
-                    item["kernel"]
-                    for item in capture["nodes"]
-                    if "kernel" in item
+                    item["kernel"] for item in capture["nodes"] if "kernel" in item
                 ]
                 capture["forbidden_nodes"] = []
                 self.assert_invalid(result, "has forbidden graph nodes")
 
     def test_eager_kernel_identities_are_recomputed_from_events(self) -> None:
         result = copy.deepcopy(self.valid_eager)
-        result["execution"]["kernel_profiles"]["candidate"][
-            "kernel_identities"
-        ] = ["forged"]
+        result["execution"]["kernel_profiles"]["candidate"]["kernel_identities"] = [
+            "forged"
+        ]
         self.assert_invalid(result, "do not match profiler events")
 
     def test_candidate_result_path_must_match_hashed_artifact(self) -> None:

@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import os
 import socket
 import statistics
@@ -25,7 +26,9 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
 PAIRED_SGLANG_ROOT = REPO_ROOT.parent / "sglang"
 DEFAULT_SGLANG_ROOT = (
-    PAIRED_SGLANG_ROOT if PAIRED_SGLANG_ROOT.is_dir() else Path("/home/qinhaiyan/sglang")
+    PAIRED_SGLANG_ROOT
+    if PAIRED_SGLANG_ROOT.is_dir()
+    else Path("/home/qinhaiyan/sglang")
 )
 SGLANG_ROOT = Path(os.environ.get("SGLANG_ROOT", DEFAULT_SGLANG_ROOT)).resolve()
 SGLANG_PYTHON = SGLANG_ROOT / "python"
@@ -71,7 +74,9 @@ def _load_candidate(path: str | None) -> ModuleType | None:
         candidate_path = candidate_path / "candidate.py"
     if not candidate_path.is_file():
         raise FileNotFoundError(f"candidate not found: {candidate_path}")
-    spec = importlib.util.spec_from_file_location("serving_native_candidate", candidate_path)
+    spec = importlib.util.spec_from_file_location(
+        "serving_native_candidate", candidate_path
+    )
     if spec is None or spec.loader is None:
         raise RuntimeError(f"cannot import candidate: {candidate_path}")
     module = importlib.util.module_from_spec(spec)
@@ -330,7 +335,10 @@ class Runtime:
         p = self.workload.params
         m, n, k = p["m"], p["n"], p["k"]
         x_bf16 = self.torch.randn(
-            (m, k), device=self.device, dtype=self.torch.bfloat16, generator=self._generator(1)
+            (m, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(1),
         )
         x_fp8, x_scale = sglang_per_token_group_quant_fp8(
             x_bf16,
@@ -340,7 +348,10 @@ class Runtime:
             scale_ue8m0=True,
         )
         weight_bf16 = self.torch.randn(
-            (n, k), device=self.device, dtype=self.torch.bfloat16, generator=self._generator(2)
+            (n, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(2),
         )
         weight_fp8, weight_scale_blocks = deep_gemm.utils.math.per_block_cast_to_fp8(
             weight_bf16, use_ue8m0=True, gran_k=128
@@ -348,7 +359,9 @@ class Runtime:
         weight_scale = transform_scale_ue8m0(weight_scale_blocks, mn=n)
         del x_bf16, weight_bf16, weight_scale_blocks
         if x_scale.dtype != self.torch.int32 or weight_scale.dtype != self.torch.int32:
-            raise RuntimeError("B200 production task requires packed int32 UE8M0 scales")
+            raise RuntimeError(
+                "B200 production task requires packed int32 UE8M0 scales"
+            )
         return {
             "x_fp8": x_fp8,
             "weight_fp8": weight_fp8,
@@ -442,7 +455,10 @@ class Runtime:
             is_sfa=False,
         )
         del activations_bf16, weights_bf16, activation_pairs, weight_pairs
-        if activation_scale.dtype != self.torch.int32 or weight_scale.dtype != self.torch.int32:
+        if (
+            activation_scale.dtype != self.torch.int32
+            or weight_scale.dtype != self.torch.int32
+        ):
             raise RuntimeError("production MoE task requires packed int32 UE8M0 scales")
         return {
             "activation_fp8": activation_fp8,
@@ -613,7 +629,9 @@ class Runtime:
             dtype=self.torch.float32,
             generator=self._generator(10),
         )
-        topk_idx = scores.topk(p["topk"], dim=-1, sorted=False).indices.to(self.torch.int64)
+        topk_idx = scores.topk(p["topk"], dim=-1, sorted=False).indices.to(
+            self.torch.int64
+        )
         topk_weights = self.torch.softmax(
             scores.gather(1, topk_idx), dim=-1, dtype=self.torch.float32
         )
@@ -683,7 +701,9 @@ class Runtime:
             )
             return TaskResult(out)
         if family == "bf16_linear":
-            return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
+            return TaskResult(
+                self.torch.nn.functional.linear(inputs["x"], inputs["weight"])
+            )
         if family == "moe_grouped_masked":
             from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
                 grouped_gemm_nt_f8f8bf16_masked,
@@ -731,7 +751,9 @@ class Runtime:
                 bmm1_scale=inputs["bmm1_scale"],
                 backend="trtllm-gen",
             )
-            return TaskResult(out.squeeze(1) if out.ndim == 4 and out.shape[1] == 1 else out)
+            return TaskResult(
+                out.squeeze(1) if out.ndim == 4 and out.shape[1] == 1 else out
+            )
         if family == "allgather":
             self.tp_group.all_gather_into_tensor(inputs["output"], inputs["local"])
             return TaskResult(inputs["output"])
@@ -762,7 +784,9 @@ class Runtime:
             return TaskResult(combined)
         raise NotImplementedError(family)
 
-    def _run_deepep_normal_dispatch(self, inputs: dict[str, Any], config: Any) -> TaskResult:
+    def _run_deepep_normal_dispatch(
+        self, inputs: dict[str, Any], config: Any
+    ) -> TaskResult:
         self._deepep_buffer_facade.set_dispatch_mode_as_normal()
         buffer = self.deep_ep_buffer
         (
@@ -771,7 +795,9 @@ class Runtime:
             num_tokens_per_expert,
             is_token_in_rank,
             previous_event,
-        ) = buffer.get_dispatch_layout(inputs["topk_idx"], self.workload.params["experts"])
+        ) = buffer.get_dispatch_layout(
+            inputs["topk_idx"], self.workload.params["experts"]
+        )
         recv_x, recv_ids, recv_weights, recv_counts, handle, event = buffer.dispatch(
             inputs["x_comm"],
             topk_idx=inputs["topk_idx"],
@@ -794,22 +820,29 @@ class Runtime:
                 observed_x = tuple(t[valid] for t in recv_x)
             else:
                 observed_x = recv_x[valid]
-        observed = (observed_x, recv_ids[valid], recv_weights[valid], tuple(recv_counts))
+        observed = (
+            observed_x,
+            recv_ids[valid],
+            recv_weights[valid],
+            tuple(recv_counts),
+        )
         return TaskResult(observed, {"handle": handle, "recv_x": recv_x})
 
     def _run_deepep_ll_dispatch(self, inputs: dict[str, Any]) -> TaskResult:
         self._deepep_buffer_facade.set_dispatch_mode_as_low_latency()
         p = self.workload.params
-        recv_x, recv_count, handle, event, _hook = self.deep_ep_buffer.low_latency_dispatch(
-            inputs["x_bf16"],
-            inputs["topk_idx"],
-            p["max_dispatch_tokens"],
-            p["experts"],
-            use_fp8=True,
-            async_finish=True,
-            return_recv_hook=False,
-            round_scale=True,
-            use_ue8m0=True,
+        recv_x, recv_count, handle, event, _hook = (
+            self.deep_ep_buffer.low_latency_dispatch(
+                inputs["x_bf16"],
+                inputs["topk_idx"],
+                p["max_dispatch_tokens"],
+                p["experts"],
+                use_fp8=True,
+                async_finish=True,
+                return_recv_hook=False,
+                round_scale=True,
+                use_ue8m0=True,
+            )
         )
         event.current_stream_wait()
         values = recv_x[0] if isinstance(recv_x, tuple) else recv_x
@@ -830,7 +863,9 @@ class Runtime:
     def rank_max(self, latency_ms: float) -> float:
         if not self.workload.distributed:
             return latency_ms
-        value = self.torch.tensor([latency_ms], device=self.device, dtype=self.torch.float64)
+        value = self.torch.tensor(
+            [latency_ms], device=self.device, dtype=self.torch.float64
+        )
         self.torch.distributed.all_reduce(
             value, op=self.torch.distributed.ReduceOp.MAX, group=self.device_group
         )
@@ -858,7 +893,9 @@ def _compare(reference: TaskResult, candidate: TaskResult) -> None:
     ref_items = list(_iter_pairs(reference))
     cand_items = list(_iter_pairs(candidate))
     if len(ref_items) != len(cand_items):
-        raise AssertionError(f"output structure differs: {len(ref_items)} != {len(cand_items)}")
+        raise AssertionError(
+            f"output structure differs: {len(ref_items)} != {len(cand_items)}"
+        )
     for (ref_name, ref_value), (cand_name, cand_value) in zip(ref_items, cand_items):
         if ref_name != cand_name:
             raise AssertionError(f"output structure differs: {ref_name} != {cand_name}")
@@ -873,10 +910,16 @@ def _compare(reference: TaskResult, candidate: TaskResult) -> None:
                 raise AssertionError(
                     f"{ref_name}: dtype {ref_value.dtype} != {cand_value.dtype}"
                 )
-            ref_f = ref_value.float() if ref_value.dtype.is_floating_point else ref_value
-            cand_f = cand_value.float() if cand_value.dtype.is_floating_point else cand_value
+            ref_f = (
+                ref_value.float() if ref_value.dtype.is_floating_point else ref_value
+            )
+            cand_f = (
+                cand_value.float() if cand_value.dtype.is_floating_point else cand_value
+            )
             if ref_value.dtype.is_floating_point:
-                if not torch.allclose(ref_f, cand_f, rtol=2e-2, atol=2e-2, equal_nan=False):
+                if not torch.allclose(
+                    ref_f, cand_f, rtol=2e-2, atol=2e-2, equal_nan=False
+                ):
                     diff = (ref_f - cand_f).abs().max().item()
                     raise AssertionError(f"{ref_name}: max abs diff {diff}")
             elif not torch.equal(ref_value, cand_value):
@@ -985,9 +1028,7 @@ def _poison_is_visible(value: Any) -> bool:
         elif item.dtype == torch.bool:
             checks.append(bool(item.all().item()))
         else:
-            checks.append(
-                bool(item.eq(torch.iinfo(item.dtype).max).all().item())
-            )
+            checks.append(bool(item.eq(torch.iinfo(item.dtype).max).all().item()))
     return bool(checks) and all(checks)
 
 
@@ -1011,9 +1052,7 @@ def _candidate_result(
         runtime._inside_candidate = False
     delegated = runtime._candidate_reference_calls > before
     identity_control = bool(getattr(module, "IDENTITY_CONTROL", False))
-    trusted_config = (
-        delegated and candidate_api == TRUSTED_CONFIG_CANDIDATE_API
-    )
+    trusted_config = delegated and candidate_api == TRUSTED_CONFIG_CANDIDATE_API
     fallback = delegated and not (identity_control or trusted_config)
     runtime.accounting.candidate(
         fallback=fallback,
@@ -1213,13 +1252,11 @@ def _capture_one_graph(
     )
     reference_delegated = (
         implementation == "candidate"
-        and runtime.accounting.candidate_reference_delegations
-        > delegation_before
+        and runtime.accounting.candidate_reference_delegations > delegation_before
     )
     trusted_config = (
         implementation == "candidate"
-        and runtime.accounting.candidate_trusted_config_calls
-        > trusted_config_before
+        and runtime.accounting.candidate_trusted_config_calls > trusted_config_before
     )
     raw_graph_handle = int(graph.raw_cuda_graph())
     inspected = inspect_cuda_graph(raw_graph_handle)
@@ -1332,12 +1369,10 @@ def _validate_graph_replicas(
                     _tensor_pointers(inputs, "inputs") == replica.input_pointers
                 ),
                 "stable_output_pointers": (
-                    _tensor_pointers(second_result, "output")
-                    == replica.output_pointers
+                    _tensor_pointers(second_result, "output") == replica.output_pointers
                 ),
                 "input_mutation_replayed": True,
-                "output_poison_replayed": poison_visible
-                and second_poison_visible,
+                "output_poison_replayed": poison_visible and second_poison_visible,
                 "deterministic_replay": True,
                 "approved_tolerance_passed": True,
             }
@@ -1421,6 +1456,83 @@ def _series_order(start_order: str, pair_index: int) -> str:
     return "BA" if start_order == "AB" else "AB"
 
 
+def _performance_estimates(
+    raw_samples: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Compute the four promotion estimators from complete ordered pairs."""
+
+    if not raw_samples or len(raw_samples) % 2:
+        raise RuntimeError("performance estimates require complete ordered pairs")
+    reference_values: list[float] = []
+    candidate_values: list[float] = []
+    by_order: dict[str, list[float]] = {"AB": [], "BA": []}
+    for offset in range(0, len(raw_samples), 2):
+        pair = raw_samples[offset : offset + 2]
+        order = pair[0].get("order")
+        if order not in by_order or pair[1].get("order") != order:
+            raise RuntimeError("performance estimate pair order is malformed")
+        values: dict[str, float] = {}
+        for sample in pair:
+            implementation = sample.get("implementation")
+            latency = sample.get("latency_ms")
+            if implementation not in ("reference", "candidate"):
+                raise RuntimeError("performance estimate implementation is malformed")
+            if implementation in values:
+                raise RuntimeError(
+                    "performance estimate pair duplicates an implementation"
+                )
+            if (
+                not isinstance(latency, (int, float))
+                or isinstance(latency, bool)
+                or not math.isfinite(float(latency))
+                or float(latency) <= 0.0
+            ):
+                raise RuntimeError("performance estimate latency is non-finite")
+            values[implementation] = float(latency)
+        if set(values) != {"reference", "candidate"}:
+            raise RuntimeError("performance estimate pair is incomplete")
+        reference_ms = values["reference"]
+        candidate_ms = values["candidate"]
+        ratio = reference_ms / candidate_ms
+        if not math.isfinite(ratio) or ratio <= 0.0:
+            raise RuntimeError("performance estimate ratio is non-finite")
+        reference_values.append(reference_ms)
+        candidate_values.append(candidate_ms)
+        by_order[order].append(ratio)
+    if not by_order["AB"] or not by_order["BA"]:
+        raise RuntimeError("both AB and BA samples are required")
+
+    pooled = statistics.median(reference_values) / statistics.median(candidate_values)
+    ab_estimate = statistics.median(by_order["AB"])
+    ba_estimate = statistics.median(by_order["BA"])
+    order_balanced = math.sqrt(ab_estimate * ba_estimate)
+    estimates = (pooled, order_balanced, ab_estimate, ba_estimate)
+    if not all(math.isfinite(value) and value > 0.0 for value in estimates):
+        raise RuntimeError("required performance estimate is non-finite")
+    return {
+        "contract": "finite_pooled_order_balanced_ab_ba_v1",
+        "pair_count": len(raw_samples) // 2,
+        "pooled_speedup": pooled,
+        "order_balanced_speedup": order_balanced,
+        "ab_median_speedup": ab_estimate,
+        "ba_median_speedup": ba_estimate,
+        "all_finite": True,
+    }
+
+
+def _four_estimator_gate_passes(estimates: dict[str, Any]) -> bool:
+    return all(
+        math.isfinite(float(estimates[field]))
+        and float(estimates[field]) >= PERFORMANCE_THRESHOLD
+        for field in (
+            "pooled_speedup",
+            "order_balanced_speedup",
+            "ab_median_speedup",
+            "ba_median_speedup",
+        )
+    )
+
+
 def _measure_series(
     runtime: Runtime,
     reference_pool: ExecutionPool,
@@ -1443,9 +1555,7 @@ def _measure_series(
     for pair_index in range(warmup):
         order = _series_order(start_order, pair_index)
         implementations = (
-            ("reference", "candidate")
-            if order == "AB"
-            else ("candidate", "reference")
+            ("reference", "candidate") if order == "AB" else ("candidate", "reference")
         )
         for implementation in implementations:
             _invoke_sync(runtime, pools[implementation])
@@ -1460,9 +1570,7 @@ def _measure_series(
     for pair_index in range(repeat):
         order = _series_order(start_order, pair_index)
         implementations = (
-            ("reference", "candidate")
-            if order == "AB"
-            else ("candidate", "reference")
+            ("reference", "candidate") if order == "AB" else ("candidate", "reference")
         )
         for position, implementation in enumerate(implementations):
             latency_ms, capture_id = _time_one(
@@ -1499,6 +1607,7 @@ def _measure_series(
         )
     ]
     median_speedup = statistics.median(paired_speedups)
+    performance_estimates = _performance_estimates(raw_samples)
     series = {
         "series_index": series_index,
         "series_id": series_id,
@@ -1512,7 +1621,9 @@ def _measure_series(
         "candidate": latency_summary(candidate_values),
         "paired_speedups": paired_speedups,
         "median_speedup": median_speedup,
-        "passes_3pct_gate": median_speedup >= PERFORMANCE_THRESHOLD,
+        "performance_estimates": performance_estimates,
+        # Paired median remains diagnostic; every independent estimator gates.
+        "passes_3pct_gate": _four_estimator_gate_passes(performance_estimates),
     }
     if graph_record is not None:
         series["graph"] = graph_record
@@ -1538,10 +1649,7 @@ def _profile_eager_pool(
 def _candidate_artifacts(module: ModuleType) -> list[Path]:
     return [
         Path(module.__candidate_path__).resolve(),
-        *[
-            Path(path).resolve()
-            for path in module.__candidate_artifact_paths__
-        ],
+        *[Path(path).resolve() for path in module.__candidate_artifact_paths__],
     ]
 
 
@@ -1585,8 +1693,7 @@ def run_task(args: argparse.Namespace) -> int:
     assert candidate_module is not None
     if (
         candidate_module.__candidate_api__ == TRUSTED_CONFIG_CANDIDATE_API
-        and workload.family
-        not in {"deepep_normal_dispatch", "deepep_normal_combine"}
+        and workload.family not in {"deepep_normal_dispatch", "deepep_normal_combine"}
     ):
         raise RuntimeError(
             f"{TRUSTED_CONFIG_CANDIDATE_API} is runner-owned and only valid "
@@ -1759,24 +1866,33 @@ def run_task(args: argparse.Namespace) -> int:
 
         clock_samples.append(clock_sample())
         workload_record = as_dict(workload)
-        all_reference = [
-            float(sample["latency_ms"])
+        all_raw_samples = [
+            sample
             for series in series_results
             for sample in series["raw_ordered_samples"]
+        ]
+        all_reference = [
+            float(sample["latency_ms"])
+            for sample in all_raw_samples
             if sample["implementation"] == "reference"
         ]
         all_candidate = [
             float(sample["latency_ms"])
-            for series in series_results
-            for sample in series["raw_ordered_samples"]
+            for sample in all_raw_samples
             if sample["implementation"] == "candidate"
         ]
+        aggregate_estimates = _performance_estimates(all_raw_samples)
+        required_estimates_finite = bool(
+            aggregate_estimates["all_finite"]
+            and all(
+                series["performance_estimates"]["all_finite"]
+                for series in series_results
+            )
+        )
         every_series_passes = all(
             series["passes_3pct_gate"] for series in series_results
         )
-        identity_control = bool(
-            getattr(candidate_module, "IDENTITY_CONTROL", False)
-        )
+        identity_control = bool(getattr(candidate_module, "IDENTITY_CONTROL", False))
         implementation_record = runtime.accounting.render(candidate_module)
         fallback_count = implementation_record["candidate"]["fallback_count"]
         reference_delegations = implementation_record["candidate"][
@@ -1785,6 +1901,7 @@ def run_task(args: argparse.Namespace) -> int:
         candidate_api = implementation_record["candidate"]["api"]
         performance_gate_passed = (
             every_series_passes
+            and required_estimates_finite
             and not identity_control
             and fallback_count == 0
             and (
@@ -1796,9 +1913,7 @@ def run_task(args: argparse.Namespace) -> int:
         execution_record: dict[str, Any] = {
             "mode": execution_mode,
             "timer": "CUDA events; maximum rank latency for distributed workloads",
-            "reference_candidate_captured_separately": (
-                execution_mode == "cuda_graph"
-            ),
+            "reference_candidate_captured_separately": (execution_mode == "cuda_graph"),
             "capture_stream": (
                 "independent non-default streams"
                 if execution_mode == "cuda_graph"
@@ -1839,9 +1954,7 @@ def run_task(args: argparse.Namespace) -> int:
                 "post_timing_reference": True,
                 "post_timing_candidate": True,
                 "fresh_inputs_post_timing": True,
-                "graph_validation": (
-                    True if execution_mode == "cuda_graph" else None
-                ),
+                "graph_validation": (True if execution_mode == "cuda_graph" else None),
                 "tolerance": {
                     "dtype_and_shape_exact": True,
                     "rtol": 2e-2,
@@ -1865,8 +1978,7 @@ def run_task(args: argparse.Namespace) -> int:
                     "warmup_completed": True,
                     "warmup_activity": warmup_delta,
                     "capture_or_timing_detected": any(
-                        not observation["clean"]
-                        for observation in jit_observations
+                        not observation["clean"] for observation in jit_observations
                     ),
                     "observations": jit_observations,
                 },
@@ -1897,6 +2009,9 @@ def run_task(args: argparse.Namespace) -> int:
                 "completed_series": len(series_results),
                 "threshold": PERFORMANCE_THRESHOLD,
                 "every_series_passes_3pct": every_series_passes,
+                "series_gate_contract": ("all_four_estimates_each_series_gte_1p03_v1"),
+                "required_estimates_finite": required_estimates_finite,
+                "performance_estimates": aggregate_estimates,
                 "performance_gate_passed": performance_gate_passed,
                 "identity_control_forced_non_win": identity_control,
             },
@@ -1939,9 +2054,7 @@ def parse_args() -> argparse.Namespace:
     if args.warmup < 1 or args.repeat < 2:
         parser.error("--warmup must be >= 1 and --repeat must be >= 2")
     if args.series < MIN_REQUIRED_SERIES:
-        parser.error(
-            f"--series must be >= {MIN_REQUIRED_SERIES} for the V2 contract"
-        )
+        parser.error(f"--series must be >= {MIN_REQUIRED_SERIES} for the V2 contract")
     return args
 
 
@@ -1956,7 +2069,9 @@ def main() -> int:
             )
         return 0
     if args.describe is not None:
-        print(json.dumps(as_dict(get_workload(args.describe)), indent=2, sort_keys=True))
+        print(
+            json.dumps(as_dict(get_workload(args.describe)), indent=2, sort_keys=True)
+        )
         return 0
     return run_task(args)
 
