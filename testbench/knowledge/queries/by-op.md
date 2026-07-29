@@ -32,3 +32,7 @@
 ## moe_gate
 
 - `glm52--moe_gate_proj_decode--b200--20260728a` [no-win] moe_gate/decode — For small-active-M SM100 masked grouped GEMMs, leaf speedups are insufficient evidence. First close same-source runtime/cache fairness, then require every alternating-order estimator to pass in a production-shaped graph-containing region before enabling a dispatch.
+
+## moe_swiglu_quant
+
+- `glm52--moe_swiglu_quant_decode--b200--20260729a` [no-win] moe_swiglu_quant/decode — For small routed-token activation kernels, removing padded masked CTAs can produce a large isolated graph speedup yet remain immaterial beside the surrounding expert GEMMs. Bound the full production-shaped region before expanding the kernel portfolio, and keep microsecond eager wrapper controls separate from device-only graph evidence.

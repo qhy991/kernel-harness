@@ -27,6 +27,10 @@
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
 
+## cuda-stock-body-valid-cta-grid
+
+- `glm52--moe_swiglu_quant_decode--b200--20260729a` [no-win] moe_swiglu_quant/decode — For small routed-token activation kernels, removing padded masked CTAs can produce a large isolated graph speedup yet remain immaterial beside the surrounding expert GEMMs. Bound the full production-shaped region before expanding the kernel portfolio, and keep microsecond eager wrapper controls separate from device-only graph evidence.
+
 ## cuda-vectorized-bf16x2-fp8x2-kernel
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
@@ -45,6 +49,10 @@
 
 - `glm52--routed_swiglu_prefill--b200--20260715a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — Contiguous SwiGLU+FP8 GLM prefill wins that write quantized payloads into provided out buffers ARE real sglang drop-ins at the dsv4/sgl_kernel launch site. If integrate fails on Float8, fix the harness compare path before abandoning the solution.
 - `glm52--routed_swiglu_prefill--b200--20260714a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — For GLM-style contiguous SwiGLU+FP8 tasks where DSV4 rejects the raw row-major packed scale buffer, keep the proven two-stage fallback math but write quantization directly into the provided output tensor. The high-level sglang_per_token_group_quant_fp8 helper may hide an extra allocation and copy that costs about half the runtime on B200 for this sweep.
+
+## direct-w13-epilogue
+
+- `glm52--moe_swiglu_quant_decode--b200--20260729a` [no-win] moe_swiglu_quant/decode — For small routed-token activation kernels, removing padded masked CTAs can produce a large isolated graph speedup yet remain immaterial beside the surrounding expert GEMMs. Bound the full production-shaped region before expanding the kernel portfolio, and keep microsecond eager wrapper controls separate from device-only graph evidence.
 
 ## dsv4-swizzle-template
 
@@ -133,3 +141,7 @@
 ## triton-direct-active-row-kernel
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
+
+## triton-live-row-direct-packed-portfolio
+
+- `glm52--moe_swiglu_quant_decode--b200--20260729a` [no-win] moe_swiglu_quant/decode — For small routed-token activation kernels, removing padded masked CTAs can produce a large isolated graph speedup yet remain immaterial beside the surrounding expert GEMMs. Bound the full production-shaped region before expanding the kernel portfolio, and keep microsecond eager wrapper controls separate from device-only graph evidence.

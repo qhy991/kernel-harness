@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_swiglu_quant_decode--b200--20260729a",
+  "date": "2026-07-29",
+  "model": "glm52",
+  "task": "glm52/moe_swiglu_quant_decode",
+  "op": "moe_swiglu_quant",
+  "family": "moe",
+  "phase": "decode",
+  "shapes": {
+    "regime": "production masked SwiGLU plus direct packed UE8M0 decode",
+    "experts": 32,
+    "expert_slab": 1024,
+    "gate_width": 2048,
+    "up_width": 2048,
+    "group_size": 128,
+    "token_buckets": [
+      16,
+      32
+    ],
+    "expected_m": [
+      4,
+      5,
+      8,
+      9
+    ],
+    "scale_dtype": "packed int32 UE8M0"
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "03b41db52",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "triton": "3.6.0"
+  },
+  "baseline_kernel": "single-launch SGLang JIT CUDA masked SiLU-mul FP8 quantizer with direct packed int32 UE8M0 scales and PDL",
+  "bottleneck": {
+    "kind": "launch-overhead",
+    "evidence": "The exact stock/candidate NCU comparison showed that the stock launch spends thousands of padded CTAs scanning device expert counts; after removing them, the surviving live-row grid is a low-occupancy latency-bound launch, while the mandatory stock-W13-to-stock-W2 containing region still failed every promotion gate."
+  },
+  "approaches": [
+    {
+      "technique": "triton-live-row-direct-packed-portfolio",
+      "summary": "Implemented row-owned, split-row, and group-owned one-launch Triton kernels with FP32 SwiGLU, exact FP8 conversion, and direct packed UE8M0 output.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "All variants were exact and the best leaf was substantially faster, but its eager and graph containing-region measurements remained below the required threshold."
+    },
+    {
+      "technique": "cuda-stock-body-valid-cta-grid",
+      "summary": "Reused the audited vectorized stock CUDA body while replacing the padded expert-slab grid with the host-known live routed-row grid.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The bounded CUDA route improved the leaf only marginally beyond Triton and all four eager plus four graph containing-region buckets failed promotion."
+    },
+    {
+      "technique": "direct-w13-epilogue",
+      "summary": "Considered eliminating the BF16 handoff by moving activation and quantization into W13.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The required standalone activation route had already failed and the profile showed insufficient remaining leaf latency to justify changing the attribution boundary."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "no-recipe"
+  },
+  "lesson": "For small routed-token activation kernels, removing padded masked CTAs can produce a large isolated graph speedup yet remain immaterial beside the surrounding expert GEMMs. Bound the full production-shaped region before expanding the kernel portfolio, and keep microsecond eager wrapper controls separate from device-only graph evidence.",
+  "transfers_to": [
+    "masked MoE elementwise and quantization kernels on sm_100",
+    "direct packed-UE8M0 producer-consumer boundaries",
+    "small-grid decode kernels promoted from leaf timing into GEMM-containing CUDA Graph regions"
+  ],
+  "caveats": [
+    "Serving-native performance values are intentionally not copied into the frozen per-task result fields because this fused production ABI has no matching generated GLM52 task directory.",
+    "The eager leaf callable includes Python dispatch and allocation overhead; containing-region eager and graph controls are the authoritative promotion evidence.",
+    "TP8 checkpoint acceptance was unavailable and cannot rescue a candidate that failed the mandatory local containing-region gate."
+  ],
+  "agent": "Codex GPT-5"
+}

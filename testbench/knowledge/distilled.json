@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 13,
+  "generated_from_entries": 14,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -341,6 +341,63 @@
       ],
       "whys": [
         "The quick no-baseline sweep showed no credible dual-shape direction: lower SM counts hurt M=16 or only tied M=32 within noise, so no setting justified a final merge."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::triton-live-row-direct-packed-portfolio",
+      "bottleneck": "launch-overhead",
+      "technique": "triton-live-row-direct-packed-portfolio",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_swiglu_quant"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "All variants were exact and the best leaf was substantially faster, but its eager and graph containing-region measurements remained below the required threshold."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::direct-w13-epilogue",
+      "bottleneck": "launch-overhead",
+      "technique": "direct-w13-epilogue",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_swiglu_quant"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The required standalone activation route had already failed and the profile showed insufficient remaining leaf latency to justify changing the attribution boundary."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::cuda-stock-body-valid-cta-grid",
+      "bottleneck": "launch-overhead",
+      "technique": "cuda-stock-body-valid-cta-grid",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_swiglu_quant"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The bounded CUDA route improved the leaf only marginally beyond Triton and all four eager plus four graph containing-region buckets failed promotion."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,
