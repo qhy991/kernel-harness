@@ -27,7 +27,7 @@ def main() -> int:
     )
 
     names = set(WORKLOADS)
-    assert len(names) == 48
+    assert len(names) == 50
     assert "linear_attn_o_prefill_m4096" in names
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
@@ -41,6 +41,8 @@ def main() -> int:
     assert "moe_w13_region_decode_m32_em9" in names
     assert "moe_w13_grouped_prefill_m4096" in names
     assert "moe_w13_region_prefill_m4096" in names
+    assert "moe_w2_grouped_prefill_m4096" in names
+    assert "moe_w2_region_prefill_m4096" in names
     assert "moe_w2_grouped_decode_m32" in names
     assert "deepep_normal_dispatch_prefill" in names
     assert "deepep_ll_combine_decode_m16" in names
@@ -87,6 +89,8 @@ def main() -> int:
         "moe_w13_region_decode_m32_em9",
         "moe_w13_grouped_prefill_m4096",
         "moe_w13_region_prefill_m4096",
+        "moe_w2_grouped_prefill_m4096",
+        "moe_w2_region_prefill_m4096",
     }
     assert {
         workload.params["batch"]
@@ -134,9 +138,18 @@ def main() -> int:
     }
     prefill_leaf = WORKLOADS["moe_w13_grouped_prefill_m4096"]
     prefill_region = WORKLOADS["moe_w13_region_prefill_m4096"]
+    w2_prefill_leaf = WORKLOADS["moe_w2_grouped_prefill_m4096"]
+    w2_prefill_region = WORKLOADS["moe_w2_region_prefill_m4096"]
     assert prefill_leaf.family == "moe_grouped_contig"
     assert prefill_region.family == "moe_w13_contig_region"
-    for workload in (prefill_leaf, prefill_region):
+    assert w2_prefill_leaf.family == "moe_w2_grouped_contig"
+    assert w2_prefill_region.family == "moe_w2_contig_region"
+    for workload in (
+        prefill_leaf,
+        prefill_region,
+        w2_prefill_leaf,
+        w2_prefill_region,
+    ):
         assert workload.params["all_tokens"] == 35200
         assert workload.params["valid_tokens"] == 32982
         assert len(workload.params["raw_m"]) == 32
@@ -166,6 +179,7 @@ def main() -> int:
             "def _varlen_deep_gemm_silu_mul_quant",
             "try_dispatch_w13_prefill(",
             "try_dispatch_w2_prefill_stock(",
+            "try_dispatch_w2_prefill(",
         ),
         "python/sglang/srt/layers/deep_gemm_wrapper/entrypoint.py": (
             "def grouped_gemm_nt_f8f8bf16_masked",

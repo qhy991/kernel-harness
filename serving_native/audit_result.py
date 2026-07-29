@@ -16,6 +16,8 @@ REPO_ROOT = HERE.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from serving_native.audit_w2_prefill import audit_w2_prefill_runtime
+from serving_native.audit_w13_prefill import audit_w13_prefill_runtime
 from serving_native.contract_v2 import (
     MIN_REQUIRED_SERIES,
     PERFORMANCE_THRESHOLD,
@@ -27,7 +29,6 @@ from serving_native.contract_v2 import (
     latency_summary,
     sha256_file,
 )
-from serving_native.audit_w13_prefill import audit_w13_prefill_runtime
 from serving_native.workloads import WORKLOADS, as_dict
 
 CALLABLE_CANDIDATE_API = "callable_v1"
@@ -1787,20 +1788,28 @@ def audit_document(
             provenance,
             expected_phases=expected_jit_phases,
         )
-        if canonical_workload is not None and str(
-            canonical_workload.get("name", "")
-        ).startswith("moe_w13_"):
-            if canonical_workload.get("family") in (
-                "moe_grouped_contig",
-                "moe_w13_contig_region",
-            ):
-                audit_w13_prefill_runtime(
-                    findings,
-                    provenance,
-                    verify_files=verify_files,
-                )
-            else:
-                _audit_w13_runtime(
+        if canonical_workload is not None:
+            workload_name = str(canonical_workload.get("name", ""))
+            if workload_name.startswith("moe_w13_"):
+                if canonical_workload.get("family") in (
+                    "moe_grouped_contig",
+                    "moe_w13_contig_region",
+                ):
+                    audit_w13_prefill_runtime(
+                        findings,
+                        provenance,
+                        verify_files=verify_files,
+                    )
+                else:
+                    _audit_w13_runtime(
+                        findings,
+                        provenance,
+                        verify_files=verify_files,
+                    )
+            elif workload_name.startswith("moe_w2_") and canonical_workload.get(
+                "family"
+            ) in ("moe_w2_grouped_contig", "moe_w2_contig_region"):
+                audit_w2_prefill_runtime(
                     findings,
                     provenance,
                     verify_files=verify_files,

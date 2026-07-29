@@ -216,6 +216,63 @@ WORKLOADS: dict[str, Workload] = {
         ),
         ("eager", "cuda_graph"),
     ),
+    "moe_w2_grouped_prefill_m4096": Workload(
+        "moe_w2_grouped_prefill_m4096",
+        "moe_w2_grouped_contig",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+            "grouped_gemm_nt_f8f8bf16_contig"
+        ),
+        dict(
+            experts_per_rank=32,
+            all_tokens=35200,
+            valid_tokens=32982,
+            k=2048,
+            n=6144,
+            group_size=128,
+            expert_alignment=128,
+            expected_m_per_expert=1024,
+            raw_m=_PREFILL_RAW_M,
+            aligned_m=_PREFILL_ALIGNED_M,
+        ),
+        (
+            "Exact EP8 rank-5 normal-DeepEP prefill W2 leaf: same-base "
+            "row map versus the retained Task 28 endpoint, packed-int32 UE8M0."
+        ),
+        ("eager", "cuda_graph"),
+    ),
+    "moe_w2_region_prefill_m4096": Workload(
+        "moe_w2_region_prefill_m4096",
+        "moe_w2_contig_region",
+        "prefill",
+        1,
+        (
+            "stock grouped_gemm_nt_f8f8bf16_contig W13 -> "
+            "stock silu_and_mul_contig_post_quant -> selected W2"
+        ),
+        dict(
+            experts_per_rank=32,
+            all_tokens=35200,
+            valid_tokens=32982,
+            k=6144,
+            n=4096,
+            group_size=128,
+            topk=8,
+            expert_alignment=128,
+            expected_m_per_expert=1024,
+            raw_m=_PREFILL_RAW_M,
+            aligned_m=_PREFILL_ALIGNED_M,
+            w2_k=2048,
+            w2_n=6144,
+        ),
+        (
+            "Required W2 attribution region: stock W13 and stock activation/"
+            "packed quant in both arms; only W2 changes row map versus PSUM."
+        ),
+        ("eager", "cuda_graph"),
+    ),
 }
 
 
