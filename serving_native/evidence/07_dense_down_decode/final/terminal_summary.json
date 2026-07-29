@@ -1,0 +1,3808 @@
+{
+  "a1": {
+    "exact_m_mnk_attempted": false,
+    "reason": "fixed-N/K failed eager for both M values; plan expansion condition was not met",
+    "results": [
+      {
+        "ab_median_speedup": 1.1740413399747303,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": true,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_leaf_decode_m16"
+        },
+        "ba_median_speedup": 1.195945856258744,
+        "candidate_hits": 208,
+        "candidate_median_us": 10.4160001501441,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": true,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-705cc39e-af1d-c4c0-d97d-4155237646af",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.1849429841217012,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/a1/shared_down_leaf_decode_m16_cuda_graph.json",
+        "performance_gate_passed": true,
+        "physical_gpu": 3,
+        "pooled_speedup": 1.1505376161414937,
+        "reference_delegations": 0,
+        "reference_median_us": 11.983999982476234,
+        "series": [
+          {
+            "ab_median_speedup": 1.1940789977559414,
+            "all_finite": true,
+            "ba_median_speedup": 1.2264808348235947,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2101714779373327,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.17219586555502
+          },
+          {
+            "ab_median_speedup": 1.1153846584376206,
+            "all_finite": true,
+            "ba_median_speedup": 1.1379309841464418,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.126601421123622,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.099415149189888
+          },
+          {
+            "ab_median_speedup": 1.229166584559509,
+            "all_finite": true,
+            "ba_median_speedup": 1.2300319361077001,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2295991842078549,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.202898544611672
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "2670a1622655b5e3f1060e4cab91235396b35c40773e97f9f27dbcd1d4ebf7a7",
+        "task": "shared_down_leaf_decode_m16"
+      },
+      {
+        "ab_median_speedup": 0.9922178397869282,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_leaf_decode_m16"
+        },
+        "ba_median_speedup": 0.9873577527340123,
+        "candidate_hits": 167,
+        "candidate_median_us": 26.688000187277794,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 5.407999999999902,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.5682322485206954,
+          "reference_total_kernel_us": 8.480999999999767,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9897848132370075,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/a1/shared_down_leaf_decode_m16_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9856114711246383,
+        "reference_delegations": 0,
+        "reference_median_us": 26.30399912595749,
+        "series": [
+          {
+            "ab_median_speedup": 0.9886506803323283,
+            "all_finite": true,
+            "ba_median_speedup": 0.9870435506426187,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9878467886572603,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9907353761087851
+          },
+          {
+            "ab_median_speedup": 0.9837398483910111,
+            "all_finite": true,
+            "ba_median_speedup": 0.9619500466145774,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9727839395345457,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9712441173626314
+          },
+          {
+            "ab_median_speedup": 1.0232558324714989,
+            "all_finite": true,
+            "ba_median_speedup": 1.0167741705802869,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.020009853066454,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0198973064423402
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "9ca9ab0429bc1dcdbbdd72eb3dfc10bdef753a6db5ab7065d9e8bccdfa3cb6ea",
+        "task": "shared_down_leaf_decode_m16"
+      },
+      {
+        "ab_median_speedup": 1.1614730759070748,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": true,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_leaf_decode_m32"
+        },
+        "ba_median_speedup": 1.1496815540481296,
+        "candidate_hits": 208,
+        "candidate_median_us": 10.975999757647514,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": true,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-705cc39e-af1d-c4c0-d97d-4155237646af",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.1555622747796446,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/a1/shared_down_leaf_decode_m32_cuda_graph.json",
+        "performance_gate_passed": true,
+        "physical_gpu": 3,
+        "pooled_speedup": 1.1647230596526716,
+        "reference_delegations": 0,
+        "reference_median_us": 12.784000020474195,
+        "series": [
+          {
+            "ab_median_speedup": 1.1746031115412112,
+            "all_finite": true,
+            "ba_median_speedup": 1.1691394558810118,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.1718680995331494,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.1552975306941917
+          },
+          {
+            "ab_median_speedup": 1.1607629771362846,
+            "all_finite": true,
+            "ba_median_speedup": 1.1161472828565746,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.1382365496552869,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.16350366098567
+          },
+          {
+            "ab_median_speedup": 1.1744185790731614,
+            "all_finite": true,
+            "ba_median_speedup": 1.2006688624646447,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.1874711867633323,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.1754386136603083
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "760ce7e4db13944c482ca4531fd06f582cb94850af84cb09266f48d35a13af40",
+        "task": "shared_down_leaf_decode_m32"
+      },
+      {
+        "ab_median_speedup": 0.9972273355663127,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_leaf_decode_m32"
+        },
+        "ba_median_speedup": 1.0028409307008037,
+        "candidate_hits": 167,
+        "candidate_median_us": 35.24800017476082,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 5.695999999999913,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.4438202247191514,
+          "reference_total_kernel_us": 8.22400000000016,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-705cc39e-af1d-c4c0-d97d-4155237646af",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "eager",
+        "order_balanced_speedup": 1.000030194203957,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/a1/shared_down_leaf_decode_m32_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 3,
+        "pooled_speedup": 0.9963685606553416,
+        "reference_delegations": 0,
+        "reference_median_us": 35.11999920010567,
+        "series": [
+          {
+            "ab_median_speedup": 1.01178450386591,
+            "all_finite": true,
+            "ba_median_speedup": 0.9612961479101249,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9862172915141247,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9746835089957415
+          },
+          {
+            "ab_median_speedup": 1.007029827895606,
+            "all_finite": true,
+            "ba_median_speedup": 1.0196883239917756,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0133393101111772,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.006326249603817
+          },
+          {
+            "ab_median_speedup": 0.9881772504055611,
+            "all_finite": true,
+            "ba_median_speedup": 0.9816878515979022,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9849272064211434,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0050159982154958
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "5f3acafab251530dfc38860da4252fb0200a2d132971f9f4adca285a265ff3d8",
+        "task": "shared_down_leaf_decode_m32"
+      }
+    ]
+  },
+  "all_candidate_results_audit_valid": true,
+  "all_identity_results_audit_valid": true,
+  "b1": {
+    "bounded_feasibility": {
+      "advancing_tiles": [
+        "128x16x128",
+        "128x32x128"
+      ],
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/correctness/bounded_feasibility.json",
+      "rejected_tiles": [
+        "256x16x128",
+        "256x32x128"
+      ],
+      "sha256": "8d045359202ca5ac5256cd0542627beb470aabc83b3e3bed1e24cdd7f9768361"
+    },
+    "bucket_acceptance": {
+      "m16": {
+        "all_required_lanes_pass": false,
+        "failed_lanes": [
+          {
+            "ab_median_speedup": 0.9736202319723746,
+            "ba_median_speedup": 1.0098773800906327,
+            "mode": "eager",
+            "order_balanced_speedup": 0.9915831024515775,
+            "pooled_speedup": 1.0352543522969744,
+            "series": [
+              {
+                "ab_median_speedup": 0.9774885607511904,
+                "all_finite": true,
+                "ba_median_speedup": 1.0275689126167362,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 1.002215973464003,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 1.0443658578137978
+              },
+              {
+                "ab_median_speedup": 0.9638260545345245,
+                "all_finite": true,
+                "ba_median_speedup": 1.0064254802555357,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9848954765952106,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 1.025791522612818
+              },
+              {
+                "ab_median_speedup": 0.9751876878731571,
+                "all_finite": true,
+                "ba_median_speedup": 0.9930185640634891,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9840627406340494,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.987601238894596
+              }
+            ],
+            "task": "shared_down_apply_decode_m16"
+          },
+          {
+            "ab_median_speedup": 0.9321058862347653,
+            "ba_median_speedup": 1.0390532775081665,
+            "mode": "eager",
+            "order_balanced_speedup": 0.9841278758763452,
+            "pooled_speedup": 0.9766050176396446,
+            "series": [
+              {
+                "ab_median_speedup": 0.9332566430080541,
+                "all_finite": true,
+                "ba_median_speedup": 1.025547499010753,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9783143749184517,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9737406089457127
+              },
+              {
+                "ab_median_speedup": 0.9343148608711611,
+                "all_finite": true,
+                "ba_median_speedup": 1.0523114815252277,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.991559506764152,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9862486161272618
+              },
+              {
+                "ab_median_speedup": 0.9130434669753944,
+                "all_finite": true,
+                "ba_median_speedup": 1.041716369812216,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.975260132425379,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9787115178060336
+              }
+            ],
+            "task": "shared_down_leaf_decode_m16"
+          },
+          {
+            "ab_median_speedup": 0.9639074150665993,
+            "ba_median_speedup": 1.0053279095243002,
+            "mode": "eager",
+            "order_balanced_speedup": 0.9843998306399063,
+            "pooled_speedup": 0.9863184001561471,
+            "series": [
+              {
+                "ab_median_speedup": 0.9639074150665993,
+                "all_finite": true,
+                "ba_median_speedup": 1.0095033123805863,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9864419538614224,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9845591466231822
+              },
+              {
+                "ab_median_speedup": 0.967701389229356,
+                "all_finite": true,
+                "ba_median_speedup": 1.0053279095243002,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9863352445683514,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9913829171595601
+              },
+              {
+                "ab_median_speedup": 0.9624313179118011,
+                "all_finite": true,
+                "ba_median_speedup": 1.005159110614975,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9835632199000858,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9782517583776914
+              }
+            ],
+            "task": "shared_down_proj_decode_m16"
+          },
+          {
+            "ab_median_speedup": 0.9482879218652225,
+            "ba_median_speedup": 0.9401161695950188,
+            "mode": "eager",
+            "order_balanced_speedup": 0.9441932052165772,
+            "pooled_speedup": 0.8999050637129035,
+            "series": [
+              {
+                "ab_median_speedup": 0.9371580030241269,
+                "all_finite": true,
+                "ba_median_speedup": 0.9453900689310795,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9412650365748704,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9212378980109546
+              },
+              {
+                "ab_median_speedup": 0.9516187131852246,
+                "all_finite": true,
+                "ba_median_speedup": 0.9545614715686461,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9530889566196585,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9446217346571776
+              },
+              {
+                "ab_median_speedup": 0.9495162569844071,
+                "all_finite": true,
+                "ba_median_speedup": 0.8811427216254283,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9146908433491778,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.8753637273085697
+              }
+            ],
+            "task": "shared_expert_block_decode_m16"
+          },
+          {
+            "ab_median_speedup": 0.9833506572182669,
+            "ba_median_speedup": 0.9285556499173266,
+            "mode": "eager",
+            "order_balanced_speedup": 0.9555604683168607,
+            "pooled_speedup": 0.9550744105049217,
+            "series": [
+              {
+                "ab_median_speedup": 0.9572849559074995,
+                "all_finite": true,
+                "ba_median_speedup": 0.9285556499173266,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9428108794391203,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9751090656827934
+              },
+              {
+                "ab_median_speedup": 0.982946666618001,
+                "all_finite": true,
+                "ba_median_speedup": 0.902986719363785,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9421187747831782,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.964403345154419
+              },
+              {
+                "ab_median_speedup": 0.9944684516001223,
+                "all_finite": true,
+                "ba_median_speedup": 0.9458926528567787,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9698764879439097,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9713289509449667
+              }
+            ],
+            "task": "shared_expert_overlap_decode_m16"
+          }
+        ],
+        "required_lanes": 10
+      },
+      "m32": {
+        "all_required_lanes_pass": false,
+        "failed_lanes": [
+          {
+            "ab_median_speedup": 0.9688567150833238,
+            "ba_median_speedup": 1.008014204534558,
+            "mode": "eager",
+            "order_balanced_speedup": 0.988241534728571,
+            "pooled_speedup": 0.9911218988682533,
+            "series": [
+              {
+                "ab_median_speedup": 0.9675541188410651,
+                "all_finite": true,
+                "ba_median_speedup": 1.0055178688129778,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9863533624103922,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9831223817297696
+              },
+              {
+                "ab_median_speedup": 0.9683142786657103,
+                "all_finite": true,
+                "ba_median_speedup": 1.0086095219615026,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.988256546506786,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9806053358711146
+              },
+              {
+                "ab_median_speedup": 0.9751870760744552,
+                "all_finite": true,
+                "ba_median_speedup": 1.0116812596205336,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9932665752398345,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9876543181712204
+              }
+            ],
+            "task": "shared_down_apply_decode_m32"
+          },
+          {
+            "ab_median_speedup": 0.9110251956993431,
+            "ba_median_speedup": 1.0372398323236887,
+            "mode": "eager",
+            "order_balanced_speedup": 0.9720862210883571,
+            "pooled_speedup": 0.976808377197729,
+            "series": [
+              {
+                "ab_median_speedup": 0.9092682837076588,
+                "all_finite": true,
+                "ba_median_speedup": 1.0399999707298628,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9724397094121351,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9849785512263017
+              },
+              {
+                "ab_median_speedup": 0.9150110944704584,
+                "all_finite": true,
+                "ba_median_speedup": 1.029953944863395,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9707828214094134,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9894326873567166
+              },
+              {
+                "ab_median_speedup": 0.9031180183623774,
+                "all_finite": true,
+                "ba_median_speedup": 1.0347394286477734,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9666911721546834,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9533560623543774
+              }
+            ],
+            "task": "shared_down_leaf_decode_m32"
+          },
+          {
+            "ab_median_speedup": 0.9908643833501711,
+            "ba_median_speedup": 1.017921116145019,
+            "mode": "eager",
+            "order_balanced_speedup": 1.0043016374815648,
+            "pooled_speedup": 1.004768461730841,
+            "series": [
+              {
+                "ab_median_speedup": 0.9565630594920674,
+                "all_finite": true,
+                "ba_median_speedup": 0.9953387957121095,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9757583326098349,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9261954180008444
+              },
+              {
+                "ab_median_speedup": 0.9780842078268299,
+                "all_finite": true,
+                "ba_median_speedup": 1.0219700620930452,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9997863664828663,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 1.0330382488927203
+              },
+              {
+                "ab_median_speedup": 1.0114654281956486,
+                "all_finite": true,
+                "ba_median_speedup": 1.0220694633860348,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 1.0167536217931326,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 1.0606295474904475
+              }
+            ],
+            "task": "shared_down_proj_decode_m32"
+          },
+          {
+            "ab_median_speedup": 0.9704731647151328,
+            "ba_median_speedup": 0.9768420927079322,
+            "mode": "eager",
+            "order_balanced_speedup": 0.9736524211119798,
+            "pooled_speedup": 0.9807261027694371,
+            "series": [
+              {
+                "ab_median_speedup": 1.0284540152054136,
+                "all_finite": true,
+                "ba_median_speedup": 0.9989834665777949,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 1.0136116402872237,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 1.0268057586231614
+              },
+              {
+                "ab_median_speedup": 0.963912349510129,
+                "all_finite": true,
+                "ba_median_speedup": 0.961583844730397,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9627473931541234,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.955715576969405
+              },
+              {
+                "ab_median_speedup": 0.9678418228233617,
+                "all_finite": true,
+                "ba_median_speedup": 0.9795736808903444,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9736900825738655,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9741810069163691
+              }
+            ],
+            "task": "shared_expert_block_decode_m32"
+          },
+          {
+            "ab_median_speedup": 0.9779537141609262,
+            "ba_median_speedup": 0.9198033830735641,
+            "mode": "eager",
+            "order_balanced_speedup": 0.9484329890796593,
+            "pooled_speedup": 0.9692362364131021,
+            "series": [
+              {
+                "ab_median_speedup": 0.9828178983772371,
+                "all_finite": true,
+                "ba_median_speedup": 0.8918891579187992,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9362503018804309,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9654709110089983
+              },
+              {
+                "ab_median_speedup": 0.977244799571477,
+                "all_finite": true,
+                "ba_median_speedup": 0.9198033830735641,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9480891691907949,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.953230860315207
+              },
+              {
+                "ab_median_speedup": 0.9779537141609262,
+                "all_finite": true,
+                "ba_median_speedup": 0.9317334635275397,
+                "contract": "finite_pooled_order_balanced_ab_ba_v1",
+                "order_balanced_speedup": 0.9545638801383496,
+                "pair_count": 50,
+                "passes": false,
+                "pooled_speedup": 0.9736602770330652
+              }
+            ],
+            "task": "shared_expert_overlap_decode_m32"
+          }
+        ],
+        "required_lanes": 10
+      }
+    },
+    "one_sm_topology": {
+      "passed": true,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/binaries_final/manifest.json",
+      "sha256": "aef9079e78bef441a4af2c4d3e3d146712135409e3bb6c96d99afa6aa8c5a455"
+    },
+    "results": [
+      {
+        "ab_median_speedup": 1.1899109543707216,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": true,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_apply_decode_m16"
+        },
+        "ba_median_speedup": 1.222570484867058,
+        "candidate_hits": 208,
+        "candidate_median_us": 11.152000166475773,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": true,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.2061301805500253,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_down_apply_decode_m16_cuda_graph.json",
+        "performance_gate_passed": true,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.2209469242178856,
+        "reference_delegations": 0,
+        "reference_median_us": 13.616000302135944,
+        "series": [
+          {
+            "ab_median_speedup": 1.2347826196989904,
+            "all_finite": true,
+            "ba_median_speedup": 1.2478386631226532,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2412934759404304,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.2358078791314095
+          },
+          {
+            "ab_median_speedup": 1.1727272598991385,
+            "all_finite": true,
+            "ba_median_speedup": 1.2870662301275693,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2285673173929943,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.2077363399841006
+          },
+          {
+            "ab_median_speedup": 1.17647056305897,
+            "all_finite": true,
+            "ba_median_speedup": 1.2041420087773016,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.1902258722902939,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.2058823241682357
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "3bab29c5f9e57be6e46d931e1f7eea05462fee0c16aaa527b652db0e192c32c5",
+        "task": "shared_down_apply_decode_m16"
+      },
+      {
+        "ab_median_speedup": 0.9736202319723746,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_apply_decode_m16"
+        },
+        "ba_median_speedup": 1.0098773800906327,
+        "candidate_hits": 167,
+        "candidate_median_us": 99.39200058579445,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 6.878999999999905,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.5862770751562665,
+          "reference_total_kernel_us": 10.911999999999807,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9915831024515775,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_down_apply_decode_m16_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.0352543522969744,
+        "reference_delegations": 0,
+        "reference_median_us": 102.89600118994713,
+        "series": [
+          {
+            "ab_median_speedup": 0.9774885607511904,
+            "all_finite": true,
+            "ba_median_speedup": 1.0275689126167362,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.002215973464003,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0443658578137978
+          },
+          {
+            "ab_median_speedup": 0.9638260545345245,
+            "all_finite": true,
+            "ba_median_speedup": 1.0064254802555357,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9848954765952106,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.025791522612818
+          },
+          {
+            "ab_median_speedup": 0.9751876878731571,
+            "all_finite": true,
+            "ba_median_speedup": 0.9930185640634891,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9840627406340494,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.987601238894596
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "a05b9e894fdefdb3ebbced852177b033f8914016968e54943beb97d0409e11bf",
+        "task": "shared_down_apply_decode_m16"
+      },
+      {
+        "ab_median_speedup": 1.20056502539967,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": true,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_apply_decode_m32"
+        },
+        "ba_median_speedup": 1.230538839975382,
+        "candidate_hits": 208,
+        "candidate_median_us": 11.455999687314034,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": true,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.2154595401206596,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_down_apply_decode_m32_cuda_graph.json",
+        "performance_gate_passed": true,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.2094972630204281,
+        "reference_delegations": 0,
+        "reference_median_us": 13.856000266969204,
+        "series": [
+          {
+            "ab_median_speedup": 1.2162921442467574,
+            "all_finite": true,
+            "ba_median_speedup": 1.2661064220249303,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2409493522659547,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.2159887460837389
+          },
+          {
+            "ab_median_speedup": 1.2054794138249567,
+            "all_finite": true,
+            "ba_median_speedup": 1.2225433737514897,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2139814123640982,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.2321937621950025
+          },
+          {
+            "ab_median_speedup": 1.1681159530323237,
+            "all_finite": true,
+            "ba_median_speedup": 1.192307633878617,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.1801498074633727,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.1689189098837631
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "ff183b4186c841107b128b4b1a705ceda8abebb085e0ef1a923fa434f42fc8f8",
+        "task": "shared_down_apply_decode_m32"
+      },
+      {
+        "ab_median_speedup": 0.9688567150833238,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_apply_decode_m32"
+        },
+        "ba_median_speedup": 1.008014204534558,
+        "candidate_hits": 167,
+        "candidate_median_us": 79.29600030183792,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 7.071000000000367,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.5567812190637382,
+          "reference_total_kernel_us": 11.008000000000266,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "eager",
+        "order_balanced_speedup": 0.988241534728571,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_down_apply_decode_m32_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9911218988682533,
+        "reference_delegations": 0,
+        "reference_median_us": 78.59200239181519,
+        "series": [
+          {
+            "ab_median_speedup": 0.9675541188410651,
+            "all_finite": true,
+            "ba_median_speedup": 1.0055178688129778,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9863533624103922,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9831223817297696
+          },
+          {
+            "ab_median_speedup": 0.9683142786657103,
+            "all_finite": true,
+            "ba_median_speedup": 1.0086095219615026,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.988256546506786,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9806053358711146
+          },
+          {
+            "ab_median_speedup": 0.9751870760744552,
+            "all_finite": true,
+            "ba_median_speedup": 1.0116812596205336,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9932665752398345,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9876543181712204
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "44b094fbb9592c1a91317d4bb6d25afa404a63eb19023ac9f1844516c9163ff9",
+        "task": "shared_down_apply_decode_m32"
+      },
+      {
+        "ab_median_speedup": 1.232026102141129,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": true,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_leaf_decode_m16"
+        },
+        "ba_median_speedup": 1.2366666142797744,
+        "candidate_hits": 208,
+        "candidate_median_us": 9.79200005531311,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": true,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.234344177463959,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_down_leaf_decode_m16_cuda_graph.json",
+        "performance_gate_passed": true,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.2532679987217141,
+        "reference_delegations": 0,
+        "reference_median_us": 12.272000312805176,
+        "series": [
+          {
+            "ab_median_speedup": 1.2277580955778125,
+            "all_finite": true,
+            "ba_median_speedup": 1.2428114932794327,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2352618637968928,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.2500000957362887
+          },
+          {
+            "ab_median_speedup": 1.259385662816915,
+            "all_finite": true,
+            "ba_median_speedup": 1.2059800927861077,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2323936215744695,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.2248427363567331
+          },
+          {
+            "ab_median_speedup": 1.2192192255182384,
+            "all_finite": true,
+            "ba_median_speedup": 1.2253086555602015,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2222601482715956,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.232000048801304
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "03853df14092e3d0e8a74d0d4cb3f2738c136aa2f31a1bcaeaa7fb55700b8cbe",
+        "task": "shared_down_leaf_decode_m16"
+      },
+      {
+        "ab_median_speedup": 0.9321058862347653,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_leaf_decode_m16"
+        },
+        "ba_median_speedup": 1.0390532775081665,
+        "candidate_hits": 167,
+        "candidate_median_us": 29.40800040960312,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 4.83199999999988,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.6953642384106395,
+          "reference_total_kernel_us": 8.192000000000007,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-705cc39e-af1d-c4c0-d97d-4155237646af",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9841278758763452,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_down_leaf_decode_m16_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 3,
+        "pooled_speedup": 0.9766050176396446,
+        "reference_delegations": 0,
+        "reference_median_us": 28.720000758767128,
+        "series": [
+          {
+            "ab_median_speedup": 0.9332566430080541,
+            "all_finite": true,
+            "ba_median_speedup": 1.025547499010753,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9783143749184517,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9737406089457127
+          },
+          {
+            "ab_median_speedup": 0.9343148608711611,
+            "all_finite": true,
+            "ba_median_speedup": 1.0523114815252277,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.991559506764152,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9862486161272618
+          },
+          {
+            "ab_median_speedup": 0.9130434669753944,
+            "all_finite": true,
+            "ba_median_speedup": 1.041716369812216,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.975260132425379,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9787115178060336
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "ef6922ab3c476401ef89f02f2dddab101738c90181b003ac117dcd1bf31fdae1",
+        "task": "shared_down_leaf_decode_m16"
+      },
+      {
+        "ab_median_speedup": 1.2387097089156955,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": true,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_leaf_decode_m32"
+        },
+        "ba_median_speedup": 1.2437500432009994,
+        "candidate_hits": 208,
+        "candidate_median_us": 9.8879998549819,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": true,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.24122731760842,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_down_leaf_decode_m32_cuda_graph.json",
+        "performance_gate_passed": true,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.2572815383098246,
+        "reference_delegations": 0,
+        "reference_median_us": 12.431999668478966,
+        "series": [
+          {
+            "ab_median_speedup": 1.2387097089156955,
+            "all_finite": true,
+            "ba_median_speedup": 1.2992423854072512,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2686150547107464,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.2542661571079374
+          },
+          {
+            "ab_median_speedup": 1.2769230355921934,
+            "all_finite": true,
+            "ba_median_speedup": 1.1360759764726838,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.204442437205226,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.2030769017226333
+          },
+          {
+            "ab_median_speedup": 1.2255892839889142,
+            "all_finite": true,
+            "ba_median_speedup": 1.3184713482061938,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2711822668712491,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.270270239006757
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "39feae39c6381b53fc9cbe36bd7acf5ac9f7f430cf1f1f9dcc46fccc56c0599e",
+        "task": "shared_down_leaf_decode_m32"
+      },
+      {
+        "ab_median_speedup": 0.9110251956993431,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_leaf_decode_m32"
+        },
+        "ba_median_speedup": 1.0372398323236887,
+        "candidate_hits": 167,
+        "candidate_median_us": 28.975999914109707,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 5.05600000000004,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.7215189873417938,
+          "reference_total_kernel_us": 8.704000000000178,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9720862210883571,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_down_leaf_decode_m32_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.976808377197729,
+        "reference_delegations": 0,
+        "reference_median_us": 28.303999453783035,
+        "series": [
+          {
+            "ab_median_speedup": 0.9092682837076588,
+            "all_finite": true,
+            "ba_median_speedup": 1.0399999707298628,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9724397094121351,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9849785512263017
+          },
+          {
+            "ab_median_speedup": 0.9150110944704584,
+            "all_finite": true,
+            "ba_median_speedup": 1.029953944863395,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9707828214094134,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9894326873567166
+          },
+          {
+            "ab_median_speedup": 0.9031180183623774,
+            "all_finite": true,
+            "ba_median_speedup": 1.0347394286477734,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9666911721546834,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9533560623543774
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "577b6f51ea30590e212064e889bb53cddc078f0f25962f497caf77d1bc829327",
+        "task": "shared_down_leaf_decode_m32"
+      },
+      {
+        "ab_median_speedup": 1.1887906293561845,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": true,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_proj_decode_m16"
+        },
+        "ba_median_speedup": 1.20161286852431,
+        "candidate_hits": 208,
+        "candidate_median_us": 11.359999887645245,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": true,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.195184554039879,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_down_proj_decode_m16_cuda_graph.json",
+        "performance_gate_passed": true,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.1943662034183966,
+        "reference_delegations": 0,
+        "reference_median_us": 13.567999936640263,
+        "series": [
+          {
+            "ab_median_speedup": 1.264880979191454,
+            "all_finite": true,
+            "ba_median_speedup": 1.2335767291712163,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2491307942332857,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.233672043075022
+          },
+          {
+            "ab_median_speedup": 1.2116991562159054,
+            "all_finite": true,
+            "ba_median_speedup": 1.2032520889491962,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2074682359775626,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.2059659048628861
+          },
+          {
+            "ab_median_speedup": 1.167539248267865,
+            "all_finite": true,
+            "ba_median_speedup": 1.1875,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.1774773277299608,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.1602210122425025
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "526da870a611537ddd2bdc1bcfbd3187560ed3192c09caa8156681446881b59d",
+        "task": "shared_down_proj_decode_m16"
+      },
+      {
+        "ab_median_speedup": 0.9639074150665993,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_proj_decode_m16"
+        },
+        "ba_median_speedup": 1.0053279095243002,
+        "candidate_hits": 167,
+        "candidate_median_us": 77.18399912118912,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 6.848999999999705,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.5651919988320508,
+          "reference_total_kernel_us": 10.720000000000255,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9843998306399063,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_down_proj_decode_m16_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9863184001561471,
+        "reference_delegations": 0,
+        "reference_median_us": 76.12799853086472,
+        "series": [
+          {
+            "ab_median_speedup": 0.9639074150665993,
+            "all_finite": true,
+            "ba_median_speedup": 1.0095033123805863,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9864419538614224,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9845591466231822
+          },
+          {
+            "ab_median_speedup": 0.967701389229356,
+            "all_finite": true,
+            "ba_median_speedup": 1.0053279095243002,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9863352445683514,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9913829171595601
+          },
+          {
+            "ab_median_speedup": 0.9624313179118011,
+            "all_finite": true,
+            "ba_median_speedup": 1.005159110614975,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9835632199000858,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9782517583776914
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "a6904a8081c7751834b8561bc0817a1d5dbdd4d214447f33f85c98b51c7efacf",
+        "task": "shared_down_proj_decode_m16"
+      },
+      {
+        "ab_median_speedup": 1.2337277734571699,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": true,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_proj_decode_m32"
+        },
+        "ba_median_speedup": 1.1988130128146668,
+        "candidate_hits": 208,
+        "candidate_median_us": 11.632000096142292,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": true,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.2161451019887883,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_down_proj_decode_m32_cuda_graph.json",
+        "performance_gate_passed": true,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.2104539196694253,
+        "reference_delegations": 0,
+        "reference_median_us": 14.08000010997057,
+        "series": [
+          {
+            "ab_median_speedup": 1.2809917110206104,
+            "all_finite": true,
+            "ba_median_speedup": 1.1684210276393707,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2234122982004951,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.206611540430472
+          },
+          {
+            "ab_median_speedup": 1.2337277734571699,
+            "all_finite": true,
+            "ba_median_speedup": 1.226912887629037,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.2303156119794947,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.2293706249870509
+          },
+          {
+            "ab_median_speedup": 1.1763085198457257,
+            "all_finite": true,
+            "ba_median_speedup": 1.2021276447524634,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.1891480103268888,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.1900269488917128
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "7c6be4eecd3e66ae4e7a60be08f064df5c2d3067d6f0ab841b7dfbe33c5c6ae7",
+        "task": "shared_down_proj_decode_m32"
+      },
+      {
+        "ab_median_speedup": 0.9908643833501711,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_proj_decode_m32"
+        },
+        "ba_median_speedup": 1.017921116145019,
+        "candidate_hits": 167,
+        "candidate_median_us": 104.0160022675991,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 7.073000000000775,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.5427682737167554,
+          "reference_total_kernel_us": 10.911999999999807,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "eager",
+        "order_balanced_speedup": 1.0043016374815648,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_down_proj_decode_m32_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.004768461730841,
+        "reference_delegations": 0,
+        "reference_median_us": 104.51199859380722,
+        "series": [
+          {
+            "ab_median_speedup": 0.9565630594920674,
+            "all_finite": true,
+            "ba_median_speedup": 0.9953387957121095,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9757583326098349,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9261954180008444
+          },
+          {
+            "ab_median_speedup": 0.9780842078268299,
+            "all_finite": true,
+            "ba_median_speedup": 1.0219700620930452,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9997863664828663,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0330382488927203
+          },
+          {
+            "ab_median_speedup": 1.0114654281956486,
+            "all_finite": true,
+            "ba_median_speedup": 1.0220694633860348,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0167536217931326,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0606295474904475
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "6b1ca2ee6e23ff209ce7596c3e32aa53ea73e7a1087f6156cac3cb4342acf32b",
+        "task": "shared_down_proj_decode_m32"
+      },
+      {
+        "ab_median_speedup": 1.0762430937094436,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": true,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_block_decode_m16"
+        },
+        "ba_median_speedup": 1.0614887007755183,
+        "candidate_hits": 208,
+        "candidate_median_us": 28.64000014960766,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": true,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.06884043863444,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_expert_block_decode_m16_cuda_graph.json",
+        "performance_gate_passed": true,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.07262566562411,
+        "reference_delegations": 0,
+        "reference_median_us": 30.719999223947525,
+        "series": [
+          {
+            "ab_median_speedup": 1.0598194090884365,
+            "all_finite": true,
+            "ba_median_speedup": 1.068616420295708,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0642088249493131,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.0647284505695633
+          },
+          {
+            "ab_median_speedup": 1.052071059639158,
+            "all_finite": true,
+            "ba_median_speedup": 1.0786773121865407,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0652911258622277,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.0712282887541424
+          },
+          {
+            "ab_median_speedup": 1.0923976845468804,
+            "all_finite": true,
+            "ba_median_speedup": 1.0463277082150544,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0691145709096705,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.0768361853552944
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "f22484de5c4576bc57316a7e3d4b0ac431ec2e1ea568c7a08993751b5a6db34f",
+        "task": "shared_expert_block_decode_m16"
+      },
+      {
+        "ab_median_speedup": 0.9482879218652225,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_block_decode_m16"
+        },
+        "ba_median_speedup": 0.9401161695950188,
+        "candidate_hits": 167,
+        "candidate_median_us": 202.36800611019135,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 24.06399999999985,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.1848819813830016,
+          "reference_total_kernel_us": 28.513000000000375,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9441932052165772,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_expert_block_decode_m16_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.8999050637129035,
+        "reference_delegations": 0,
+        "reference_median_us": 182.11199343204498,
+        "series": [
+          {
+            "ab_median_speedup": 0.9371580030241269,
+            "all_finite": true,
+            "ba_median_speedup": 0.9453900689310795,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9412650365748704,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9212378980109546
+          },
+          {
+            "ab_median_speedup": 0.9516187131852246,
+            "all_finite": true,
+            "ba_median_speedup": 0.9545614715686461,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9530889566196585,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9446217346571776
+          },
+          {
+            "ab_median_speedup": 0.9495162569844071,
+            "all_finite": true,
+            "ba_median_speedup": 0.8811427216254283,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9146908433491778,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.8753637273085697
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "45c6173cc81a48d9d46d946b4167b7208eed90e0540be4b24d40e41138d2c7ef",
+        "task": "shared_expert_block_decode_m16"
+      },
+      {
+        "ab_median_speedup": 1.0706522041722237,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": true,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_block_decode_m32"
+        },
+        "ba_median_speedup": 1.0664375431806825,
+        "candidate_hits": 208,
+        "candidate_median_us": 28.75200007110834,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": true,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.068542795688787,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_expert_block_decode_m32_cuda_graph.json",
+        "performance_gate_passed": true,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.069003869983456,
+        "reference_delegations": 0,
+        "reference_median_us": 30.73599934577942,
+        "series": [
+          {
+            "ab_median_speedup": 1.0829383281574034,
+            "all_finite": true,
+            "ba_median_speedup": 1.0615384822039031,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0721850163067204,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.0606575947631585
+          },
+          {
+            "ab_median_speedup": 1.0600436811643565,
+            "all_finite": true,
+            "ba_median_speedup": 1.0778251954409128,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0688974636637871,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.0685306797448386
+          },
+          {
+            "ab_median_speedup": 1.0726072376904403,
+            "all_finite": true,
+            "ba_median_speedup": 1.0697928264294518,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0711991077561365,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.0755975466069772
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "1775442e44886505389797e821e9f0871bfa23e6eecebda31d2f664a13b207f9",
+        "task": "shared_expert_block_decode_m32"
+      },
+      {
+        "ab_median_speedup": 0.9704731647151328,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_block_decode_m32"
+        },
+        "ba_median_speedup": 0.9768420927079322,
+        "candidate_hits": 167,
+        "candidate_median_us": 192.59200245141983,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 24.511999999999716,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.1723645561357685,
+          "reference_total_kernel_us": 28.736999999999625,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9736524211119798,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_expert_block_decode_m32_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9807261027694371,
+        "reference_delegations": 0,
+        "reference_median_us": 188.88000398874283,
+        "series": [
+          {
+            "ab_median_speedup": 1.0284540152054136,
+            "all_finite": true,
+            "ba_median_speedup": 0.9989834665777949,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0136116402872237,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0268057586231614
+          },
+          {
+            "ab_median_speedup": 0.963912349510129,
+            "all_finite": true,
+            "ba_median_speedup": 0.961583844730397,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9627473931541234,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.955715576969405
+          },
+          {
+            "ab_median_speedup": 0.9678418228233617,
+            "all_finite": true,
+            "ba_median_speedup": 0.9795736808903444,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9736900825738655,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9741810069163691
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "35c4bc086d7e630b4cc21fd638cf9aae8a8d7f4da30e48ef78562c98aaa4f355",
+        "task": "shared_expert_block_decode_m32"
+      },
+      {
+        "ab_median_speedup": 1.06256619732446,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": true,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_overlap_decode_m16"
+        },
+        "ba_median_speedup": 1.0863592654661303,
+        "candidate_hits": 208,
+        "candidate_median_us": 30.704000033438206,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": true,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.0743968697062272,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_expert_overlap_decode_m16_cuda_graph.json",
+        "performance_gate_passed": true,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.069828051415291,
+        "reference_delegations": 0,
+        "reference_median_us": 32.84800052642822,
+        "series": [
+          {
+            "ab_median_speedup": 1.0751802594143398,
+            "all_finite": true,
+            "ba_median_speedup": 1.091381071352196,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0832503789135521,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.0875000621488062
+          },
+          {
+            "ab_median_speedup": 1.0388655375480695,
+            "all_finite": true,
+            "ba_median_speedup": 1.0558481954030545,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0473224446590235,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.0425531529280476
+          },
+          {
+            "ab_median_speedup": 1.0774947250080438,
+            "all_finite": true,
+            "ba_median_speedup": 1.091880292714876,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0846636601917286,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.0849056367774799
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "35c7667e6d17552167dfb0e08efa56040c6459a38d7949047345bb1cfa954380",
+        "task": "shared_expert_overlap_decode_m16"
+      },
+      {
+        "ab_median_speedup": 0.9833506572182669,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_overlap_decode_m16"
+        },
+        "ba_median_speedup": 0.9285556499173266,
+        "candidate_hits": 167,
+        "candidate_median_us": 324.44800436496735,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 25.791000000000622,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.1895622503973904,
+          "reference_total_kernel_us": 30.679999999999836,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9555604683168607,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_expert_overlap_decode_m16_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9550744105049217,
+        "reference_delegations": 0,
+        "reference_median_us": 309.87198650836945,
+        "series": [
+          {
+            "ab_median_speedup": 0.9572849559074995,
+            "all_finite": true,
+            "ba_median_speedup": 0.9285556499173266,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9428108794391203,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9751090656827934
+          },
+          {
+            "ab_median_speedup": 0.982946666618001,
+            "all_finite": true,
+            "ba_median_speedup": 0.902986719363785,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9421187747831782,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.964403345154419
+          },
+          {
+            "ab_median_speedup": 0.9944684516001223,
+            "all_finite": true,
+            "ba_median_speedup": 0.9458926528567787,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9698764879439097,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9713289509449667
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "974e1bea7ff94f0d68c29a4b0ca06d1c20f623d5c498150be2b2ddb8c358629d",
+        "task": "shared_expert_overlap_decode_m16"
+      },
+      {
+        "ab_median_speedup": 1.0609884064542319,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": true,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_overlap_decode_m32"
+        },
+        "ba_median_speedup": 1.0802083397755877,
+        "candidate_hits": 208,
+        "candidate_median_us": 31.007999554276466,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": true,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.070555241478492,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_expert_overlap_decode_m32_cuda_graph.json",
+        "performance_gate_passed": true,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.0701754333272082,
+        "reference_delegations": 0,
+        "reference_median_us": 33.1839993596077,
+        "series": [
+          {
+            "ab_median_speedup": 1.073319719142709,
+            "all_finite": true,
+            "ba_median_speedup": 1.092933240261176,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0830820829830288,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.0850953984246887
+          },
+          {
+            "ab_median_speedup": 1.051612921800572,
+            "all_finite": true,
+            "ba_median_speedup": 1.0619748355801675,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.056781178732448,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.062370053816069
+          },
+          {
+            "ab_median_speedup": 1.0701570540218903,
+            "all_finite": true,
+            "ba_median_speedup": 1.0806946058681408,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0754129233523269,
+            "pair_count": 50,
+            "passes": true,
+            "pooled_speedup": 1.065094842986099
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "fbfc56e187d84fcd6136445e2b0ca721601b6e22dd7837f3196da40a1b7891a7",
+        "task": "shared_expert_overlap_decode_m32"
+      },
+      {
+        "ab_median_speedup": 0.9779537141609262,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_overlap_decode_m32"
+        },
+        "ba_median_speedup": 0.9198033830735641,
+        "candidate_hits": 167,
+        "candidate_median_us": 314.65600430965424,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 26.336000000000695,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.1833611786148084,
+          "reference_total_kernel_us": 31.16500000000042,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": false,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9484329890796593,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/b1/shared_expert_overlap_decode_m32_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9692362364131021,
+        "reference_delegations": 0,
+        "reference_median_us": 304.9760013818741,
+        "series": [
+          {
+            "ab_median_speedup": 0.9828178983772371,
+            "all_finite": true,
+            "ba_median_speedup": 0.8918891579187992,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9362503018804309,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9654709110089983
+          },
+          {
+            "ab_median_speedup": 0.977244799571477,
+            "all_finite": true,
+            "ba_median_speedup": 0.9198033830735641,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9480891691907949,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.953230860315207
+          },
+          {
+            "ab_median_speedup": 0.9779537141609262,
+            "all_finite": true,
+            "ba_median_speedup": 0.9317334635275397,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9545638801383496,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9736602770330652
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "803c500e4626ede82de80e26b0e84508c8a9e237126604607f827e228adb90ff",
+        "task": "shared_expert_overlap_decode_m32"
+      }
+    ]
+  },
+  "correctness": {
+    "buckets": {
+      "m16": true,
+      "m32": true
+    },
+    "downstream": true,
+    "fault_matrix": true,
+    "passed": true,
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/correctness/correctness.json",
+    "sha256": "377391be939ee0739ce4731e4bd38c255ed3207032e7217044f83c91c4c15215"
+  },
+  "created_utc": "2026-07-29T12:21:26.674686Z",
+  "decision_rule": "no-replacement because both independent M buckets fail mandatory eager local lanes; graph-only and device-only gains cannot promote",
+  "environment": {
+    "checkpoint_available": false,
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/environment/environment_v2.json",
+    "root_free_gib": 31.95575714111328,
+    "sha256": "b63bb4a3947d23a5ea4998c6311eb5b0b836587143e68608156b47d39386c099"
+  },
+  "external_acceptance": {
+    "immutable_checkpoint_available": false,
+    "not_reached_because_local_gate_failed": true,
+    "reached": false,
+    "tp8_dp8_ep8_run_available": false
+  },
+  "identity_controls": {
+    "order_balanced": {
+      "maximum": 1.0243080805570435,
+      "median": 0.9946716291400483,
+      "minimum": 0.9563507911697757
+    },
+    "results": [
+      {
+        "ab_median_speedup": 1.0116822639624947,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_apply_decode_m16"
+        },
+        "ba_median_speedup": 1.012605077212281,
+        "candidate_hits": 208,
+        "candidate_median_us": 14.607999939471483,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.012143565416506,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_down_apply_decode_m16_cuda_graph.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.0065717597020711,
+        "reference_delegations": 208,
+        "reference_median_us": 14.70400020480156,
+        "series": [
+          {
+            "ab_median_speedup": 0.9977578956703353,
+            "all_finite": true,
+            "ba_median_speedup": 0.9718004709517565,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.984693654345485,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9900442684077626
+          },
+          {
+            "ab_median_speedup": 1.0181818241950062,
+            "all_finite": true,
+            "ba_median_speedup": 1.0180180239233483,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0180999207649857,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0343300476945076
+          },
+          {
+            "ab_median_speedup": 1.0103092969096592,
+            "all_finite": true,
+            "ba_median_speedup": 1.0221674410722712,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0162210727561556,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0086768243035804
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "a2a5aab1027c2713bc91a04ffcb39cce6454052aa5d9d1b141e58e2359882086",
+        "task": "shared_down_apply_decode_m16"
+      },
+      {
+        "ab_median_speedup": 0.9930856138629423,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_apply_decode_m16"
+        },
+        "ba_median_speedup": 0.9648535816756246,
+        "candidate_hits": 167,
+        "candidate_median_us": 76.4480009675026,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 8.830999999999676,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.2573887441966054,
+          "reference_total_kernel_us": 11.103999999999814,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "eager",
+        "order_balanced_speedup": 0.978867821233386,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_down_apply_decode_m16_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.982419386167209,
+        "reference_delegations": 167,
+        "reference_median_us": 75.1039981842041,
+        "series": [
+          {
+            "ab_median_speedup": 0.9978041116233203,
+            "all_finite": true,
+            "ba_median_speedup": 0.9648535816756246,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9811905375157393,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9838040080326574
+          },
+          {
+            "ab_median_speedup": 0.9900648194496366,
+            "all_finite": true,
+            "ba_median_speedup": 0.9650967471071429,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9775010673529032,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9823604138224935
+          },
+          {
+            "ab_median_speedup": 0.992524956535217,
+            "all_finite": true,
+            "ba_median_speedup": 0.9634353924161555,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9778720115548529,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9809184326733503
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "c8e2f9a6dc450ce661bdf5874f5e4e434d2e99e9d85501cc5643b849de5bc19b",
+        "task": "shared_down_apply_decode_m16"
+      },
+      {
+        "ab_median_speedup": 1.0048544059667939,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_apply_decode_m32"
+        },
+        "ba_median_speedup": 1.0069444299411854,
+        "candidate_hits": 208,
+        "candidate_median_us": 13.648000080138445,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.0058988751311544,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_down_apply_decode_m32_cuda_graph.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.0058616751925877,
+        "reference_delegations": 208,
+        "reference_median_us": 13.728000223636627,
+        "series": [
+          {
+            "ab_median_speedup": 1.0022988681085307,
+            "all_finite": true,
+            "ba_median_speedup": 1.0046838765048793,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0034906637471679,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0094786414442671
+          },
+          {
+            "ab_median_speedup": 1.0045558433895687,
+            "all_finite": true,
+            "ba_median_speedup": 1.0117096231033436,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0081263877619322,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0212766206310109
+          },
+          {
+            "ab_median_speedup": 1.01196167401608,
+            "all_finite": true,
+            "ba_median_speedup": 1.0069444299411854,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0094499348479098,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.002330952201335
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "7481b863e500345f7808a63e448eecdfce395e7fa5f676e429ce2ac93dcc7b62",
+        "task": "shared_down_apply_decode_m32"
+      },
+      {
+        "ab_median_speedup": 1.0028994132451678,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_apply_decode_m32"
+        },
+        "ba_median_speedup": 0.9340692999972583,
+        "candidate_hits": 167,
+        "candidate_median_us": 112.57600039243698,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 8.956000000000586,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.2507815989279856,
+          "reference_total_kernel_us": 11.20199999999977,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9678726945717474,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_down_apply_decode_m32_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9683058791060971,
+        "reference_delegations": 167,
+        "reference_median_us": 109.00800302624702,
+        "series": [
+          {
+            "ab_median_speedup": 0.9378933317110568,
+            "all_finite": true,
+            "ba_median_speedup": 0.9436280512212474,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9407563217198742,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.943434351416294
+          },
+          {
+            "ab_median_speedup": 1.0345260215645313,
+            "all_finite": true,
+            "ba_median_speedup": 0.9812807979706649,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.007551745550699,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0031842547595862
+          },
+          {
+            "ab_median_speedup": 0.9981684842405425,
+            "all_finite": true,
+            "ba_median_speedup": 0.9002777928327225,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9479603999467803,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9529986053542084
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "3c40e9ce0a62fae52d6cac18a78686ac435cb0faf5ce10337663a019c1cbf92e",
+        "task": "shared_down_apply_decode_m32"
+      },
+      {
+        "ab_median_speedup": 1.0175879272047395,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_leaf_decode_m16"
+        },
+        "ba_median_speedup": 1.014245039994136,
+        "candidate_hits": 208,
+        "candidate_median_us": 12.240000069141388,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.0159151086214444,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_down_leaf_decode_m16_cuda_graph.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.0117647193097257,
+        "reference_delegations": 208,
+        "reference_median_us": 12.384000234305859,
+        "series": [
+          {
+            "ab_median_speedup": 1.021917735036346,
+            "all_finite": true,
+            "ba_median_speedup": 1.014245039994136,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0180741594022784,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.026595714213397
+          },
+          {
+            "ab_median_speedup": 0.9919137635465191,
+            "all_finite": true,
+            "ba_median_speedup": 0.9891304313440655,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9905211198116292,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9820971996458712
+          },
+          {
+            "ab_median_speedup": 1.017191940757612,
+            "all_finite": true,
+            "ba_median_speedup": 1.044973579804282,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0309891869857544,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.035952067114132
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "0b97974c220a0fc50964b64a13ed1ba6e1c5175649df7571c0775ac9f6243085",
+        "task": "shared_down_leaf_decode_m16"
+      },
+      {
+        "ab_median_speedup": 0.9662921683080719,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_leaf_decode_m16"
+        },
+        "ba_median_speedup": 0.946511692599647,
+        "candidate_hits": 167,
+        "candidate_median_us": 27.83999964594841,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 6.912000000000262,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.1990740740740302,
+          "reference_total_kernel_us": 8.288000000000011,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9563507911697757,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_down_leaf_decode_m16_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9586207085732392,
+        "reference_delegations": 167,
+        "reference_median_us": 26.688000187277794,
+        "series": [
+          {
+            "ab_median_speedup": 0.9746136851868759,
+            "all_finite": true,
+            "ba_median_speedup": 0.9272326569243597,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9506280223045545,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9507830134939552
+          },
+          {
+            "ab_median_speedup": 0.9579208309518379,
+            "all_finite": true,
+            "ba_median_speedup": 0.953626627963071,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9557713177722923,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9598583608983607
+          },
+          {
+            "ab_median_speedup": 0.9833333448824725,
+            "all_finite": true,
+            "ba_median_speedup": 0.9471210429991814,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.965057357477244,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.951612903766609
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "d134fcbfd5321d34eaf72ed5d02cde02f6efa26206f624f84efbda811f97c1d8",
+        "task": "shared_down_leaf_decode_m16"
+      },
+      {
+        "ab_median_speedup": 1.0172839385516812,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_leaf_decode_m32"
+        },
+        "ba_median_speedup": 0.9773371034747499,
+        "candidate_hits": 208,
+        "candidate_median_us": 12.480000033974648,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 0.9971104943362523,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_down_leaf_decode_m32_cuda_graph.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9884615252586174,
+        "reference_delegations": 208,
+        "reference_median_us": 12.335999868810177,
+        "series": [
+          {
+            "ab_median_speedup": 1.0177215061165565,
+            "all_finite": true,
+            "ba_median_speedup": 1.0026041106127417,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0101345284126517,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0038363090448599
+          },
+          {
+            "ab_median_speedup": 1.0172839385516812,
+            "all_finite": true,
+            "ba_median_speedup": 0.9538461756596757,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9850545133887432,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.998772996802114
+          },
+          {
+            "ab_median_speedup": 1.0110497277545631,
+            "all_finite": true,
+            "ba_median_speedup": 0.9721448777339158,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9914064827157772,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0013333434744012
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "af970ac2be69dc88cb21e710e50413814faf4bac24e357be2e05fa95450c441c",
+        "task": "shared_down_leaf_decode_m32"
+      },
+      {
+        "ab_median_speedup": 0.9837905453194181,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_leaf_decode_m32"
+        },
+        "ba_median_speedup": 0.9613130584148354,
+        "candidate_hits": 167,
+        "candidate_median_us": 27.59999968111515,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 7.039999999999964,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.2363636363636035,
+          "reference_total_kernel_us": 8.703999999999724,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9724868626159474,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_down_leaf_decode_m32_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9756521906968028,
+        "reference_delegations": 167,
+        "reference_median_us": 26.928000152111053,
+        "series": [
+          {
+            "ab_median_speedup": 0.9633620417942286,
+            "all_finite": true,
+            "ba_median_speedup": 0.9342983964438102,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9487189314244671,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9540481709802323
+          },
+          {
+            "ab_median_speedup": 0.9824120727952605,
+            "all_finite": true,
+            "ba_median_speedup": 0.9812427342779944,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9818272294540081,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9841548777369299
+          },
+          {
+            "ab_median_speedup": 1.0142302292937544,
+            "all_finite": true,
+            "ba_median_speedup": 0.9733178644108564,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9935634860426032,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9833234182700641
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "ac4929ea553264c22516a69ae434f2a7d8d81fe519935f285ab4c81d0bca56fd",
+        "task": "shared_down_leaf_decode_m32"
+      },
+      {
+        "ab_median_speedup": 1.0252525712793985,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_proj_decode_m16"
+        },
+        "ba_median_speedup": 1.0233644599253855,
+        "candidate_hits": 208,
+        "candidate_median_us": 13.36000021547079,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.0243080805570435,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_down_proj_decode_m16_cuda_graph.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.0371257517588996,
+        "reference_delegations": 208,
+        "reference_median_us": 13.856000266969204,
+        "series": [
+          {
+            "ab_median_speedup": 1.0453563393139504,
+            "all_finite": true,
+            "ba_median_speedup": 1.0233644599253855,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0343019508884235,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.026436782532028
+          },
+          {
+            "ab_median_speedup": 1.028350582354167,
+            "all_finite": true,
+            "ba_median_speedup": 1.0414633746401862,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0348862100790461,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.045287589475129
+          },
+          {
+            "ab_median_speedup": 0.9955356803536739,
+            "all_finite": true,
+            "ba_median_speedup": 1.0091533209734185,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0023213745982082,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0154394090747263
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "a092bcb76c6c7e66d268c4d0682f74bc0386b86f19369266c4a87457d5bc5dcb",
+        "task": "shared_down_proj_decode_m16"
+      },
+      {
+        "ab_median_speedup": 0.9943893541426522,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_proj_decode_m16"
+        },
+        "ba_median_speedup": 0.9570577927832993,
+        "candidate_hits": 167,
+        "candidate_median_us": 74.78399947285652,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 8.798999999999978,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.3019661325150766,
+          "reference_total_kernel_us": 11.456000000000131,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "eager",
+        "order_balanced_speedup": 0.97554501712785,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_down_proj_decode_m16_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9721866010596335,
+        "reference_delegations": 167,
+        "reference_median_us": 72.7040022611618,
+        "series": [
+          {
+            "ab_median_speedup": 0.9973357846031116,
+            "all_finite": true,
+            "ba_median_speedup": 0.958540603608624,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9777457977275827,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9562013158926891
+          },
+          {
+            "ab_median_speedup": 0.9946068050172546,
+            "all_finite": true,
+            "ba_median_speedup": 0.9591474221242468,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9767162090697241,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9735199126341226
+          },
+          {
+            "ab_median_speedup": 0.9850417840337595,
+            "all_finite": true,
+            "ba_median_speedup": 0.9536689165660436,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9692284204209852,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9746430901613249
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "2f652a3e2cf561c42a79b4b8c592650f4006220264ab983ce2a7ec3221f933ed",
+        "task": "shared_down_proj_decode_m16"
+      },
+      {
+        "ab_median_speedup": 1.0081632085772907,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_proj_decode_m32"
+        },
+        "ba_median_speedup": 0.9922680570897159,
+        "candidate_hits": 208,
+        "candidate_median_us": 13.632000423967838,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 1.0001840571636413,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_down_proj_decode_m32_cuda_graph.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.0093896059293657,
+        "reference_delegations": 208,
+        "reference_median_us": 13.75999953597784,
+        "series": [
+          {
+            "ab_median_speedup": 1.0554089314663162,
+            "all_finite": true,
+            "ba_median_speedup": 0.9922680570897159,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0233516354905652,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0260047194303052
+          },
+          {
+            "ab_median_speedup": 1.002347367322917,
+            "all_finite": true,
+            "ba_median_speedup": 1.013824923421382,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0080698105378318,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.010489488429294
+          },
+          {
+            "ab_median_speedup": 0.9881797163635568,
+            "all_finite": true,
+            "ba_median_speedup": 0.985748179282359,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9869631990146006,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "f913980150c4bf3c91312bfab61af57759768242b93feddb21802a35c57cac73",
+        "task": "shared_down_proj_decode_m32"
+      },
+      {
+        "ab_median_speedup": 0.9941781912447754,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_down_proj_decode_m32"
+        },
+        "ba_median_speedup": 0.9489840158183916,
+        "candidate_hits": 167,
+        "candidate_median_us": 83.88800173997879,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 8.959999999999582,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.2785714285715029,
+          "reference_total_kernel_us": 11.456000000000131,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9713182858190882,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_down_proj_decode_m32_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9723440898453601,
+        "reference_delegations": 167,
+        "reference_median_us": 81.56800270080566,
+        "series": [
+          {
+            "ab_median_speedup": 1.0422121904790331,
+            "all_finite": true,
+            "ba_median_speedup": 0.9479473888952089,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9939629392685401,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0219035889200685
+          },
+          {
+            "ab_median_speedup": 0.9903720195638883,
+            "all_finite": true,
+            "ba_median_speedup": 0.9489840158183916,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9694571760938745,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9773950767120584
+          },
+          {
+            "ab_median_speedup": 0.9941781912447754,
+            "all_finite": true,
+            "ba_median_speedup": 0.9515495789027589,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9726303713298657,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9762623789251796
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "57870338d47c8335b329a631eac7474159d2bf4176ffefd58e2af94cd4e0cda9",
+        "task": "shared_down_proj_decode_m32"
+      },
+      {
+        "ab_median_speedup": 1.0021322124366192,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_block_decode_m16"
+        },
+        "ba_median_speedup": 0.9978260704515143,
+        "candidate_hits": 208,
+        "candidate_median_us": 29.872000217437744,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 0.9999768235356827,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_expert_block_decode_m16_cuda_graph.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9983931318577166,
+        "reference_delegations": 208,
+        "reference_median_us": 29.823999851942062,
+        "series": [
+          {
+            "ab_median_speedup": 1.0,
+            "all_finite": true,
+            "ba_median_speedup": 0.9989082886184958,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9994539952486536,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9983905456768383
+          },
+          {
+            "ab_median_speedup": 1.007600428752182,
+            "all_finite": true,
+            "ba_median_speedup": 0.9903743206979341,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9989502440864557,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0031846757892036
+          },
+          {
+            "ab_median_speedup": 1.0021505540555782,
+            "all_finite": true,
+            "ba_median_speedup": 0.9979144784420741,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0000302732771684,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9935587895505906
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "341df9c3bd4a80a35ff83cd2cc67c484d95f2f8f4e38a5fdae0b69b0b63c22c2",
+        "task": "shared_expert_block_decode_m16"
+      },
+      {
+        "ab_median_speedup": 1.0142378477805467,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_block_decode_m16"
+        },
+        "ba_median_speedup": 0.9620435384493471,
+        "candidate_hits": 167,
+        "candidate_median_us": 194.5439949631691,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 26.11100000000033,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.0980429703956154,
+          "reference_total_kernel_us": 28.671000000000276,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9877960153331493,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_expert_block_decode_m16_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9746690057348071,
+        "reference_delegations": 167,
+        "reference_median_us": 189.61600214242935,
+        "series": [
+          {
+            "ab_median_speedup": 1.0236159751883442,
+            "all_finite": true,
+            "ba_median_speedup": 0.947659318055986,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9849056893927456,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9858414795700462
+          },
+          {
+            "ab_median_speedup": 0.9893245031682194,
+            "all_finite": true,
+            "ba_median_speedup": 0.9600777500523365,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9745914236609051,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9647295983319408
+          },
+          {
+            "ab_median_speedup": 1.0121768068233248,
+            "all_finite": true,
+            "ba_median_speedup": 0.9661661306267968,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9889039129049285,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.000689798673068
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "480672ed919aeea9d3b3b96fbec7c7a1a338ddafdda6567a286b2054f1bccd55",
+        "task": "shared_expert_block_decode_m16"
+      },
+      {
+        "ab_median_speedup": 1.0052910457028086,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_block_decode_m32"
+        },
+        "ba_median_speedup": 0.9916317963608644,
+        "candidate_hits": 208,
+        "candidate_median_us": 30.09600006043911,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 0.9984380629341851,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_expert_block_decode_m32_cuda_graph.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9968101830542738,
+        "reference_delegations": 208,
+        "reference_median_us": 29.999999329447746,
+        "series": [
+          {
+            "ab_median_speedup": 1.0042238970293564,
+            "all_finite": true,
+            "ba_median_speedup": 0.9968254341737247,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0005178270095532,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9973531075449238
+          },
+          {
+            "ab_median_speedup": 1.0021528689861428,
+            "all_finite": true,
+            "ba_median_speedup": 0.9821989391577565,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9921257404140321,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9925452660651131
+          },
+          {
+            "ab_median_speedup": 1.0208790879128211,
+            "all_finite": true,
+            "ba_median_speedup": 0.9916317963608644,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0061491757260608,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9994672308850784
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "38ca0ca1518defb24d2b98004c5d1f56b11a9ec4ee1b682b6a066b07c6af1a2f",
+        "task": "shared_expert_block_decode_m32"
+      },
+      {
+        "ab_median_speedup": 1.0272340923361583,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_block_decode_m32"
+        },
+        "ba_median_speedup": 0.94510187335284,
+        "candidate_hits": 167,
+        "candidate_median_us": 203.91999930143356,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 26.40000000000009,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.0885606060605615,
+          "reference_total_kernel_us": 28.73799999999892,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9853125722524845,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_expert_block_decode_m32_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9989799661150575,
+        "reference_delegations": 167,
+        "reference_median_us": 203.71199399232864,
+        "series": [
+          {
+            "ab_median_speedup": 1.0327806953740832,
+            "all_finite": true,
+            "ba_median_speedup": 0.9619731376492299,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9967483564233053,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9862306522143356
+          },
+          {
+            "ab_median_speedup": 1.0507190959191717,
+            "all_finite": true,
+            "ba_median_speedup": 0.94510187335284,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9965122106230367,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.00192490169837
+          },
+          {
+            "ab_median_speedup": 0.9765447382176488,
+            "all_finite": true,
+            "ba_median_speedup": 0.9313470232938705,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9536781611488748,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9538124507674203
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "b8848ee9183256b5ea69822a335654733a050d57c0fb9e61d588aa7c3db978c3",
+        "task": "shared_expert_block_decode_m32"
+      },
+      {
+        "ab_median_speedup": 0.9865771909463483,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_overlap_decode_m16"
+        },
+        "ba_median_speedup": 1.0059701948966302,
+        "candidate_hits": 208,
+        "candidate_median_us": 32.84800052642822,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 0.9962265048957832,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_expert_overlap_decode_m16_cuda_graph.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9985387127153428,
+        "reference_delegations": 208,
+        "reference_median_us": 32.80000016093254,
+        "series": [
+          {
+            "ab_median_speedup": 0.9904943346570966,
+            "all_finite": true,
+            "ba_median_speedup": 1.02001910809435,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.005148321298622,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0038815839826976
+          },
+          {
+            "ab_median_speedup": 0.9688715856366599,
+            "all_finite": true,
+            "ba_median_speedup": 0.9874517539384563,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9781175525355085,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9741211240035775
+          },
+          {
+            "ab_median_speedup": 1.0087633417113824,
+            "all_finite": true,
+            "ba_median_speedup": 1.0060790739614769,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0074203138091233,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0083252349998968
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "4d940dded537cc557ad03781e2427c1449d230186166dbf0d2a94edd613c05b5",
+        "task": "shared_expert_overlap_decode_m16"
+      },
+      {
+        "ab_median_speedup": 1.0045930496763062,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_overlap_decode_m16"
+        },
+        "ba_median_speedup": 0.9569794693240631,
+        "candidate_hits": 167,
+        "candidate_median_us": 249.55200403928757,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 27.93600000000015,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.1088201603665502,
+          "reference_total_kernel_us": 30.976000000000113,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 16,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9804972838136135,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_expert_overlap_decode_m16_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 0.9712123879693809,
+        "reference_delegations": 167,
+        "reference_median_us": 242.36799776554108,
+        "series": [
+          {
+            "ab_median_speedup": 1.013413606895203,
+            "all_finite": true,
+            "ba_median_speedup": 0.9569794693240631,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9847923718898091,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9669277114425012
+          },
+          {
+            "ab_median_speedup": 1.0186584134354562,
+            "all_finite": true,
+            "ba_median_speedup": 0.9036823634875837,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9594496561257736,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9784903647408193
+          },
+          {
+            "ab_median_speedup": 0.9571587721721961,
+            "all_finite": true,
+            "ba_median_speedup": 1.0444412178479068,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.999848025292512,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9929688902829874
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "bd9517ca630466f6e09d74c96534fbf6dbb6a75c9e06e8581e2186382159e5ae",
+        "task": "shared_expert_overlap_decode_m16"
+      },
+      {
+        "ab_median_speedup": 0.990557057741888,
+        "audit": {
+          "errors": [],
+          "execution_mode": "cuda_graph",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_overlap_decode_m32"
+        },
+        "ba_median_speedup": 1.0048971970587628,
+        "candidate_hits": 208,
+        "candidate_median_us": 33.1839993596077,
+        "device_profile_summary": null,
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "cuda_graph",
+        "order_balanced_speedup": 0.9977013635610599,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_expert_overlap_decode_m32_cuda_graph.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.0,
+        "reference_delegations": 208,
+        "reference_median_us": 33.1839993596077,
+        "series": [
+          {
+            "ab_median_speedup": 1.0085226818606299,
+            "all_finite": true,
+            "ba_median_speedup": 1.014326644697121,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0114205000852192,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.003829501101571
+          },
+          {
+            "ab_median_speedup": 0.9550669154348457,
+            "all_finite": true,
+            "ba_median_speedup": 1.0,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9772752505997713,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9787644850554635
+          },
+          {
+            "ab_median_speedup": 1.001932381929552,
+            "all_finite": true,
+            "ba_median_speedup": 1.0028652399878937,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0023987024410108,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.000482396351893
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "65f4117bdd63cab1b76add7ab1069b103aeb288d8911968fe923487dca76ee27",
+        "task": "shared_expert_overlap_decode_m32"
+      },
+      {
+        "ab_median_speedup": 1.009390940145407,
+        "audit": {
+          "errors": [],
+          "execution_mode": "eager",
+          "performance_gate_passed": false,
+          "schema_version": 2,
+          "valid": true,
+          "warnings": [],
+          "workload": "shared_expert_overlap_decode_m32"
+        },
+        "ba_median_speedup": 0.9771049517350741,
+        "candidate_hits": 167,
+        "candidate_median_us": 246.43200635910034,
+        "device_profile_summary": {
+          "candidate_total_kernel_us": 28.255999999999858,
+          "promotional_estimator": false,
+          "reference_over_candidate_speedup": 1.1143120045300285,
+          "reference_total_kernel_us": 31.48600000000033,
+          "scope": "one untimed CUPTI capture; sum of CUDA kernel durations only, excluding Python/CPU submission"
+        },
+        "every_series_passes_3pct": false,
+        "fallback_count": 0,
+        "gpu_uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99",
+        "identity_control": true,
+        "late_jit_or_artifact_change": false,
+        "m": 32,
+        "mode": "eager",
+        "order_balanced_speedup": 0.9931167533843133,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/performance/identity/shared_expert_overlap_decode_m32_eager.json",
+        "performance_gate_passed": false,
+        "physical_gpu": 2,
+        "pooled_speedup": 1.0037657430517242,
+        "reference_delegations": 167,
+        "reference_median_us": 247.3600059747696,
+        "series": [
+          {
+            "ab_median_speedup": 1.0218453902093612,
+            "all_finite": true,
+            "ba_median_speedup": 0.9723426502787439,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9967867650060807,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0118315949137684
+          },
+          {
+            "ab_median_speedup": 0.9960264242284165,
+            "all_finite": true,
+            "ba_median_speedup": 0.991224745181023,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 0.9936226841962584,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 0.9909479592484323
+          },
+          {
+            "ab_median_speedup": 1.0344617039396875,
+            "all_finite": true,
+            "ba_median_speedup": 0.9822837347155399,
+            "contract": "finite_pooled_order_balanced_ab_ba_v1",
+            "order_balanced_speedup": 1.0080351709965667,
+            "pair_count": 50,
+            "passes": false,
+            "pooled_speedup": 1.0382200800691872
+          }
+        ],
+        "setup_controls": {
+          "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+          "bounded_exact_shape_jit_only": true,
+          "broad_jit_sweep": false
+        },
+        "sha256": "b1c735c17a3044e20af37b9076aa995b2813bcca1061aff6c7b96dc474f63fdf",
+        "task": "shared_expert_overlap_decode_m32"
+      }
+    ],
+    "used_to_correct_candidate_results": false
+  },
+  "integration_performed": false,
+  "measurement_contract": {
+    "estimators": "pooled, order-balanced, AB median, BA median; all finite and >=1.03 in every series",
+    "independent_series": 3,
+    "pairs_per_series": 50
+  },
+  "no_candidate_fallback_or_reference_delegation": true,
+  "no_late_jit_or_artifact_changes": true,
+  "performance_threshold": 1.03,
+  "production_default": "off",
+  "schema": "glm52_task07_terminal_summary_v1",
+  "source_manifest": {
+    "files": [
+      {
+        "bytes": 95641,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/runner.py",
+        "sha256": "b743f6a621f9fd21056129cc077a597e3c5e5b747342913937854f9b55487fb9"
+      },
+      {
+        "bytes": 19365,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/workloads.py",
+        "sha256": "6759be5a4098c9f4ea1fdb2d84ea36a954c8758074793ecb5c0e2eb1ccb42771"
+      },
+      {
+        "bytes": 8496,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/selftest.py",
+        "sha256": "4521083d976e54b276929b03134f25193f4b5fc6e028f8d98c6094839a14adb8"
+      },
+      {
+        "bytes": 31680,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/task07_correctness.py",
+        "sha256": "00214f00ab42e50ee02ac194c74d939074bc239cbd13efd0eea20e7b9c5390e8"
+      },
+      {
+        "bytes": 9328,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/task07_feasibility.py",
+        "sha256": "11bd02d55d53a54a5f7f4735081a5c5b803bfd69daac67690ec0a49c1e416687"
+      },
+      {
+        "bytes": 2292,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/task07_performance_matrix.sh",
+        "sha256": "9647afd30242f31253e37ffb65cbd46f02a7868d5701c50fa744f772c9b93471"
+      },
+      {
+        "bytes": 13262,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/task07_collect_binaries.py",
+        "sha256": "2c6bead64f3653ecfc56e3e50ed62af826bc35f277333195053c73b6739013d4"
+      },
+      {
+        "bytes": 12229,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/task07_environment.py",
+        "sha256": "b4a23f8b4d1316a140c55ff0c4fdad89bdf836328104435c6da34ed1b00d6ef3"
+      },
+      {
+        "bytes": 17558,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/task07_finalize.py",
+        "sha256": "3852c2ee5a1fc603ec421afa92e3e88696d1ebab72e71dd912360d5f7efb6b3c"
+      },
+      {
+        "bytes": 4452,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/candidates/task07_contract.py",
+        "sha256": "388d8885adee6ac7d58c4ed8c34da3d1af01914142d24e3722f87bf7295b897b"
+      },
+      {
+        "bytes": 2262,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/candidates/task07_deep_gemm.py",
+        "sha256": "0bc815f3ac8d4ad55e016e7a57f6bdf6248a7c08669328b0e159871469e029e1"
+      },
+      {
+        "bytes": 723,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/candidates/task07_fixed_nk.py",
+        "sha256": "97b6e112d9d76d14df58b6d5424833dffddd35a40f2ad51bae1b19c60b0a0ccf"
+      },
+      {
+        "bytes": 821,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/candidates/task07_one_sm_128.py",
+        "sha256": "f30914400b211d7c261b892e777d8a627a086d850585e072541eddf0682a29b7"
+      },
+      {
+        "bytes": 821,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/candidates/task07_one_sm_256.py",
+        "sha256": "be902a148b79b3c6ca1e46f49b512622b9d1e68177b71ee82672edd63caeeabf"
+      },
+      {
+        "bytes": 52063,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/sglang/third_party/DeepGEMM-GLM52/csrc/apis/gemm.hpp",
+        "sha256": "48914b44be339cf636ae84c3ed4b678769f1ccb5537dd402b7cb2830f5338247"
+      },
+      {
+        "bytes": 31586,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/sglang/third_party/DeepGEMM-GLM52/csrc/jit_kernels/impls/sm100_fp8_fp4_gemm_1d1d.hpp",
+        "sha256": "4fe5e2f2e0aca8c0c334ddda93bc79e1dfe2ca7b3cb061933a4ab4de4785a20d"
+      },
+      {
+        "bytes": 52131,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/sglang/third_party/DeepGEMM-GLM52/csrc/tvm_ffi_api.cpp",
+        "sha256": "2c2a9487b48522d1b0f4e42ce6f547cfc63584837b37b16f4860572488fc9034"
+      },
+      {
+        "bytes": 13908,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/sglang/third_party/DeepGEMM-GLM52/deep_gemm/include/deep_gemm/epilogue/sm100_store_cd_swap_ab.cuh",
+        "sha256": "0117ee384dffeccbf4f7aadee62e647d0829be909cf02829083efbe789a0409e"
+      },
+      {
+        "bytes": 48922,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/sglang/third_party/DeepGEMM-GLM52/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh",
+        "sha256": "3557d837e92c92ea512438d6ec01827b3a514f943c33a6a48d3349f66329da25"
+      },
+      {
+        "bytes": 22237,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/sglang/third_party/DeepGEMM-GLM52/sgl_deep_gemm/__init__.py",
+        "sha256": "67436eb65f66d524d33d4f69604982ebf5b3ddf006e4d69e823b48d5e84b1828"
+      }
+    ],
+    "repositories": {
+      "kernel_harness": {
+        "diff_bytes": 23155,
+        "diff_sha256": "2aed1c28f5236fb21646694319c972c7ab8db0562e4687c03f2e57ef316e20bd",
+        "expected_base": "6b9b44b7667f2cd7132144869075d0477e45e012",
+        "head": "6b9b44b7667f2cd7132144869075d0477e45e012",
+        "head_matches_expected_base": true,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness",
+        "status": [
+          " M serving_native/runner.py",
+          " M serving_native/selftest.py",
+          " M serving_native/workloads.py",
+          "?? serving_native/candidates/task07_contract.py",
+          "?? serving_native/candidates/task07_deep_gemm.py",
+          "?? serving_native/candidates/task07_fixed_nk.py",
+          "?? serving_native/candidates/task07_one_sm_128.py",
+          "?? serving_native/candidates/task07_one_sm_256.py",
+          "?? serving_native/evidence/07_dense_down_decode/",
+          "?? serving_native/task07_collect_binaries.py",
+          "?? serving_native/task07_correctness.py",
+          "?? serving_native/task07_environment.py",
+          "?? serving_native/task07_feasibility.py",
+          "?? serving_native/task07_finalize.py",
+          "?? serving_native/task07_performance_matrix.sh"
+        ]
+      },
+      "sglang": {
+        "diff_bytes": 27176,
+        "diff_sha256": "00de9926b3d4d8766e3e03934189d9d7954a6fa82a9078f3ca1267f5d8cfdb85",
+        "expected_base": "32165c92ec2a80e46db99e27430c4b7554379d9a",
+        "head": "32165c92ec2a80e46db99e27430c4b7554379d9a",
+        "head_matches_expected_base": true,
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/sglang",
+        "status": [
+          " M third_party/DeepGEMM-GLM52/csrc/apis/gemm.hpp",
+          " M third_party/DeepGEMM-GLM52/csrc/jit_kernels/impls/sm100_fp8_fp4_gemm_1d1d.hpp",
+          " M third_party/DeepGEMM-GLM52/csrc/tvm_ffi_api.cpp",
+          " M third_party/DeepGEMM-GLM52/deep_gemm/include/deep_gemm/epilogue/sm100_store_cd_swap_ab.cuh",
+          " M third_party/DeepGEMM-GLM52/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh",
+          " M third_party/DeepGEMM-GLM52/sgl_deep_gemm/__init__.py"
+        ]
+      }
+    }
+  },
+  "task": 7,
+  "terminal_disposition": "no-replacement"
+}

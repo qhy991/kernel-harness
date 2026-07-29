@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 12,
+  "generated_from_entries": 13,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -265,6 +265,63 @@
       ],
       "whys": [
         "The quick no-baseline sweep showed no credible dual-shape direction: lower SM counts hurt M=16 or only tied M=32 within noise, so no setting justified a final merge."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::deepgemm-per-call-fixed-nk",
+      "bottleneck": "launch-overhead",
+      "technique": "deepgemm-per-call-fixed-nk",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "standalone shared-expert down_proj"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Both graph lanes passed, but every eager series failed the 1.03 floor, so exact-M expansion was not justified by the bounded plan."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::cutlass-4-2-1-one-sm-swap-ab-256",
+      "bottleneck": "launch-overhead",
+      "technique": "cutlass-4-2-1-one-sm-swap-ab-256",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "standalone shared-expert down_proj"
+      ],
+      "outcomes": [
+        "incorrect"
+      ],
+      "whys": [
+        "After descriptor and split-TMA diagnostics, both final fresh cubins still raise an illegal address and cannot enter performance testing."
+      ],
+      "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::cutlass-4-2-1-one-sm-swap-ab-128",
+      "bottleneck": "launch-overhead",
+      "technique": "cutlass-4-2-1-one-sm-swap-ab-128",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "standalone shared-expert down_proj"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The cubins are bitwise exact and genuinely faster on-device and in graphs, but the unchanged eager callable boundary fails every mandatory lane for both M buckets."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

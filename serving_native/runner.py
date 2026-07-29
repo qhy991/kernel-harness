@@ -236,6 +236,8 @@ class Runtime:
         self._inside_candidate = False
         self._candidate_reference_calls = 0
         self._task06_input_generation = 0
+        self._task07_input_generation = 0
+        self._task07_alt_stream = None
 
         if not torch.cuda.is_available():
             raise RuntimeError("serving-native workloads require CUDA")
@@ -308,6 +310,8 @@ class Runtime:
             return self._build_packed_fp8_gemm()
         if family == "shared_gate_up":
             return self._build_shared_gate_up()
+        if family == "shared_down":
+            return self._build_shared_down()
         if family == "bf16_linear":
             return self._build_bf16_linear()
         if family == "moe_grouped_masked":
@@ -433,6 +437,134 @@ class Runtime:
                 device=self.device,
                 dtype=self.torch.bfloat16,
             ),
+        }
+
+    def _build_shared_down(self) -> dict[str, Any]:
+        """Build the exact standalone GLM-5.2 shared-expert down ABI."""
+
+        import deep_gemm
+        from sglang.kernels.ops.quantization.fp8_kernel import (
+            sglang_per_token_group_quant_fp8,
+        )
+        from sglang.srt.layers.quantization.fp8_utils import transform_scale_ue8m0
+
+        p = self.workload.params
+        m, n, k = p["m"], p["n"], p["k"]
+        generation = self._task07_input_generation
+        self._task07_input_generation += 1
+
+        x_bf16 = self.torch.randn(
+            (m, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(31 + generation * 100),
+        )
+        x_fp8, x_scale = sglang_per_token_group_quant_fp8(
+            x_bf16,
+            p["block_size"][1],
+            column_major_scales=True,
+            scale_tma_aligned=True,
+            scale_ue8m0=True,
+        )
+        down_weight_bf16 = self.torch.randn(
+            (n, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(32 + generation * 100),
+        ) * (k**-0.5)
+        down_weight_fp8, down_weight_scale_blocks = (
+            deep_gemm.utils.math.per_block_cast_to_fp8(
+                down_weight_bf16,
+                use_ue8m0=True,
+                gran_k=p["block_size"][1],
+            )
+        )
+        down_weight_scale = transform_scale_ue8m0(
+            down_weight_scale_blocks,
+            mn=n,
+        )
+
+        hidden_bf16 = self.torch.randn(
+            (m, p["hidden"]),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(33 + generation * 100),
+        )
+        gate_up_weight_bf16 = self.torch.randn(
+            (p["gate_up_n"], p["hidden"]),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(34 + generation * 100),
+        ) * (p["hidden"] ** -0.5)
+        gate_up_weight_fp8, gate_up_weight_scale_blocks = (
+            deep_gemm.utils.math.per_block_cast_to_fp8(
+                gate_up_weight_bf16,
+                use_ue8m0=True,
+                gran_k=p["block_size"][1],
+            )
+        )
+        gate_up_weight_scale = transform_scale_ue8m0(
+            gate_up_weight_scale_blocks,
+            mn=p["gate_up_n"],
+        )
+        routed_output = self.torch.randn(
+            (m, n),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(35 + generation * 100),
+        ) * (n**-0.5)
+        del (
+            down_weight_bf16,
+            down_weight_scale_blocks,
+            gate_up_weight_bf16,
+            gate_up_weight_scale_blocks,
+        )
+
+        expected_scale_columns = k // p["block_size"][1] // 4
+        gate_up_scale_columns = (
+            p["hidden"] // p["block_size"][1] // 4
+        )
+        if (
+            x_fp8.dtype != self.torch.float8_e4m3fn
+            or down_weight_fp8.dtype != self.torch.float8_e4m3fn
+            or gate_up_weight_fp8.dtype != self.torch.float8_e4m3fn
+            or x_scale.dtype != self.torch.int32
+            or down_weight_scale.dtype != self.torch.int32
+            or gate_up_weight_scale.dtype != self.torch.int32
+            or tuple(x_scale.shape) != (m, expected_scale_columns)
+            or tuple(down_weight_scale.shape)
+            != (n, expected_scale_columns)
+            or tuple(gate_up_weight_scale.shape)
+            != (p["gate_up_n"], gate_up_scale_columns)
+            or x_scale.stride() != (1, m)
+            or down_weight_scale.stride() != (1, n)
+            or gate_up_weight_scale.stride()
+            != (1, p["gate_up_n"])
+        ):
+            raise RuntimeError(
+                "Task 07 requires production FP8 E4M3 with column-major "
+                "packed-int32 UE8M0 K128 scales"
+            )
+        if self._task07_alt_stream is None:
+            self._task07_alt_stream = self.torch.cuda.Stream(
+                device=self.device
+            )
+        return {
+            "x_bf16": x_bf16,
+            "x_fp8": x_fp8,
+            "x_scale": x_scale,
+            "weight_fp8": down_weight_fp8,
+            "weight_scale": down_weight_scale,
+            "block_size": list(p["block_size"]),
+            "down_out": self.torch.empty(
+                (m, n),
+                device=self.device,
+                dtype=self.torch.bfloat16,
+            ),
+            "hidden_bf16": hidden_bf16,
+            "gate_up_weight_fp8": gate_up_weight_fp8,
+            "gate_up_weight_scale": gate_up_weight_scale,
+            "routed_output": routed_output,
         }
 
     def _build_bf16_linear(self) -> dict[str, Any]:
@@ -636,6 +768,11 @@ class Runtime:
             elif boundary == "prequant_gate_up_swiglu":
                 inputs["gate_up_out"].fill_(float("nan"))
                 inputs["swiglu_out"].fill_(float("nan"))
+        if (
+            self.workload.family == "shared_down"
+            and self.workload.params["boundary"] == "prequant_down_leaf"
+        ):
+            inputs["down_out"].fill_(float("nan"))
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
         if self.deep_ep_buffer is not None:
@@ -747,6 +884,116 @@ class Runtime:
             return self.deep_ep.Config(**config)
         return config
 
+    def _task07_stock_launch(
+        self,
+        packed_a: tuple[Any, Any],
+        packed_b: tuple[Any, Any],
+        output: Any,
+    ) -> None:
+        import deep_gemm
+
+        deep_gemm.fp8_gemm_nt(
+            packed_a,
+            packed_b,
+            output,
+            compiled_dims="",
+        )
+
+    def _task07_down_apply(
+        self,
+        inputs: dict[str, Any],
+        x_bf16: Any,
+        launch: Callable[[tuple[Any, Any], tuple[Any, Any], Any], None],
+    ) -> Any:
+        """Production-equivalent Fp8LinearMethod apply seam for Task 07."""
+
+        from sglang.kernels.ops.quantization.fp8_kernel import (
+            sglang_per_token_group_quant_fp8,
+        )
+
+        input_2d = x_bf16.view(-1, x_bf16.shape[-1])
+        q_input, x_scale = sglang_per_token_group_quant_fp8(
+            input_2d,
+            inputs["block_size"][1],
+            column_major_scales=True,
+            scale_tma_aligned=True,
+            scale_ue8m0=True,
+        )
+        output = q_input.new_empty(
+            (input_2d.shape[0], inputs["weight_fp8"].shape[0]),
+            dtype=self.torch.bfloat16,
+        )
+        launch(
+            (q_input, x_scale),
+            (inputs["weight_fp8"], inputs["weight_scale"]),
+            output,
+        )
+        return output.view(
+            *x_bf16.shape[:-1],
+            inputs["weight_fp8"].shape[0],
+        )
+
+    def _task07_shared_block(
+        self,
+        inputs: dict[str, Any],
+        launch: Callable[[tuple[Any, Any], tuple[Any, Any], Any], None],
+    ) -> Any:
+        import sgl_kernel
+        from sglang.srt.layers.quantization.fp8_utils import (
+            deepgemm_w8a8_block_fp8_linear_with_fallback,
+        )
+
+        gate_up = deepgemm_w8a8_block_fp8_linear_with_fallback(
+            inputs["hidden_bf16"],
+            inputs["gate_up_weight_fp8"],
+            inputs["block_size"],
+            inputs["gate_up_weight_scale"],
+        )
+        down_input = sgl_kernel.silu_and_mul(gate_up)
+        return self._task07_down_apply(inputs, down_input, launch)
+
+    def run_shared_down(
+        self,
+        inputs: dict[str, Any],
+        launch: Callable[[tuple[Any, Any], tuple[Any, Any], Any], None],
+    ) -> Any:
+        """Run one canonical Task-07 boundary with only the GEMM injectable."""
+
+        if self.workload.family != "shared_down":
+            raise RuntimeError("Task 07 launch reached a non-shared-down workload")
+        boundary = self.workload.params["boundary"]
+        if boundary == "prequant_down_leaf":
+            launch(
+                (inputs["x_fp8"], inputs["x_scale"]),
+                (inputs["weight_fp8"], inputs["weight_scale"]),
+                inputs["down_out"],
+            )
+            return inputs["down_out"]
+        if boundary in {
+            "bf16_down_apply",
+            "bf16_row_parallel_down_proj",
+        }:
+            return self._task07_down_apply(
+                inputs,
+                inputs["x_bf16"],
+                launch,
+            )
+        if boundary == "bf16_standalone_shared_block":
+            return self._task07_shared_block(inputs, launch)
+        if boundary == "bf16_standalone_shared_overlap_merge":
+            if self._task07_alt_stream is None:
+                raise RuntimeError("Task 07 alternate stream was not initialized")
+            current_stream = self.torch.cuda.current_stream(self.device)
+            self._task07_alt_stream.wait_stream(current_stream)
+            with self.torch.cuda.stream(self._task07_alt_stream):
+                shared_output = self._task07_shared_block(inputs, launch)
+                shared_output.record_stream(self._task07_alt_stream)
+                shared_event = self._task07_alt_stream.record_event()
+            current_stream.wait_event(shared_event)
+            shared_output.add_(inputs["routed_output"])
+            return shared_output
+        raise RuntimeError(f"unknown Task 07 boundary: {boundary}")
+
     def reference(self, inputs: dict[str, Any], *, config: Any = None) -> TaskResult:
         if self._inside_candidate:
             self._candidate_reference_calls += 1
@@ -820,6 +1067,13 @@ class Runtime:
                 )
                 return TaskResult(sgl_kernel.silu_and_mul(gate_up))
             raise RuntimeError(f"unknown Task 06 boundary: {boundary}")
+        if family == "shared_down":
+            return TaskResult(
+                self.run_shared_down(
+                    inputs,
+                    self._task07_stock_launch,
+                )
+            )
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
         if family == "moe_grouped_masked":
@@ -1432,18 +1686,35 @@ def _validate_graph_replicas(
     reference_snapshot: TaskResult,
     replicas: list[GraphReplica],
 ) -> None:
-    if runtime.workload.family not in {"packed_fp8_gemm", "shared_gate_up"}:
+    if runtime.workload.family not in {
+        "packed_fp8_gemm",
+        "shared_gate_up",
+        "shared_down",
+    }:
         raise RuntimeError(
             "schema-v2 graph validation does not support "
             f"{runtime.workload.family}"
         )
-    mutation_target = (
-        inputs["x_bf16"]
-        if runtime.workload.family == "shared_gate_up"
-        and runtime.workload.params["boundary"]
-        in {"bf16_gate_up_apply", "bf16_standalone_shared_prefix"}
-        else inputs["x_fp8"]
-    )
+    if runtime.workload.family == "shared_gate_up":
+        mutation_target = (
+            inputs["x_bf16"]
+            if runtime.workload.params["boundary"]
+            in {"bf16_gate_up_apply", "bf16_standalone_shared_prefix"}
+            else inputs["x_fp8"]
+        )
+    elif runtime.workload.family == "shared_down":
+        boundary = runtime.workload.params["boundary"]
+        if boundary == "prequant_down_leaf":
+            mutation_target = inputs["x_fp8"]
+        elif boundary in {
+            "bf16_down_apply",
+            "bf16_row_parallel_down_proj",
+        }:
+            mutation_target = inputs["x_bf16"]
+        else:
+            mutation_target = inputs["hidden_bf16"]
+    else:
+        mutation_target = inputs["x_fp8"]
     original = mutation_target.clone()
     runtime.accounting.phase = "graph_validation"
     mutation_target.zero_()
@@ -1800,14 +2071,14 @@ def _write_result(path: Path, rendered: str) -> None:
 def run_task(args: argparse.Namespace) -> int:
     started_utc = utc_now()
     workload = get_workload(args.task)
-    task06_precompile = os.environ.get("SGLANG_JIT_DEEPGEMM_PRECOMPILE")
-    task06_precompile_disabled = (
-        isinstance(task06_precompile, str)
-        and task06_precompile.casefold() in {"0", "false", "no", "n"}
+    bounded_precompile = os.environ.get("SGLANG_JIT_DEEPGEMM_PRECOMPILE")
+    bounded_precompile_disabled = (
+        isinstance(bounded_precompile, str)
+        and bounded_precompile.casefold() in {"0", "false", "no", "n"}
     )
-    if workload.family == "shared_gate_up" and not task06_precompile_disabled:
+    if workload.family in {"shared_gate_up", "shared_down"} and not bounded_precompile_disabled:
         raise RuntimeError(
-            "Task 06 forbids the default DeepGEMM all-M precompile sweep; "
+            "Task 06/07 forbids the default DeepGEMM all-M precompile sweep; "
             "launch with SGLANG_JIT_DEEPGEMM_PRECOMPILE=0 so only the exact "
             "M16/M32 artifacts can JIT during pre-timing correctness/warmup"
         )
@@ -2162,11 +2433,11 @@ def run_task(args: argparse.Namespace) -> int:
                 },
                 "setup_controls": (
                     {
-                        "SGLANG_JIT_DEEPGEMM_PRECOMPILE": task06_precompile,
+                        "SGLANG_JIT_DEEPGEMM_PRECOMPILE": bounded_precompile,
                         "broad_jit_sweep": False,
                         "bounded_exact_shape_jit_only": True,
                     }
-                    if workload.family == "shared_gate_up"
+                    if workload.family in {"shared_gate_up", "shared_down"}
                     else {}
                 ),
             },

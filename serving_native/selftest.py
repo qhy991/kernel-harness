@@ -27,7 +27,7 @@ def main() -> int:
     )
 
     names = set(WORKLOADS)
-    assert len(names) == 48
+    assert len(names) == 58
     assert "linear_attn_o_prefill_m4096" in names
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
@@ -49,6 +49,11 @@ def main() -> int:
         assert f"shared_gate_up_apply_decode_m{m}" in names
         assert f"shared_gate_up_swiglu_decode_m{m}" in names
         assert f"shared_expert_prefix_decode_m{m}" in names
+        assert f"shared_down_leaf_decode_m{m}" in names
+        assert f"shared_down_apply_decode_m{m}" in names
+        assert f"shared_down_proj_decode_m{m}" in names
+        assert f"shared_expert_block_decode_m{m}" in names
+        assert f"shared_expert_overlap_decode_m{m}" in names
     assert not any("index_k_proj" in name for name in names)
     assert not any("moe_gate" in name or "moe_up" in name for name in names)
 
@@ -58,7 +63,12 @@ def main() -> int:
         for workload in WORKLOADS.values()
         if workload.phase == "decode"
         and workload.family
-        in ("packed_fp8_gemm", "bf16_linear", "shared_gate_up")
+        in (
+            "packed_fp8_gemm",
+            "bf16_linear",
+            "shared_gate_up",
+            "shared_down",
+        )
     } == decode_ms
     assert {
         (
@@ -84,6 +94,16 @@ def main() -> int:
         "shared_gate_up_swiglu_decode_m32",
         "shared_expert_prefix_decode_m16",
         "shared_expert_prefix_decode_m32",
+        "shared_down_leaf_decode_m16",
+        "shared_down_leaf_decode_m32",
+        "shared_down_apply_decode_m16",
+        "shared_down_apply_decode_m32",
+        "shared_down_proj_decode_m16",
+        "shared_down_proj_decode_m32",
+        "shared_expert_block_decode_m16",
+        "shared_expert_block_decode_m32",
+        "shared_expert_overlap_decode_m16",
+        "shared_expert_overlap_decode_m32",
     }
     task06 = [
         workload
@@ -104,6 +124,32 @@ def main() -> int:
         "prequant_gate_up_swiglu",
         "bf16_standalone_shared_prefix",
     }
+    task07 = [
+        workload
+        for workload in WORKLOADS.values()
+        if workload.family == "shared_down"
+    ]
+    assert len(task07) == 10
+    assert {workload.params["m"] for workload in task07} == decode_ms
+    assert {
+        (workload.params["n"], workload.params["k"])
+        for workload in task07
+    } == {(6144, 2048)}
+    assert {
+        workload.params["boundary"] for workload in task07
+    } == {
+        "prequant_down_leaf",
+        "bf16_down_apply",
+        "bf16_row_parallel_down_proj",
+        "bf16_standalone_shared_block",
+        "bf16_standalone_shared_overlap_merge",
+    }
+    assert all(
+        workload.params["fused_shared_mode"] is False
+        and workload.params["early_dense_mode"] is False
+        and workload.params["routed_expert_mode"] is False
+        for workload in task07
+    )
     assert {
         workload.params["batch"]
         for workload in WORKLOADS.values()
@@ -144,6 +190,13 @@ def main() -> int:
         "python/sglang/srt/layers/deep_gemm_wrapper/entrypoint.py": (
             "def grouped_gemm_nt_f8f8bf16_masked",
             "fp8_m_grouped_gemm_nt_masked",
+        ),
+        "python/sglang/srt/models/deepseek_v2.py": (
+            "with torch.cuda.stream(self.alt_stream):",
+            "shared_output = self._forward_shared_experts(",
+            "current_stream.wait_stream(self.alt_stream)",
+            "x.add_(final_hidden_states)",
+            "x, _ = self.down_proj(x)",
         ),
         "python/sglang/srt/layers/moe/token_dispatcher/deepep.py": (
             "class DeepEPBuffer:",

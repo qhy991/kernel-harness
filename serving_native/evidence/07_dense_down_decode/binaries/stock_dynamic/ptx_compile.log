@@ -1,0 +1,6 @@
+command=["/usr/local/cuda/bin/nvcc", "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/binaries/stock_dynamic/kernel.cu", "-ptx", "-o", "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/binaries/stock_dynamic/kernel.ptx", "-std=c++20", "--diag-suppress=39,161,174,177,186,940", "--ptxas-options=--register-usage-level=10", "-I/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/sglang/third_party/DeepGEMM-GLM52/build/deep_gemm/include", "--gpu-architecture=sm_100f", "--compiler-options=-fPIC,-O3,-fconcepts,-Wno-deprecated-declarations,-Wno-abi", "-O3", "--expt-relaxed-constexpr", "--expt-extended-lambda"]
+/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/binaries/stock_dynamic/kernel.cu(8): error: cannot determine which instance of function template "deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl" is intended
+      auto ptr = reinterpret_cast<void*>(&sm100_fp8_fp4_gemm_1d1d_impl<
+                                         ^
+
+1 error detected in the compilation of "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/07-dense-down-decode/kernel-harness/serving_native/evidence/07_dense_down_decode/binaries/stock_dynamic/kernel.cu".

@@ -19,6 +19,14 @@
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
 
+## cutlass-4.2.1-one-sm-swap-ab-128
+
+- `glm52--dense_down_decode--b200--20260729a` [no-win] standalone shared-expert down_proj/decode — On B200 micro-M FP8 GEMMs, a large genuine one-SM device and graph gain can disappear at the unchanged eager Python submission boundary. Require the full order-balanced eager matrix before promoting, and do not repair a rejected kernel with a special host wrapper.
+
+## cutlass-4.2.1-one-sm-swap-ab-256
+
+- `glm52--dense_down_decode--b200--20260729a` [no-win] standalone shared-expert down_proj/decode — On B200 micro-M FP8 GEMMs, a large genuine one-SM device and graph gain can disappear at the unchanged eager Python submission boundary. Require the full order-balanced eager matrix before promoting, and do not repair a rejected kernel with a special host wrapper.
+
 ## decode-specialized-dispatch
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
@@ -28,6 +36,10 @@
 ## deepgemm-num-sms-sweep
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## deepgemm-per-call-fixed-nk
+
+- `glm52--dense_down_decode--b200--20260729a` [no-win] standalone shared-expert down_proj/decode — On B200 micro-M FP8 GEMMs, a large genuine one-SM device and graph gain can disappear at the unchanged eager Python submission boundary. Require the full order-balanced eager matrix before promoting, and do not repair a rejected kernel with a special host wrapper.
 
 ## direct-output-two-stage-fallback
 

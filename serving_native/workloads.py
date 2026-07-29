@@ -219,6 +219,116 @@ def _add_decode_bucket(m: int) -> None:
             ("eager", "cuda_graph"),
         )
 
+    # Task 07 isolates only the standalone shared expert's down projection.
+    # These five boundaries keep the production BF16 -> packed FP8 path and
+    # progressively restore RowParallelLinear, the unchanged gate-up/SwiGLU
+    # prefix, and the reached alternate-stream merge topology.
+    shared_down = dict(
+        m=m,
+        n=6144,
+        k=2048,
+        hidden=6144,
+        gate_up_n=4096,
+        block_size=[128, 128],
+        layer_kind="standalone_shared_expert",
+        layer_prefix="sparse_layer.mlp.shared_experts",
+        weight_identity="glm52_shared_expert_down_proj",
+        gate_up_weight_identity="glm52_shared_expert_merged_gate_up",
+        weight_order=["gate", "up"],
+        semantic_mode="standalone_shared_down",
+        fused_shared_mode=False,
+        early_dense_mode=False,
+        routed_expert_mode=False,
+        shared_expert_tp1=True,
+        bias=False,
+        lora=False,
+        activation="silu",
+        activation_clamp=None,
+        activation_alpha=None,
+        output_ownership="caller_owned_bf16",
+        acceptance_topology="external_tp8_dp8_ep8_checkpoint_lane",
+    )
+    for base, boundary, source_symbol, stream_topology, notes in (
+        (
+            "shared_down_leaf_decode",
+            "prequant_down_leaf",
+            "deep_gemm.fp8_gemm_nt",
+            "caller_current_stream",
+            (
+                "Task-07 packed leaf: FP8 E4M3 plus packed-int32 UE8M0 "
+                "directly into caller-owned BF16 [M,6144]."
+            ),
+        ),
+        (
+            "shared_down_apply_decode",
+            "bf16_down_apply",
+            (
+                "sglang.srt.layers.quantization.fp8_utils."
+                "deepgemm_w8a8_block_fp8_linear_with_fallback"
+            ),
+            "caller_current_stream",
+            (
+                "Task-07 BF16 Fp8LinearMethod.apply boundary with the stock "
+                "K128 quantizer and only the down GEMM substituted."
+            ),
+        ),
+        (
+            "shared_down_proj_decode",
+            "bf16_row_parallel_down_proj",
+            (
+                "sglang.srt.layers.linear.RowParallelLinear.forward -> "
+                "sglang.srt.layers.quantization.fp8.Fp8LinearMethod.apply"
+            ),
+            "caller_current_stream",
+            (
+                "Task-07 standalone shared down_proj boundary; TP1 has no "
+                "post-projection all-reduce and returns BF16 [M,6144]."
+            ),
+        ),
+        (
+            "shared_expert_block_decode",
+            "bf16_standalone_shared_block",
+            (
+                "sglang.srt.models.deepseek_v2.DeepseekV2MLP.forward: "
+                "gate_up_proj -> SiluAndMul -> down_proj"
+            ),
+            "caller_current_stream",
+            (
+                "Whole standalone shared-expert block with stock gate-up and "
+                "stock SwiGLU; only down_proj's packed GEMM is substituted."
+            ),
+        ),
+        (
+            "shared_expert_overlap_decode",
+            "bf16_standalone_shared_overlap_merge",
+            (
+                "sglang.srt.models.deepseek_v2.DeepseekV2MoE.forward_deepep: "
+                "alt_stream shared_experts -> wait_event -> shared.add_(routed)"
+            ),
+            "production_alt_stream_fork_join_and_shared_owned_merge",
+            (
+                "Local reached alternate-stream/merge critical path. The "
+                "checkpoint-backed TP8/DP8/EP8 acceptance lane remains "
+                "external and is not inferred from this one-GPU workload."
+            ),
+        ),
+    ):
+        name = f"{base}_{suffix}"
+        WORKLOADS[name] = Workload(
+            name,
+            "shared_down",
+            "decode",
+            1,
+            source_symbol,
+            dict(
+                **shared_down,
+                boundary=boundary,
+                stream_topology=stream_topology,
+            ),
+            notes,
+            ("eager", "cuda_graph"),
+        )
+
     name = f"indexer_wk_weights_decode_{suffix}"
     WORKLOADS[name] = Workload(
         name,

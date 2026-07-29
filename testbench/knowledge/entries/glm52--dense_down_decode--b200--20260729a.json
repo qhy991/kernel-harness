@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "glm52--dense_down_decode--b200--20260729a",
+  "date": "2026-07-29",
+  "model": "glm52",
+  "task": "glm52/dense_down_decode",
+  "op": "standalone shared-expert down_proj",
+  "family": "fp8-linear-gemm",
+  "phase": "decode",
+  "shapes": {
+    "K": 2048,
+    "N": 6144,
+    "M_sweep": [
+      16,
+      32
+    ],
+    "activation": "BF16 caller input, production FP8 E4M3",
+    "scales": "packed int32 UE8M0 K128",
+    "output": "caller-owned BF16"
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "32165c92ec2a80e46db99e27430c4b7554379d9a",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.2"
+  },
+  "baseline_kernel": "stock DeepGEMM SM100 FP8 block-scale GEMM, dynamic two-CTA route",
+  "bottleneck": {
+    "kind": "launch-overhead",
+    "evidence": "Persisted Task-07 results show isolated one-SM kernel speedups of 1.6954x (M16) and 1.7215x (M32), while all ten graph lanes pass and every eager lane fails; eager order-balanced aggregates range from 0.9442x to 1.0043x."
+  },
+  "approaches": [
+    {
+      "technique": "deepgemm-per-call-fixed-nk",
+      "summary": "Use the stock package and change only the per-call compiled dimension policy from dynamic to fixed N/K.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Both graph lanes passed, but every eager series failed the 1.03 floor, so exact-M expansion was not justified by the bounded plan."
+    },
+    {
+      "technique": "cutlass-4.2.1-one-sm-swap-ab-128",
+      "summary": "Dedicated one-CTA UMMA swap-AB kernels with 128x16x128 and 128x32x128 tiles, K128 scales, one-SM TMEM/TMA, and cluster 1x1x1.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The cubins are bitwise exact and genuinely faster on-device and in graphs, but the unchanged eager callable boundary fails every mandatory lane for both M buckets."
+    },
+    {
+      "technique": "cutlass-4.2.1-one-sm-swap-ab-256",
+      "summary": "Test the required 256x16x128 and 256x32x128 one-SM swap-AB feasibility tiles with fresh compiled artifacts.",
+      "outcome": "incorrect",
+      "geomean_speedup": null,
+      "why": "After descriptor and split-TMA diagnostics, both final fresh cubins still raise an illegal address and cannot enter performance testing."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": 50,
+    "integrate": "not-run"
+  },
+  "lesson": "On B200 micro-M FP8 GEMMs, a large genuine one-SM device and graph gain can disappear at the unchanged eager Python submission boundary. Require the full order-balanced eager matrix before promoting, and do not repair a rejected kernel with a special host wrapper.",
+  "transfers_to": [
+    "B200 sm_100 FP8 block-scale decode GEMMs at M16-M32",
+    "standalone shared-expert linear layers measured in both eager and CUDA Graph modes",
+    "one-SM tcgen05/TMEM/TMA swap-AB feasibility studies"
+  ],
+  "caveats": [
+    "No immutable checkpoint-backed TP8/DP8/EP8 acceptance lane was available.",
+    "The conclusion is specific to N6144, K2048, M16/M32 and the pinned SGLang/DeepGEMM stack.",
+    "This serving-native campaign task is not the consolidated testbench dense_down operator contract."
+  ],
+  "agent": "Codex GPT-5"
+}

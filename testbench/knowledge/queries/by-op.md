@@ -28,3 +28,7 @@
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
+
+## standalone shared-expert down_proj
+
+- `glm52--dense_down_decode--b200--20260729a` [no-win] standalone shared-expert down_proj/decode — On B200 micro-M FP8 GEMMs, a large genuine one-SM device and graph gain can disappear at the unchanged eager Python submission boundary. Require the full order-balanced eager matrix before promoting, and do not repair a rejected kernel with a special host wrapper.
