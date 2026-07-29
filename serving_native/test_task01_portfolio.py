@@ -28,6 +28,7 @@ from serving_native.task01_preflight import (
     DEEP_GEMM_TEMPLATE,
     EXPECTED_LAUNCH,
     EXPECTED_SOURCE_CONFIGURATION,
+    _canonical_target_identity,
     _identity_compiled_dims,
     _kernel_configuration,
     _validate_nvdisasm,
@@ -63,7 +64,7 @@ class Task01StaticContractTest(unittest.TestCase):
             "1",
             "false",
             "148",
-            "false",
+            "0",
             "true",
             "GemmType::Normal",
             "false",
@@ -86,8 +87,8 @@ class Task01StaticContractTest(unittest.TestCase):
         self.assertEqual(configuration["num_sms"], 148)
         self.assertEqual(configuration["swizzle"], (128, 128, 64))
         self.assertEqual(configuration["num_stages"], 24)
-        self.assertEqual(configuration["swap_ab"], "false")
-        self.assertEqual(configuration["ensure_zero_padding"], "true")
+        self.assertIs(configuration["swap_ab"], False)
+        self.assertIs(configuration["ensure_zero_padding"], True)
         for field, expected in EXPECTED_SOURCE_CONFIGURATION.items():
             self.assertEqual(configuration[field], expected)
 
@@ -138,6 +139,18 @@ class Task01StaticContractTest(unittest.TestCase):
                 "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implELj0ELj2624ELj6144E"
             ),
             (0, 2624, 6144),
+        )
+        self.assertEqual(
+            _canonical_target_identity(eager_stock),
+            _canonical_target_identity(
+                "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implELj0ELj0ELj0E"
+            ),
+        )
+        self.assertEqual(
+            _canonical_target_identity(eager_candidate),
+            _canonical_target_identity(
+                "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implELj0ELj2624ELj6144E"
+            ),
         )
 
     def test_cache_manifest_rejects_content_and_mode_drift(self) -> None:
@@ -285,7 +298,7 @@ if os.environ.get("TASK01_TEST_FAIL_READY") == "1":
     raise SystemExit(7)
 print(json.dumps({
     "status": "READY",
-    "variant": "a1-compiled-nk-v2",
+    "variant": "a1-compiled-nk-v3",
     "contract_sha256": "c" * 64,
     "kernel_harness": {"head": "fixture"},
     "sglang": {"head": "fixture"},

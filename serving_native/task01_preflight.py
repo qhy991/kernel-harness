@@ -57,12 +57,12 @@ EXPECTED_SOURCE_CONFIGURATION = {
     "num_stages": 24,
     "threads": (128, 128),
     "num_multicast": 1,
-    "is_multicast_on_a": "false",
+    "is_multicast_on_a": False,
     "num_sms": 148,
-    "swap_ab": "false",
-    "ensure_zero_padding": "true",
+    "swap_ab": False,
+    "ensure_zero_padding": True,
     "gemm_type": "GemmType::Normal",
-    "with_accumulation": "false",
+    "with_accumulation": False,
     "dtypes": (
         "cutlass::float_e4m3_t",
         "cutlass::float_e4m3_t",
@@ -142,6 +142,23 @@ def _identity_compiled_dims(identity: str) -> tuple[int, int, int]:
     return (dimensions[0], dimensions[1], dimensions[2])
 
 
+def _canonical_target_identity(identity: str) -> dict[str, Any]:
+    if "sm100_fp8_fp4_gemm_1d1d" not in identity:
+        raise RuntimeError("target identity is not DeepGEMM 1d1d")
+    return {
+        "kernel_family": "sm100_fp8_fp4_gemm_1d1d",
+        "compiled_dims": _identity_compiled_dims(identity),
+    }
+
+
+def _bool_literal(value: str) -> bool:
+    if value in {"0", "false"}:
+        return False
+    if value in {"1", "true"}:
+        return True
+    raise RuntimeError(f"DeepGEMM boolean is not literal: {value}")
+
+
 def _kernel_configuration(source: Path) -> dict[str, Any]:
     arguments = _template_arguments(source.read_text())
     if len(arguments) != 29:
@@ -169,12 +186,12 @@ def _kernel_configuration(source: Path) -> dict[str, Any]:
         "num_stages": num_stages,
         "threads": threads,
         "num_multicast": num_multicast,
-        "is_multicast_on_a": arguments[19],
+        "is_multicast_on_a": _bool_literal(arguments[19]),
         "num_sms": num_sms,
-        "swap_ab": arguments[21],
-        "ensure_zero_padding": arguments[22],
+        "swap_ab": _bool_literal(arguments[21]),
+        "ensure_zero_padding": _bool_literal(arguments[22]),
         "gemm_type": arguments[23],
-        "with_accumulation": arguments[24],
+        "with_accumulation": _bool_literal(arguments[24]),
         "dtypes": tuple(arguments[25:28]),
         "epilogue": arguments[28],
         "arguments": arguments,
@@ -538,11 +555,19 @@ def run_preflight(
                 target_index=target_index,
                 label=f"{task} candidate graph",
             )
-            if (eager_stock, eager_candidate) != (
-                graph_stock,
-                graph_candidate,
-            ):
-                raise RuntimeError(f"{task} eager and graph target identities differ")
+            eager_targets = tuple(
+                _canonical_target_identity(identity)
+                for identity in (eager_stock, eager_candidate)
+            )
+            graph_targets = tuple(
+                _canonical_target_identity(identity)
+                for identity in (graph_stock, graph_candidate)
+            )
+            if eager_targets != graph_targets:
+                raise RuntimeError(
+                    f"{task} eager and graph target semantics differ: "
+                    f"{eager_targets} != {graph_targets}"
+                )
             stock_targets.add(graph_stock)
             candidate_targets.add(graph_candidate)
             records.append(
@@ -595,7 +620,7 @@ def run_preflight(
     result = {
         "schema_version": 1,
         "task": "01",
-        "variant": "a1-compiled-nk-v2",
+        "variant": "a1-compiled-nk-v3",
         "status": "GPU_PREFLIGHT_PASS",
         "ready": {
             "path": str(ready_path.resolve(strict=True)),

@@ -32,7 +32,7 @@ from serving_native.runner import _load_candidate
 
 SCHEMA_VERSION = 1
 TASK = "01"
-VARIANT = "a1-compiled-nk-v2"
+VARIANT = "a1-compiled-nk-v3"
 EXPECTED_PYTHON = Path("/home/qinhaiyan/Kernel-Harness/.venv/bin/python")
 EXPECTED_NVCC = Path("/usr/local/cuda/bin/nvcc")
 EXPECTED_NVCC_SHA256 = (
