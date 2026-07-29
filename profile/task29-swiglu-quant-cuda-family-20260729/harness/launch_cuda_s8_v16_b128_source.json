@@ -1,0 +1,58 @@
+{
+  "created_at": "2026-07-29T06:54:15.363691Z",
+  "device": {
+    "capability": [
+      10,
+      0
+    ],
+    "logical_device": 0,
+    "name": "NVIDIA B200",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "triton": "3.6.0"
+  },
+  "fixed_bucket": {
+    "aligned_rows": 35200,
+    "gate_up": 4096,
+    "group_size": 128,
+    "output_width": 2048,
+    "valid_rows": 32982
+  },
+  "launches": 1,
+  "schema": "task29_swiglu_quant_ncu_target_v1",
+  "source": {
+    "candidate_cuda": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/29-moe-swiglu-quant-prefill/sglang/python/sglang/srt/layers/glm52_opt/kernels/cuda/swiglu_quant_prefill.cu",
+      "sha256": "c1e66751670cf17c10d300aa50184a4c2824c388d60373515bd51f1e112ea094"
+    },
+    "kernel_harness": {
+      "branch": "goal/glm52-v2-29-moe-swiglu-quant-prefill",
+      "dirty": true,
+      "head": "bb66300ae0f09249a7221bb7cd9204b08fb54925",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/29-moe-swiglu-quant-prefill/kernel-harness",
+      "status": [
+        "?? profile/task29-swiglu-quant-cuda-family-20260729/",
+        "?? serving_native/task29_swiglu_quant.py"
+      ]
+    },
+    "portfolio_python": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/29-moe-swiglu-quant-prefill/sglang/python/sglang/srt/layers/glm52_opt/swiglu_quant_prefill.py",
+      "sha256": "8923663400a01e9e88c921c99b6691dbf9827a8d47f0bf1097abb3823cc9be09"
+    },
+    "sglang": {
+      "branch": "goal/glm52-v2-29-moe-swiglu-quant-prefill",
+      "dirty": true,
+      "head": "3df09d5576a5e5c153859b9d7231f93f0c9fc888",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/29-moe-swiglu-quant-prefill/sglang",
+      "status": [
+        "M python/sglang/srt/layers/deep_gemm_wrapper/entrypoint.py",
+        " M python/sglang/srt/layers/glm52_opt/config.py",
+        " M python/sglang/srt/layers/moe/moe_runner/deep_gemm.py",
+        "?? python/sglang/srt/layers/glm52_opt/kernels/cuda/swiglu_quant_prefill.cu",
+        "?? python/sglang/srt/layers/glm52_opt/swiglu_quant_prefill.py",
+        "?? python/sglang/srt/layers/glm52_opt/swiglu_quant_prefill_cuda.py"
+      ]
+    }
+  },
+  "variant": "cuda_s8_v16_b128"
+}

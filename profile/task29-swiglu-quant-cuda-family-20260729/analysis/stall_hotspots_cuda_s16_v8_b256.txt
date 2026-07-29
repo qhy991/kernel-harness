@@ -1,0 +1,144 @@
+===== Stall hotspots for cuda_s16_v8_b256 =====
+Total distinct (file, line) entries: 55
+
+Rank      Total File                            Line  Breakdown (stall: count)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+   0       1813 swiglu_quant_prefill.cu          272  not_selected: 562, wait: 451, mio_throttle: 256, selected: 215, short_scoreboard: 124, dispatch_stall: 77, branch_resolving: 69, math_pipe_throttle: 30, no_instructions: 29
+   1       1166 swiglu_quant_prefill.cu          270  long_scoreboard: 1146, not_selected: 14, math_pipe_throttle: 4, dispatch_stall: 1, selected: 1
+   2        837 swiglu_quant_prefill.cu          234  long_scoreboard: 631, not_selected: 122, wait: 30, math_pipe_throttle: 22, dispatch_stall: 21, no_instructions: 8, selected: 3
+   3        222 swiglu_quant_prefill.cu          271  long_scoreboard: 195, not_selected: 15, math_pipe_throttle: 10, dispatch_stall: 2
+   4        218 swiglu_quant_prefill.cu          232  not_selected: 119, math_pipe_throttle: 40, short_scoreboard: 27, wait: 16, dispatch_stall: 12, selected: 3, no_instructions: 1
+   5        216 swiglu_quant_prefill.cu          314  barrier: 201, wait: 9, selected: 5, not_selected: 1
+   6        193 cuda_bf16.hpp                    657  short_scoreboard: 53, branch_resolving: 36, wait: 35, selected: 33, not_selected: 16, math_pipe_throttle: 14, dispatch_stall: 6
+   7        182 swiglu_quant_prefill.cu          233  not_selected: 105, short_scoreboard: 23, math_pipe_throttle: 21, wait: 16, dispatch_stall: 13, branch_resolving: 2, selected: 2
+   8        162 swiglu_quant_prefill.cu          217  not_selected: 123, no_instructions: 27, dispatch_stall: 12
+   9        127 swiglu_quant_prefill.cu          274  wait: 39, not_selected: 30, mio_throttle: 24, selected: 15, branch_resolving: 12, dispatch_stall: 7
+  10        119 swiglu_quant_prefill.cu          250  not_selected: 60, math_pipe_throttle: 34, dispatch_stall: 14, wait: 7, selected: 4
+  11         92 swiglu_quant_prefill.cu          249  not_selected: 58, math_pipe_throttle: 15, dispatch_stall: 10, wait: 5, selected: 4
+  12         64 swiglu_quant_prefill.cu          277  branch_resolving: 21, wait: 14, selected: 12, not_selected: 10, math_pipe_throttle: 5, dispatch_stall: 2
+  13         59 swiglu_quant_prefill.cu          255  not_selected: 29, math_pipe_throttle: 9, wait: 7, selected: 6, dispatch_stall: 5, short_scoreboard: 3
+  14         56 swiglu_quant_prefill.cu           67  short_scoreboard: 33, wait: 9, not_selected: 8, selected: 5, math_pipe_throttle: 1
+  15         56 swiglu_quant_prefill.cu          301  not_selected: 17, wait: 13, selected: 12, math_pipe_throttle: 9, dispatch_stall: 5
+  16         51 swiglu_quant_prefill.cu           68  short_scoreboard: 30, wait: 6, math_pipe_throttle: 6, not_selected: 5, selected: 4
+  17         50 swiglu_quant_prefill.cu           69  short_scoreboard: 31, wait: 10, math_pipe_throttle: 3, not_selected: 3, selected: 3
+  18         45 swiglu_quant_prefill.cu          239  not_selected: 29, wait: 11, dispatch_stall: 3, selected: 2
+  19         39 swiglu_quant_prefill.cu           66  short_scoreboard: 36, wait: 2, selected: 1
+  20         38 swiglu_quant_prefill.cu          237  short_scoreboard: 29, math_pipe_throttle: 3, not_selected: 3, wait: 2, selected: 1
+  21         32 swiglu_quant_prefill.cu          287  wait: 21, selected: 7, not_selected: 4
+  22         28 swiglu_quant_prefill.cu          300  selected: 9, not_selected: 8, math_pipe_throttle: 5, wait: 4, dispatch_stall: 2
+  23         23 swiglu_quant_prefill.cu          236  branch_resolving: 13, wait: 7, selected: 2, not_selected: 1
+  24         23 swiglu_quant_prefill.cu           82  wait: 7, selected: 6, math_pipe_throttle: 5, not_selected: 4, dispatch_stall: 1
+  25         21 swiglu_quant_prefill.cu          329  branch_resolving: 9, drain: 6, wait: 3, selected: 3
+  26         20 swiglu_quant_prefill.cu          258  not_selected: 12, wait: 4, dispatch_stall: 3, selected: 1
+  27         19 swiglu_quant_prefill.cu          327  branch_resolving: 13, wait: 4, selected: 2
+  28         17 swiglu_quant_prefill.cu          316  short_scoreboard: 8, wait: 4, selected: 2, branch_resolving: 1, not_selected: 1, dispatch_stall: 1
+  29         16 swiglu_quant_prefill.cu          282  wait: 10, not_selected: 3, selected: 2, math_pipe_throttle: 1
+
+
+===== Per-stall-type top lines =====
+
+--- long_scoreboard ---
+      1146  swiglu_quant_prefill.cu:270
+       631  swiglu_quant_prefill.cu:234
+       195  swiglu_quant_prefill.cu:271
+
+--- short_scoreboard ---
+       124  swiglu_quant_prefill.cu:272
+        53  cuda_bf16.hpp:657
+        36  swiglu_quant_prefill.cu:66
+        33  swiglu_quant_prefill.cu:67
+        31  swiglu_quant_prefill.cu:69
+        30  swiglu_quant_prefill.cu:68
+        29  swiglu_quant_prefill.cu:237
+        27  swiglu_quant_prefill.cu:232
+        23  swiglu_quant_prefill.cu:233
+         8  swiglu_quant_prefill.cu:316
+
+--- wait ---
+       451  swiglu_quant_prefill.cu:272
+        39  swiglu_quant_prefill.cu:274
+        35  cuda_bf16.hpp:657
+        30  swiglu_quant_prefill.cu:234
+        21  swiglu_quant_prefill.cu:287
+        16  swiglu_quant_prefill.cu:232
+        16  swiglu_quant_prefill.cu:233
+        14  swiglu_quant_prefill.cu:277
+        13  swiglu_quant_prefill.cu:301
+        11  swiglu_quant_prefill.cu:239
+
+--- math_pipe_throttle ---
+        40  swiglu_quant_prefill.cu:232
+        34  swiglu_quant_prefill.cu:250
+        30  swiglu_quant_prefill.cu:272
+        22  swiglu_quant_prefill.cu:234
+        21  swiglu_quant_prefill.cu:233
+        15  swiglu_quant_prefill.cu:249
+        14  cuda_bf16.hpp:657
+        10  swiglu_quant_prefill.cu:271
+         9  swiglu_quant_prefill.cu:255
+         9  swiglu_quant_prefill.cu:301
+
+--- mio_throttle ---
+       256  swiglu_quant_prefill.cu:272
+        24  swiglu_quant_prefill.cu:274
+
+--- not_selected ---
+       562  swiglu_quant_prefill.cu:272
+       123  swiglu_quant_prefill.cu:217
+       122  swiglu_quant_prefill.cu:234
+       119  swiglu_quant_prefill.cu:232
+       105  swiglu_quant_prefill.cu:233
+        60  swiglu_quant_prefill.cu:250
+        58  swiglu_quant_prefill.cu:249
+        30  swiglu_quant_prefill.cu:274
+        29  swiglu_quant_prefill.cu:255
+        29  swiglu_quant_prefill.cu:239
+
+--- dispatch_stall ---
+        77  swiglu_quant_prefill.cu:272
+        21  swiglu_quant_prefill.cu:234
+        14  swiglu_quant_prefill.cu:250
+        13  swiglu_quant_prefill.cu:233
+        12  swiglu_quant_prefill.cu:232
+        12  swiglu_quant_prefill.cu:217
+        10  swiglu_quant_prefill.cu:249
+         7  swiglu_quant_prefill.cu:274
+         6  cuda_bf16.hpp:657
+         5  swiglu_quant_prefill.cu:255
+
+--- drain ---
+         6  swiglu_quant_prefill.cu:329
+
+--- no_instructions ---
+        29  swiglu_quant_prefill.cu:272
+        27  swiglu_quant_prefill.cu:217
+         8  swiglu_quant_prefill.cu:234
+         3  swiglu_quant_prefill.cu:320
+         1  swiglu_quant_prefill.cu:232
+
+--- selected ---
+       215  swiglu_quant_prefill.cu:272
+        33  cuda_bf16.hpp:657
+        15  swiglu_quant_prefill.cu:274
+        12  swiglu_quant_prefill.cu:277
+        12  swiglu_quant_prefill.cu:301
+         9  swiglu_quant_prefill.cu:300
+         7  swiglu_quant_prefill.cu:287
+         6  swiglu_quant_prefill.cu:255
+         6  swiglu_quant_prefill.cu:82
+         6  sm_100_rt.hpp:134
+
+--- branch_resolving ---
+        69  swiglu_quant_prefill.cu:272
+        36  cuda_bf16.hpp:657
+        21  swiglu_quant_prefill.cu:277
+        13  swiglu_quant_prefill.cu:236
+        13  swiglu_quant_prefill.cu:327
+        12  swiglu_quant_prefill.cu:274
+         9  swiglu_quant_prefill.cu:329
+         2  swiglu_quant_prefill.cu:233
+         2  swiglu_quant_prefill.cu:320
+         1  swiglu_quant_prefill.cu:316
+
+--- barrier ---
+       201  swiglu_quant_prefill.cu:314
