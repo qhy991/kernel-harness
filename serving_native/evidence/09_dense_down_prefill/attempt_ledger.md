@@ -23,6 +23,7 @@ no citable latency.
 | Binary audit final | Audit the authoritative A0/A1/B1 cubins and measured CUTLASS module. | Passed PTX, SASS, ELF, resource, symbol, and graph geometry checks. |
 | Authoritative re-audit invocation 1 | Rebind the final B1 stock cubin. | Passed `_C.so` instead of the package root, causing `_C.so/include` compilation failure before evidence; rerun in a fresh directory. |
 | Authoritative re-audit invocation 2 | Use the verified DeepGEMM package root. | Passed and bound stock cubin `44868f…`, B1 module `f7ef56…`, and all exact SASS/resource evidence. |
+| Evidence packaging 1 | Close raw results, source provenance, disassembly, Nsys, and manifests from a clean committed head. | Stopped before copying artifacts because the packager expected singular `cluster` instead of the audit schema's `clusters`; corrected the fail-closed assertion and reran from a new clean commit. |
 | B1 refinement / NCU | Consider the one allowed post-correctness refinement. | Not eligible: best pooled B1 result was at most `0.607983x`, far outside the within-3% window; no concrete NCU promotion question remained. |
 
 No failed attempt changed SGLang production dispatch. Cache-only superseded

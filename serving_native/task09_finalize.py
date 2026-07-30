@@ -311,7 +311,9 @@ def _audit_final_inputs(
     )
     _require(
         all(
-            binary["graph_geometry"][name]["cluster"] == [2, 1, 1]
+            binary["graph_geometry"][name]["clusters"] == [[2, 1, 1]]
+            and binary["graph_geometry"][name]["nodes"][0]["cluster"]
+            == [2, 1, 1]
             for name in ("b1_128", "b1_256")
         ),
         "B1 graph cluster is not 2x1x1",
