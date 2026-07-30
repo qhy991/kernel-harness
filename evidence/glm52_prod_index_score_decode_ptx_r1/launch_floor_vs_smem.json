@@ -1,0 +1,148 @@
+{
+  "contract": "glm52-index-score-launch-floor-v1",
+  "gpu": {
+    "max_dynamic_smem_bytes": 232448,
+    "name": "NVIDIA B200",
+    "sm_count": 148,
+    "uuid": "GPU-df8b1d78-b06c-39a2-54f0-66b9fabf3a99"
+  },
+  "k_per_graph": 16,
+  "kv_stage_bytes": 33792,
+  "num_threads": 384,
+  "prologue_ladder": [
+    {
+      "adds": "launch + CTA setup",
+      "level": 0,
+      "per_call_us": 0.774879977107048
+    },
+    {
+      "adds": "cudaGridDependencySynchronize (PDL)",
+      "level": 1,
+      "per_call_us": 0.7744000107049942
+    },
+    {
+      "adds": "22 mbarrier inits + init fence",
+      "level": 2,
+      "per_call_us": 0.9037599712610245
+    },
+    {
+      "adds": "TMEM allocate/deallocate + __syncthreads",
+      "level": 3,
+      "per_call_us": 1.4185599982738495
+    },
+    {
+      "adds": "5 TMA descriptor prefetches",
+      "level": 4,
+      "per_call_us": 1.4203199744224548
+    }
+  ],
+  "rows": [
+    {
+      "ctas_per_sm": null,
+      "empty_launch_us": 0.7755199819803238,
+      "kv_stages_equivalent": 6.53,
+      "smem_bytes": 0,
+      "smem_kib": 0.0
+    },
+    {
+      "ctas_per_sm": 28,
+      "empty_launch_us": 0.7767999917268753,
+      "kv_stages_equivalent": 6.29,
+      "smem_bytes": 8192,
+      "smem_kib": 8.0
+    },
+    {
+      "ctas_per_sm": 7,
+      "empty_launch_us": 0.7769600301980972,
+      "kv_stages_equivalent": 5.56,
+      "smem_bytes": 32768,
+      "smem_kib": 32.0
+    },
+    {
+      "ctas_per_sm": 3,
+      "empty_launch_us": 0.7745599746704102,
+      "kv_stages_equivalent": 4.59,
+      "smem_bytes": 65536,
+      "smem_kib": 64.0
+    },
+    {
+      "ctas_per_sm": 2,
+      "empty_launch_us": 0.7745599746704102,
+      "kv_stages_equivalent": 3.62,
+      "smem_bytes": 98304,
+      "smem_kib": 96.0
+    },
+    {
+      "ctas_per_sm": 1,
+      "empty_launch_us": 0.7770399749279022,
+      "kv_stages_equivalent": 3.0,
+      "smem_bytes": 119296,
+      "smem_kib": 116.5
+    },
+    {
+      "ctas_per_sm": 1,
+      "empty_launch_us": 0.7739199697971344,
+      "kv_stages_equivalent": 2.65,
+      "smem_bytes": 131072,
+      "smem_kib": 128.0
+    },
+    {
+      "ctas_per_sm": 1,
+      "empty_launch_us": 0.7852800190448761,
+      "kv_stages_equivalent": 2.0,
+      "smem_bytes": 153088,
+      "smem_kib": 149.5
+    },
+    {
+      "ctas_per_sm": 1,
+      "empty_launch_us": 0.7759200036525726,
+      "kv_stages_equivalent": 1.68,
+      "smem_bytes": 163840,
+      "smem_kib": 160.0
+    },
+    {
+      "ctas_per_sm": 1,
+      "empty_launch_us": 0.7738400250673294,
+      "kv_stages_equivalent": 1.0,
+      "smem_bytes": 186880,
+      "smem_kib": 182.5
+    },
+    {
+      "ctas_per_sm": 1,
+      "empty_launch_us": 0.7767199724912643,
+      "kv_stages_equivalent": 0.71,
+      "smem_bytes": 196608,
+      "smem_kib": 192.0
+    },
+    {
+      "ctas_per_sm": 1,
+      "empty_launch_us": 0.77504001557827,
+      "kv_stages_equivalent": 0.0,
+      "smem_bytes": 220672,
+      "smem_kib": 215.5
+    }
+  ],
+  "stock_smem_bytes": 220672,
+  "tmem_column_sweep": [
+    {
+      "per_call_us": 1.420000046491623,
+      "tmem_cols": 32
+    },
+    {
+      "per_call_us": 1.4184799790382385,
+      "tmem_cols": 64
+    },
+    {
+      "per_call_us": 1.4189599454402924,
+      "tmem_cols": 128
+    },
+    {
+      "per_call_us": 1.4183199405670166,
+      "tmem_cols": 256
+    },
+    {
+      "per_call_us": 1.4188799262046814,
+      "tmem_cols": 512
+    }
+  ]
+}
