@@ -127,6 +127,23 @@ class Task09ContractTests(unittest.TestCase):
         self.assertIn('clusters == [[2, 1, 1]]', source)
         self.assertIn('"stock": stock', source)
 
+    def test_binary_audit_uses_ptx_as_intent_and_sass_as_truth(self) -> None:
+        source = (HERE / "task09_binary_audit.py").read_text()
+        for marker in (
+            "tcgen05\\.mma",
+            "UTCQMMA\\.2CTA",
+            "EIATTR_TCGEN05_2CTA_USED",
+            "TMEM_CTA2|ENTRY_FRAGMENT_TMEM_CTA2",
+            "clusterlaunchcontrol",
+            "STACK:0",
+            "LOCAL:0",
+            "sass_local_load_or_store",
+            '"ptx": "compiler intent only"',
+            '"sass": "executed truth from each measured cubin/module"',
+            "paired containing-region latency",
+        ):
+            self.assertIn(marker, source)
+
 
 if __name__ == "__main__":
     unittest.main()
