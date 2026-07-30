@@ -59,6 +59,29 @@ At most five measured binaries/identities are allowed:
 Legacy TGV, FlashInfer backend sweeps, plain `torch.mm`, K-before-Q, and
 single-stream scheduling are closed negative routes and will not be rerun.
 
+## B2 measured decision and B4 opening
+
+The exact B2 cubin is correct and proves the intended SM100 topology, but it is
+not competitive:
+
+- selected runner-profiler kernel duration: `23.616 us` candidate versus
+  `16.288 us` stock;
+- leaf pooled speedups across the three 50-pair series:
+  `0.674x`, `0.668x`, `0.666x`;
+- complete-region pooled speedups:
+  `0.868x`, `0.832x`, `0.868x`;
+- exact Nsys launch: `5x32 = 160` one-block-per-SM CTAs, leaving a 12-CTA
+  second residency wave; the two Nsys candidate kernel observations are
+  `31.168 us` and `30.720 us`, versus stock `16.960 us` and `20.832 us`.
+
+This measured tail contradicts the initial assumption that 160 logical tiles
+behave like one useful device wave. B4 is therefore the single permitted
+refinement: activation-first `128x64x128`, which launches `3x32 = 96` CTAs in
+one residency wave. It deliberately accepts 20% padded-N work (`192` computed
+columns for `160` live columns) to remove the 12-CTA tail wave and halve
+scheduler/epilogue tile count. No other tile, split-K, fusion, or profiler
+refinement will be opened after B4.
+
 ## Promotion checks
 
 - Exact shape/dtype/layout and current production symbol reachability.

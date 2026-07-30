@@ -21,14 +21,21 @@ TASK11_TERMINAL_DISPOSITION = "no-replacement"
 # Task 11's weight-first 128x32 collective failed exact BF16 equality and was
 # directionally slower than the stock projection kernels.  The Task-13 plan
 # forbids independently repeating failed dependency routes, so B1 is retained
-# only in TASK11_DEPENDENCY_REVIEW.json.  This builder exposes only the
-# distinct mandatory activation-first persistent/CLC route.
+# only in TASK11_DEPENDENCY_REVIEW.json.  This builder exposes the distinct
+# mandatory activation-first persistent/CLC route and one measured-evidence
+# refinement of that route.
 VARIANTS = {
     "persistent_clc_128x32": {
         "weight_first": 0,
         "tile_m": 128,
         "tile_n": 32,
         "route": "activation-first skinny-N dynamic persistent CLC",
+    },
+    "persistent_clc_refine_128x64": {
+        "weight_first": 0,
+        "tile_m": 128,
+        "tile_n": 64,
+        "route": "single-wave activation-first persistent CLC refinement",
     },
 }
 

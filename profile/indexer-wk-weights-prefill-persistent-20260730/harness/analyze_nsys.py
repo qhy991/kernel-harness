@@ -12,7 +12,8 @@ from typing import Any
 
 def role(row: dict[str, str], implementation: str) -> str:
     name = row["Name"].split("/", 1)[-1]
-    grid_x = int(row["GrdX"])
+    grid = tuple(int(row[key]) for key in ("GrdX", "GrdY", "GrdZ"))
+    block = tuple(int(row[key]) for key in ("BlkX", "BlkY", "BlkZ"))
     if "fused_q_indexer" in name:
         return "fused_q_rope_quant_gate"
     if "fused_k_indexer" in name:
@@ -21,12 +22,22 @@ def role(row: dict[str, str], implementation: str) -> str:
         if implementation != "candidate":
             raise RuntimeError("stock range unexpectedly reached candidate CUTLASS")
         return "wk_weights_proj"
-    if grid_x == 512:
+    # Nsys abbreviates the extension's templated CUTLASS symbol to
+    # "device_kernel". Bind that name only to the two bounded launch shapes
+    # independently proven by candidate inspect and measured-cubin audits.
+    if (
+        implementation == "candidate"
+        and name == "device_kernel"
+        and grid in ((5, 32, 1), (3, 32, 1))
+        and block == (256, 1, 1)
+    ):
+        return "wk_weights_proj"
+    if grid == (512, 1, 1):
         return "wq_b_bf16_gemm"
-    if implementation == "stock" and grid_x == 128:
+    if implementation == "stock" and grid == (128, 1, 1):
         return "wk_weights_proj"
     raise RuntimeError(
-        f"unclassified {implementation} kernel grid={grid_x}: {name}"
+        f"unclassified {implementation} kernel grid={grid} block={block}: {name}"
     )
 
 
