@@ -87,6 +87,22 @@ class Task09ContractTests(unittest.TestCase):
             cuda,
         )
 
+    def test_a0_has_every_required_identity_boundary(self) -> None:
+        source = (HERE / "task09_a0_boundaries.py").read_text()
+        self.assertIn(
+            'LANES = ("leaf", "apply", "shared_mlp", "merge")',
+            source,
+        )
+        self.assertIn("args.repeat < 50", source)
+        self.assertIn("identity=True", source)
+        self.assertIn("compiled_dims=\"\"", source)
+        self.assertIn("sgl_kernel.silu_and_mul", source)
+        self.assertIn("down.add_(inputs[\"routed\"])", source)
+        self.assertIn(
+            '"checkpoint_backed_tp8_deepep_overlap_reached": False',
+            source,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
