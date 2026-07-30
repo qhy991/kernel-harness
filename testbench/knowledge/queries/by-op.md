@@ -10,6 +10,10 @@
 
 - `glm52--index_q_upproj_decode--b200--20260729a` [no-win] Indexer Q Up-Projection/decode — On B200 tiny-M packed-FP8 GEMMs, proving genuine one-SM tcgen05 topology is not enough: graph replay can favor a short two-SM DeepGEMM wave even when the one-SM kernel wins eager. Validate the immediate quantized consumer as well, because a handful of BF16 differences can cross FP8 bins and change sparse scores.
 
+## Indexer WK/Weights Projection
+
+- `glm52--indexer_wk_weights_decode--b200--20260730a` [no-win] Indexer WK/Weights Projection/decode — For B200 BF16 skinny-N indexer projections, genuine one-SM tcgen05 topology is not sufficient: accumulation order must match the exact BF16 consumer contract, and a launch-count reduction has no value unless it shortens the dual-stream max path and independently captured graph path.
+
 ## Routed Expert Down
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.

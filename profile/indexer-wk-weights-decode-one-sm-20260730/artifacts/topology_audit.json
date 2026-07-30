@@ -1,0 +1,190 @@
+{
+  "correctness_passed": false,
+  "promotion_passed": false,
+  "schema": "glm52-task11-cutlass-binary-topology-v1",
+  "topology_passed": true,
+  "variants": {
+    "m16": {
+      "artifacts": {
+        "graph": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/m16.probe.graph.json",
+          "sha256": "4b953d24298c1037e21d9777c448be88d0a1d57a7fb5110f54f68dc68764d8cd"
+        },
+        "manifest": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology/m16_128x16/build_manifest.json",
+          "sha256": "7019cbecbbcce54f8d13cb9c998ff424fb7b6409d832c7c153c2ee166c1b393b"
+        },
+        "nvdisasm": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology/m16_128x16/nvdisasm.txt",
+          "sha256": "e7cd8fad6b2433d48da970f8439bc7dabe7041785937747184865ca27b512505"
+        },
+        "probe": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/m16.exact_probe.json",
+          "sha256": "18b0a3a04da8c66deff6674165632a719dad1e8cf7b31259ca9b48dd0d11b007"
+        },
+        "ptx": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology/m16_128x16/ptx.txt",
+          "sha256": "a0d37ad036c3b879cb2b28503d985beadd4e2bac0b1f38c85ae7f778aa9dd806"
+        },
+        "resources": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology/m16_128x16/resource_usage.txt",
+          "sha256": "44a4ac914b78156e835f820b53a3ec50606e0512ac54d2a962b5f9790160c8a7"
+        },
+        "sass": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology/m16_128x16/sass.txt",
+          "sha256": "b94ec08ff5a3d5c22933d8ce95a4dad3ac4088e7e4530b0c709cfff032814947"
+        }
+      },
+      "b2_eligible": false,
+      "binary": {
+        "cubin_path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology/m16_128x16/cutlass_bf16_gemm.sm_100a.cubin",
+        "cubin_sha256": "dac5cb8d779e65c4a80293fd2b376bb1c3523773d5b5608d2229419e75ccb4d1",
+        "manifest_sha256": "d4155c539bce360c599e1f3145e807762191e17dd8ea801072d08c68aa996753",
+        "module_matches_manifest": true,
+        "module_sha256": "d4155c539bce360c599e1f3145e807762191e17dd8ea801072d08c68aa996753",
+        "sm_target": "sm_100a"
+      },
+      "correctness_passed": false,
+      "launch": {
+        "block": [
+          256,
+          1,
+          1
+        ],
+        "cluster": [
+          1,
+          1,
+          1
+        ],
+        "forbidden_nodes": [],
+        "grid": [
+          1,
+          2,
+          1
+        ],
+        "kernel_node_count": 1
+      },
+      "ptx": {
+        "tcgen05_alloc": 1,
+        "tcgen05_commit": 2,
+        "tcgen05_dealloc": 1,
+        "tcgen05_mma_cta_group_1": 8,
+        "tcgen05_mma_cta_group_2": 0,
+        "tma_load": 10
+      },
+      "reached_symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi6ELi2ELi4ENS5_IJNS4_1CILi1EEESB_SB_EEEEENS5_IJNSA_ILi128EEENSA_ILi16EEESE_EEENS_10bfloat16_tENS5_IJlSB_lEEESH_SI_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISH_SH_fLi128ELi16ELNS4_4UMMA5MajorE0ELSN_0ELNSM_7ScaleInE0ELSO_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESS_SS_EEEEENS5_IJNS4_10UnderscoreESV_SV_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSR_INS5_IJNSA_ILi8EEENSA_ILi64EEEEEENS5_IJS15_SB_EEEEEEEvNS4_8identityESY_S19_vS1A_EENS_8epilogue10collective18CollectiveEpilogueINS1C_23Sm100TmaWarpSpecializedILi1ELi1ELi16ELb0ELb1EEEJSG_NS5_IJNSR_ISE_SB_EENSR_ISF_SB_EEEEEvNS5_IJSB_llEEESH_S1K_NS1C_6fusion15FusionCallbacksIS1G_NS1L_17LinearCombinationISH_fvfLNS_15FloatRoundStyleE2EEESG_S1J_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b2xESY_NSZ_IS11_S13_NSR_INS5_IJS15_S14_EEENS5_IJSB_S15_EEEEEEENS4_17SM75_U16x8_LDSM_TENS4_14SM90_TMA_STOREES1Y_NS4_17SM90_U16x8_STSM_TENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEEvvEEEEvNT_6ParamsE",
+      "resources": {
+        "dynamic_shared_bytes": 227328,
+        "local_bytes": 0,
+        "max_active_blocks_per_sm": 1,
+        "registers": 64,
+        "stack_bytes": 0,
+        "static_shared_bytes": 1024
+      },
+      "sass": {
+        "TMEM_mentions": 2,
+        "UTCCP": 0,
+        "UTCHMMA_BF16": 8,
+        "UTCQMMA_2CTA": 0,
+        "UTCQMMA_explicit_1CTA": 0,
+        "UTCQMMA_one_CTA": 0,
+        "UTCQMMA_plain_one_CTA_encoding": 0,
+        "UTMALDG": 8,
+        "UTMASTG": 2
+      },
+      "topology_passed": true,
+      "variant": "m16_128x16"
+    },
+    "m32": {
+      "artifacts": {
+        "graph": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/m32.probe.graph.json",
+          "sha256": "1faaa681d53d4612421f0ab01f17b6430df10b94f7450d86977151fd43fc7b56"
+        },
+        "manifest": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology/m32_128x32/build_manifest.json",
+          "sha256": "42255d0fcea971527d9a5d1bb0212b6ff90f03c247c5421a927d3e4dc496112e"
+        },
+        "nvdisasm": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology/m32_128x32/nvdisasm.txt",
+          "sha256": "28e847196fc464105f9afe4487b28d203b5d3f50aa8b463e9c8c70acd6a58029"
+        },
+        "probe": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/m32.exact_probe.json",
+          "sha256": "1e0df21ce590cd6602953940c0e3cdc7a5a974a0638691094e837ba99284e64d"
+        },
+        "ptx": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology/m32_128x32/ptx.txt",
+          "sha256": "82ddfd05fa7c54341f1df963fb69f3731a426dbe92fbba3cb3df63a04f7ebc49"
+        },
+        "resources": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology/m32_128x32/resource_usage.txt",
+          "sha256": "fc81002f8478665248ecc386d337f6d1a45ae4fd3ace1cc2d660d2d1cf5b8c93"
+        },
+        "sass": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology/m32_128x32/sass.txt",
+          "sha256": "6939a3e12ca67e0c7ebea64c933130dedffaf892e9ba218a71589c7c16f7e607"
+        }
+      },
+      "b2_eligible": false,
+      "binary": {
+        "cubin_path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology/m32_128x32/cutlass_bf16_gemm.sm_100a.cubin",
+        "cubin_sha256": "0026a0434161bac9a044a5ba39b7916940295ef6b148c06a1d0b20fb9a3fb381",
+        "manifest_sha256": "ec84d56d4d47a4155f1cf22c17d3ae3d48012070d0f5634ada5495111b0faeb5",
+        "module_matches_manifest": true,
+        "module_sha256": "ec84d56d4d47a4155f1cf22c17d3ae3d48012070d0f5634ada5495111b0faeb5",
+        "sm_target": "sm_100a"
+      },
+      "correctness_passed": false,
+      "launch": {
+        "block": [
+          256,
+          1,
+          1
+        ],
+        "cluster": [
+          1,
+          1,
+          1
+        ],
+        "forbidden_nodes": [],
+        "grid": [
+          1,
+          2,
+          1
+        ],
+        "kernel_node_count": 1
+      },
+      "ptx": {
+        "tcgen05_alloc": 1,
+        "tcgen05_commit": 2,
+        "tcgen05_dealloc": 1,
+        "tcgen05_mma_cta_group_1": 8,
+        "tcgen05_mma_cta_group_2": 0,
+        "tma_load": 10
+      },
+      "reached_symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi5ELi2ELi4ENS5_IJNS4_1CILi1EEESB_SB_EEEEENS5_IJNSA_ILi128EEENSA_ILi32EEESE_EEENS_10bfloat16_tENS5_IJlSB_lEEESH_SI_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISH_SH_fLi128ELi32ELNS4_4UMMA5MajorE0ELSN_0ELNSM_7ScaleInE0ELSO_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESS_SS_EEEEENS5_IJNS4_10UnderscoreESV_SV_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSR_INS5_IJNSA_ILi8EEENSA_ILi64EEEEEENS5_IJS15_SB_EEEEEEEvNS4_8identityESY_S19_vS1A_EENS_8epilogue10collective18CollectiveEpilogueINS1C_23Sm100TmaWarpSpecializedILi1ELi1ELi32ELb0ELb1EEEJSG_NS5_IJNSR_ISE_SB_EENSR_ISF_SB_EEEEEvNS5_IJSB_llEEESH_S1K_NS1C_6fusion15FusionCallbacksIS1G_NS1L_17LinearCombinationISH_fvfLNS_15FloatRoundStyleE2EEESG_S1J_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b4xESY_NSZ_IS11_S13_NSR_INS5_IJS15_S14_EEENS5_IJSB_S15_EEEEEEENS4_17SM75_U16x8_LDSM_TENS4_14SM90_TMA_STOREES1Y_NS4_17SM90_U16x8_STSM_TENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEEvvEEEEvNT_6ParamsE",
+      "resources": {
+        "dynamic_shared_bytes": 215040,
+        "local_bytes": 0,
+        "max_active_blocks_per_sm": 1,
+        "registers": 75,
+        "stack_bytes": 0,
+        "static_shared_bytes": 1024
+      },
+      "sass": {
+        "TMEM_mentions": 2,
+        "UTCCP": 0,
+        "UTCHMMA_BF16": 8,
+        "UTCQMMA_2CTA": 0,
+        "UTCQMMA_explicit_1CTA": 0,
+        "UTCQMMA_one_CTA": 0,
+        "UTCQMMA_plain_one_CTA_encoding": 0,
+        "UTMALDG": 8,
+        "UTMASTG": 2
+      },
+      "topology_passed": true,
+      "variant": "m32_128x32"
+    }
+  }
+}

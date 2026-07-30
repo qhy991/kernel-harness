@@ -1,0 +1,140 @@
+{
+  "m": 16,
+  "output": {
+    "dtype": "torch.bfloat16",
+    "sha256": "4a5f92ee4aee7c14d48764f42c11e0c9319548efccb8a8634d5cf068099b1967",
+    "shape": [
+      16,
+      160
+    ]
+  },
+  "region": {
+    "alt_stream": 95618457108800,
+    "cache": {
+      "contiguous": true,
+      "data_ptr": 134788564385792,
+      "device": "cuda:0",
+      "dtype": "torch.uint8",
+      "shape": [
+        1024,
+        8448
+      ],
+      "storage_offset": 0,
+      "stride": [
+        8448,
+        1
+      ]
+    },
+    "cache_history_tokens": 4096,
+    "cache_page_size": 64,
+    "default_stream": 0,
+    "forward_mode": "DECODE",
+    "fusion_enabled": true,
+    "graph_policy": "production graph split surface disables dual stream; eager uses the dual-stream max-gated schedule",
+    "limitation": "synthetic exact-shape BF16 weights; public config only; not checkpoint-backed or TP8 acceptance",
+    "lora_policy": "unsupported/fail-closed for fused wk_weights_proj",
+    "m": 16,
+    "model": "nvidia/GLM-5.2-NVFP4",
+    "model_revision": "aec724e8c7b8ee9db3b48c01c320f63f9cdaf8aa",
+    "out_cache_loc": {
+      "contiguous": true,
+      "data_ptr": 134788514584576,
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "shape": [
+        16
+      ],
+      "storage_offset": 0,
+      "stride": [
+        1
+      ]
+    },
+    "page_table": {
+      "contiguous": true,
+      "data_ptr": 134788514578432,
+      "device": "cuda:0",
+      "dtype": "torch.int32",
+      "shape": [
+        16,
+        64
+      ],
+      "storage_offset": 0,
+      "stride": [
+        64,
+        1
+      ]
+    },
+    "positions": {
+      "contiguous": true,
+      "data_ptr": 134788514583552,
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "shape": [
+        16
+      ],
+      "storage_offset": 0,
+      "stride": [
+        1
+      ]
+    },
+    "prefix": "model.layers.3.self_attn.indexer",
+    "q_lora": {
+      "contiguous": true,
+      "data_ptr": 134788514250752,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        16,
+        2048
+      ],
+      "storage_offset": 0,
+      "stride": [
+        2048,
+        1
+      ]
+    },
+    "score_callable": "deep_gemm.fp8_paged_mqa_logits",
+    "topk_callable": "sgl_kernel.fast_topk_v2",
+    "topology": {
+      "cp": 1,
+      "dp": 1,
+      "ep": 1,
+      "local_contract_only": true,
+      "tp": 1
+    },
+    "wk_weight": {
+      "contiguous": true,
+      "data_ptr": 134788536991744,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        160,
+        6144
+      ],
+      "storage_offset": 0,
+      "stride": [
+        6144,
+        1
+      ]
+    },
+    "wk_weights_prefix": "model.layers.3.self_attn.indexer.wk_weights_proj",
+    "x": {
+      "contiguous": true,
+      "data_ptr": 134788514054144,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        16,
+        6144
+      ],
+      "storage_offset": 0,
+      "stride": [
+        6144,
+        1
+      ]
+    }
+  },
+  "schema": "glm52-task11-stock-leaf-ncu-launch-v1",
+  "stream": 95618457496176,
+  "stream_is_non_default": true
+}

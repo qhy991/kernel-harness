@@ -372,6 +372,14 @@ class Runtime:
                 dtype=self.torch.bfloat16,
                 generator=self._generator(4),
             ),
+            # Candidate kernels must write directly into caller-owned storage.
+            # The stock F.linear path retains its production allocation
+            # behavior and does not consume this buffer.
+            "out": self.torch.empty(
+                (p["m"], p["n"]),
+                device=self.device,
+                dtype=self.torch.bfloat16,
+            ),
         }
 
     def _fixed_decode_masked_m(self, params: dict[str, Any]):
@@ -551,6 +559,8 @@ class Runtime:
         """Restore destructive collective inputs outside the timed window."""
         if self.workload.family == "allreduce":
             inputs["local"].copy_(inputs["source"])
+        elif self.workload.family == "bf16_linear":
+            inputs["out"].fill_(float("nan"))
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
         if self.deep_ep_buffer is not None:
@@ -1294,11 +1304,15 @@ def _validate_graph_replicas(
     reference_snapshot: TaskResult,
     replicas: list[GraphReplica],
 ) -> None:
-    if runtime.workload.family != "packed_fp8_gemm":
+    if runtime.workload.family not in ("packed_fp8_gemm", "bf16_linear"):
         raise RuntimeError(
-            "schema-v2 graph validation currently supports packed_fp8_gemm only"
+            "schema-v2 graph validation supports packed FP8 and BF16 leaves only"
         )
-    mutation_target = inputs["x_fp8"]
+    mutation_target = (
+        inputs["x_fp8"]
+        if runtime.workload.family == "packed_fp8_gemm"
+        else inputs["x"]
+    )
     original = mutation_target.clone()
     runtime.accounting.phase = "graph_validation"
     mutation_target.zero_()

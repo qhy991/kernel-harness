@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "id": "glm52--indexer_wk_weights_decode--b200--20260730a",
+  "date": "2026-07-30",
+  "model": "glm52",
+  "task": "glm52/indexer_wk_weights_decode",
+  "op": "Indexer WK/Weights Projection",
+  "family": "bf16-linear-gemm",
+  "phase": "decode",
+  "shapes": {
+    "K": 6144,
+    "N": 160,
+    "M_sweep": [
+      16,
+      32
+    ],
+    "activation": "BF16",
+    "weight": "BF16 fused K128 plus gate32 rows",
+    "output": "caller-owned BF16"
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "c7565dba1422",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "torch.nn.functional.linear through cuBLASLt split-K BF16 GEMM",
+  "bottleneck": {
+    "kind": "synchronization",
+    "evidence": "The A0 Nsight Systems capture places wk_weights_proj on one branch of the production eager dual-stream max-gated preparation and confirms that the graph split surface is single-stream; a useful leaf replacement must therefore shorten the reached branch and containing path, not merely remove a launch."
+  },
+  "approaches": [
+    {
+      "technique": "cutlass-bf16-logical-n16-one-sm",
+      "summary": "Built a transpose-equivalent CUTLASS SM100 128x16x128 collective with direct caller-owned BF16 output, TMA/TMEM, and exact final-cubin topology proof.",
+      "outcome": "incorrect",
+      "geomean_speedup": null,
+      "why": "The final cubin is genuinely one-SM but differs bitwise from stock on random, structured, row-tail, K-only, and gate-only inputs, so containing-region timing is ineligible."
+    },
+    {
+      "technique": "cutlass-bf16-logical-n32-one-sm",
+      "summary": "Built the corresponding CUTLASS SM100 128x32x128 collective and retained PTX intent, exact SASS, resources, and launch topology.",
+      "outcome": "incorrect",
+      "geomean_speedup": null,
+      "why": "It has the required one-SM topology but also fails exact BF16 equality across both K and gate segments."
+    },
+    {
+      "technique": "consumer-cache-gate-fusion",
+      "summary": "Evaluated the plan's bounded B2 fusion eligibility without building a substitute boundary.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "B2 requires a correct B1 collective, and neither M bucket satisfies that prerequisite."
+    },
+    {
+      "technique": "third-tile-profiler-gate",
+      "summary": "Stopped the material-binary portfolio after the two preselected logical-N tiles.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "Both tiles fail exactness and the retained profiler direction does not identify a mechanism likely to reverse the reached stock path."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "no-recipe"
+  },
+  "lesson": "For B200 BF16 skinny-N indexer projections, genuine one-SM tcgen05 topology is not sufficient: accumulation order must match the exact BF16 consumer contract, and a launch-count reduction has no value unless it shortens the dual-stream max path and independently captured graph path.",
+  "transfers_to": [
+    "BF16 skinny-N decode GEMMs with bitwise downstream contracts on sm_100",
+    "one-SM CUTLASS versus clustered cuBLASLt route selection",
+    "dual-stream projection branches whose fair objective is a containing max-gated region"
+  ],
+  "caveats": [
+    "This serving-native production campaign did not use testbench evaluate_task.py, so result timing fields are intentionally null rather than copying diagnostic profiler observations into the knowledge result schema.",
+    "Checkpoint-backed TP8/DP8/EP8, prefill, C4Indexer, attention projections, FP8/FP4 operands, bias, and LoRA were not candidate lanes."
+  ],
+  "agent": "codex"
+}

@@ -1,0 +1,71 @@
+{
+  "attempts": [
+    {
+      "decision": "retain_as_read_only_negative_evidence",
+      "delta": "Audited the legacy Goal-05 direct TGV, FlashInfer backend sweep, plain torch.mm, single-stream schedule, and K-before-Q ordering results without modifying or rerunning them.",
+      "expected_signal": "Avoid rediscovering approaches already shown incorrect, slower, or schedule-regressing.",
+      "hypothesis": "The prior campaign remains valid route-selection evidence for the same indexer WK/weights family.",
+      "id": "history-legacy-goal05",
+      "observed": "The immutable report, ledger, and profiler evidence are internally consistent with the current plan's explicit negative-family exclusions.",
+      "rollback": "None; prior campaign paths remained read-only.",
+      "status": "audited-not-rerun"
+    },
+    {
+      "decision": "retain_as_stock_control",
+      "delta": "Added exact M16/M32 projection, projection-plus-split, K/store-plus-gates, full prepare, and score/top-k boundaries in eager and independently captured graph modes.",
+      "expected_signal": "Prove the current Indexer route, fused BF16 ABI, stream/graph policy, consumers, and stock generated binary before candidate work.",
+      "hypothesis": "The current checkout reaches ReplicatedLinear wk_weights_proj and the fused DSA consumers with eager dual-stream and graph split-single-stream execution.",
+      "id": "a0-production-route-boundaries-and-controls",
+      "observed": "PASS across all four lanes. Exact outputs, cache target bytes, input/weight immutability, graph mutation, and stream-mode checks pass. Stock top-k ordering among equal scores varies while the sorted selected set is exact. Twenty-four identity controls and seventy-two raw series are retained and forced non-promotional.",
+      "rollback": "None; these are task-local measurement and audit surfaces only.",
+      "status": "pass"
+    },
+    {
+      "decision": "reject",
+      "delta": "Built the CUTLASS 4.2.1 M16 128x16x128 transpose-equivalent BF16 collective with caller-owned output and no workspace or helper kernel.",
+      "expected_signal": "A genuine one-SM SM100 kernel that is bitwise identical to stock and can shorten the reached dual-stream preparation branch.",
+      "hypothesis": "Logical N16 permits a one-CTA tcgen05/TMEM/TMA collective that removes the stock split-K reduction launch.",
+      "id": "b1-m16-128x16x128",
+      "observed": "Topology PASS: one graph node, cluster 1x1x1, eight PTX cta_group::1 MMA operations, no cta_group::2 or UTCQMMA.2CTA, and no local/spill traffic. Correctness FAIL: random, ramp, first/last-row, K-only, and gate-only cases have 6, 2, 7, 8, and 2 exact BF16 mismatches. The diagnostic selected kernel is 12.128 us versus 6.688 us for the two stock projection kernels combined; this is not a fair promotion series.",
+      "rollback": "No SGLang integration; stock remains the only production path.",
+      "status": "incorrect"
+    },
+    {
+      "decision": "reject",
+      "delta": "Built the CUTLASS 4.2.1 M32 128x32x128 transpose-equivalent BF16 collective with caller-owned output and no workspace or helper kernel.",
+      "expected_signal": "A genuine one-SM SM100 kernel that is bitwise identical to stock and improves every required eager/graph containing region.",
+      "hypothesis": "Logical N32 is a natural one-CTA width and can remove the stock split-K reduction launch.",
+      "id": "b1-m32-128x32x128",
+      "observed": "Topology PASS under the same final-binary criteria. Correctness FAIL: random, ramp, first/last-row, K-only, and gate-only cases have 14, 4, 17, 15, and 1 exact BF16 mismatches. The diagnostic selected kernel is 12.479 us versus 6.656 us for the two stock projection kernels combined; this is not a fair promotion series.",
+      "rollback": "No SGLang integration; stock remains the only production path.",
+      "status": "incorrect"
+    },
+    {
+      "decision": "do-not-attempt",
+      "delta": "No direct K/cache/gate consumer epilogue or fusion kernel was built.",
+      "expected_signal": "Eligibility required at least one correct B1 collective before avoiding the temporary BF16 materialization.",
+      "hypothesis": "Consumer fusion could be evaluated only after exact B1 projection semantics were established.",
+      "id": "b2-consumer-epilogue-fusion",
+      "observed": "Ineligible for both buckets because neither B1 collective is bitwise exact. No weaker boundary or altered cache contract was substituted.",
+      "rollback": "No source delta.",
+      "status": "ineligible"
+    },
+    {
+      "decision": "stop-bounded-portfolio",
+      "delta": "Did not build a third predicated or wider one-SM tile.",
+      "expected_signal": "A third material binary required a specific mechanism supported by correctness or profiler evidence.",
+      "hypothesis": "Further tile work would be justified only if a selected collective was exact and near the reached stock path.",
+      "id": "b1-third-shape",
+      "observed": "Not justified: both selected tiles fail exact BF16 equality and their retained profiler observations show longer candidate device duration than the combined stock projection kernels.",
+      "rollback": "No source delta; the portfolio stops at two material binaries.",
+      "status": "abandoned"
+    }
+  ],
+  "candidate_sha256": "182bfb38e643c412c3b191d5198ae50ad4ce336886f36b93866fc708bcc91ac3",
+  "date": "2026-07-30",
+  "disposition": "no-replacement",
+  "forbidden_negative_families_rerun": false,
+  "material_candidate_binary_count": 2,
+  "schema": "glm52-task11-attempt-ledger-v1",
+  "task": "GLM-5.2 DSA Indexer wk_weights_proj decode M16/M32"
+}

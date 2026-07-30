@@ -1,0 +1,951 @@
+{
+  "exclusions": {
+    "bias_lora": "extra metadata is rejected before launch",
+    "prefill": "candidate phase check rejects before launch",
+    "wrong_graph_surface": "graph evidence is labeled split/single-stream and is not silently treated as eager dual-stream evidence",
+    "wrong_indexer": "workload/source checks reject C4 and attention projections",
+    "wrong_m_n_k": "candidate ABI and metadata checks reject before launch",
+    "wrong_topology": "non-TP1 local runtime is rejected before launch"
+  },
+  "limitations": {
+    "checkpoint_shards_available": false,
+    "claim": "exact-shape synthetic local contract plus source reachability; not checkpoint-backed TP8 acceptance",
+    "tp8_available": false
+  },
+  "local_boundary_results": {
+    "m16_cuda_graph": {
+      "gates": {
+        "identity_controls_are_non_promotional": true,
+        "input_and_weight_immutability": true,
+        "strict_stock_repeat_correctness": true
+      },
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m16.stock.cuda_graph.json",
+      "region": {
+        "alt_stream": 108060018618112,
+        "cache": {
+          "contiguous": true,
+          "data_ptr": 1099744411648,
+          "device": "cuda:0",
+          "dtype": "torch.uint8",
+          "shape": [
+            1024,
+            8448
+          ],
+          "storage_offset": 0,
+          "stride": [
+            8448,
+            1
+          ]
+        },
+        "cache_history_tokens": 4096,
+        "cache_page_size": 64,
+        "default_stream": 0,
+        "forward_mode": "DECODE",
+        "fusion_enabled": true,
+        "graph_policy": "production graph split surface disables dual stream; eager uses the dual-stream max-gated schedule",
+        "limitation": "synthetic exact-shape BF16 weights; public config only; not checkpoint-backed or TP8 acceptance",
+        "lora_policy": "unsupported/fail-closed for fused wk_weights_proj",
+        "m": 16,
+        "model": "nvidia/GLM-5.2-NVFP4",
+        "model_revision": "aec724e8c7b8ee9db3b48c01c320f63f9cdaf8aa",
+        "out_cache_loc": {
+          "contiguous": true,
+          "data_ptr": 134127483885568,
+          "device": "cuda:0",
+          "dtype": "torch.int64",
+          "shape": [
+            16
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1
+          ]
+        },
+        "page_table": {
+          "contiguous": true,
+          "data_ptr": 134127483879424,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            16,
+            64
+          ],
+          "storage_offset": 0,
+          "stride": [
+            64,
+            1
+          ]
+        },
+        "positions": {
+          "contiguous": true,
+          "data_ptr": 134127483884544,
+          "device": "cuda:0",
+          "dtype": "torch.int64",
+          "shape": [
+            16
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1
+          ]
+        },
+        "prefix": "model.layers.3.self_attn.indexer",
+        "q_lora": {
+          "contiguous": true,
+          "data_ptr": 134127483551744,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            16,
+            2048
+          ],
+          "storage_offset": 0,
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "score_callable": "deep_gemm.fp8_paged_mqa_logits",
+        "topk_callable": "sgl_kernel.fast_topk_v2",
+        "topology": {
+          "cp": 1,
+          "dp": 1,
+          "ep": 1,
+          "local_contract_only": true,
+          "tp": 1
+        },
+        "wk_weight": {
+          "contiguous": true,
+          "data_ptr": 134127506292736,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            160,
+            6144
+          ],
+          "storage_offset": 0,
+          "stride": [
+            6144,
+            1
+          ]
+        },
+        "wk_weights_prefix": "model.layers.3.self_attn.indexer.wk_weights_proj",
+        "x": {
+          "contiguous": true,
+          "data_ptr": 134127483355136,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            16,
+            6144
+          ],
+          "storage_offset": 0,
+          "stride": [
+            6144,
+            1
+          ]
+        }
+      },
+      "sha256": "67f28e8ea2c1b11b645e53c908eca933d3a391c63b7b27d263da1a267b85a49e",
+      "status": "PASS"
+    },
+    "m16_eager": {
+      "gates": {
+        "identity_controls_are_non_promotional": true,
+        "input_and_weight_immutability": true,
+        "strict_stock_repeat_correctness": true
+      },
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m16.stock.eager.json",
+      "region": {
+        "alt_stream": 101256157884448,
+        "cache": {
+          "contiguous": true,
+          "data_ptr": 1099744411648,
+          "device": "cuda:0",
+          "dtype": "torch.uint8",
+          "shape": [
+            1024,
+            8448
+          ],
+          "storage_offset": 0,
+          "stride": [
+            8448,
+            1
+          ]
+        },
+        "cache_history_tokens": 4096,
+        "cache_page_size": 64,
+        "default_stream": 0,
+        "forward_mode": "DECODE",
+        "fusion_enabled": true,
+        "graph_policy": "production graph split surface disables dual stream; eager uses the dual-stream max-gated schedule",
+        "limitation": "synthetic exact-shape BF16 weights; public config only; not checkpoint-backed or TP8 acceptance",
+        "lora_policy": "unsupported/fail-closed for fused wk_weights_proj",
+        "m": 16,
+        "model": "nvidia/GLM-5.2-NVFP4",
+        "model_revision": "aec724e8c7b8ee9db3b48c01c320f63f9cdaf8aa",
+        "out_cache_loc": {
+          "contiguous": true,
+          "data_ptr": 132349904295936,
+          "device": "cuda:0",
+          "dtype": "torch.int64",
+          "shape": [
+            16
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1
+          ]
+        },
+        "page_table": {
+          "contiguous": true,
+          "data_ptr": 132349904289792,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            16,
+            64
+          ],
+          "storage_offset": 0,
+          "stride": [
+            64,
+            1
+          ]
+        },
+        "positions": {
+          "contiguous": true,
+          "data_ptr": 132349904294912,
+          "device": "cuda:0",
+          "dtype": "torch.int64",
+          "shape": [
+            16
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1
+          ]
+        },
+        "prefix": "model.layers.3.self_attn.indexer",
+        "q_lora": {
+          "contiguous": true,
+          "data_ptr": 132349903962112,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            16,
+            2048
+          ],
+          "storage_offset": 0,
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "score_callable": "deep_gemm.fp8_paged_mqa_logits",
+        "topk_callable": "sgl_kernel.fast_topk_v2",
+        "topology": {
+          "cp": 1,
+          "dp": 1,
+          "ep": 1,
+          "local_contract_only": true,
+          "tp": 1
+        },
+        "wk_weight": {
+          "contiguous": true,
+          "data_ptr": 132349926703104,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            160,
+            6144
+          ],
+          "storage_offset": 0,
+          "stride": [
+            6144,
+            1
+          ]
+        },
+        "wk_weights_prefix": "model.layers.3.self_attn.indexer.wk_weights_proj",
+        "x": {
+          "contiguous": true,
+          "data_ptr": 132349903765504,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            16,
+            6144
+          ],
+          "storage_offset": 0,
+          "stride": [
+            6144,
+            1
+          ]
+        }
+      },
+      "sha256": "b159f3c66cdf066903249beb4f70000f92f7cdaef8d22b4b4d7c0f8b546dd16a",
+      "status": "PASS"
+    },
+    "m32_cuda_graph": {
+      "gates": {
+        "identity_controls_are_non_promotional": true,
+        "input_and_weight_immutability": true,
+        "strict_stock_repeat_correctness": true
+      },
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m32.stock.cuda_graph.json",
+      "region": {
+        "alt_stream": 109300149670560,
+        "cache": {
+          "contiguous": true,
+          "data_ptr": 1099736023040,
+          "device": "cuda:0",
+          "dtype": "torch.uint8",
+          "shape": [
+            2048,
+            8448
+          ],
+          "storage_offset": 0,
+          "stride": [
+            8448,
+            1
+          ]
+        },
+        "cache_history_tokens": 4096,
+        "cache_page_size": 64,
+        "default_stream": 0,
+        "forward_mode": "DECODE",
+        "fusion_enabled": true,
+        "graph_policy": "production graph split surface disables dual stream; eager uses the dual-stream max-gated schedule",
+        "limitation": "synthetic exact-shape BF16 weights; public config only; not checkpoint-backed or TP8 acceptance",
+        "lora_policy": "unsupported/fail-closed for fused wk_weights_proj",
+        "m": 32,
+        "model": "nvidia/GLM-5.2-NVFP4",
+        "model_revision": "aec724e8c7b8ee9db3b48c01c320f63f9cdaf8aa",
+        "out_cache_loc": {
+          "contiguous": true,
+          "data_ptr": 139375934449664,
+          "device": "cuda:0",
+          "dtype": "torch.int64",
+          "shape": [
+            32
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1
+          ]
+        },
+        "page_table": {
+          "contiguous": true,
+          "data_ptr": 139375934439424,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            32,
+            64
+          ],
+          "storage_offset": 0,
+          "stride": [
+            64,
+            1
+          ]
+        },
+        "positions": {
+          "contiguous": true,
+          "data_ptr": 139375934448640,
+          "device": "cuda:0",
+          "dtype": "torch.int64",
+          "shape": [
+            32
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1
+          ]
+        },
+        "prefix": "model.layers.3.self_attn.indexer",
+        "q_lora": {
+          "contiguous": true,
+          "data_ptr": 139375933784064,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            32,
+            2048
+          ],
+          "storage_offset": 0,
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "score_callable": "deep_gemm.fp8_paged_mqa_logits",
+        "topk_callable": "sgl_kernel.fast_topk_v2",
+        "topology": {
+          "cp": 1,
+          "dp": 1,
+          "ep": 1,
+          "local_contract_only": true,
+          "tp": 1
+        },
+        "wk_weight": {
+          "contiguous": true,
+          "data_ptr": 139375956328448,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            160,
+            6144
+          ],
+          "storage_offset": 0,
+          "stride": [
+            6144,
+            1
+          ]
+        },
+        "wk_weights_prefix": "model.layers.3.self_attn.indexer.wk_weights_proj",
+        "x": {
+          "contiguous": true,
+          "data_ptr": 139375933390848,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            32,
+            6144
+          ],
+          "storage_offset": 0,
+          "stride": [
+            6144,
+            1
+          ]
+        }
+      },
+      "sha256": "f3b4870ca8b2b84e0260ed90d30431d35068386d6a04fdbaf5804183daff455f",
+      "status": "PASS"
+    },
+    "m32_eager": {
+      "gates": {
+        "identity_controls_are_non_promotional": true,
+        "input_and_weight_immutability": true,
+        "strict_stock_repeat_correctness": true
+      },
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m32.stock.eager.json",
+      "region": {
+        "alt_stream": 109535220420512,
+        "cache": {
+          "contiguous": true,
+          "data_ptr": 1099736023040,
+          "device": "cuda:0",
+          "dtype": "torch.uint8",
+          "shape": [
+            2048,
+            8448
+          ],
+          "storage_offset": 0,
+          "stride": [
+            8448,
+            1
+          ]
+        },
+        "cache_history_tokens": 4096,
+        "cache_page_size": 64,
+        "default_stream": 0,
+        "forward_mode": "DECODE",
+        "fusion_enabled": true,
+        "graph_policy": "production graph split surface disables dual stream; eager uses the dual-stream max-gated schedule",
+        "limitation": "synthetic exact-shape BF16 weights; public config only; not checkpoint-backed or TP8 acceptance",
+        "lora_policy": "unsupported/fail-closed for fused wk_weights_proj",
+        "m": 32,
+        "model": "nvidia/GLM-5.2-NVFP4",
+        "model_revision": "aec724e8c7b8ee9db3b48c01c320f63f9cdaf8aa",
+        "out_cache_loc": {
+          "contiguous": true,
+          "data_ptr": 131636403382272,
+          "device": "cuda:0",
+          "dtype": "torch.int64",
+          "shape": [
+            32
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1
+          ]
+        },
+        "page_table": {
+          "contiguous": true,
+          "data_ptr": 131636403372032,
+          "device": "cuda:0",
+          "dtype": "torch.int32",
+          "shape": [
+            32,
+            64
+          ],
+          "storage_offset": 0,
+          "stride": [
+            64,
+            1
+          ]
+        },
+        "positions": {
+          "contiguous": true,
+          "data_ptr": 131636403381248,
+          "device": "cuda:0",
+          "dtype": "torch.int64",
+          "shape": [
+            32
+          ],
+          "storage_offset": 0,
+          "stride": [
+            1
+          ]
+        },
+        "prefix": "model.layers.3.self_attn.indexer",
+        "q_lora": {
+          "contiguous": true,
+          "data_ptr": 131636402716672,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            32,
+            2048
+          ],
+          "storage_offset": 0,
+          "stride": [
+            2048,
+            1
+          ]
+        },
+        "score_callable": "deep_gemm.fp8_paged_mqa_logits",
+        "topk_callable": "sgl_kernel.fast_topk_v2",
+        "topology": {
+          "cp": 1,
+          "dp": 1,
+          "ep": 1,
+          "local_contract_only": true,
+          "tp": 1
+        },
+        "wk_weight": {
+          "contiguous": true,
+          "data_ptr": 131636425261056,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            160,
+            6144
+          ],
+          "storage_offset": 0,
+          "stride": [
+            6144,
+            1
+          ]
+        },
+        "wk_weights_prefix": "model.layers.3.self_attn.indexer.wk_weights_proj",
+        "x": {
+          "contiguous": true,
+          "data_ptr": 131636402323456,
+          "device": "cuda:0",
+          "dtype": "torch.bfloat16",
+          "shape": [
+            32,
+            6144
+          ],
+          "storage_offset": 0,
+          "stride": [
+            6144,
+            1
+          ]
+        }
+      },
+      "sha256": "68d232f5a55a571d79358af43ddbcb95bd4a386e477fbc899939443d4d2db347",
+      "status": "PASS"
+    }
+  },
+  "model": {
+    "checkpoint_backed": false,
+    "checkpoint_files": [],
+    "config": {
+      "path": "/home/qinhaiyan/.cache/huggingface/hub/models--nvidia--GLM-5.2-NVFP4/blobs/b63d4c44cdd013e928cbc37a755633e8c001626f",
+      "rope_theta": 8000000,
+      "sha256": "d3783a603e5aa9cb58eff7a5d8ac9c42d83156b229efe185c72e9e2dc8444923",
+      "values": {
+        "architectures": [
+          "GlmMoeDsaForCausalLM"
+        ],
+        "dtype": "bfloat16",
+        "hidden_size": 6144,
+        "index_head_dim": 128,
+        "index_n_heads": 32,
+        "index_topk": 2048,
+        "indexer_rope_interleave": true,
+        "max_position_embeddings": 1048576,
+        "model_type": "glm_moe_dsa",
+        "q_lora_rank": 2048,
+        "qk_rope_head_dim": 64
+      }
+    },
+    "id": "nvidia/GLM-5.2-NVFP4",
+    "revision": "aec724e8c7b8ee9db3b48c01c320f63f9cdaf8aa"
+  },
+  "reached_contract": {
+    "architecture": "GlmMoeDsaForCausalLM -> DeepseekV2 attention -> Indexer",
+    "buckets": [
+      16,
+      32
+    ],
+    "cache": {
+      "head_dim": 128,
+      "local_contract_page_size": 64,
+      "scale_bytes_per_token": 4,
+      "store_check": "byte exact"
+    },
+    "dtype": "torch.bfloat16",
+    "external_target_topology": {
+      "cp": 1,
+      "dp": 8,
+      "ep": 8,
+      "tp": 8
+    },
+    "forward_mode": "DECODE",
+    "layer_prefix": "model.layers.3.self_attn.indexer",
+    "loaded_parameter": "model.layers.3.self_attn.indexer.wk_weights_proj.weight",
+    "loaded_weight_identity": "source-proven fused checkpoint mapping only; exact tensor hash unavailable because checkpoint shards are absent",
+    "local_topology": {
+      "cp": 1,
+      "dp": 1,
+      "ep": 1,
+      "tp": 1
+    },
+    "lora": "fused wk_weights_proj has no supported weights_proj LoRA surface; candidate metadata with bias/LoRA fails closed",
+    "row_semantics": {
+      "head_gate": [
+        128,
+        160
+      ],
+      "key": [
+        0,
+        128
+      ]
+    },
+    "shape": [
+      160,
+      6144
+    ],
+    "stream_policy": {
+      "eager": "dual-stream max-gated schedule with explicit waits",
+      "piecewise_or_breakable_graph_split": "single-stream split surface, enable_dual_stream=False"
+    }
+  },
+  "repositories": {
+    "kernel_harness": {
+      "head": "070ad056bf00fcdeaa95d71d4a0a43458894d799",
+      "status": [
+        "M serving_native/runner.py",
+        " M serving_native/selftest.py",
+        " M serving_native/workloads.py",
+        "?? profile/indexer-wk-weights-decode-one-sm-20260730/",
+        "?? serving_native/task11_region.py"
+      ]
+    },
+    "sglang": {
+      "clean": true,
+      "head": "c7565dba14221c900df749af18a74052aee91158",
+      "status": []
+    }
+  },
+  "schema": "glm52-task11-production-reachability-v1",
+  "source_files": {
+    "attention": {
+      "line_count": 3010,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/models/deepseek_v2.py",
+      "sha256": "8dadca3706f1bff2149bbd5701bc034dd4d33884d61752c62571f6a6c2a81d0b"
+    },
+    "glm_model": {
+      "line_count": 1539,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/models/glm4_moe.py",
+      "sha256": "2c19a1ba456edd5635df6d39c970fd51935d907599f3527d05a8bfa89e9db69f"
+    },
+    "indexer": {
+      "line_count": 2528,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py",
+      "sha256": "2399c19c2ecce0c16e33fdc75eccb49383ea1fdba84da1458e191dd39173b730"
+    },
+    "weight_loader": {
+      "line_count": 798,
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/models/deepseek_common/deepseek_weight_loader.py",
+      "sha256": "f93da8b322813ce47b3cabdb4edf7de6f05f02b6cfc93ae6a66485d07bbfeb2c"
+    }
+  },
+  "source_markers": {
+    "architecture": {
+      "matches": [
+        {
+          "line": 1466,
+          "text": "class GlmMoeDsaForCausalLM(DeepseekV2ForCausalLM):"
+        }
+      ],
+      "needle": "class GlmMoeDsaForCausalLM(",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/models/glm4_moe.py"
+    },
+    "bf16_parameter": {
+      "matches": [
+        {
+          "line": 427,
+          "text": "params_dtype=torch.bfloat16,"
+        },
+        {
+          "line": 442,
+          "text": "params_dtype=torch.bfloat16,"
+        }
+      ],
+      "needle": "params_dtype=torch.bfloat16",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py"
+    },
+    "dual_stream_wait": {
+      "matches": [
+        {
+          "line": 573,
+          "text": "self.alt_stream.wait_stream(current_stream)"
+        },
+        {
+          "line": 622,
+          "text": "self.alt_stream.wait_stream(current_stream)"
+        },
+        {
+          "line": 635,
+          "text": "self.alt_stream.wait_stream(current_stream)"
+        },
+        {
+          "line": 782,
+          "text": "self.alt_stream.wait_stream(current_stream)"
+        },
+        {
+          "line": 795,
+          "text": "self.alt_stream.wait_stream(current_stream)"
+        },
+        {
+          "line": 1854,
+          "text": "self.alt_stream.wait_stream(current_stream)"
+        },
+        {
+          "line": 1883,
+          "text": "self.alt_stream.wait_stream(current_stream)"
+        }
+      ],
+      "needle": "self.alt_stream.wait_stream(current_stream)",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py"
+    },
+    "fused_k_store": {
+      "matches": [
+        {
+          "line": 758,
+          "text": "self._fused_k_prepare_and_store("
+        },
+        {
+          "line": 804,
+          "text": "self._fused_k_prepare_and_store("
+        },
+        {
+          "line": 1353,
+          "text": "self._fused_k_prepare_and_store("
+        }
+      ],
+      "needle": "self._fused_k_prepare_and_store(",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py"
+    },
+    "fused_linear": {
+      "matches": [
+        {
+          "line": 423,
+          "text": "self.wk_weights_proj = ReplicatedLinear("
+        }
+      ],
+      "needle": "self.wk_weights_proj = ReplicatedLinear(",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py"
+    },
+    "fused_loader": {
+      "matches": [
+        {
+          "line": 79,
+          "text": "def _load_fused_indexer_wk("
+        }
+      ],
+      "needle": "def _load_fused_indexer_wk(",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/models/deepseek_common/deepseek_weight_loader.py"
+    },
+    "fused_loader_target": {
+      "matches": [
+        {
+          "line": 94,
+          "text": "fused_name = name.rsplit(\".indexer.\", 1)[0] + \".indexer.wk_weights_proj.weight\""
+        }
+      ],
+      "needle": "\".indexer.wk_weights_proj.weight\"",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/models/deepseek_common/deepseek_weight_loader.py"
+    },
+    "fused_q_gate": {
+      "matches": [
+        {
+          "line": 769,
+          "text": "return fused_q_indexer_rope_first_quant("
+        },
+        {
+          "line": 796,
+          "text": "q_fp8, weights = fused_q_indexer_rope_first_quant("
+        }
+      ],
+      "needle": "fused_q_indexer_rope_first_quant(",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py"
+    },
+    "gate_rows_loaded_last": {
+      "matches": [
+        {
+          "line": 101,
+          "text": "fused_param.data[-w.shape[0] :].copy_(w)"
+        }
+      ],
+      "needle": "fused_param.data[-w.shape[0] :].copy_(w)",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/models/deepseek_common/deepseek_weight_loader.py"
+    },
+    "graph_lora_error": {
+      "matches": [
+        {
+          "line": 133,
+          "text": "GRAPH_WEIGHTS_PROJ_LORA_ERROR = ("
+        },
+        {
+          "line": 1823,
+          "text": "raise RuntimeError(GRAPH_WEIGHTS_PROJ_LORA_ERROR)"
+        },
+        {
+          "line": 1960,
+          "text": "raise RuntimeError(GRAPH_WEIGHTS_PROJ_LORA_ERROR)"
+        }
+      ],
+      "needle": "GRAPH_WEIGHTS_PROJ_LORA_ERROR",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py"
+    },
+    "graph_split_single_stream": {
+      "matches": [
+        {
+          "line": 2448,
+          "text": "enable_dual_stream=False,"
+        },
+        {
+          "line": 2468,
+          "text": "enable_dual_stream=False,"
+        },
+        {
+          "line": 2485,
+          "text": "enable_dual_stream=False,"
+        }
+      ],
+      "needle": "enable_dual_stream=False",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py"
+    },
+    "indexer_instantiation": {
+      "matches": [
+        {
+          "line": 1652,
+          "text": "self.indexer = Indexer("
+        }
+      ],
+      "needle": "self.indexer = Indexer(",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/models/deepseek_v2.py"
+    },
+    "interleaved_rope_selection": {
+      "matches": [
+        {
+          "line": 1651,
+          "text": "is_neox_style = not getattr(config, \"indexer_rope_interleave\", False)"
+        }
+      ],
+      "needle": "getattr(config, \"indexer_rope_interleave\", False)",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/models/deepseek_v2.py"
+    },
+    "key_rows_loaded_first": {
+      "matches": [
+        {
+          "line": 108,
+          "text": "fused_param.data[: w.shape[0]].copy_(w)"
+        }
+      ],
+      "needle": "fused_param.data[: w.shape[0]].copy_(w)",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/models/deepseek_common/deepseek_weight_loader.py"
+    },
+    "projection": {
+      "matches": [
+        {
+          "line": 545,
+          "text": "kw, _ = self.wk_weights_proj(x)"
+        },
+        {
+          "line": 753,
+          "text": "kw, _ = self.wk_weights_proj(x)"
+        },
+        {
+          "line": 788,
+          "text": "kw, _ = self.wk_weights_proj(x)"
+        }
+      ],
+      "needle": "kw, _ = self.wk_weights_proj(x)",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py"
+    },
+    "score": {
+      "matches": [
+        {
+          "line": 1014,
+          "text": "deep_gemm.fp8_paged_mqa_logits,"
+        },
+        {
+          "line": 1028,
+          "text": "deep_gemm.fp8_paged_mqa_logits,"
+        }
+      ],
+      "needle": "deep_gemm.fp8_paged_mqa_logits",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py"
+    },
+    "split": {
+      "matches": [
+        {
+          "line": 754,
+          "text": "key, weights_raw = kw.split([self.head_dim, self.n_heads], dim=-1)"
+        },
+        {
+          "line": 789,
+          "text": "key, weights_raw = kw.split([self.head_dim, self.n_heads], dim=-1)"
+        }
+      ],
+      "needle": "key, weights_raw = kw.split([self.head_dim, self.n_heads]",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py"
+    },
+    "topk": {
+      "matches": [
+        {
+          "line": 1041,
+          "text": "topk_result = metadata.topk_transform(logits, self.index_topk)"
+        },
+        {
+          "line": 1230,
+          "text": "raw_topk_result = metadata.topk_transform(logits, self.index_topk, ks=ks)"
+        },
+        {
+          "line": 1298,
+          "text": "raw_topk_chunk = metadata.topk_transform("
+        },
+        {
+          "line": 1387,
+          "text": "raw_topk_result = metadata.topk_transform(dummy_logits, self.index_topk)"
+        },
+        {
+          "line": 1490,
+          "text": "topk_result = metadata.topk_transform("
+        },
+        {
+          "line": 1540,
+          "text": "topk_result = metadata.topk_transform("
+        }
+      ],
+      "needle": "metadata.topk_transform(",
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py"
+    }
+  },
+  "status": "PASS"
+}

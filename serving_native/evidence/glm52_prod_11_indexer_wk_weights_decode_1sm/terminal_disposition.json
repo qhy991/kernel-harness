@@ -1,0 +1,65 @@
+{
+  "buckets": {
+    "m16": {
+      "b2_eligible": false,
+      "exact_projection": false,
+      "production_eligible": false,
+      "promotion_series_eligible": false,
+      "reasons": [
+        "random, ramp, first/last-row, K-only, and gate-only exact BF16 cases fail",
+        "diagnostic candidate device-kernel duration is longer than the combined stock projection-kernel duration",
+        "B2 requires a correct B1 collective"
+      ],
+      "topology_one_sm": true
+    },
+    "m32": {
+      "b2_eligible": false,
+      "exact_projection": false,
+      "production_eligible": false,
+      "promotion_series_eligible": false,
+      "reasons": [
+        "random, ramp, first/last-row, K-only, and gate-only exact BF16 cases fail",
+        "diagnostic candidate device-kernel duration is longer than the combined stock projection-kernel duration",
+        "B2 requires a correct B1 collective"
+      ],
+      "topology_one_sm": true
+    }
+  },
+  "candidate_binary_sha256": {
+    "m16_cubin": "dac5cb8d779e65c4a80293fd2b376bb1c3523773d5b5608d2229419e75ccb4d1",
+    "m16_shared_object": "d4155c539bce360c599e1f3145e807762191e17dd8ea801072d08c68aa996753",
+    "m32_cubin": "0026a0434161bac9a044a5ba39b7916940295ef6b148c06a1d0b20fb9a3fb381",
+    "m32_shared_object": "ec84d56d4d47a4155f1cf22c17d3ae3d48012070d0f5634ada5495111b0faeb5"
+  },
+  "candidate_sha256": "182bfb38e643c412c3b191d5198ae50ad4ce336886f36b93866fc708bcc91ac3",
+  "disposition": "no-replacement",
+  "evidence": {
+    "candidate_correctness_m16": "../../../profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/m16.exact_probe.json",
+    "candidate_correctness_m32": "../../../profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/m32.exact_probe.json",
+    "candidate_topology": "../../../profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/topology_audit.json",
+    "identity_controls": "../../../profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/identity_four_estimator_audit.json",
+    "production_reachability": "../../../profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/production_reachability.json",
+    "stock_binary": "../../../profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/stock_binary_audit.json",
+    "stock_regions": "../../../profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m{16,32}.stock.{eager,cuda_graph}.json"
+  },
+  "external_acceptance_eligible": false,
+  "kernel_harness_base": "070ad056bf00fcdeaa95d71d4a0a43458894d799",
+  "material_candidate_binary_count": 2,
+  "production_default_enabled": false,
+  "production_integration_present": false,
+  "schema": "glm52-task11-terminal-disposition-v1",
+  "sglang_base_and_head": "c7565dba14221c900df749af18a74052aee91158",
+  "stock_retained_for": [
+    "M16",
+    "M32",
+    "eager",
+    "CUDA Graph",
+    "all other M values",
+    "C4Indexer",
+    "attention projections",
+    "FP8 and FP4 paths",
+    "prefill",
+    "bias and LoRA",
+    "unsupported modes and topologies"
+  ]
+}

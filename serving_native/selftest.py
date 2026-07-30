@@ -32,6 +32,7 @@ def main() -> int:
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
     assert "indexer_wk_weights_decode_m16" in names
+    assert "indexer_wk_weights_decode_m32" in names
     assert "dsa_trtllm_decode_m32" in names
     assert "moe_w13_grouped_decode_m16" in names
     assert "moe_w2_grouped_decode_m32" in names
@@ -72,7 +73,15 @@ def main() -> int:
         "linear_attn_o_decode_m32",
         "linear_indexer_wq_b_decode_m16",
         "linear_indexer_wq_b_decode_m32",
+        "indexer_wk_weights_decode_m16",
+        "indexer_wk_weights_decode_m32",
     }
+    for m in decode_ms:
+        wk = WORKLOADS[f"indexer_wk_weights_decode_m{m}"]
+        assert wk.family == "bf16_linear"
+        assert wk.params == {"m": m, "n": 160, "k": 6144}
+        assert "UnquantizedLinearMethod.apply" in wk.source_symbol
+        assert "C4Indexer" not in wk.source_symbol
     assert {
         workload.params["batch"]
         for workload in WORKLOADS.values()
@@ -102,6 +111,24 @@ def main() -> int:
         "python/sglang/srt/layers/attention/dsa/dsa_indexer.py": (
             "self.wq_b = ReplicatedLinear",
             "self.wk_weights_proj = ReplicatedLinear",
+            "kw, _ = self.wk_weights_proj(x)",
+            "key, weights_raw = kw.split([self.head_dim, self.n_heads]",
+            "self.alt_stream.wait_stream(current_stream)",
+            "enable_dual_stream=False",
+            "GRAPH_WEIGHTS_PROJ_LORA_ERROR",
+        ),
+        "python/sglang/srt/models/deepseek_v2.py": (
+            "self.indexer = Indexer(",
+            'getattr(config, "indexer_rope_interleave", False)',
+        ),
+        "python/sglang/srt/models/glm4_moe.py": (
+            "class GlmMoeDsaForCausalLM(",
+        ),
+        "python/sglang/srt/models/deepseek_common/deepseek_weight_loader.py": (
+            "def _load_fused_indexer_wk(",
+            '".indexer.wk_weights_proj.weight"',
+            "fused_param.data[-w.shape[0] :].copy_(w)",
+            "fused_param.data[: w.shape[0]].copy_(w)",
         ),
         "python/sglang/srt/layers/attention/dsa_backend.py": (
             "trtllm_batch_decode_with_kv_cache_mla",

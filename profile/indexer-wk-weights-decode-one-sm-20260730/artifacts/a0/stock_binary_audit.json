@@ -1,0 +1,1026 @@
+{
+  "buckets": {
+    "m16": {
+      "artifacts": {
+        "launch_manifest": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m16.stock_leaf.launch.json",
+          "sha256": "81a7365f6683e3904ae3101cb08d381fee839ddace260e531a53f3111bb7ffbe",
+          "size_bytes": 3113
+        },
+        "ncu_report": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m16.stock_leaf.ncu-rep",
+          "sha256": "288993231ed277768e140be7cae84956678a6169ab91f180c40a5216f7ababc6",
+          "size_bytes": 8101410
+        },
+        "ptx_diagnostic": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m16.stock_leaf.ptx.csv",
+          "sha256": "8bfc5d0502391b44e0437899c3004acc3bf132937e1c896a8ac382c1d66ea9fa",
+          "size_bytes": 508
+        },
+        "raw_resources": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m16.stock_leaf.raw.csv",
+          "sha256": "f88e25a79217f402263200534261f62706cf14007b637dca764fc877c0550db4",
+          "size_bytes": 24853
+        },
+        "sass": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m16.stock_leaf.sass.csv",
+          "sha256": "b92f8162a5d87e0549916159c88937b3a43afbfa84c7a26a61e5d2e205d496c9",
+          "size_bytes": 468172
+        }
+      },
+      "launch_count": 2,
+      "ptx": {
+        "available": false,
+        "diagnostic": "==WARNING== PTX source is not available for nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN.\n==WARNING== PTX source is not available for void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16, 0, float, __nv_bfloat16, __nv_bfloat16, 1, 0, 0, 0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *).",
+        "disposition": "closed-source cuBLASLt PTX is unavailable; compiler intent cannot be inspected, so promotion decisions use executed SASS and measured containing-region latency only"
+      },
+      "resources": [
+        {
+          "allocated_registers_per_thread": 256,
+          "barriers": 2,
+          "block": "(256, 1, 1)",
+          "cluster": [
+            4,
+            1,
+            1
+          ],
+          "cluster_size": 4,
+          "dynamic_shared_memory_kbytes": 205.184,
+          "grid": "(40, 1, 1)",
+          "kernel": "nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN",
+          "local_l2_sectors": 0,
+          "ncu_replay_duration_us": 10.304,
+          "registers_per_thread": 255,
+          "shared_memory_kbytes": 206.208,
+          "spill_instructions": 0,
+          "spill_local_read_bytes": 0,
+          "spill_local_write_bytes": 0,
+          "stack_size_bytes": 1024,
+          "static_shared_memory_bytes": 0,
+          "stream": 17,
+          "uses_blocks_as_clusters": false
+        },
+        {
+          "allocated_registers_per_thread": 32,
+          "barriers": 0,
+          "block": "(32, 16, 1)",
+          "cluster": [
+            0,
+            0,
+            0
+          ],
+          "cluster_size": 0,
+          "dynamic_shared_memory_kbytes": 0.0,
+          "grid": "(5, 1, 1)",
+          "kernel": "void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16, 0, float, __nv_bfloat16, __nv_bfloat16, 1, 0, 0, 0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)",
+          "local_l2_sectors": 0,
+          "ncu_replay_duration_us": 7.872,
+          "registers_per_thread": 32,
+          "shared_memory_kbytes": 1.024,
+          "spill_instructions": 0,
+          "spill_local_read_bytes": 0,
+          "spill_local_write_bytes": 0,
+          "stack_size_bytes": 1024,
+          "static_shared_memory_bytes": 0,
+          "stream": 17,
+          "uses_blocks_as_clusters": false
+        }
+      ],
+      "sass": {
+        "instruction_rows": 46941,
+        "local_load_store_rows": 0,
+        "mma_cta_group_disposition": "NCU's imported cuBLASLt SASS renders BF16 MMA as UTCHMMA without a 1CTA/2CTA suffix; no CTA-group inference is made",
+        "tmem_operand_rows": 10,
+        "utchmma": 8,
+        "utcqmma_2cta": 0,
+        "utma_load": 4,
+        "utma_store": 2
+      },
+      "status": "PASS"
+    },
+    "m32": {
+      "artifacts": {
+        "launch_manifest": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m32.stock_leaf.launch.json",
+          "sha256": "146b4b876c043f28c25f4be8e9188cfe74462b683552bf082c2c0c5f30331005",
+          "size_bytes": 3113
+        },
+        "ncu_report": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m32.stock_leaf.ncu-rep",
+          "sha256": "9dbcaf2888c728e9cd443332ae98c4b148bbd589ab54425e6a1d97227b1efef3",
+          "size_bytes": 8106003
+        },
+        "ptx_diagnostic": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m32.stock_leaf.ptx.csv",
+          "sha256": "8bfc5d0502391b44e0437899c3004acc3bf132937e1c896a8ac382c1d66ea9fa",
+          "size_bytes": 508
+        },
+        "raw_resources": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m32.stock_leaf.raw.csv",
+          "sha256": "fb35663de615e1e5b83e12668412517df8af2f732a1813c84d2ca1fa55db8857",
+          "size_bytes": 24863
+        },
+        "sass": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/m32.stock_leaf.sass.csv",
+          "sha256": "da7e981b0a54b42422893c24b19d51f4a61c087b844b90e1cc8b1ba4f5808db2",
+          "size_bytes": 468283
+        }
+      },
+      "launch_count": 2,
+      "ptx": {
+        "available": false,
+        "diagnostic": "==WARNING== PTX source is not available for nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN.\n==WARNING== PTX source is not available for void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16, 0, float, __nv_bfloat16, __nv_bfloat16, 1, 0, 0, 0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *).",
+        "disposition": "closed-source cuBLASLt PTX is unavailable; compiler intent cannot be inspected, so promotion decisions use executed SASS and measured containing-region latency only"
+      },
+      "resources": [
+        {
+          "allocated_registers_per_thread": 256,
+          "barriers": 2,
+          "block": "(256, 1, 1)",
+          "cluster": [
+            4,
+            1,
+            1
+          ],
+          "cluster_size": 4,
+          "dynamic_shared_memory_kbytes": 205.184,
+          "grid": "(40, 1, 1)",
+          "kernel": "nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN",
+          "local_l2_sectors": 0,
+          "ncu_replay_duration_us": 10.24,
+          "registers_per_thread": 255,
+          "shared_memory_kbytes": 206.208,
+          "spill_instructions": 0,
+          "spill_local_read_bytes": 0,
+          "spill_local_write_bytes": 0,
+          "stack_size_bytes": 1024,
+          "static_shared_memory_bytes": 0,
+          "stream": 17,
+          "uses_blocks_as_clusters": false
+        },
+        {
+          "allocated_registers_per_thread": 32,
+          "barriers": 0,
+          "block": "(32, 16, 1)",
+          "cluster": [
+            0,
+            0,
+            0
+          ],
+          "cluster_size": 0,
+          "dynamic_shared_memory_kbytes": 0.0,
+          "grid": "(5, 2, 1)",
+          "kernel": "void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16, 0, float, __nv_bfloat16, __nv_bfloat16, 1, 0, 0, 0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)",
+          "local_l2_sectors": 0,
+          "ncu_replay_duration_us": 7.808,
+          "registers_per_thread": 32,
+          "shared_memory_kbytes": 1.024,
+          "spill_instructions": 0,
+          "spill_local_read_bytes": 0,
+          "spill_local_write_bytes": 0,
+          "stack_size_bytes": 1024,
+          "static_shared_memory_bytes": 0,
+          "stream": 17,
+          "uses_blocks_as_clusters": false
+        }
+      ],
+      "sass": {
+        "instruction_rows": 46941,
+        "local_load_store_rows": 0,
+        "mma_cta_group_disposition": "NCU's imported cuBLASLt SASS renders BF16 MMA as UTCHMMA without a 1CTA/2CTA suffix; no CTA-group inference is made",
+        "tmem_operand_rows": 10,
+        "utchmma": 8,
+        "utcqmma_2cta": 0,
+        "utma_load": 4,
+        "utma_store": 2
+      },
+      "status": "PASS"
+    }
+  },
+  "interpretation": {
+    "ptx": "compiler intent unavailable for closed-source cuBLASLt",
+    "sass": "executed truth captured from each exact NCU report",
+    "stock_topology": "direct NCU launch attributes show a 4x1x1 cluster for the GEMM; this is not inferred from the tactic name",
+    "timing": "NCU replay durations are profiler diagnostics, not fair latency; the paired identity files retain fair raw samples"
+  },
+  "schema": "glm52-task11-stock-binary-audit-v1",
+  "status": "PASS",
+  "stream_placement": {
+    "eager_dual_stream_manifest": true,
+    "eager_dual_stream_observed_in_nsys": true,
+    "eager_ranges_complete": true,
+    "graph_single_stream": true,
+    "manifest": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/task11_stock_regions.manifest.json",
+      "sha256": "9516b5bf89772cea3d58c022a431fc07542a6442a00e34d2aabf3f7f8ff27988",
+      "size_bytes": 29964
+    },
+    "nsys_report": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/task11_stock_regions.nsys-rep",
+      "sha256": "cfc777b28a481c5982404511081e01dc10ae575724537d0b3724605e902aec74",
+      "size_bytes": 1975949
+    },
+    "nsys_sqlite": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/11-indexer-wk-weights-decode/kernel-harness/profile/indexer-wk-weights-decode-one-sm-20260730/artifacts/a0/task11_stock_regions.sqlite",
+      "sha256": "cbd98de8942469b89c7a7faa73b599c75f431664bc628c98d517d4d115afdb17",
+      "size_bytes": 6434816
+    },
+    "ranges": {
+      "task11/M16/eager/k_store_gates": {
+        "matched_gpu_ops": 4,
+        "operations": [
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 3776,
+            "grid": [
+              40,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN",
+            "registers_per_thread": 255,
+            "start_ns": 11339052558,
+            "stream": 17
+          },
+          {
+            "block": [
+              32,
+              16,
+              1
+            ],
+            "duration_ns": 2272,
+            "grid": [
+              5,
+              1,
+              1
+            ],
+            "name": "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, __nv_bfloat16, float, __nv_bfloat16, (bool)0, float, __nv_bfloat16, __nv_bfloat16, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)",
+            "registers_per_thread": 32,
+            "start_ns": 11339059950,
+            "stream": 17
+          },
+          {
+            "block": [
+              128,
+              1,
+              1
+            ],
+            "duration_ns": 2016,
+            "grid": [
+              4,
+              1,
+              1
+            ],
+            "name": "void <unnamed>::fused_k_indexer_norm_rope_store<__nv_bfloat16, long, (bool)1, (int)6>(<unnamed>::FusedKIndexerNormRopeStoreParams)",
+            "registers_per_thread": 28,
+            "start_ns": 11339086350,
+            "stream": 17
+          },
+          {
+            "block": [
+              128,
+              1,
+              1
+            ],
+            "duration_ns": 1824,
+            "grid": [
+              128,
+              1,
+              1
+            ],
+            "name": "void <unnamed>::fused_q_indexer_rope_hadamard_quant<__nv_bfloat16, long, (bool)1, (bool)1, (bool)0>(<unnamed>::FusedQIndexerRopeHadamardQuantParams)",
+            "registers_per_thread": 20,
+            "start_ns": 11339111246,
+            "stream": 17
+          }
+        ],
+        "projected_duration_ns": 60512,
+        "projected_start_ns": 11339052558,
+        "reported_gpu_ops": 4,
+        "streams": [
+          17
+        ]
+      },
+      "task11/M16/eager/prepare": {
+        "matched_gpu_ops": 5,
+        "operations": [
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 4576,
+            "grid": [
+              128,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_64x8_64x16_2x2_h_bz_TNT",
+            "registers_per_thread": 255,
+            "start_ns": 11343044774,
+            "stream": 13
+          },
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 3776,
+            "grid": [
+              40,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN",
+            "registers_per_thread": 255,
+            "start_ns": 11343074854,
+            "stream": 17
+          },
+          {
+            "block": [
+              32,
+              16,
+              1
+            ],
+            "duration_ns": 2272,
+            "grid": [
+              5,
+              1,
+              1
+            ],
+            "name": "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, __nv_bfloat16, float, __nv_bfloat16, (bool)0, float, __nv_bfloat16, __nv_bfloat16, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)",
+            "registers_per_thread": 32,
+            "start_ns": 11343081030,
+            "stream": 17
+          },
+          {
+            "block": [
+              128,
+              1,
+              1
+            ],
+            "duration_ns": 1888,
+            "grid": [
+              128,
+              1,
+              1
+            ],
+            "name": "void <unnamed>::fused_q_indexer_rope_hadamard_quant<__nv_bfloat16, long, (bool)1, (bool)1, (bool)0>(<unnamed>::FusedQIndexerRopeHadamardQuantParams)",
+            "registers_per_thread": 20,
+            "start_ns": 11343132646,
+            "stream": 17
+          },
+          {
+            "block": [
+              128,
+              1,
+              1
+            ],
+            "duration_ns": 2048,
+            "grid": [
+              4,
+              1,
+              1
+            ],
+            "name": "void <unnamed>::fused_k_indexer_norm_rope_store<__nv_bfloat16, long, (bool)1, (int)6>(<unnamed>::FusedKIndexerNormRopeStoreParams)",
+            "registers_per_thread": 28,
+            "start_ns": 11343159398,
+            "stream": 13
+          }
+        ],
+        "projected_duration_ns": 116672,
+        "projected_start_ns": 11343044774,
+        "reported_gpu_ops": 5,
+        "streams": [
+          13,
+          17
+        ]
+      },
+      "task11/M16/eager/projection": {
+        "matched_gpu_ops": 2,
+        "operations": [
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 3776,
+            "grid": [
+              40,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN",
+            "registers_per_thread": 255,
+            "start_ns": 11323426510,
+            "stream": 17
+          },
+          {
+            "block": [
+              32,
+              16,
+              1
+            ],
+            "duration_ns": 2272,
+            "grid": [
+              5,
+              1,
+              1
+            ],
+            "name": "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, __nv_bfloat16, float, __nv_bfloat16, (bool)0, float, __nv_bfloat16, __nv_bfloat16, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)",
+            "registers_per_thread": 32,
+            "start_ns": 11323459182,
+            "stream": 17
+          }
+        ],
+        "projected_duration_ns": 34944,
+        "projected_start_ns": 11323426510,
+        "reported_gpu_ops": 2,
+        "streams": [
+          17
+        ]
+      },
+      "task11/M16/eager/projection_split": {
+        "matched_gpu_ops": 2,
+        "operations": [
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 3744,
+            "grid": [
+              40,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN",
+            "registers_per_thread": 255,
+            "start_ns": 11326941991,
+            "stream": 17
+          },
+          {
+            "block": [
+              32,
+              16,
+              1
+            ],
+            "duration_ns": 2304,
+            "grid": [
+              5,
+              1,
+              1
+            ],
+            "name": "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, __nv_bfloat16, float, __nv_bfloat16, (bool)0, float, __nv_bfloat16, __nv_bfloat16, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)",
+            "registers_per_thread": 32,
+            "start_ns": 11326948327,
+            "stream": 17
+          }
+        ],
+        "projected_duration_ns": 8640,
+        "projected_start_ns": 11326941991,
+        "reported_gpu_ops": 2,
+        "streams": [
+          17
+        ]
+      },
+      "task11/M16/eager/score_topk": {
+        "matched_gpu_ops": 7,
+        "operations": [
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 4608,
+            "grid": [
+              128,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_64x8_64x16_2x2_h_bz_TNT",
+            "registers_per_thread": 255,
+            "start_ns": 11351810068,
+            "stream": 13
+          },
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 3808,
+            "grid": [
+              40,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN",
+            "registers_per_thread": 255,
+            "start_ns": 11351851028,
+            "stream": 17
+          },
+          {
+            "block": [
+              32,
+              16,
+              1
+            ],
+            "duration_ns": 2304,
+            "grid": [
+              5,
+              1,
+              1
+            ],
+            "name": "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, __nv_bfloat16, float, __nv_bfloat16, (bool)0, float, __nv_bfloat16, __nv_bfloat16, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)",
+            "registers_per_thread": 32,
+            "start_ns": 11351862420,
+            "stream": 17
+          },
+          {
+            "block": [
+              128,
+              1,
+              1
+            ],
+            "duration_ns": 2016,
+            "grid": [
+              128,
+              1,
+              1
+            ],
+            "name": "void <unnamed>::fused_q_indexer_rope_hadamard_quant<__nv_bfloat16, long, (bool)1, (bool)1, (bool)0>(<unnamed>::FusedQIndexerRopeHadamardQuantParams)",
+            "registers_per_thread": 20,
+            "start_ns": 11351948500,
+            "stream": 17
+          },
+          {
+            "block": [
+              128,
+              1,
+              1
+            ],
+            "duration_ns": 1952,
+            "grid": [
+              4,
+              1,
+              1
+            ],
+            "name": "void <unnamed>::fused_k_indexer_norm_rope_store<__nv_bfloat16, long, (bool)1, (int)6>(<unnamed>::FusedKIndexerNormRopeStoreParams)",
+            "registers_per_thread": 28,
+            "start_ns": 11351986900,
+            "stream": 13
+          },
+          {
+            "block": [
+              384,
+              1,
+              1
+            ],
+            "duration_ns": 4384,
+            "grid": [
+              148,
+              1,
+              1
+            ],
+            "name": "void deep_gemm::sm100_paged_mqa_logits<(bool)0, (unsigned int)1, (unsigned int)32, (unsigned int)128, (unsigned int)64, (bool)1, (bool)0, (unsigned int)3, (unsigned int)5, (unsigned int)256, (unsigned int)16, (unsigned int)128, (unsigned int)256, float, float, (unsigned int)2>(unsigned int, unsigned int, unsigned int, const unsigned int *, T14 *, const unsigned int *, const unsigned int *, const unsigned int *, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+            "registers_per_thread": 168,
+            "start_ns": 11352085939,
+            "stream": 17
+          },
+          {
+            "block": [
+              1024,
+              1,
+              1
+            ],
+            "duration_ns": 7488,
+            "grid": [
+              16,
+              1,
+              1
+            ],
+            "name": "<unnamed>::topk_kernel(<unnamed>::FastTopKParams)",
+            "registers_per_thread": 30,
+            "start_ns": 11352121139,
+            "stream": 17
+          }
+        ],
+        "projected_duration_ns": 318559,
+        "projected_start_ns": 11351810068,
+        "reported_gpu_ops": 7,
+        "streams": [
+          13,
+          17
+        ]
+      },
+      "task11/M32/eager/k_store_gates": {
+        "matched_gpu_ops": 4,
+        "operations": [
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 3744,
+            "grid": [
+              40,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN",
+            "registers_per_thread": 255,
+            "start_ns": 11371003373,
+            "stream": 45
+          },
+          {
+            "block": [
+              32,
+              16,
+              1
+            ],
+            "duration_ns": 2304,
+            "grid": [
+              5,
+              2,
+              1
+            ],
+            "name": "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, __nv_bfloat16, float, __nv_bfloat16, (bool)0, float, __nv_bfloat16, __nv_bfloat16, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)",
+            "registers_per_thread": 32,
+            "start_ns": 11371008749,
+            "stream": 45
+          },
+          {
+            "block": [
+              128,
+              1,
+              1
+            ],
+            "duration_ns": 2016,
+            "grid": [
+              8,
+              1,
+              1
+            ],
+            "name": "void <unnamed>::fused_k_indexer_norm_rope_store<__nv_bfloat16, long, (bool)1, (int)6>(<unnamed>::FusedKIndexerNormRopeStoreParams)",
+            "registers_per_thread": 28,
+            "start_ns": 11371031245,
+            "stream": 45
+          },
+          {
+            "block": [
+              128,
+              1,
+              1
+            ],
+            "duration_ns": 1856,
+            "grid": [
+              256,
+              1,
+              1
+            ],
+            "name": "void <unnamed>::fused_q_indexer_rope_hadamard_quant<__nv_bfloat16, long, (bool)1, (bool)1, (bool)0>(<unnamed>::FusedQIndexerRopeHadamardQuantParams)",
+            "registers_per_thread": 20,
+            "start_ns": 11371055117,
+            "stream": 45
+          }
+        ],
+        "projected_duration_ns": 53600,
+        "projected_start_ns": 11371003373,
+        "reported_gpu_ops": 4,
+        "streams": [
+          45
+        ]
+      },
+      "task11/M32/eager/prepare": {
+        "matched_gpu_ops": 5,
+        "operations": [
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 4672,
+            "grid": [
+              128,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_64x16_64x16_2x2_2cta_h_bz_TNT",
+            "registers_per_thread": 255,
+            "start_ns": 11374588517,
+            "stream": 41
+          },
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 3776,
+            "grid": [
+              40,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN",
+            "registers_per_thread": 255,
+            "start_ns": 11374622565,
+            "stream": 45
+          },
+          {
+            "block": [
+              32,
+              16,
+              1
+            ],
+            "duration_ns": 2304,
+            "grid": [
+              5,
+              2,
+              1
+            ],
+            "name": "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, __nv_bfloat16, float, __nv_bfloat16, (bool)0, float, __nv_bfloat16, __nv_bfloat16, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)",
+            "registers_per_thread": 32,
+            "start_ns": 11374629189,
+            "stream": 45
+          },
+          {
+            "block": [
+              128,
+              1,
+              1
+            ],
+            "duration_ns": 1920,
+            "grid": [
+              256,
+              1,
+              1
+            ],
+            "name": "void <unnamed>::fused_q_indexer_rope_hadamard_quant<__nv_bfloat16, long, (bool)1, (bool)1, (bool)0>(<unnamed>::FusedQIndexerRopeHadamardQuantParams)",
+            "registers_per_thread": 20,
+            "start_ns": 11374691237,
+            "stream": 45
+          },
+          {
+            "block": [
+              128,
+              1,
+              1
+            ],
+            "duration_ns": 2112,
+            "grid": [
+              8,
+              1,
+              1
+            ],
+            "name": "void <unnamed>::fused_k_indexer_norm_rope_store<__nv_bfloat16, long, (bool)1, (int)6>(<unnamed>::FusedKIndexerNormRopeStoreParams)",
+            "registers_per_thread": 28,
+            "start_ns": 11374723717,
+            "stream": 41
+          }
+        ],
+        "projected_duration_ns": 137312,
+        "projected_start_ns": 11374588517,
+        "reported_gpu_ops": 5,
+        "streams": [
+          41,
+          45
+        ]
+      },
+      "task11/M32/eager/projection": {
+        "matched_gpu_ops": 2,
+        "operations": [
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 3808,
+            "grid": [
+              40,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN",
+            "registers_per_thread": 255,
+            "start_ns": 11366896917,
+            "stream": 45
+          },
+          {
+            "block": [
+              32,
+              16,
+              1
+            ],
+            "duration_ns": 2304,
+            "grid": [
+              5,
+              2,
+              1
+            ],
+            "name": "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, __nv_bfloat16, float, __nv_bfloat16, (bool)0, float, __nv_bfloat16, __nv_bfloat16, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)",
+            "registers_per_thread": 32,
+            "start_ns": 11366903829,
+            "stream": 45
+          }
+        ],
+        "projected_duration_ns": 9216,
+        "projected_start_ns": 11366896917,
+        "reported_gpu_ops": 2,
+        "streams": [
+          45
+        ]
+      },
+      "task11/M32/eager/projection_split": {
+        "matched_gpu_ops": 2,
+        "operations": [
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 3776,
+            "grid": [
+              40,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN",
+            "registers_per_thread": 255,
+            "start_ns": 11368858385,
+            "stream": 45
+          },
+          {
+            "block": [
+              32,
+              16,
+              1
+            ],
+            "duration_ns": 2304,
+            "grid": [
+              5,
+              2,
+              1
+            ],
+            "name": "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, __nv_bfloat16, float, __nv_bfloat16, (bool)0, float, __nv_bfloat16, __nv_bfloat16, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)",
+            "registers_per_thread": 32,
+            "start_ns": 11368864401,
+            "stream": 45
+          }
+        ],
+        "projected_duration_ns": 8320,
+        "projected_start_ns": 11368858385,
+        "reported_gpu_ops": 2,
+        "streams": [
+          45
+        ]
+      },
+      "task11/M32/eager/score_topk": {
+        "matched_gpu_ops": 7,
+        "operations": [
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 4960,
+            "grid": [
+              128,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_64x16_64x16_2x2_2cta_h_bz_TNT",
+            "registers_per_thread": 255,
+            "start_ns": 11379558203,
+            "stream": 41
+          },
+          {
+            "block": [
+              256,
+              1,
+              1
+            ],
+            "duration_ns": 3840,
+            "grid": [
+              40,
+              1,
+              1
+            ],
+            "name": "nvjet_sm100_tst_32x64_64x16_4x1_v_bz_splitK_TNN",
+            "registers_per_thread": 255,
+            "start_ns": 11379600731,
+            "stream": 45
+          },
+          {
+            "block": [
+              32,
+              16,
+              1
+            ],
+            "duration_ns": 2304,
+            "grid": [
+              5,
+              2,
+              1
+            ],
+            "name": "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, __nv_bfloat16, float, __nv_bfloat16, (bool)0, float, __nv_bfloat16, __nv_bfloat16, (bool)1, (bool)0, (bool)0, (bool)0>(cublasLt::cublasSplitKParams<T6>, const T4 *, const T10 *, T9 *, T5 *, const T6 *, const T6 *, const T11 *, const T4 *, T11 *, void *, long, T6 *, int *, T6 *, T6 *, const T6 *, const T6 *, const T6 *, const T6 *, const T6 *)",
+            "registers_per_thread": 32,
+            "start_ns": 11379609883,
+            "stream": 45
+          },
+          {
+            "block": [
+              128,
+              1,
+              1
+            ],
+            "duration_ns": 2080,
+            "grid": [
+              256,
+              1,
+              1
+            ],
+            "name": "void <unnamed>::fused_q_indexer_rope_hadamard_quant<__nv_bfloat16, long, (bool)1, (bool)1, (bool)0>(<unnamed>::FusedQIndexerRopeHadamardQuantParams)",
+            "registers_per_thread": 20,
+            "start_ns": 11379694203,
+            "stream": 45
+          },
+          {
+            "block": [
+              128,
+              1,
+              1
+            ],
+            "duration_ns": 1984,
+            "grid": [
+              8,
+              1,
+              1
+            ],
+            "name": "void <unnamed>::fused_k_indexer_norm_rope_store<__nv_bfloat16, long, (bool)1, (int)6>(<unnamed>::FusedKIndexerNormRopeStoreParams)",
+            "registers_per_thread": 28,
+            "start_ns": 11379731355,
+            "stream": 41
+          },
+          {
+            "block": [
+              384,
+              1,
+              1
+            ],
+            "duration_ns": 5184,
+            "grid": [
+              148,
+              1,
+              1
+            ],
+            "name": "void deep_gemm::sm100_paged_mqa_logits<(bool)0, (unsigned int)1, (unsigned int)32, (unsigned int)128, (unsigned int)64, (bool)1, (bool)0, (unsigned int)3, (unsigned int)5, (unsigned int)256, (unsigned int)16, (unsigned int)128, (unsigned int)256, float, float, (unsigned int)2>(unsigned int, unsigned int, unsigned int, const unsigned int *, T14 *, const unsigned int *, const unsigned int *, const unsigned int *, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+            "registers_per_thread": 168,
+            "start_ns": 11379832187,
+            "stream": 45
+          },
+          {
+            "block": [
+              1024,
+              1,
+              1
+            ],
+            "duration_ns": 8448,
+            "grid": [
+              32,
+              1,
+              1
+            ],
+            "name": "<unnamed>::topk_kernel(<unnamed>::FastTopKParams)",
+            "registers_per_thread": 30,
+            "start_ns": 11379882203,
+            "stream": 45
+          }
+        ],
+        "projected_duration_ns": 332448,
+        "projected_start_ns": 11379558203,
+        "reported_gpu_ops": 7,
+        "streams": [
+          41,
+          45
+        ]
+      }
+    },
+    "status": "PASS"
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 13,
+  "generated_from_entries": 14,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -60,6 +60,25 @@
       "suggested_owner": "doc|reviewer",
       "promoted": false,
       "recurring": true
+    },
+    {
+      "class": "synchronization::third-tile-profiler-gate",
+      "bottleneck": "synchronization",
+      "technique": "third-tile-profiler-gate",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer WK/Weights Projection"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Both tiles fail exactness and the retained profiler direction does not identify a mechanism likely to reverse the reached stock path."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
     },
     {
       "class": "synchronization::routing-method-topk-type-1",
@@ -138,6 +157,44 @@
       "recurring": false
     },
     {
+      "class": "synchronization::cutlass-bf16-logical-n32-one-sm",
+      "bottleneck": "synchronization",
+      "technique": "cutlass-bf16-logical-n32-one-sm",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer WK/Weights Projection"
+      ],
+      "outcomes": [
+        "incorrect"
+      ],
+      "whys": [
+        "It has the required one-SM topology but also fails exact BF16 equality across both K and gate segments."
+      ],
+      "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::cutlass-bf16-logical-n16-one-sm",
+      "bottleneck": "synchronization",
+      "technique": "cutlass-bf16-logical-n16-one-sm",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer WK/Weights Projection"
+      ],
+      "outcomes": [
+        "incorrect"
+      ],
+      "whys": [
+        "The final cubin is genuinely one-SM but differs bitwise from stock on random, structured, row-tail, K-only, and gate-only inputs, so containing-region timing is ineligible."
+      ],
+      "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "synchronization::cutlass-256m-tile-feasibility",
       "bottleneck": "synchronization",
       "technique": "cutlass-256m-tile-feasibility",
@@ -153,6 +210,25 @@
         "CUTLASS rejects M256 for the selected one-CTA UMMA atom, so widening the tile would violate rather than improve the genuine one-SM design."
       ],
       "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::consumer-cache-gate-fusion",
+      "bottleneck": "synchronization",
+      "technique": "consumer-cache-gate-fusion",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer WK/Weights Projection"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "B2 requires a correct B1 collective, and neither M bucket satisfies that prerequisite."
+      ],
+      "suggested_owner": "doc|reviewer",
       "promoted": false,
       "recurring": false
     },

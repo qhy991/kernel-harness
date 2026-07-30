@@ -158,6 +158,7 @@ def _add_decode_bucket(m: int) -> None:
         ),
         dict(m=m, n=160, k=6144),
         "Default fused BF16 wk_weights_proj: key[128] + weights[32].",
+        ("eager", "cuda_graph"),
     )
 
     # DeepEP-LL allocates 128 tokens/rank * EP8 = 1024 rows per local expert.
