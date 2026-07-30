@@ -23,6 +23,10 @@ remain mandatory semantic liveness checks.
 
 No candidate may be compiled or timed until Task 11 reaches a terminal
 disposition and this task has reviewed its final binary and attempt ledger.
+That review is frozen in `TASK11_DEPENDENCY_REVIEW.json`: Task 11 ended at
+commit `b14aac5a88d7204819dcb0f85f50757c81e20e54` with no correct collective,
+so its failed weight-first route is not rebuilt. The only material candidate
+is the distinct activation-first persistent/CLC route.
 Every CUDA invocation must be wrapped by:
 
 ```bash

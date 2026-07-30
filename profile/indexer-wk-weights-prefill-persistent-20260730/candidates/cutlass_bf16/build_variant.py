@@ -15,17 +15,15 @@ from torch.utils.cpp_extension import load
 SGLANG_REVISION = "c7565dba14221c900df749af18a74052aee91158"
 CUTLASS_TREE = "5b393769cfb402384cb360823af13dd615ba1048"
 CUTLASS_VERSION = (4, 2, 1)
+TASK11_TERMINAL_COMMIT = "b14aac5a88d7204819dcb0f85f50757c81e20e54"
+TASK11_TERMINAL_DISPOSITION = "no-replacement"
 
-# B1's tile is finalized only after Task 11 reaches a terminal disposition.
-# The current value matches the collective identity that Task 11 is auditing;
-# its manifest will record the exact dependency commit reviewed before build.
+# Task 11's weight-first 128x32 collective failed exact BF16 equality and was
+# directionally slower than the stock projection kernels.  The Task-13 plan
+# forbids independently repeating failed dependency routes, so B1 is retained
+# only in TASK11_DEPENDENCY_REVIEW.json.  This builder exposes only the
+# distinct mandatory activation-first persistent/CLC route.
 VARIANTS = {
-    "task11_adapted_128x32": {
-        "weight_first": 1,
-        "tile_m": 128,
-        "tile_n": 32,
-        "route": "task11-derived weight-first collective",
-    },
     "persistent_clc_128x32": {
         "weight_first": 0,
         "tile_m": 128,
@@ -87,8 +85,11 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    if len(args.task11_terminal_commit) != 40:
-        raise ValueError("--task11-terminal-commit must be a full 40-hex commit")
+    if args.task11_terminal_commit != TASK11_TERMINAL_COMMIT:
+        raise ValueError(
+            "Task-11 dependency mismatch: expected reviewed terminal commit "
+            f"{TASK11_TERMINAL_COMMIT}, got {args.task11_terminal_commit}"
+        )
 
     here = Path(__file__).resolve().parent
     sglang_root = args.sglang_root.expanduser().resolve(strict=True)
@@ -148,7 +149,15 @@ def main() -> int:
         "cutlass_root": str(cutlass_root),
         "cutlass_vendor_tree": CUTLASS_TREE,
         "cutlass_version": list(CUTLASS_VERSION),
-        "task11_terminal_commit": args.task11_terminal_commit,
+        "task11_dependency": {
+            "terminal_commit": TASK11_TERMINAL_COMMIT,
+            "terminal_disposition": TASK11_TERMINAL_DISPOSITION,
+            "correct_collective_available": False,
+            "failed_route_rebuilt": False,
+            "review": str(
+                here.parents[1] / "TASK11_DEPENDENCY_REVIEW.json"
+            ),
+        },
         "sources": {str(path): sha256(path) for path in source_paths},
         "weight_first": bool(spec["weight_first"]),
         "tile_m": spec["tile_m"],

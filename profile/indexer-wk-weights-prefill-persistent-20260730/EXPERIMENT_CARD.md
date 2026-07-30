@@ -20,10 +20,14 @@
 - A 128x128 mainloop exposes only `32 * 2 = 64` output tiles; 128x64 exposes
   `32 * 3 = 96`. Both underfill a 148-SM B200 before tail and dependency costs.
 - The mandatory activation-first `128x32` persistent route exposes
-  `32 * 5 = 160` logical work tiles, or 1.081 tiles per B200 SM. The
-  Task-11-derived weight-first `128x32` mapping exposes `2 * 128 = 256`.
-  Runtime grid inspection and cubin CLC metadata must still prove that the
-  compiler emitted the intended persistent scheduler.
+  `32 * 5 = 160` logical work tiles, or 1.081 tiles per B200 SM. Runtime grid
+  inspection and cubin CLC metadata must still prove that the compiler emitted
+  the intended persistent scheduler.
+- Task 11 terminal commit
+  `b14aac5a88d7204819dcb0f85f50757c81e20e54` found that its weight-first
+  `128x32` collective failed exact BF16 equality and had a directionally slower
+  selected kernel than the combined stock projection kernels. It is therefore
+  read-only negative evidence, not a Task-13 binary.
 - The historical stock capture launched 128 CTAs, used 255 registers and about
   224,760 B shared memory per CTA, reached only 0.865 waves, and reported
   38.81% SM / 41.83% DRAM throughput. Those profiler percentages diagnose
@@ -42,8 +46,9 @@ At most five measured binaries/identities are allowed:
 
 1. `A0 stock identity`: same-process stock reference through the V2 runner; no
    candidate binary and forced non-win.
-2. `B1 task11_collective_m4096`: the final correct Task 11 one-SM collective,
-   adapted only to M4096 after its terminal source/binary ledger is reviewed.
+2. `B1 task11_collective_m4096`: ineligible and not built. Task 11 had no
+   correct collective to reuse, and the dependency rule forbids independently
+   repeating its failed weight-first route.
 3. `B2 persistent_clc`: genuine SM100 persistent tile scheduler / CLC route,
    chosen to expose at least one full device wave for skinny N.
 4. `B3 stream_k`: built only if the current measured underfill model predicts

@@ -9,10 +9,11 @@ BUILDER="${PROFILE}/candidates/cutlass_bf16/build_variant.py"
 CANDIDATE="${PROFILE}/candidates/cutlass_bf16_candidate.py"
 TASK11_COMMIT="${1:?usage: run_build_portfolio.sh TASK11_TERMINAL_COMMIT OUTPUT_DIR}"
 OUT="${2:?usage: run_build_portfolio.sh TASK11_TERMINAL_COMMIT OUTPUT_DIR}"
+EXPECTED_TASK11_COMMIT=b14aac5a88d7204819dcb0f85f50757c81e20e54
 
 : "${CUDA_VISIBLE_DEVICES:?run only through with_flexible_gpu.sh}"
-if [[ ! "${TASK11_COMMIT}" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "Task 11 terminal commit must be full lowercase hex" >&2
+if [[ "${TASK11_COMMIT}" != "${EXPECTED_TASK11_COMMIT}" ]]; then
+  echo "Task 11 dependency is not the reviewed terminal commit" >&2
   exit 3
 fi
 
@@ -29,6 +30,8 @@ mkdir -p "${OUT}"
 guard_free_space
 "${ROOT}/.venv/bin/python" "${ROOT}/testbench/bin/check_env.py" \
   | tee "${OUT}/check_env.txt"
+"${ROOT}/.venv/bin/python" "${ROOT}/testbench/bin/verify_harness.py" \
+  | tee "${OUT}/verify_harness.txt"
 
 # A0 is the same-source identity control.  It must remain a forced non-win
 # even if timing noise happens to favor one arm.
@@ -62,7 +65,9 @@ set -e
 printf 'a0_identity four_estimator_rc=%s (forced non-win control)\n' \
   "${a0_estimator_rc}" | tee "${OUT}/portfolio_status.txt"
 
-for variant in task11_adapted_128x32 persistent_clc_128x32; do
+# Task 11's weight-first collective was not correct, so the dependency rule
+# makes B1 ineligible.  Build only the distinct mandatory B2 route.
+for variant in persistent_clc_128x32; do
   guard_free_space
   manifest="${OUT}/${variant}.build.json"
   build_root="${CACHE}/torch_extensions/task13_cutlass"
