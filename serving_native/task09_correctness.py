@@ -508,11 +508,15 @@ def main() -> int:
     # Independent leaf captures retain actual launch cluster and changed
     # input/scale replay behavior for each material custom binary.
     leaf_graphs = {}
-    for name in ("b1_128", "b1_256"):
+    graph_candidates = {
+        "stock": stock,
+        "b1_128": candidates["b1_128"],
+        "b1_256": candidates["b1_256"],
+    }
+    for name, candidate in graph_candidates.items():
         output = torch.empty(
             (M, N), device="cuda", dtype=torch.bfloat16
         )
-        candidate = candidates[name]
 
         def invoke(
             candidate: Candidate = candidate,
@@ -544,7 +548,7 @@ def main() -> int:
             output=output,
             mutable_input=base["x_fp8"],
             mutable_scale=base["x_scale"],
-            require_cluster=True,
+            require_cluster=name.startswith("b1_"),
         )
 
     # Build an exact standalone shared MLP and retain independent stock and

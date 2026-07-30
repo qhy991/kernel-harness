@@ -125,6 +125,7 @@ class Task09ContractTests(unittest.TestCase):
         self.assertIn("for group in range(K // BLOCK_K)", source)
         self.assertIn("torch.cuda.Stream", source)
         self.assertIn('clusters == [[2, 1, 1]]', source)
+        self.assertIn('"stock": stock', source)
 
 
 if __name__ == "__main__":
