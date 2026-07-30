@@ -187,14 +187,20 @@ def test_provider_kernel_keeps_stock_pdl_placement_and_cannot_truncate():
     wait = source.index("gdc_wait()")
     # The mask scan runs before the wait so it overlaps the producer's tail.
     assert source.index("masked_m_ptr") < wait
-    # The producer's output may only be read after the wait.
-    assert source.index("tl.load(input_base") > wait
-    # The dependent launch is signalled before the stores, as stock does.
-    assert source.index("gdc_launch_dependents()") < source.index("tl.store(output_base")
+    # The producer's output may only be read after the wait: every row body
+    # call, peeled or looped, sits after it.
+    assert source.index("_row_body(") > wait
     # A strided loop, not a one-row-per-program grid: a mask with more live rows
-    # than the host hint must not be silently truncated.
+    # than the host hint must not be silently truncated. The first iteration is
+    # peeled so the frozen one-row case stays straight-line.
     assert "while row < total" in source
     assert "row += num_programs" in source
+    assert source.index("if work_id < total") < source.index("while row < total")
+
+    body = ast.unparse(_function(PROVIDER, "_row_body"))
+    # The dependent launch is signalled before the stores, as stock does.
+    assert body.index("gdc_launch_dependents()") < body.index("tl.store(output_base")
+    assert body.index("tl.load(input_base") < body.index("gdc_launch_dependents()")
 
 
 def test_provider_launches_the_host_known_grid():

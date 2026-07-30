@@ -64,6 +64,8 @@ SYMBOL_PREFIX = "infini_kernel_glm52_moe_swiglu_quant_decode"
 STOCK_KERNEL_MARKER = "silu_mul_quant_varlen_kernel"
 OP = "moe_act_quant"
 GRAPH_ONLY_ENV = "SGLANG_GLM52_MOE_ACT_QUANT_GRAPH_ONLY"
+# hidden 2048 / group 128 = 16 UE8M0 groups, four bytes per packed int32.
+HIDDEN_PACKED_GROUPS = 4
 
 GRAPH_WIN_FLOOR = 1.03
 IDENTITY_LANE_TOLERANCE = 0.01
@@ -356,39 +358,143 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     }
 
     # ---- D: bit-exactness ----------------------------------------------------
-    def _compare(reference, candidate, label) -> dict[str, Any]:
+    # The production helper allocates its outputs with torch.empty, so rows
+    # outside the mask are uninitialized and comparing whole tensors would
+    # compare garbage. Two complementary checks are used instead:
+    #   D1 -- production-helper path, live rows only, which validates the real
+    #         call site including its allocation and returned views;
+    #   D2 -- both arms writing into *identically poisoned* buffers so the whole
+    #         tensor, live and inactive alike, must match byte for byte.
+    from sglang.jit_kernel.dsv4 import silu_and_mul_masked_post_quant
+
+    packed_groups = HIDDEN_PACKED_GROUPS
+    hidden = inputs["w2_weight_fp8"].shape[2]
+
+    def _live_rows_match(reference, candidate, counts) -> tuple[bool, bool]:
         ref_out, ref_scale = reference
         cand_out, cand_scale = candidate
+        fp8_equal = True
+        scale_equal = True
+        for expert, count in enumerate(counts):
+            if count <= 0:
+                continue
+            rows = min(int(count), slab)
+            fp8_equal = fp8_equal and bool(
+                torch.equal(
+                    ref_out[expert, :rows].view(torch.uint8),
+                    cand_out[expert, :rows].view(torch.uint8),
+                )
+            )
+            scale_equal = scale_equal and bool(
+                torch.equal(ref_scale[expert, :rows], cand_scale[expert, :rows])
+            )
+        return fp8_equal, scale_equal
+
+    def _poisoned_pair():
+        out = torch.full(
+            (experts, slab, hidden), 0x5A, device=device, dtype=torch.uint8
+        ).view(torch.float8_e4m3fn)
+        scale = torch.full(
+            (experts, packed_groups, slab),
+            0x6B6B6B6B,
+            device=device,
+            dtype=torch.int32,
+        )
+        return out, scale
+
+    def _stock_into(out, scale, mask) -> None:
+        silu_and_mul_masked_post_quant(
+            gateup,
+            out,
+            scale,
+            group_size,
+            mask,
+            scale_ue8m0=True,
+            topk=topk,
+            transposed=True,
+            swiglu_limit=None,
+            swizzle=False,
+        )
+
+    def _candidate_into(out, scale, mask) -> None:
+        selected = dispatch.try_dispatch_moe_act_quant(
+            gateup,
+            out,
+            scale,
+            group_size=group_size,
+            masked_m=mask,
+            topk=topk,
+            num_real_tokens=None,
+            swiglu_limit=None,
+            gemm1_alpha=None,
+            gemm1_clamp_limit=None,
+            swizzle=False,
+            packed_ue8m0=True,
+        )
+        if not selected:
+            raise RuntimeError(
+                "candidate dispatch declined; stock fallback is forbidden in "
+                "the selected-candidate arm"
+            )
+
+    correctness: list[dict[str, Any]] = []
+    frozen_counts = inputs["masked_counts"]
+    fp8_ok, scale_ok = _live_rows_match(
+        (stock_out, stock_scale), (eager_out, eager_scale), frozen_counts
+    )
+    correctness.append(
+        {
+            "case": "frozen_decode_mask",
+            "check": "production_helper_live_rows",
+            "fp8_bytes_identical": fp8_ok,
+            "packed_scale_words_identical": scale_ok,
+            "passed": fp8_ok and scale_ok,
+        }
+    )
+
+    _set_graph_only(False)
+    for label, counts in (("frozen_decode_mask", frozen_counts), *ADVERSARIAL_MASKS):
+        mask = torch.tensor(counts, device=device, dtype=torch.int32)
+        ref_out, ref_scale = _poisoned_pair()
+        cand_out, cand_scale = _poisoned_pair()
+        _set_opt(False)
+        _stock_into(ref_out, ref_scale, mask)
+        torch.cuda.synchronize()
+        _set_opt(True)
+        before = hits.snapshot()
+        _candidate_into(cand_out, cand_scale, mask)
+        torch.cuda.synchronize()
+        selected = hits.delta(before) == 1
         fp8_equal = bool(
             torch.equal(ref_out.view(torch.uint8), cand_out.view(torch.uint8))
         )
         scale_equal = bool(torch.equal(ref_scale, cand_scale))
-        return {
-            "case": label,
-            "fp8_bytes_identical": fp8_equal,
-            "packed_scale_words_identical": scale_equal,
-            "passed": fp8_equal and scale_equal,
-        }
-
-    correctness = [_compare((stock_out, stock_scale), (eager_out, eager_scale), "frozen_decode_mask")]
-
-    _set_graph_only(False)
-    for label, counts in ADVERSARIAL_MASKS:
-        mask = torch.tensor(counts, device=device, dtype=torch.int32)
-        _set_opt(False)
-        ref = act(mask)
-        torch.cuda.synchronize()
-        _set_opt(True)
-        before = hits.snapshot()
-        cand = act(mask)
-        torch.cuda.synchronize()
-        selected = hits.delta(before) == 1
-        record = _compare(ref, cand, label)
-        record["candidate_selected"] = selected
-        record["passed"] = record["passed"] and selected
-        correctness.append(record)
+        # An untouched expert must still hold the poison in both arms; that is
+        # what proves neither arm zero-fills or over-writes the slab.
+        untouched = [e for e, c in enumerate(counts) if c == 0]
+        poison_kept = True
+        if untouched:
+            probe = untouched[0]
+            poison_kept = bool(
+                (ref_out[probe].view(torch.uint8) == 0x5A).all().item()
+                and (cand_out[probe].view(torch.uint8) == 0x5A).all().item()
+            )
+        correctness.append(
+            {
+                "case": label,
+                "check": "poisoned_buffers_full_tensor",
+                "live_rows": int(sum(counts)),
+                "candidate_selected": selected,
+                "fp8_bytes_identical": fp8_equal,
+                "packed_scale_words_identical": scale_equal,
+                "inactive_poison_preserved": poison_kept,
+                "passed": fp8_equal and scale_equal and selected and poison_kept,
+            }
+        )
+        del ref_out, ref_scale, cand_out, cand_scale
     _set_graph_only(True)
     _set_opt(True)
+    torch.cuda.empty_cache()
     evidence["lane_d_correctness"] = correctness
     evidence["lane_d_passed"] = all(item["passed"] for item in correctness)
 

@@ -77,6 +77,87 @@ _STATE: dict[str, Any] = {}
 
 
 @triton.jit
+def _row_body(
+    row,
+    gateup_ptr,
+    output_ptr,
+    scale_ptr,
+    expert_offsets,
+    inclusive,
+    exclusive,
+    stride_input_e,
+    stride_input_m,
+    stride_output_e,
+    stride_output_m,
+    stride_scale_e,
+    stride_scale_g4,
+    stride_scale_m,
+    offsets,
+    byte_shifts,
+    word_offsets,
+    HIDDEN: tl.constexpr,
+    GROUP_SIZE: tl.constexpr,
+    BLOCK_N: tl.constexpr,
+):
+    """One live routed row: FP32 SwiGLU, FP8 store, packed UE8M0 scale store."""
+    owner = (exclusive <= row) & (row < inclusive)
+    expert_id = tl.sum(tl.where(owner, expert_offsets, 0))
+    token_id = row - tl.sum(tl.where(owner, exclusive, 0))
+
+    input_base = gateup_ptr + expert_id * stride_input_e + token_id * stride_input_m
+    output_base = output_ptr + expert_id * stride_output_e + token_id * stride_output_m
+
+    gate = tl.load(input_base + offsets).to(tl.float32)
+    up = tl.load(input_base + HIDDEN + offsets).to(tl.float32)
+    # Stock uses FP32 g / (1 + __expf(-g)) followed by an FP32 multiply.
+    values = (gate / (1.0 + tl.exp(-gate))) * up
+
+    groups_per_program: tl.constexpr = BLOCK_N // GROUP_SIZE
+    packed_words_per_program: tl.constexpr = groups_per_program // 4
+    values_2d = tl.reshape(values, (groups_per_program, GROUP_SIZE))
+
+    # CUDA fmaxf ignores a single NaN operand. Replacing NaN magnitudes by zero
+    # gives the same reduction identity as stock's local_max = 0 sequence.
+    magnitudes = tl.abs(values_2d)
+    magnitudes = tl.where(values_2d == values_2d, magnitudes, 0.0)
+    absmax = tl.max(magnitudes, axis=1)
+    absmax = tl.maximum(absmax, 1.0e-10)
+    raw_scale = absmax / 448.0
+
+    # Exact stock cast_to_ue8m0: retain the FP32 exponent and round upward when
+    # any mantissa bit is set.
+    raw_bits = raw_scale.to(tl.int32, bitcast=True)
+    exponent = (raw_bits >> 23) & 0xFF
+    exponent += (raw_bits & 0x7FFFFF) != 0
+    scale_bits = exponent << 23
+    scale = scale_bits.to(tl.float32, bitcast=True)
+
+    inverse_scale = tl.reshape(1.0 / scale, (groups_per_program, 1))
+    quantized = tl.reshape(
+        tl.clamp(values_2d * inverse_scale, -448.0, 448.0),
+        (BLOCK_N,),
+    ).to(output_ptr.dtype.element_ty)
+
+    # Stock triggers the dependent launch after the conversion and before its
+    # stores; keep the same point so the comparison isolates launch geometry.
+    # Calls past the first are documented no-ops.
+    gdc_launch_dependents()
+
+    tl.store(output_base + offsets, quantized)
+
+    # Four consecutive exponent bytes form one little-endian int32. Physical
+    # storage is [E, G//4, T]; callers receive its transposed [E, T, G//4] view.
+    exponent_2d = tl.reshape(exponent, (packed_words_per_program, 4))
+    packed = tl.sum(exponent_2d << byte_shifts, axis=1)
+    scale_offsets = (
+        expert_id * stride_scale_e
+        + word_offsets * stride_scale_g4
+        + token_id * stride_scale_m
+    )
+    tl.store(scale_ptr + scale_offsets, packed)
+
+
+@triton.jit
 def infini_kernel_glm52_moe_swiglu_quant_decode_validcta(
     gateup_ptr,
     output_ptr,
@@ -133,68 +214,58 @@ def infini_kernel_glm52_moe_swiglu_quant_decode_validcta(
     # The producer's output may not be read before this point.
     gdc_wait()
 
-    row = work_id
-    while row < total:
-        owner = (exclusive <= row) & (row < inclusive)
-        expert_id = tl.sum(tl.where(owner, expert_offsets, 0))
-        token_id = row - tl.sum(tl.where(owner, exclusive, 0))
-
-        input_base = (
-            gateup_ptr + expert_id * stride_input_e + token_id * stride_input_m
+    # The frozen decode ABI gives every program exactly one row, so peel that
+    # iteration: a bare `while` leaves the two 4 KB loads and the whole
+    # reduction inside a runtime-trip-count loop, which measured ~2x slower
+    # than straight-line code. The loop below is the rare over-subscribed tail.
+    if work_id < total:
+        _row_body(
+            work_id,
+            gateup_ptr,
+            output_ptr,
+            scale_ptr,
+            expert_offsets,
+            inclusive,
+            exclusive,
+            stride_input_e,
+            stride_input_m,
+            stride_output_e,
+            stride_output_m,
+            stride_scale_e,
+            stride_scale_g4,
+            stride_scale_m,
+            offsets,
+            byte_shifts,
+            word_offsets,
+            HIDDEN,
+            GROUP_SIZE,
+            BLOCK_N,
         )
-        output_base = (
-            output_ptr + expert_id * stride_output_e + token_id * stride_output_m
-        )
-
-        gate = tl.load(input_base + offsets).to(tl.float32)
-        up = tl.load(input_base + HIDDEN + offsets).to(tl.float32)
-        # Stock uses FP32 g / (1 + __expf(-g)) followed by an FP32 multiply.
-        values = (gate / (1.0 + tl.exp(-gate))) * up
-
-        values_2d = tl.reshape(values, (groups_per_program, GROUP_SIZE))
-
-        # CUDA fmaxf ignores a single NaN operand. Replacing NaN magnitudes by
-        # zero gives the same reduction identity as stock's local_max = 0.
-        magnitudes = tl.abs(values_2d)
-        magnitudes = tl.where(values_2d == values_2d, magnitudes, 0.0)
-        absmax = tl.max(magnitudes, axis=1)
-        absmax = tl.maximum(absmax, 1.0e-10)
-        raw_scale = absmax / 448.0
-
-        # Exact stock cast_to_ue8m0: retain the FP32 exponent and round upward
-        # when any mantissa bit is set.
-        raw_bits = raw_scale.to(tl.int32, bitcast=True)
-        exponent = (raw_bits >> 23) & 0xFF
-        exponent += (raw_bits & 0x7FFFFF) != 0
-        scale_bits = exponent << 23
-        scale = scale_bits.to(tl.float32, bitcast=True)
-
-        inverse_scale = tl.reshape(1.0 / scale, (groups_per_program, 1))
-        quantized = tl.reshape(
-            tl.clamp(values_2d * inverse_scale, -448.0, 448.0),
-            (BLOCK_N,),
-        ).to(output_ptr.dtype.element_ty)
-
-        # Stock triggers the dependent launch after the conversion and before
-        # its stores; keep the same point so the comparison isolates launch
-        # geometry. Calls past the first are documented no-ops.
-        gdc_launch_dependents()
-
-        tl.store(output_base + offsets, quantized)
-
-        # Four consecutive exponent bytes form one little-endian int32.
-        # Physical storage is [E, G//4, T]; callers receive its transposed
-        # [E, T, G//4] view.
-        exponent_2d = tl.reshape(exponent, (packed_words_per_program, 4))
-        packed = tl.sum(exponent_2d << byte_shifts, axis=1)
-        scale_offsets = (
-            expert_id * stride_scale_e
-            + word_offsets * stride_scale_g4
-            + token_id * stride_scale_m
-        )
-        tl.store(scale_ptr + scale_offsets, packed)
-
-        row += num_programs
+        row = work_id + num_programs
+        while row < total:
+            _row_body(
+                row,
+                gateup_ptr,
+                output_ptr,
+                scale_ptr,
+                expert_offsets,
+                inclusive,
+                exclusive,
+                stride_input_e,
+                stride_input_m,
+                stride_output_e,
+                stride_output_m,
+                stride_scale_e,
+                stride_scale_g4,
+                stride_scale_m,
+                offsets,
+                byte_shifts,
+                word_offsets,
+                HIDDEN,
+                GROUP_SIZE,
+                BLOCK_N,
+            )
+            row += num_programs
 
     # A program that owned no row still has to signal, or a short mask would
     # leave the dependent grid waiting for full completion instead.
