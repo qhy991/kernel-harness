@@ -159,7 +159,17 @@ def series(torch, module, tensors, expected_m, ref_cfg, cand_cfg, pairs: int):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--manifest", type=Path)
+    parser.add_argument(
+        "--package",
+        type=Path,
+        help=(
+            "Load one candidate DeepGEMM package directly instead of a build "
+            "manifest. Both arms then come from that single shared object, "
+            "which is exactly the comparison this screen isolates; the stock "
+            "context column is simply unavailable."
+        ),
+    )
     parser.add_argument("--series", type=int, default=3)
     parser.add_argument("--pairs", type=int, default=50)
     parser.add_argument("--warmup", type=int, default=20)
@@ -172,19 +182,28 @@ def main() -> int:
     if torch.cuda.get_device_capability(device.index) != (10, 0):
         raise RuntimeError("this screen requires an sm_100 B200")
 
-    manifest = json.loads(args.manifest.read_text())
-    modules = {}
-    for arm in ("stock", "candidate"):
-        record = manifest["variants"][arm]
-        modules[arm] = _load_package(
-            Path(record["package"]), f"w13_screen_{arm}_{os.getpid()}"
+    modules: dict[str, Any] = {}
+    if args.package is not None:
+        modules["candidate"] = _load_package(
+            args.package.resolve(), f"w13_screen_candidate_{os.getpid()}"
         )
+        modules["stock"] = None
+    elif args.manifest is not None:
+        manifest = json.loads(args.manifest.read_text())
+        for arm in ("stock", "candidate"):
+            record = manifest["variants"][arm]
+            modules[arm] = _load_package(
+                Path(record["package"]), f"w13_screen_{arm}_{os.getpid()}"
+            )
+    else:
+        raise SystemExit("one of --manifest or --package is required")
 
     result: dict[str, Any] = {
         "physical_gpu": os.environ.get("GLM52_PHYSICAL_GPU"),
         "physical_gpu_uuid": os.environ.get("GLM52_PHYSICAL_GPU_UUID"),
         "device_name": torch.cuda.get_device_name(device.index),
-        "manifest": str(args.manifest),
+        "manifest": str(args.manifest) if args.manifest else None,
+        "package": str(args.package) if args.package else None,
         "control_config": list(CONTROL),
         "candidate_config": list(CANDIDATE),
         "series": args.series,
@@ -201,18 +220,20 @@ def main() -> int:
         tensors["out"].fill_(float("nan"))
         launch(modules["candidate"], tensors, expected_m, CANDIDATE)
         l2ep_out = tensors["out"].clone()
-        tensors["out"].fill_(float("nan"))
-        launch(modules["stock"], tensors, expected_m, None)
-        stock_out = tensors["out"].clone()
+        valid = slice(0, expected_m)
+        mismatch_vs_stock = None
+        if modules["stock"] is not None:
+            tensors["out"].fill_(float("nan"))
+            launch(modules["stock"], tensors, expected_m, None)
+            stock_out = tensors["out"].clone()
+            mismatch_vs_stock = int(
+                (control_out[:, valid, :] != stock_out[:, valid, :]).sum().item()
+            )
         torch.cuda.synchronize()
 
-        valid = slice(0, expected_m)
         mismatch_l2ep = int((l2ep_out != control_out).sum().item())
         mismatch_valid = int(
             (l2ep_out[:, valid, :] != control_out[:, valid, :]).sum().item()
-        )
-        mismatch_vs_stock = int(
-            (control_out[:, valid, :] != stock_out[:, valid, :]).sum().item()
         )
 
         # ---- warmup, then alternating series ----------------------------
@@ -247,14 +268,15 @@ def main() -> int:
             return start.elapsed_time(stop) * 1000.0
 
         stock_raw: list[tuple[float, float]] = []
-        for i in range(args.pairs):
-            if i % 2 == 0:
-                r = timed(modules["stock"], None)
-                c = timed(modules["candidate"], CANDIDATE)
-            else:
-                c = timed(modules["candidate"], CANDIDATE)
-                r = timed(modules["stock"], None)
-            stock_raw.append((r, c))
+        if modules["stock"] is not None:
+            for i in range(args.pairs):
+                if i % 2 == 0:
+                    r = timed(modules["stock"], None)
+                    c = timed(modules["candidate"], CANDIDATE)
+                else:
+                    c = timed(modules["candidate"], CANDIDATE)
+                    r = timed(modules["stock"], None)
+                stock_raw.append((r, c))
 
         result["expected_m"][str(expected_m)] = {
             "correctness": {
@@ -263,10 +285,11 @@ def main() -> int:
                 "control_vs_stock_mismatched_elements_valid_rows": mismatch_vs_stock,
             },
             "vs_bm16_control": runs,
-            "vs_stock_context": {
-                "raw_pairs_us": stock_raw,
-                "estimators": estimators(stock_raw),
-            },
+            "vs_stock_context": (
+                {"raw_pairs_us": stock_raw, "estimators": estimators(stock_raw)}
+                if stock_raw
+                else None
+            ),
             "weakest_estimator_vs_bm16_control": min(
                 run["estimators"]["min"] for run in runs
             ),
@@ -276,8 +299,12 @@ def main() -> int:
             "mismatch_l2ep_vs_control": mismatch_l2ep,
             "weakest_vs_bm16": result["expected_m"][str(expected_m)][
                 "weakest_estimator_vs_bm16_control"],
-            "vs_stock_pooled": result["expected_m"][str(expected_m)][
-                "vs_stock_context"]["estimators"]["pooled"],
+            "vs_stock_pooled": (
+                result["expected_m"][str(expected_m)]["vs_stock_context"][
+                    "estimators"]["pooled"]
+                if result["expected_m"][str(expected_m)]["vs_stock_context"]
+                else None
+            ),
         }), flush=True)
 
     if args.output:

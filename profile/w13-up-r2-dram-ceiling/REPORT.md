@@ -209,6 +209,49 @@ measured anyway because the 4.19 vs 7.00 MB gap makes the real kernel's
 response genuinely uncertain in both directions, and because the change is
 cheap, bit-exact and ABI-preserving.
 
+### Measured outcome: the probe effect does not transfer. **U-H3 rejected.**
+
+`serving_native/evidence/hotspot_moe_up_proj_decode_r2/l2ep_leaf_screen.json`,
+physical B200 `GPU-30b619de-87f2-1862-0d07-a595da8fe417`, three independent
+same-process 50-pair alternating series per expected-M, all four estimators:
+
+| expected-M | control p50 (us) | l2ep p50 (us) | best weakest estimator | worst |
+|---:|---:|---:|---:|---:|
+| 4 | 138.1–138.9 | 138.3–139.1 | 0.99859 | 0.98516 |
+| 5 | 139.7–141.6 | 140.0–140.8 | **1.00115** | 0.99615 |
+| 8 | 138.0–141.6 | 138.8–141.3 | 0.98775 | 0.98464 |
+| 9 | 137.2–137.6 | 137.6 | 0.99670 | 0.99254 |
+
+Best weakest-estimator across all twelve series is **1.00115**; the identity is
+flat to slightly negative on the real kernel, against a predicted 1.03–1.05.
+**The prediction above was wrong on the optimistic side.** It is left in place
+rather than edited, with the measured outcome recorded beside it.
+
+The most likely mechanism gap, stated as inference and not measurement: the
+probe's epilogue is a plain `st.global` issued by the same warps that issue the
+loads, so its lines enter L2 through the LSU write path where eviction priority
+is decisive. The real kernel's epilogue is a `cp.async.bulk.tensor` bulk store
+issued by the TMA unit (`UTMASTG.2D`), which already bypasses L1 and drains
+through the bulk-copy path with its own write-combining, so an L2
+eviction-priority hint on those lines does not control when they reach DRAM.
+That the kernel writes 7.00 MB where the probe writes 4.19 MB is consistent
+with the two paths behaving differently.
+
+The delta really was emitted and nothing else moved. `l2ep_identity_gate.json`
+records eight distinct compiled kernels; for expected-M 4 the control and the
+candidate share 16 `UTCQMMA.2CTA`, 4 `LDTM`, 10 `UTMALDG` and 2 `UTMASTG.2D` —
+the round-1 BM16 two-SM signature — and the only difference anywhere in the
+kernel is the store's added cache-policy operand:
+
+```
+control  UTMASTG.2D [UR8], [UR12]
+l2ep     UTMASTG.2D [UR8], [UR12], desc[UR14]
+```
+
+Correctness is bit-exact: zero mismatched elements on every written row at all
+four expected-M points. The full-slab counts of 132,120,576 are exactly the
+never-written rows, which hold the NaN poison in both arms.
+
 ## Measurement hygiene
 
 Every CUDA command ran through `with_hotspot_gpu.sh`; a complete sweep is one
