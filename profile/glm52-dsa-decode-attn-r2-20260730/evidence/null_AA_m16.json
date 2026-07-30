@@ -1,0 +1,4583 @@
+{
+  "a": "p1_consumer_scale__combine_c2_bucket_stages",
+  "arms": {
+    "p1_consumer_scale__combine_c2_bucket_stages": {
+      "build_id": "e4639304feaa503d18560c43bab163cae1817c803c9d101edcdae18d4817320c",
+      "combine_symbol_prefix": "infini_kernel_glm52_flashmla_sparse_decode_combine",
+      "combine_variant": "combine_c2_bucket_stages",
+      "extension_file": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/dsa_decode_attn_r2/torch_extensions/infini_kernel_glm52_flashmla_sparse_decode_stack_p1_consumer_scale__combine_c2_bucket_stages_e4639304feaa503d/infini_kernel_glm52_flashmla_sparse_decode_stack_p1_consumer_scale__combine_c2_bucket_stages_e4639304feaa503d.so",
+      "extension_sha256": "5f3b3b42645493055f0b71b0fedf0126319189226f9c44e669e18b1b5bacd4e5",
+      "git_commit": "d08a52821065e4e519c99af1b4a4878d96063780-dirty",
+      "launch_count": 1,
+      "main_symbol_prefix": "infini_kernel_glm52_flashmla_sparse_decode",
+      "main_variant": "p1_consumer_scale",
+      "module_name": "infini_kernel_glm52_flashmla_sparse_decode_stack_p1_consumer_scale__combine_c2_bucket_stages_e4639304feaa503d",
+      "name": "glm52_flashmla_frozen_stack_p1_c2",
+      "prebuilt_so": null,
+      "role": "control",
+      "source_module_name": "infini_kernel_glm52_flashmla_sparse_decode_stack_p1_consumer_scale__combine_c2_bucket_stages_e4639304feaa503d",
+      "source_sha256": {
+        "csrc/glm52_hotspot/api_combine.cpp": "a6031c9d499736bb16c2125328dbc04e6ed1cd9a3a5a7fa80142cadd4295d381",
+        "csrc/glm52_hotspot/combine.cuh": "51331c4a4ca2f416e6590826a6fc4c354ffefd4d36bbbef3f701bfef7dd0efa8",
+        "csrc/glm52_hotspot/combine.h": "f750bf3c556058540df86610952fe475e5a6c6d92388eda45074657aa161e28c",
+        "csrc/glm52_hotspot/v32_combine_c2_bucket_stages.cu": "f842e1281e2cbbeb45b422ee963ec7717e9ba7515f5c7ed32fb4d2a59eaebed3",
+        "csrc/glm52_hotspot/v32_p1_consumer_scale.cu": "58299603d7343c1daffa086c6c601bc57bb864213b0cb839470bdbc5dedbf565",
+        "csrc/kerutils/include/kerutils/device/sm100/intrinsics.cuh": "032f5cbeb060a37f95316a4efca1ea80a0890daf00db148b7ddad09cd9a0c738",
+        "csrc/params.h": "a4cc4ccf965ee012ec619401eb8ec0aaa182f2625888b6b1326e345ede218f1b",
+        "csrc/sm100/decode/head64/config.h": "2c2ce7985599475d023102605029b5ac5bae5116bc4f1ed2ea2802947228bc96",
+        "csrc/sm100/decode/head64/kernel.cuh": "8662f00074c650c5a0972469cbc1e7ed9e482817c9f41cc5ec3c595efbcba2cc",
+        "csrc/sm100/decode/head64/kernel.h": "953548cea84d9c7190a6f41dc6ba127281783208dedb7cded12bdeac8bdc422d",
+        "csrc/sm100/helpers.h": "7e3c6e42ef778f7120c90f607082cf6dc3817540b5c24442e52e91fd15c7e791"
+      },
+      "stock_combine_translation_unit_linked": false,
+      "variant": "p1_consumer_scale__combine_c2_bucket_stages",
+      "workspace_pointers": {
+        "16": {
+          "lse_accum": 136045064729088,
+          "lse_base": 136045064724992,
+          "lse_stride": [
+            64,
+            1,
+            64
+          ],
+          "lse_view": 136045064724992,
+          "o_accum": 136044889547776,
+          "out": 136045079298048
+        },
+        "32": {
+          "lse_accum": 136045064779264,
+          "lse_base": 136045064771072,
+          "lse_stride": [
+            64,
+            1,
+            64
+          ],
+          "lse_view": 136045064771072,
+          "o_accum": 136044911525888,
+          "out": 136049485676544
+        }
+      }
+    }
+  },
+  "b": "p1_consumer_scale__combine_c2_bucket_stages",
+  "comparison": "provider_provider",
+  "gpu": {
+    "clock_snapshot": "2026/07/30 16:30:26.303, GPU-30b619de-87f2-1862-0d07-a595da8fe417, P0, 1965, 3996, 40, 351.35",
+    "compute_capability": [
+      10,
+      0
+    ],
+    "logical_index": 0,
+    "name": "NVIDIA B200",
+    "physical_index": 0,
+    "uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417"
+  },
+  "graph_only_selection_probe": {
+    "capture_provider_launches": 1,
+    "graph_selects_candidate": true,
+    "replay_does_not_reenter_host_launch": true,
+    "replay_host_launches": 0
+  },
+  "is_null_control": true,
+  "lane_order": [
+    "containing_graph",
+    "leaf_graph"
+  ],
+  "lanes": {
+    "containing_graph": {
+      "passes_every_series_every_estimator_1_03": false,
+      "series": [
+        {
+          "graph_capture_order": "AB",
+          "raw_pairs": [
+            {
+              "a_us": 22.856000065803528,
+              "b_us": 22.74560034275055,
+              "order": "AB",
+              "pair": 0,
+              "paired_speedup": 1.0048536737386298
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.71520048379898,
+              "order": "BA",
+              "pair": 1,
+              "paired_speedup": 0.998520786624799
+            },
+            {
+              "a_us": 22.625599801540375,
+              "b_us": 22.74239957332611,
+              "order": "AB",
+              "pair": 2,
+              "paired_speedup": 0.9948642283146442
+            },
+            {
+              "a_us": 22.71520048379898,
+              "b_us": 22.654399275779724,
+              "order": "BA",
+              "pair": 3,
+              "paired_speedup": 1.0026838587631084
+            },
+            {
+              "a_us": 22.73920029401779,
+              "b_us": 22.684800624847412,
+              "order": "AB",
+              "pair": 4,
+              "paired_speedup": 1.0023980668849606
+            },
+            {
+              "a_us": 23.06399941444397,
+              "b_us": 22.631999850273132,
+              "order": "BA",
+              "pair": 5,
+              "paired_speedup": 1.0190879978361975
+            },
+            {
+              "a_us": 22.7183997631073,
+              "b_us": 22.66560047864914,
+              "order": "AB",
+              "pair": 6,
+              "paired_speedup": 1.00232948977054
+            },
+            {
+              "a_us": 22.758400440216064,
+              "b_us": 22.681599855422974,
+              "order": "BA",
+              "pair": 7,
+              "paired_speedup": 1.0033860303189648
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.894400358200073,
+              "order": "AB",
+              "pair": 8,
+              "paired_speedup": 0.9907051287892377
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.676800191402435,
+              "order": "BA",
+              "pair": 9,
+              "paired_speedup": 0.9998588526865597
+            },
+            {
+              "a_us": 22.697600722312927,
+              "b_us": 22.82399982213974,
+              "order": "AB",
+              "pair": 10,
+              "paired_speedup": 0.9944620092529004
+            },
+            {
+              "a_us": 22.77120053768158,
+              "b_us": 22.867199778556824,
+              "order": "BA",
+              "pair": 11,
+              "paired_speedup": 0.9958018803436849
+            },
+            {
+              "a_us": 22.804799675941467,
+              "b_us": 22.838400304317474,
+              "order": "AB",
+              "pair": 12,
+              "paired_speedup": 0.998528766116353
+            },
+            {
+              "a_us": 23.337599635124207,
+              "b_us": 22.809599339962006,
+              "order": "BA",
+              "pair": 13,
+              "paired_speedup": 1.0231481617582452
+            },
+            {
+              "a_us": 22.69120067358017,
+              "b_us": 22.68960028886795,
+              "order": "AB",
+              "pair": 14,
+              "paired_speedup": 1.0000705338433398
+            },
+            {
+              "a_us": 22.735999524593353,
+              "b_us": 22.71520048379898,
+              "order": "BA",
+              "pair": 15,
+              "paired_speedup": 1.0009156441656417
+            },
+            {
+              "a_us": 22.764800488948822,
+              "b_us": 22.672000527381897,
+              "order": "AB",
+              "pair": 16,
+              "paired_speedup": 1.0040931527614798
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.696000337600708,
+              "order": "BA",
+              "pair": 17,
+              "paired_speedup": 0.9980965828439157
+            },
+            {
+              "a_us": 22.670400142669678,
+              "b_us": 22.676800191402435,
+              "order": "AB",
+              "pair": 18,
+              "paired_speedup": 0.9997177710841593
+            },
+            {
+              "a_us": 22.68799990415573,
+              "b_us": 22.699199616909027,
+              "order": "BA",
+              "pair": 19,
+              "paired_speedup": 0.9995066031867946
+            },
+            {
+              "a_us": 22.648000717163086,
+              "b_us": 22.724799811840057,
+              "order": "AB",
+              "pair": 20,
+              "paired_speedup": 0.9966204721135999
+            },
+            {
+              "a_us": 22.675199806690216,
+              "b_us": 22.66400009393692,
+              "order": "BA",
+              "pair": 21,
+              "paired_speedup": 1.0004941631091986
+            },
+            {
+              "a_us": 22.655999660491943,
+              "b_us": 22.672000527381897,
+              "order": "AB",
+              "pair": 22,
+              "paired_speedup": 0.999294245478222
+            },
+            {
+              "a_us": 22.672000527381897,
+              "b_us": 22.66560047864914,
+              "order": "BA",
+              "pair": 23,
+              "paired_speedup": 1.0002823683731117
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.63839989900589,
+              "order": "AB",
+              "pair": 24,
+              "paired_speedup": 1.0019789535183212
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.752000391483307,
+              "order": "BA",
+              "pair": 25,
+              "paired_speedup": 0.9956399433635376
+            },
+            {
+              "a_us": 22.6623997092247,
+              "b_us": 22.703999280929565,
+              "order": "AB",
+              "pair": 26,
+              "paired_speedup": 0.9981677425553918
+            },
+            {
+              "a_us": 22.756800055503845,
+              "b_us": 22.622400522232056,
+              "order": "BA",
+              "pair": 27,
+              "paired_speedup": 1.00594099344761
+            },
+            {
+              "a_us": 22.622400522232056,
+              "b_us": 22.697600722312927,
+              "order": "AB",
+              "pair": 28,
+              "paired_speedup": 0.9966868656735623
+            },
+            {
+              "a_us": 22.71679937839508,
+              "b_us": 22.628800570964813,
+              "order": "BA",
+              "pair": 29,
+              "paired_speedup": 1.0038887968080457
+            },
+            {
+              "a_us": 22.702400386333466,
+              "b_us": 22.71679937839508,
+              "order": "AB",
+              "pair": 30,
+              "paired_speedup": 0.9993661522549119
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.61440008878708,
+              "order": "BA",
+              "pair": 31,
+              "paired_speedup": 1.0023347638783635
+            },
+            {
+              "a_us": 22.646400332450867,
+              "b_us": 22.648000717163086,
+              "order": "AB",
+              "pair": 32,
+              "paired_speedup": 0.9999293366009563
+            },
+            {
+              "a_us": 22.66079932451248,
+              "b_us": 22.627200186252594,
+              "order": "BA",
+              "pair": 33,
+              "paired_speedup": 1.0014849003846398
+            },
+            {
+              "a_us": 22.6623997092247,
+              "b_us": 22.705599665641785,
+              "order": "AB",
+              "pair": 34,
+              "paired_speedup": 0.9980973875584332
+            },
+            {
+              "a_us": 22.776000201702118,
+              "b_us": 22.659200429916382,
+              "order": "BA",
+              "pair": 35,
+              "paired_speedup": 1.0051546290058642
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.74560034275055,
+              "order": "AB",
+              "pair": 36,
+              "paired_speedup": 0.9957793714149225
+            },
+            {
+              "a_us": 22.700800001621246,
+              "b_us": 22.707200050354004,
+              "order": "BA",
+              "pair": 37,
+              "paired_speedup": 0.9997181489255141
+            },
+            {
+              "a_us": 22.66879975795746,
+              "b_us": 22.631999850273132,
+              "order": "AB",
+              "pair": 38,
+              "paired_speedup": 1.0016260121919311
+            },
+            {
+              "a_us": 22.707200050354004,
+              "b_us": 22.673599421977997,
+              "order": "BA",
+              "pair": 39,
+              "paired_speedup": 1.001481927405996
+            },
+            {
+              "a_us": 22.66560047864914,
+              "b_us": 22.728000581264496,
+              "order": "AB",
+              "pair": 40,
+              "paired_speedup": 0.9972544834116734
+            },
+            {
+              "a_us": 22.71360009908676,
+              "b_us": 22.643199563026428,
+              "order": "BA",
+              "pair": 41,
+              "paired_speedup": 1.0031091249213424
+            },
+            {
+              "a_us": 22.659200429916382,
+              "b_us": 22.72000014781952,
+              "order": "AB",
+              "pair": 42,
+              "paired_speedup": 0.9973239560956177
+            },
+            {
+              "a_us": 22.670400142669678,
+              "b_us": 22.620800137519836,
+              "order": "BA",
+              "pair": 43,
+              "paired_speedup": 1.0021926724451966
+            },
+            {
+              "a_us": 22.66079932451248,
+              "b_us": 22.681599855422974,
+              "order": "AB",
+              "pair": 44,
+              "paired_speedup": 0.9990829336976633
+            },
+            {
+              "a_us": 22.675199806690216,
+              "b_us": 22.66719937324524,
+              "order": "BA",
+              "pair": 45,
+              "paired_speedup": 1.0003529520040495
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.66400009393692,
+              "order": "AB",
+              "pair": 46,
+              "paired_speedup": 1.0004235495941267
+            },
+            {
+              "a_us": 22.732800245285034,
+              "b_us": 22.69279956817627,
+              "order": "BA",
+              "pair": 47,
+              "paired_speedup": 1.0017627034949386
+            },
+            {
+              "a_us": 22.726400196552277,
+              "b_us": 22.63360023498535,
+              "order": "AB",
+              "pair": 48,
+              "paired_speedup": 1.0041000972272842
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.71360009908676,
+              "order": "BA",
+              "pair": 49,
+              "paired_speedup": 0.9983798293743049
+            },
+            {
+              "a_us": 22.707200050354004,
+              "b_us": 22.702400386333466,
+              "order": "AB",
+              "pair": 50,
+              "paired_speedup": 1.0002114165876235
+            },
+            {
+              "a_us": 22.734400629997253,
+              "b_us": 22.703999280929565,
+              "order": "BA",
+              "pair": 51,
+              "paired_speedup": 1.0013390305686463
+            },
+            {
+              "a_us": 22.672000527381897,
+              "b_us": 22.672000527381897,
+              "order": "AB",
+              "pair": 52,
+              "paired_speedup": 1.0
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.71520048379898,
+              "order": "BA",
+              "pair": 53,
+              "paired_speedup": 0.998520786624799
+            },
+            {
+              "a_us": 22.7183997631073,
+              "b_us": 22.686399519443512,
+              "order": "AB",
+              "pair": 54,
+              "paired_speedup": 1.0014105474796193
+            },
+            {
+              "a_us": 22.66560047864914,
+              "b_us": 22.646400332450867,
+              "order": "BA",
+              "pair": 55,
+              "paired_speedup": 1.0008478233148055
+            },
+            {
+              "a_us": 22.755199670791626,
+              "b_us": 22.676800191402435,
+              "order": "AB",
+              "pair": 56,
+              "paired_speedup": 1.0034572549357696
+            },
+            {
+              "a_us": 22.659200429916382,
+              "b_us": 22.68960028886795,
+              "order": "BA",
+              "pair": 57,
+              "paired_speedup": 0.9986601853463904
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.61440008878708,
+              "order": "AB",
+              "pair": 58,
+              "paired_speedup": 1.0023347638783635
+            },
+            {
+              "a_us": 22.711999714374542,
+              "b_us": 22.678400576114655,
+              "order": "BA",
+              "pair": 59,
+              "paired_speedup": 1.0014815479666266
+            },
+            {
+              "a_us": 22.731199860572815,
+              "b_us": 22.622400522232056,
+              "order": "AB",
+              "pair": 60,
+              "paired_speedup": 1.0048093631015789
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.69279956817627,
+              "order": "BA",
+              "pair": 61,
+              "paired_speedup": 0.9995769879334527
+            },
+            {
+              "a_us": 22.74560034275055,
+              "b_us": 22.734400629997253,
+              "order": "AB",
+              "pair": 62,
+              "paired_speedup": 1.0004926328578252
+            },
+            {
+              "a_us": 22.64160066843033,
+              "b_us": 22.652800381183624,
+              "order": "BA",
+              "pair": 63,
+              "paired_speedup": 0.9995055925728901
+            },
+            {
+              "a_us": 22.670400142669678,
+              "b_us": 22.646400332450867,
+              "order": "AB",
+              "pair": 64,
+              "paired_speedup": 1.0010597626936948
+            },
+            {
+              "a_us": 22.708800435066223,
+              "b_us": 22.64160066843033,
+              "order": "BA",
+              "pair": 65,
+              "paired_speedup": 1.0029679777335527
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.705599665641785,
+              "order": "AB",
+              "pair": 66,
+              "paired_speedup": 0.9975336456773992
+            },
+            {
+              "a_us": 22.657600045204163,
+              "b_us": 22.627200186252594,
+              "order": "BA",
+              "pair": 67,
+              "paired_speedup": 1.0013435095239949
+            },
+            {
+              "a_us": 22.646400332450867,
+              "b_us": 22.652800381183624,
+              "order": "AB",
+              "pair": 68,
+              "paired_speedup": 0.999717472072986
+            },
+            {
+              "a_us": 22.737599909305573,
+              "b_us": 22.648000717163086,
+              "order": "BA",
+              "pair": 69,
+              "paired_speedup": 1.003956163427467
+            },
+            {
+              "a_us": 22.63520061969757,
+              "b_us": 22.71520048379898,
+              "order": "AB",
+              "pair": 70,
+              "paired_speedup": 0.9964781352399479
+            },
+            {
+              "a_us": 22.699199616909027,
+              "b_us": 22.63839989900589,
+              "order": "BA",
+              "pair": 71,
+              "paired_speedup": 1.0026856897207566
+            },
+            {
+              "a_us": 22.708800435066223,
+              "b_us": 22.678400576114655,
+              "order": "AB",
+              "pair": 72,
+              "paired_speedup": 1.001340476320168
+            },
+            {
+              "a_us": 22.679999470710754,
+              "b_us": 22.63839989900589,
+              "order": "BA",
+              "pair": 73,
+              "paired_speedup": 1.0018375667843331
+            },
+            {
+              "a_us": 22.670400142669678,
+              "b_us": 22.72000014781952,
+              "order": "AB",
+              "pair": 74,
+              "paired_speedup": 0.9978169011959886
+            },
+            {
+              "a_us": 22.675199806690216,
+              "b_us": 22.66719937324524,
+              "order": "BA",
+              "pair": 75,
+              "paired_speedup": 1.0003529520040495
+            },
+            {
+              "a_us": 22.672000527381897,
+              "b_us": 22.678400576114655,
+              "order": "AB",
+              "pair": 76,
+              "paired_speedup": 0.9997177910006803
+            },
+            {
+              "a_us": 22.69439995288849,
+              "b_us": 22.654399275779724,
+              "order": "BA",
+              "pair": 77,
+              "paired_speedup": 1.0017656913618331
+            },
+            {
+              "a_us": 22.74720072746277,
+              "b_us": 22.68799990415573,
+              "order": "AB",
+              "pair": 78,
+              "paired_speedup": 1.0026093451849933
+            },
+            {
+              "a_us": 22.622400522232056,
+              "b_us": 22.71679937839508,
+              "order": "BA",
+              "pair": 79,
+              "paired_speedup": 0.9958445353770742
+            },
+            {
+              "a_us": 22.735999524593353,
+              "b_us": 22.63679951429367,
+              "order": "AB",
+              "pair": 80,
+              "paired_speedup": 1.004382245389285
+            },
+            {
+              "a_us": 22.728000581264496,
+              "b_us": 22.630399465560913,
+              "order": "BA",
+              "pair": 81,
+              "paired_speedup": 1.0043128322083803
+            },
+            {
+              "a_us": 22.71360009908676,
+              "b_us": 22.63839989900589,
+              "order": "AB",
+              "pair": 82,
+              "paired_speedup": 1.0033217983786997
+            },
+            {
+              "a_us": 22.708800435066223,
+              "b_us": 22.631999850273132,
+              "order": "BA",
+              "pair": 83,
+              "paired_speedup": 1.0033934511002642
+            },
+            {
+              "a_us": 22.74080067873001,
+              "b_us": 22.63839989900589,
+              "order": "AB",
+              "pair": 84,
+              "paired_speedup": 1.0045233223275916
+            },
+            {
+              "a_us": 22.6623997092247,
+              "b_us": 22.66400009393692,
+              "order": "BA",
+              "pair": 85,
+              "paired_speedup": 0.9999293864849282
+            },
+            {
+              "a_us": 22.66079932451248,
+              "b_us": 22.66879975795746,
+              "order": "AB",
+              "pair": 86,
+              "paired_speedup": 0.9996470729138551
+            },
+            {
+              "a_us": 22.753599286079407,
+              "b_us": 22.66719937324524,
+              "order": "BA",
+              "pair": 87,
+              "paired_speedup": 1.0038116712793441
+            },
+            {
+              "a_us": 22.7183997631073,
+              "b_us": 22.66560047864914,
+              "order": "AB",
+              "pair": 88,
+              "paired_speedup": 1.00232948977054
+            },
+            {
+              "a_us": 22.66560047864914,
+              "b_us": 22.63839989900589,
+              "order": "BA",
+              "pair": 89,
+              "paired_speedup": 1.001201523948892
+            },
+            {
+              "a_us": 22.63360023498535,
+              "b_us": 22.708800435066223,
+              "order": "AB",
+              "pair": 90,
+              "paired_speedup": 0.9966884996723672
+            },
+            {
+              "a_us": 22.66879975795746,
+              "b_us": 22.61440008878708,
+              "order": "BA",
+              "pair": 91,
+              "paired_speedup": 1.0024055322695626
+            },
+            {
+              "a_us": 22.72000014781952,
+              "b_us": 22.654399275779724,
+              "order": "AB",
+              "pair": 92,
+              "paired_speedup": 1.002895723309244
+            },
+            {
+              "a_us": 22.648000717163086,
+              "b_us": 22.63679951429367,
+              "order": "BA",
+              "pair": 93,
+              "paired_speedup": 1.0004948227271413
+            },
+            {
+              "a_us": 22.616000473499298,
+              "b_us": 22.684800624847412,
+              "order": "AB",
+              "pair": 94,
+              "paired_speedup": 0.9969671255883662
+            },
+            {
+              "a_us": 22.64000028371811,
+              "b_us": 22.66400009393692,
+              "order": "BA",
+              "pair": 95,
+              "paired_speedup": 0.9989410602665312
+            },
+            {
+              "a_us": 22.734400629997253,
+              "b_us": 22.708800435066223,
+              "order": "AB",
+              "pair": 96,
+              "paired_speedup": 1.001127324845019
+            },
+            {
+              "a_us": 22.72160053253174,
+              "b_us": 22.71360009908676,
+              "order": "BA",
+              "pair": 97,
+              "paired_speedup": 1.0003522309721962
+            },
+            {
+              "a_us": 22.657600045204163,
+              "b_us": 22.696000337600708,
+              "order": "AB",
+              "pair": 98,
+              "paired_speedup": 0.9983080590489362
+            },
+            {
+              "a_us": 23.044799268245697,
+              "b_us": 22.63679951429367,
+              "order": "BA",
+              "pair": 99,
+              "paired_speedup": 1.018023738457126
+            }
+          ],
+          "series": 1,
+          "starts_with": "AB",
+          "summary": {
+            "a_median_us": 22.681599855422974,
+            "ab_pairs": 50,
+            "all_estimators_finite": true,
+            "all_estimators_ge_1_03": false,
+            "b_median_us": 22.675199806690216,
+            "ba_pairs": 50,
+            "estimators": {
+              "ab_ratio_of_medians": 0.9994709827797948,
+              "ba_ratio_of_medians": 1.000953052334937,
+              "order_balanced_sqrt_ab_ba": 1.000211743049258,
+              "pooled_ratio_of_medians": 1.0002822488351732
+            },
+            "pairs": 100
+          }
+        },
+        {
+          "graph_capture_order": "BA",
+          "raw_pairs": [
+            {
+              "a_us": 22.68960028886795,
+              "b_us": 22.859199345111847,
+              "order": "BA",
+              "pair": 0,
+              "paired_speedup": 0.9925807088129636
+            },
+            {
+              "a_us": 22.752000391483307,
+              "b_us": 22.670400142669678,
+              "order": "AB",
+              "pair": 1,
+              "paired_speedup": 1.0035994181090806
+            },
+            {
+              "a_us": 22.60960042476654,
+              "b_us": 22.672000527381897,
+              "order": "BA",
+              "pair": 2,
+              "paired_speedup": 0.9972477019599575
+            },
+            {
+              "a_us": 22.724799811840057,
+              "b_us": 22.622400522232056,
+              "order": "AB",
+              "pair": 3,
+              "paired_speedup": 1.004526455515071
+            },
+            {
+              "a_us": 22.71679937839508,
+              "b_us": 22.728000581264496,
+              "order": "BA",
+              "pair": 4,
+              "paired_speedup": 0.9995071628571389
+            },
+            {
+              "a_us": 22.732800245285034,
+              "b_us": 22.68799990415573,
+              "order": "AB",
+              "pair": 5,
+              "paired_speedup": 1.0019746271737728
+            },
+            {
+              "a_us": 22.64000028371811,
+              "b_us": 22.69439995288849,
+              "order": "BA",
+              "pair": 6,
+              "paired_speedup": 0.997602947454733
+            },
+            {
+              "a_us": 22.655999660491943,
+              "b_us": 22.708800435066223,
+              "order": "AB",
+              "pair": 7,
+              "paired_speedup": 0.9976748761025375
+            },
+            {
+              "a_us": 22.7183997631073,
+              "b_us": 22.66560047864914,
+              "order": "BA",
+              "pair": 8,
+              "paired_speedup": 1.00232948977054
+            },
+            {
+              "a_us": 22.7183997631073,
+              "b_us": 22.649599611759186,
+              "order": "AB",
+              "pair": 9,
+              "paired_speedup": 1.0030375879718596
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.648000717163086,
+              "order": "BA",
+              "pair": 10,
+              "paired_speedup": 1.0015542000113693
+            },
+            {
+              "a_us": 22.644799947738647,
+              "b_us": 22.654399275779724,
+              "order": "AB",
+              "pair": 11,
+              "paired_speedup": 0.9995762709077287
+            },
+            {
+              "a_us": 22.69120067358017,
+              "b_us": 22.644799947738647,
+              "order": "BA",
+              "pair": 12,
+              "paired_speedup": 1.0020490675982392
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.74720072746277,
+              "order": "AB",
+              "pair": 13,
+              "paired_speedup": 0.9964830242113728
+            },
+            {
+              "a_us": 22.657600045204163,
+              "b_us": 22.622400522232056,
+              "order": "BA",
+              "pair": 14,
+              "paired_speedup": 1.001555958791266
+            },
+            {
+              "a_us": 22.623999416828156,
+              "b_us": 22.74399995803833,
+              "order": "AB",
+              "pair": 15,
+              "paired_speedup": 0.9947238594164803
+            },
+            {
+              "a_us": 22.66560047864914,
+              "b_us": 22.66079932451248,
+              "order": "BA",
+              "pair": 16,
+              "paired_speedup": 1.0002118704670522
+            },
+            {
+              "a_us": 22.659200429916382,
+              "b_us": 22.651199996471405,
+              "order": "AB",
+              "pair": 17,
+              "paired_speedup": 1.0003532013070489
+            },
+            {
+              "a_us": 22.66879975795746,
+              "b_us": 22.651199996471405,
+              "order": "BA",
+              "pair": 18,
+              "paired_speedup": 1.0007769902472625
+            },
+            {
+              "a_us": 22.651199996471405,
+              "b_us": 22.679999470710754,
+              "order": "AB",
+              "pair": 19,
+              "paired_speedup": 0.9987301818822112
+            },
+            {
+              "a_us": 22.812800109386444,
+              "b_us": 22.806400060653687,
+              "order": "BA",
+              "pair": 20,
+              "paired_speedup": 1.000280625119078
+            },
+            {
+              "a_us": 22.80000001192093,
+              "b_us": 22.681599855422974,
+              "order": "AB",
+              "pair": 21,
+              "paired_speedup": 1.0052200972265035
+            },
+            {
+              "a_us": 22.648000717163086,
+              "b_us": 22.66719937324524,
+              "order": "BA",
+              "pair": 22,
+              "paired_speedup": 0.9991530203724764
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.672000527381897,
+              "order": "AB",
+              "pair": 23,
+              "paired_speedup": 1.000070522872217
+            },
+            {
+              "a_us": 22.672000527381897,
+              "b_us": 22.76960015296936,
+              "order": "BA",
+              "pair": 24,
+              "paired_speedup": 0.9957135994953018
+            },
+            {
+              "a_us": 22.707200050354004,
+              "b_us": 22.705599665641785,
+              "order": "AB",
+              "pair": 25,
+              "paired_speedup": 1.0000704841420525
+            },
+            {
+              "a_us": 22.627200186252594,
+              "b_us": 22.66400009393692,
+              "order": "BA",
+              "pair": 26,
+              "paired_speedup": 0.9983762836422609
+            },
+            {
+              "a_us": 22.66079932451248,
+              "b_us": 22.69279956817627,
+              "order": "AB",
+              "pair": 27,
+              "paired_speedup": 0.9985898503369913
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.69439995288849,
+              "order": "BA",
+              "pair": 28,
+              "paired_speedup": 0.9992244887935972
+            },
+            {
+              "a_us": 22.655999660491943,
+              "b_us": 22.71679937839508,
+              "order": "AB",
+              "pair": 29,
+              "paired_speedup": 0.9973235790442838
+            },
+            {
+              "a_us": 22.672000527381897,
+              "b_us": 22.655999660491943,
+              "order": "BA",
+              "pair": 30,
+              "paired_speedup": 1.0007062529630002
+            },
+            {
+              "a_us": 22.64160066843033,
+              "b_us": 22.779199481010437,
+              "order": "AB",
+              "pair": 31,
+              "paired_speedup": 0.9939594535490671
+            },
+            {
+              "a_us": 22.66879975795746,
+              "b_us": 22.66719937324524,
+              "order": "BA",
+              "pair": 32,
+              "paired_speedup": 1.0000706035485842
+            },
+            {
+              "a_us": 22.80000001192093,
+              "b_us": 22.71520048379898,
+              "order": "AB",
+              "pair": 33,
+              "paired_speedup": 1.0037331622136652
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.707200050354004,
+              "order": "BA",
+              "pair": 34,
+              "paired_speedup": 0.9988725957020566
+            },
+            {
+              "a_us": 22.697600722312927,
+              "b_us": 22.72160053253174,
+              "order": "AB",
+              "pair": 35,
+              "paired_speedup": 0.9989437447338074
+            },
+            {
+              "a_us": 22.777600586414337,
+              "b_us": 22.620800137519836,
+              "order": "BA",
+              "pair": 36,
+              "paired_speedup": 1.0069316933062162
+            },
+            {
+              "a_us": 22.646400332450867,
+              "b_us": 22.69120067358017,
+              "order": "AB",
+              "pair": 37,
+              "paired_speedup": 0.9980256513626683
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.625599801540375,
+              "order": "BA",
+              "pair": 38,
+              "paired_speedup": 1.0022629406650503
+            },
+            {
+              "a_us": 22.64160066843033,
+              "b_us": 22.71360009908676,
+              "order": "AB",
+              "pair": 39,
+              "paired_speedup": 0.9968301180639644
+            },
+            {
+              "a_us": 22.678400576114655,
+              "b_us": 22.646400332450867,
+              "order": "BA",
+              "pair": 40,
+              "paired_speedup": 1.0014130388580094
+            },
+            {
+              "a_us": 22.69120067358017,
+              "b_us": 22.734400629997253,
+              "order": "AB",
+              "pair": 41,
+              "paired_speedup": 0.9980997978737085
+            },
+            {
+              "a_us": 22.66400009393692,
+              "b_us": 22.66560047864914,
+              "order": "BA",
+              "pair": 42,
+              "paired_speedup": 0.9999293914708447
+            },
+            {
+              "a_us": 22.659200429916382,
+              "b_us": 22.66560047864914,
+              "order": "AB",
+              "pair": 43,
+              "paired_speedup": 0.9997176316268882
+            },
+            {
+              "a_us": 22.630399465560913,
+              "b_us": 22.66879975795746,
+              "order": "BA",
+              "pair": 44,
+              "paired_speedup": 0.9983060288675819
+            },
+            {
+              "a_us": 22.675199806690216,
+              "b_us": 22.619199752807617,
+              "order": "AB",
+              "pair": 45,
+              "paired_speedup": 1.002475775204012
+            },
+            {
+              "a_us": 22.627200186252594,
+              "b_us": 22.655999660491943,
+              "order": "BA",
+              "pair": 46,
+              "paired_speedup": 0.9987288367465166
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.755199670791626,
+              "order": "AB",
+              "pair": 47,
+              "paired_speedup": 0.9968359130353468
+            },
+            {
+              "a_us": 22.63839989900589,
+              "b_us": 22.66719937324524,
+              "order": "BA",
+              "pair": 48,
+              "paired_speedup": 0.9987294648198426
+            },
+            {
+              "a_us": 22.703999280929565,
+              "b_us": 22.66079932451248,
+              "order": "AB",
+              "pair": 49,
+              "paired_speedup": 1.0019063739013987
+            },
+            {
+              "a_us": 22.620800137519836,
+              "b_us": 22.696000337600708,
+              "order": "BA",
+              "pair": 50,
+              "paired_speedup": 0.9966866320513625
+            },
+            {
+              "a_us": 22.648000717163086,
+              "b_us": 22.776000201702118,
+              "order": "AB",
+              "pair": 51,
+              "paired_speedup": 0.9943800718560993
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.654399275779724,
+              "order": "BA",
+              "pair": 52,
+              "paired_speedup": 1.0012006753881277
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.654399275779724,
+              "order": "AB",
+              "pair": 53,
+              "paired_speedup": 0.9997881354538644
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.683200240135193,
+              "order": "BA",
+              "pair": 54,
+              "paired_speedup": 1.0
+            },
+            {
+              "a_us": 22.630399465560913,
+              "b_us": 22.66879975795746,
+              "order": "AB",
+              "pair": 55,
+              "paired_speedup": 0.9983060288675819
+            },
+            {
+              "a_us": 22.71679937839508,
+              "b_us": 22.623999416828156,
+              "order": "BA",
+              "pair": 56,
+              "paired_speedup": 1.0041018371622614
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.673599421977997,
+              "order": "AB",
+              "pair": 57,
+              "paired_speedup": 1.000352852376726
+            },
+            {
+              "a_us": 22.646400332450867,
+              "b_us": 22.619199752807617,
+              "order": "BA",
+              "pair": 58,
+              "paired_speedup": 1.0012025438539165
+            },
+            {
+              "a_us": 22.63360023498535,
+              "b_us": 22.672000527381897,
+              "order": "AB",
+              "pair": 59,
+              "paired_speedup": 0.9983062680176737
+            },
+            {
+              "a_us": 22.66079932451248,
+              "b_us": 22.646400332450867,
+              "order": "BA",
+              "pair": 60,
+              "paired_speedup": 1.000635818136668
+            },
+            {
+              "a_us": 22.702400386333466,
+              "b_us": 22.66719937324524,
+              "order": "AB",
+              "pair": 61,
+              "paired_speedup": 1.0015529493744946
+            },
+            {
+              "a_us": 22.728000581264496,
+              "b_us": 22.723199427127838,
+              "order": "BA",
+              "pair": 62,
+              "paired_speedup": 1.000211288650265
+            },
+            {
+              "a_us": 22.679999470710754,
+              "b_us": 22.72160053253174,
+              "order": "AB",
+              "pair": 63,
+              "paired_speedup": 0.9981690963292211
+            },
+            {
+              "a_us": 22.702400386333466,
+              "b_us": 22.684800624847412,
+              "order": "BA",
+              "pair": 64,
+              "paired_speedup": 1.0007758393726756
+            },
+            {
+              "a_us": 22.77120053768158,
+              "b_us": 22.68960028886795,
+              "order": "AB",
+              "pair": 65,
+              "paired_speedup": 1.0035963722487287
+            },
+            {
+              "a_us": 22.659200429916382,
+              "b_us": 22.72000014781952,
+              "order": "BA",
+              "pair": 66,
+              "paired_speedup": 0.9973239560956177
+            },
+            {
+              "a_us": 22.750400006771088,
+              "b_us": 22.696000337600708,
+              "order": "AB",
+              "pair": 67,
+              "paired_speedup": 1.0023968835196153
+            },
+            {
+              "a_us": 22.72160053253174,
+              "b_us": 22.686399519443512,
+              "order": "BA",
+              "pair": 68,
+              "paired_speedup": 1.0015516350691989
+            },
+            {
+              "a_us": 22.737599909305573,
+              "b_us": 22.66400009393692,
+              "order": "AB",
+              "pair": 69,
+              "paired_speedup": 1.0032474327154781
+            },
+            {
+              "a_us": 22.6623997092247,
+              "b_us": 22.6623997092247,
+              "order": "BA",
+              "pair": 70,
+              "paired_speedup": 1.0
+            },
+            {
+              "a_us": 22.657600045204163,
+              "b_us": 22.676800191402435,
+              "order": "AB",
+              "pair": 71,
+              "paired_speedup": 0.9991533132524777
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.66560047864914,
+              "order": "BA",
+              "pair": 72,
+              "paired_speedup": 1.00077649659018
+            },
+            {
+              "a_us": 22.702400386333466,
+              "b_us": 22.670400142669678,
+              "order": "AB",
+              "pair": 73,
+              "paired_speedup": 1.0014115429574424
+            },
+            {
+              "a_us": 22.77279943227768,
+              "b_us": 22.652800381183624,
+              "order": "BA",
+              "pair": 74,
+              "paired_speedup": 1.0052973164056895
+            },
+            {
+              "a_us": 22.644799947738647,
+              "b_us": 22.675199806690216,
+              "order": "AB",
+              "pair": 75,
+              "paired_speedup": 0.9986593344618467
+            },
+            {
+              "a_us": 22.686399519443512,
+              "b_us": 22.63839989900589,
+              "order": "BA",
+              "pair": 76,
+              "paired_speedup": 1.0021202744298077
+            },
+            {
+              "a_us": 22.619199752807617,
+              "b_us": 22.705599665641785,
+              "order": "AB",
+              "pair": 77,
+              "paired_speedup": 0.9961947751168665
+            },
+            {
+              "a_us": 22.670400142669678,
+              "b_us": 22.64160066843033,
+              "order": "BA",
+              "pair": 78,
+              "paired_speedup": 1.0012719716534664
+            },
+            {
+              "a_us": 22.628800570964813,
+              "b_us": 22.72160053253174,
+              "order": "AB",
+              "pair": 79,
+              "paired_speedup": 0.9959157823660327
+            },
+            {
+              "a_us": 22.648000717163086,
+              "b_us": 22.63360023498535,
+              "order": "BA",
+              "pair": 80,
+              "paired_speedup": 1.0006362435506604
+            },
+            {
+              "a_us": 22.723199427127838,
+              "b_us": 22.643199563026428,
+              "order": "AB",
+              "pair": 81,
+              "paired_speedup": 1.0035330635972506
+            },
+            {
+              "a_us": 22.69279956817627,
+              "b_us": 22.705599665641785,
+              "order": "BA",
+              "pair": 82,
+              "paired_speedup": 0.999436258118966
+            },
+            {
+              "a_us": 22.66079932451248,
+              "b_us": 22.61440008878708,
+              "order": "AB",
+              "pair": 83,
+              "paired_speedup": 1.0020517562059235
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.703999280929565,
+              "order": "BA",
+              "pair": 84,
+              "paired_speedup": 0.9976039609366939
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.683200240135193,
+              "order": "AB",
+              "pair": 85,
+              "paired_speedup": 0.9992945939408655
+            },
+            {
+              "a_us": 22.617599368095398,
+              "b_us": 22.684800624847412,
+              "order": "BA",
+              "pair": 86,
+              "paired_speedup": 0.997037608667435
+            },
+            {
+              "a_us": 22.64000028371811,
+              "b_us": 22.599999606609344,
+              "order": "AB",
+              "pair": 87,
+              "paired_speedup": 1.0017699414957983
+            },
+            {
+              "a_us": 22.69279956817627,
+              "b_us": 22.649599611759186,
+              "order": "BA",
+              "pair": 88,
+              "paired_speedup": 1.0019073165600092
+            },
+            {
+              "a_us": 23.052799701690674,
+              "b_us": 22.61440008878708,
+              "order": "AB",
+              "pair": 89,
+              "paired_speedup": 1.0193858608312572
+            },
+            {
+              "a_us": 22.625599801540375,
+              "b_us": 22.77279943227768,
+              "order": "BA",
+              "pair": 90,
+              "paired_speedup": 0.9935361644414842
+            },
+            {
+              "a_us": 22.648000717163086,
+              "b_us": 22.780799865722656,
+              "order": "AB",
+              "pair": 91,
+              "paired_speedup": 0.9941705669097516
+            },
+            {
+              "a_us": 22.684800624847412,
+              "b_us": 22.66400009393692,
+              "order": "BA",
+              "pair": 92,
+              "paired_speedup": 1.0009177784514771
+            },
+            {
+              "a_us": 22.726400196552277,
+              "b_us": 22.683200240135193,
+              "order": "AB",
+              "pair": 93,
+              "paired_speedup": 1.0019044912516641
+            },
+            {
+              "a_us": 22.766399383544922,
+              "b_us": 22.69279956817627,
+              "order": "BA",
+              "pair": 94,
+              "paired_speedup": 1.0032433113925647
+            },
+            {
+              "a_us": 22.651199996471405,
+              "b_us": 22.649599611759186,
+              "order": "AB",
+              "pair": 95,
+              "paired_speedup": 1.0000706584107293
+            },
+            {
+              "a_us": 22.670400142669678,
+              "b_us": 22.670400142669678,
+              "order": "BA",
+              "pair": 96,
+              "paired_speedup": 1.0
+            },
+            {
+              "a_us": 22.625599801540375,
+              "b_us": 22.68960028886795,
+              "order": "AB",
+              "pair": 97,
+              "paired_speedup": 0.9971793030061011
+            },
+            {
+              "a_us": 22.646400332450867,
+              "b_us": 22.670400142669678,
+              "order": "BA",
+              "pair": 98,
+              "paired_speedup": 0.9989413592143158
+            },
+            {
+              "a_us": 22.675199806690216,
+              "b_us": 22.64160066843033,
+              "order": "AB",
+              "pair": 99,
+              "paired_speedup": 1.001483955960178
+            }
+          ],
+          "series": 2,
+          "starts_with": "BA",
+          "summary": {
+            "a_median_us": 22.671200335025787,
+            "ab_pairs": 50,
+            "all_estimators_finite": true,
+            "all_estimators_ge_1_03": false,
+            "b_median_us": 22.671200335025787,
+            "ba_pairs": 50,
+            "estimators": {
+              "ab_ratio_of_medians": 0.9994003610973307,
+              "ba_ratio_of_medians": 1.0002470882651415,
+              "order_balanced_sqrt_ab_ba": 0.9998236350470697,
+              "pooled_ratio_of_medians": 1.0
+            },
+            "pairs": 100
+          }
+        },
+        {
+          "graph_capture_order": "AB",
+          "raw_pairs": [
+            {
+              "a_us": 22.836799919605255,
+              "b_us": 22.697600722312927,
+              "order": "AB",
+              "pair": 0,
+              "paired_speedup": 1.0061327714323343
+            },
+            {
+              "a_us": 22.699199616909027,
+              "b_us": 22.69279956817627,
+              "order": "BA",
+              "pair": 1,
+              "paired_speedup": 1.0002820299326018
+            },
+            {
+              "a_us": 22.617599368095398,
+              "b_us": 22.655999660491943,
+              "order": "AB",
+              "pair": 2,
+              "paired_speedup": 0.9983050718144426
+            },
+            {
+              "a_us": 22.64000028371811,
+              "b_us": 22.603200376033783,
+              "order": "BA",
+              "pair": 3,
+              "paired_speedup": 1.0016280839470566
+            },
+            {
+              "a_us": 22.627200186252594,
+              "b_us": 23.08479994535446,
+              "order": "AB",
+              "pair": 4,
+              "paired_speedup": 0.9801774431580486
+            },
+            {
+              "a_us": 22.752000391483307,
+              "b_us": 22.60800004005432,
+              "order": "BA",
+              "pair": 5,
+              "paired_speedup": 1.0063694422847604
+            },
+            {
+              "a_us": 22.703999280929565,
+              "b_us": 22.61119931936264,
+              "order": "AB",
+              "pair": 6,
+              "paired_speedup": 1.0041041591936903
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.63679951429367,
+              "order": "BA",
+              "pair": 7,
+              "paired_speedup": 1.0013429397973141
+            },
+            {
+              "a_us": 22.707200050354004,
+              "b_us": 22.750400006771088,
+              "order": "AB",
+              "pair": 8,
+              "paired_speedup": 0.998101134204048
+            },
+            {
+              "a_us": 22.651199996471405,
+              "b_us": 22.616000473499298,
+              "order": "BA",
+              "pair": 9,
+              "paired_speedup": 1.0015563991083813
+            },
+            {
+              "a_us": 22.63839989900589,
+              "b_us": 22.711999714374542,
+              "order": "AB",
+              "pair": 10,
+              "paired_speedup": 0.9967594304202958
+            },
+            {
+              "a_us": 22.6623997092247,
+              "b_us": 22.69439995288849,
+              "order": "BA",
+              "pair": 11,
+              "paired_speedup": 0.9985899497792311
+            },
+            {
+              "a_us": 22.708800435066223,
+              "b_us": 22.616000473499298,
+              "order": "AB",
+              "pair": 12,
+              "paired_speedup": 1.0041032879211187
+            },
+            {
+              "a_us": 22.655999660491943,
+              "b_us": 22.752000391483307,
+              "order": "BA",
+              "pair": 13,
+              "paired_speedup": 0.9957805586612376
+            },
+            {
+              "a_us": 22.654399275779724,
+              "b_us": 22.60960042476654,
+              "order": "AB",
+              "pair": 14,
+              "paired_speedup": 1.0019814083474077
+            },
+            {
+              "a_us": 22.659200429916382,
+              "b_us": 23.206399381160736,
+              "order": "BA",
+              "pair": 15,
+              "paired_speedup": 0.9764203424125942
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.627200186252594,
+              "order": "AB",
+              "pair": 16,
+              "paired_speedup": 1.002050595537383
+            },
+            {
+              "a_us": 22.729599475860596,
+              "b_us": 22.66560047864914,
+              "order": "BA",
+              "pair": 17,
+              "paired_speedup": 1.0028236179876082
+            },
+            {
+              "a_us": 22.670400142669678,
+              "b_us": 22.66719937324524,
+              "order": "AB",
+              "pair": 18,
+              "paired_speedup": 1.0001412070971687
+            },
+            {
+              "a_us": 22.779199481010437,
+              "b_us": 22.63679951429367,
+              "order": "BA",
+              "pair": 19,
+              "paired_speedup": 1.0062906404514849
+            },
+            {
+              "a_us": 22.814400494098663,
+              "b_us": 22.74720072746277,
+              "order": "AB",
+              "pair": 20,
+              "paired_speedup": 1.0029541993953903
+            },
+            {
+              "a_us": 22.679999470710754,
+              "b_us": 22.72000014781952,
+              "order": "BA",
+              "pair": 21,
+              "paired_speedup": 0.9982394068288506
+            },
+            {
+              "a_us": 22.646400332450867,
+              "b_us": 22.63839989900589,
+              "order": "AB",
+              "pair": 22,
+              "paired_speedup": 1.0003534010124686
+            },
+            {
+              "a_us": 22.684800624847412,
+              "b_us": 22.69279956817627,
+              "order": "BA",
+              "pair": 23,
+              "paired_speedup": 0.9996475118327809
+            },
+            {
+              "a_us": 22.708800435066223,
+              "b_us": 22.71520048379898,
+              "order": "AB",
+              "pair": 24,
+              "paired_speedup": 0.9997182481951976
+            },
+            {
+              "a_us": 22.648000717163086,
+              "b_us": 22.700800001621246,
+              "order": "BA",
+              "pair": 25,
+              "paired_speedup": 0.9976741223016639
+            },
+            {
+              "a_us": 22.696000337600708,
+              "b_us": 22.72160053253174,
+              "order": "AB",
+              "pair": 26,
+              "paired_speedup": 0.9988733102276675
+            },
+            {
+              "a_us": 22.6623997092247,
+              "b_us": 22.616000473499298,
+              "order": "BA",
+              "pair": 27,
+              "paired_speedup": 1.0020516110167124
+            },
+            {
+              "a_us": 22.654399275779724,
+              "b_us": 22.649599611759186,
+              "order": "AB",
+              "pair": 28,
+              "paired_speedup": 1.0002119094422335
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.683200240135193,
+              "order": "BA",
+              "pair": 29,
+              "paired_speedup": 0.9986598073186437
+            },
+            {
+              "a_us": 22.631999850273132,
+              "b_us": 22.676800191402435,
+              "order": "AB",
+              "pair": 30,
+              "paired_speedup": 0.9980243975891145
+            },
+            {
+              "a_us": 22.686399519443512,
+              "b_us": 22.69120067358017,
+              "order": "BA",
+              "pair": 31,
+              "paired_speedup": 0.9997884133939969
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.630399465560913,
+              "order": "AB",
+              "pair": 32,
+              "paired_speedup": 1.0022624607197048
+            },
+            {
+              "a_us": 22.643199563026428,
+              "b_us": 22.61119931936264,
+              "order": "BA",
+              "pair": 33,
+              "paired_speedup": 1.0014152386705284
+            },
+            {
+              "a_us": 22.670400142669678,
+              "b_us": 22.623999416828156,
+              "order": "AB",
+              "pair": 34,
+              "paired_speedup": 1.00205095151333
+            },
+            {
+              "a_us": 22.697600722312927,
+              "b_us": 22.66560047864914,
+              "order": "BA",
+              "pair": 35,
+              "paired_speedup": 1.0014118418655589
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.63520061969757,
+              "order": "AB",
+              "pair": 36,
+              "paired_speedup": 1.0014136721863125
+            },
+            {
+              "a_us": 22.659200429916382,
+              "b_us": 22.659200429916382,
+              "order": "BA",
+              "pair": 37,
+              "paired_speedup": 1.0
+            },
+            {
+              "a_us": 22.644799947738647,
+              "b_us": 22.619199752807617,
+              "order": "AB",
+              "pair": 38,
+              "paired_speedup": 1.0011317904793626
+            },
+            {
+              "a_us": 22.66560047864914,
+              "b_us": 22.628800570964813,
+              "order": "BA",
+              "pair": 39,
+              "paired_speedup": 1.0016262420789348
+            },
+            {
+              "a_us": 22.630399465560913,
+              "b_us": 22.700800001621246,
+              "order": "AB",
+              "pair": 40,
+              "paired_speedup": 0.9968987640939833
+            },
+            {
+              "a_us": 22.625599801540375,
+              "b_us": 22.648000717163086,
+              "order": "BA",
+              "pair": 41,
+              "paired_speedup": 0.9990109097971842
+            },
+            {
+              "a_us": 22.71679937839508,
+              "b_us": 22.64000028371811,
+              "order": "AB",
+              "pair": 42,
+              "paired_speedup": 1.0033921861181336
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.708800435066223,
+              "order": "BA",
+              "pair": 43,
+              "paired_speedup": 0.9988726751549809
+            },
+            {
+              "a_us": 22.64000028371811,
+              "b_us": 22.670400142669678,
+              "order": "AB",
+              "pair": 44,
+              "paired_speedup": 0.9986590506228273
+            },
+            {
+              "a_us": 22.655999660491943,
+              "b_us": 22.64160066843033,
+              "order": "BA",
+              "pair": 45,
+              "paired_speedup": 1.0006359529201347
+            },
+            {
+              "a_us": 22.72160053253174,
+              "b_us": 22.64160066843033,
+              "order": "AB",
+              "pair": 46,
+              "paired_speedup": 1.0035333130935815
+            },
+            {
+              "a_us": 22.69439995288849,
+              "b_us": 22.71520048379898,
+              "order": "BA",
+              "pair": 47,
+              "paired_speedup": 0.9990842902344037
+            },
+            {
+              "a_us": 22.66560047864914,
+              "b_us": 22.68960028886795,
+              "order": "AB",
+              "pair": 48,
+              "paired_speedup": 0.9989422550457804
+            },
+            {
+              "a_us": 22.937600314617157,
+              "b_us": 22.659200429916382,
+              "order": "BA",
+              "pair": 49,
+              "paired_speedup": 1.0122863949044385
+            },
+            {
+              "a_us": 22.95839935541153,
+              "b_us": 22.780799865722656,
+              "order": "AB",
+              "pair": 50,
+              "paired_speedup": 1.0077960164145114
+            },
+            {
+              "a_us": 22.66400009393692,
+              "b_us": 22.679999470710754,
+              "order": "BA",
+              "pair": 51,
+              "paired_speedup": 0.9992945600905108
+            },
+            {
+              "a_us": 22.648000717163086,
+              "b_us": 22.69279956817627,
+              "order": "AB",
+              "pair": 52,
+              "paired_speedup": 0.9980258561364985
+            },
+            {
+              "a_us": 22.817599773406982,
+              "b_us": 22.923199832439423,
+              "order": "BA",
+              "pair": 53,
+              "paired_speedup": 0.9953933107155921
+            },
+            {
+              "a_us": 22.6623997092247,
+              "b_us": 22.628800570964813,
+              "order": "AB",
+              "pair": 54,
+              "paired_speedup": 1.0014847953675017
+            },
+            {
+              "a_us": 22.678400576114655,
+              "b_us": 22.66879975795746,
+              "order": "BA",
+              "pair": 55,
+              "paired_speedup": 1.00042352565022
+            },
+            {
+              "a_us": 22.72160053253174,
+              "b_us": 22.71679937839508,
+              "order": "AB",
+              "pair": 56,
+              "paired_speedup": 1.0002113481770334
+            },
+            {
+              "a_us": 22.64160066843033,
+              "b_us": 22.66719937324524,
+              "order": "BA",
+              "pair": 57,
+              "paired_speedup": 0.9988706719170113
+            },
+            {
+              "a_us": 22.643199563026428,
+              "b_us": 22.646400332450867,
+              "order": "AB",
+              "pair": 58,
+              "paired_speedup": 0.999858663214575
+            },
+            {
+              "a_us": 22.670400142669678,
+              "b_us": 22.679999470710754,
+              "order": "BA",
+              "pair": 59,
+              "paired_speedup": 0.9995767491946606
+            },
+            {
+              "a_us": 22.758400440216064,
+              "b_us": 22.6623997092247,
+              "order": "AB",
+              "pair": 60,
+              "paired_speedup": 1.0042361238096196
+            },
+            {
+              "a_us": 22.644799947738647,
+              "b_us": 22.659200429916382,
+              "order": "BA",
+              "pair": 61,
+              "paired_speedup": 0.9993644752725378
+            },
+            {
+              "a_us": 22.947199642658234,
+              "b_us": 22.860799729824066,
+              "order": "AB",
+              "pair": 62,
+              "paired_speedup": 1.0037793915285234
+            },
+            {
+              "a_us": 22.69439995288849,
+              "b_us": 22.74720072746277,
+              "order": "BA",
+              "pair": 63,
+              "paired_speedup": 0.9976788012201196
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.657600045204163,
+              "order": "AB",
+              "pair": 64,
+              "paired_speedup": 0.9997881653833167
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.686399519443512,
+              "order": "BA",
+              "pair": 65,
+              "paired_speedup": 0.9994357810081522
+            },
+            {
+              "a_us": 22.623999416828156,
+              "b_us": 22.673599421977997,
+              "order": "AB",
+              "pair": 66,
+              "paired_speedup": 0.997812433560868
+            },
+            {
+              "a_us": 22.66879975795746,
+              "b_us": 22.620800137519836,
+              "order": "BA",
+              "pair": 67,
+              "paired_speedup": 1.0021219240763286
+            },
+            {
+              "a_us": 22.630399465560913,
+              "b_us": 22.705599665641785,
+              "order": "AB",
+              "pair": 68,
+              "paired_speedup": 0.9966880328558482
+            },
+            {
+              "a_us": 22.785599529743195,
+              "b_us": 22.630399465560913,
+              "order": "BA",
+              "pair": 69,
+              "paired_speedup": 1.0068580346722764
+            },
+            {
+              "a_us": 22.779199481010437,
+              "b_us": 22.7743998169899,
+              "order": "AB",
+              "pair": 70,
+              "paired_speedup": 1.0002107482111102
+            },
+            {
+              "a_us": 22.735999524593353,
+              "b_us": 22.66719937324524,
+              "order": "BA",
+              "pair": 71,
+              "paired_speedup": 1.003035229461533
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.679999470710754,
+              "order": "AB",
+              "pair": 72,
+              "paired_speedup": 0.9998589382988103
+            },
+            {
+              "a_us": 22.69439995288849,
+              "b_us": 22.627200186252594,
+              "order": "BA",
+              "pair": 73,
+              "paired_speedup": 1.0029698666243614
+            },
+            {
+              "a_us": 22.675199806690216,
+              "b_us": 22.683200240135193,
+              "order": "AB",
+              "pair": 74,
+              "paired_speedup": 0.9996472969704328
+            },
+            {
+              "a_us": 22.735999524593353,
+              "b_us": 22.659200429916382,
+              "order": "BA",
+              "pair": 75,
+              "paired_speedup": 1.0033893117682817
+            },
+            {
+              "a_us": 22.72000014781952,
+              "b_us": 22.69279956817627,
+              "order": "AB",
+              "pair": 76,
+              "paired_speedup": 1.001198643629735
+            },
+            {
+              "a_us": 22.72000014781952,
+              "b_us": 22.724799811840057,
+              "order": "BA",
+              "pair": 77,
+              "paired_speedup": 0.9997887918018957
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.627200186252594,
+              "order": "AB",
+              "pair": 78,
+              "paired_speedup": 1.0011313903054866
+            },
+            {
+              "a_us": 22.670400142669678,
+              "b_us": 22.646400332450867,
+              "order": "BA",
+              "pair": 79,
+              "paired_speedup": 1.0010597626936948
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.623999416828156,
+              "order": "AB",
+              "pair": 80,
+              "paired_speedup": 1.0012730270994459
+            },
+            {
+              "a_us": 22.66400009393692,
+              "b_us": 22.625599801540375,
+              "order": "BA",
+              "pair": 81,
+              "paired_speedup": 1.0016972054987878
+            },
+            {
+              "a_us": 22.630399465560913,
+              "b_us": 22.728000581264496,
+              "order": "AB",
+              "pair": 82,
+              "paired_speedup": 0.9957056884368422
+            },
+            {
+              "a_us": 22.708800435066223,
+              "b_us": 22.737599909305573,
+              "order": "BA",
+              "pair": 83,
+              "paired_speedup": 0.9987333986720576
+            },
+            {
+              "a_us": 22.724799811840057,
+              "b_us": 22.652800381183624,
+              "order": "AB",
+              "pair": 84,
+              "paired_speedup": 1.0031783898434137
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.63839989900589,
+              "order": "BA",
+              "pair": 85,
+              "paired_speedup": 1.000636108657943
+            },
+            {
+              "a_us": 22.66879975795746,
+              "b_us": 22.63839989900589,
+              "order": "AB",
+              "pair": 86,
+              "paired_speedup": 1.0013428448603783
+            },
+            {
+              "a_us": 22.7183997631073,
+              "b_us": 22.676800191402435,
+              "order": "BA",
+              "pair": 87,
+              "paired_speedup": 1.0018344550974452
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.675199806690216,
+              "order": "AB",
+              "pair": 88,
+              "paired_speedup": 0.9988710046593072
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.71520048379898,
+              "order": "BA",
+              "pair": 89,
+              "paired_speedup": 0.998520786624799
+            },
+            {
+              "a_us": 22.648000717163086,
+              "b_us": 22.684800624847412,
+              "order": "AB",
+              "pair": 90,
+              "paired_speedup": 0.9983777724877151
+            },
+            {
+              "a_us": 22.66879975795746,
+              "b_us": 22.66560047864914,
+              "order": "BA",
+              "pair": 91,
+              "paired_speedup": 1.000141151314801
+            },
+            {
+              "a_us": 22.675199806690216,
+              "b_us": 22.679999470710754,
+              "order": "AB",
+              "pair": 92,
+              "paired_speedup": 0.9997883745973303
+            },
+            {
+              "a_us": 22.655999660491943,
+              "b_us": 22.676800191402435,
+              "order": "BA",
+              "pair": 93,
+              "paired_speedup": 0.9990827395957576
+            },
+            {
+              "a_us": 22.74560034275055,
+              "b_us": 22.628800570964813,
+              "order": "AB",
+              "pair": 94,
+              "paired_speedup": 1.0051615538092462
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.686399519443512,
+              "order": "BA",
+              "pair": 95,
+              "paired_speedup": 0.9995768685977319
+            },
+            {
+              "a_us": 22.68799990415573,
+              "b_us": 22.7183997631073,
+              "order": "AB",
+              "pair": 96,
+              "paired_speedup": 0.9986618837916157
+            },
+            {
+              "a_us": 22.723199427127838,
+              "b_us": 22.66400009393692,
+              "order": "BA",
+              "pair": 97,
+              "paired_speedup": 1.0026120425761362
+            },
+            {
+              "a_us": 22.66560047864914,
+              "b_us": 22.631999850273132,
+              "order": "AB",
+              "pair": 98,
+              "paired_speedup": 1.0014846513166444
+            },
+            {
+              "a_us": 22.8192001581192,
+              "b_us": 22.82879948616028,
+              "order": "BA",
+              "pair": 99,
+              "paired_speedup": 0.9995795079786436
+            }
+          ],
+          "series": 3,
+          "starts_with": "AB",
+          "summary": {
+            "a_median_us": 22.670400142669678,
+            "ab_pairs": 50,
+            "all_estimators_finite": true,
+            "all_estimators_ge_1_03": false,
+            "b_median_us": 22.66799956560135,
+            "ba_pairs": 50,
+            "estimators": {
+              "ab_ratio_of_medians": 0.999894149963245,
+              "ba_ratio_of_medians": 1.0003529520040495,
+              "order_balanced_sqrt_ab_ba": 1.0001235246744833,
+              "pooled_ratio_of_medians": 1.0001059015843627
+            },
+            "pairs": 100
+          }
+        }
+      ]
+    },
+    "leaf_graph": {
+      "passes_every_series_every_estimator_1_03": false,
+      "series": [
+        {
+          "graph_capture_order": "AB",
+          "raw_pairs": [
+            {
+              "a_us": 22.841599583625793,
+              "b_us": 22.72000014781952,
+              "order": "AB",
+              "pair": 0,
+              "paired_speedup": 1.0053520878087645
+            },
+            {
+              "a_us": 22.648000717163086,
+              "b_us": 22.66079932451248,
+              "order": "BA",
+              "pair": 1,
+              "paired_speedup": 0.9994352093601768
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.63360023498535,
+              "order": "AB",
+              "pair": 2,
+              "paired_speedup": 1.0017672480991697
+            },
+            {
+              "a_us": 22.64160066843033,
+              "b_us": 22.69439995288849,
+              "order": "BA",
+              "pair": 3,
+              "paired_speedup": 0.9976734663807915
+            },
+            {
+              "a_us": 22.700800001621246,
+              "b_us": 22.66400009393692,
+              "order": "AB",
+              "pair": 4,
+              "paired_speedup": 1.001623716357739
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.681599855422974,
+              "order": "BA",
+              "pair": 5,
+              "paired_speedup": 0.9997883895293483
+            },
+            {
+              "a_us": 22.68960028886795,
+              "b_us": 22.657600045204163,
+              "order": "AB",
+              "pair": 6,
+              "paired_speedup": 1.0014123403890944
+            },
+            {
+              "a_us": 22.616000473499298,
+              "b_us": 22.678400576114655,
+              "order": "BA",
+              "pair": 7,
+              "paired_speedup": 0.9972484786832332
+            },
+            {
+              "a_us": 22.651199996471405,
+              "b_us": 22.670400142669678,
+              "order": "AB",
+              "pair": 8,
+              "paired_speedup": 0.9991530742255346
+            },
+            {
+              "a_us": 22.617599368095398,
+              "b_us": 22.700800001621246,
+              "order": "BA",
+              "pair": 9,
+              "paired_speedup": 0.996334903020162
+            },
+            {
+              "a_us": 22.703999280929565,
+              "b_us": 22.622400522232056,
+              "order": "AB",
+              "pair": 10,
+              "paired_speedup": 1.003606989391657
+            },
+            {
+              "a_us": 22.64160066843033,
+              "b_us": 22.705599665641785,
+              "order": "BA",
+              "pair": 11,
+              "paired_speedup": 0.9971813562225225
+            },
+            {
+              "a_us": 22.711999714374542,
+              "b_us": 22.678400576114655,
+              "order": "AB",
+              "pair": 12,
+              "paired_speedup": 1.0014815479666266
+            },
+            {
+              "a_us": 22.644799947738647,
+              "b_us": 22.66079932451248,
+              "order": "BA",
+              "pair": 13,
+              "paired_speedup": 0.9992939623821421
+            },
+            {
+              "a_us": 22.68960028886795,
+              "b_us": 22.66879975795746,
+              "order": "AB",
+              "pair": 14,
+              "paired_speedup": 1.0009175841302842
+            },
+            {
+              "a_us": 22.675199806690216,
+              "b_us": 22.684800624847412,
+              "order": "BA",
+              "pair": 15,
+              "paired_speedup": 0.9995767730862629
+            },
+            {
+              "a_us": 22.64160066843033,
+              "b_us": 22.723199427127838,
+              "order": "AB",
+              "pair": 16,
+              "paired_speedup": 0.9964090110215689
+            },
+            {
+              "a_us": 22.66400009393692,
+              "b_us": 22.659200429916382,
+              "order": "BA",
+              "pair": 17,
+              "paired_speedup": 1.000211819655128
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.676800191402435,
+              "order": "AB",
+              "pair": 18,
+              "paired_speedup": 1.0
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.74560034275055,
+              "order": "BA",
+              "pair": 19,
+              "paired_speedup": 0.9971862476099482
+            },
+            {
+              "a_us": 22.655999660491943,
+              "b_us": 22.652800381183624,
+              "order": "AB",
+              "pair": 20,
+              "paired_speedup": 1.0001412310731779
+            },
+            {
+              "a_us": 22.66560047864914,
+              "b_us": 22.628800570964813,
+              "order": "BA",
+              "pair": 21,
+              "paired_speedup": 1.0016262420789348
+            },
+            {
+              "a_us": 22.64000028371811,
+              "b_us": 22.625599801540375,
+              "order": "AB",
+              "pair": 22,
+              "paired_speedup": 1.0006364685269804
+            },
+            {
+              "a_us": 22.66879975795746,
+              "b_us": 22.622400522232056,
+              "order": "BA",
+              "pair": 23,
+              "paired_speedup": 1.0020510306003911
+            },
+            {
+              "a_us": 22.697600722312927,
+              "b_us": 22.655999660491943,
+              "order": "AB",
+              "pair": 24,
+              "paired_speedup": 1.0018362050867051
+            },
+            {
+              "a_us": 22.66560047864914,
+              "b_us": 22.69439995288849,
+              "order": "BA",
+              "pair": 25,
+              "paired_speedup": 0.998730987631348
+            },
+            {
+              "a_us": 22.66400009393692,
+              "b_us": 22.723199427127838,
+              "order": "AB",
+              "pair": 26,
+              "paired_speedup": 0.9973947624153559
+            },
+            {
+              "a_us": 22.63679951429367,
+              "b_us": 22.670400142669678,
+              "order": "BA",
+              "pair": 27,
+              "paired_speedup": 0.9985178634622878
+            },
+            {
+              "a_us": 22.7183997631073,
+              "b_us": 22.670400142669678,
+              "order": "AB",
+              "pair": 28,
+              "paired_speedup": 1.0021172815713684
+            },
+            {
+              "a_us": 22.686399519443512,
+              "b_us": 22.699199616909027,
+              "order": "BA",
+              "pair": 29,
+              "paired_speedup": 0.9994360991717092
+            },
+            {
+              "a_us": 22.711999714374542,
+              "b_us": 22.678400576114655,
+              "order": "AB",
+              "pair": 30,
+              "paired_speedup": 1.0014815479666266
+            },
+            {
+              "a_us": 22.625599801540375,
+              "b_us": 22.758400440216064,
+              "order": "BA",
+              "pair": 31,
+              "paired_speedup": 0.9941647639505886
+            },
+            {
+              "a_us": 22.731199860572815,
+              "b_us": 22.95359969139099,
+              "order": "AB",
+              "pair": 32,
+              "paired_speedup": 0.9903108952927505
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.787199914455414,
+              "order": "BA",
+              "pair": 33,
+              "paired_speedup": 0.9947338619198206
+            },
+            {
+              "a_us": 22.63679951429367,
+              "b_us": 22.705599665641785,
+              "order": "AB",
+              "pair": 34,
+              "paired_speedup": 0.9969699037963652
+            },
+            {
+              "a_us": 22.63360023498535,
+              "b_us": 22.761599719524384,
+              "order": "BA",
+              "pair": 35,
+              "paired_speedup": 0.994376516320633
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.6623997092247,
+              "order": "AB",
+              "pair": 36,
+              "paired_speedup": 1.0002117897522822
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.681599855422974,
+              "order": "BA",
+              "pair": 37,
+              "paired_speedup": 1.0
+            },
+            {
+              "a_us": 22.66879975795746,
+              "b_us": 22.684800624847412,
+              "order": "AB",
+              "pair": 38,
+              "paired_speedup": 0.9992946437063931
+            },
+            {
+              "a_us": 22.69120067358017,
+              "b_us": 22.648000717163086,
+              "order": "BA",
+              "pair": 39,
+              "paired_speedup": 1.0019074512119892
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.684800624847412,
+              "order": "AB",
+              "pair": 40,
+              "paired_speedup": 0.9998589024661326
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.66560047864914,
+              "order": "BA",
+              "pair": 41,
+              "paired_speedup": 0.9992940461954658
+            },
+            {
+              "a_us": 22.66879975795746,
+              "b_us": 22.68960028886795,
+              "order": "AB",
+              "pair": 42,
+              "paired_speedup": 0.9990832570584904
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.630399465560913,
+              "order": "BA",
+              "pair": 43,
+              "paired_speedup": 1.0016261271808449
+            },
+            {
+              "a_us": 22.71679937839508,
+              "b_us": 22.697600722312927,
+              "order": "AB",
+              "pair": 44,
+              "paired_speedup": 1.0008458451761943
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.643199563026428,
+              "order": "BA",
+              "pair": 45,
+              "paired_speedup": 1.0016958863207321
+            },
+            {
+              "a_us": 22.705599665641785,
+              "b_us": 22.71360009908676,
+              "order": "AB",
+              "pair": 46,
+              "paired_speedup": 0.9996477690278038
+            },
+            {
+              "a_us": 22.620800137519836,
+              "b_us": 22.66879975795746,
+              "order": "BA",
+              "pair": 47,
+              "paired_speedup": 0.9978825689515929
+            },
+            {
+              "a_us": 22.68799990415573,
+              "b_us": 22.6623997092247,
+              "order": "AB",
+              "pair": 48,
+              "paired_speedup": 1.0011296330158985
+            },
+            {
+              "a_us": 22.60960042476654,
+              "b_us": 22.648000717163086,
+              "order": "BA",
+              "pair": 49,
+              "paired_speedup": 0.9983044731905433
+            },
+            {
+              "a_us": 22.643199563026428,
+              "b_us": 22.627200186252594,
+              "order": "AB",
+              "pair": 50,
+              "paired_speedup": 1.0007070860133882
+            },
+            {
+              "a_us": 22.61440008878708,
+              "b_us": 22.6623997092247,
+              "order": "BA",
+              "pair": 51,
+              "paired_speedup": 0.9978819709715876
+            },
+            {
+              "a_us": 22.63520061969757,
+              "b_us": 22.627200186252594,
+              "order": "AB",
+              "pair": 52,
+              "paired_speedup": 1.000353575934235
+            },
+            {
+              "a_us": 22.7183997631073,
+              "b_us": 22.66879975795746,
+              "order": "BA",
+              "pair": 53,
+              "paired_speedup": 1.0021880296124823
+            },
+            {
+              "a_us": 22.708800435066223,
+              "b_us": 22.643199563026428,
+              "order": "AB",
+              "pair": 54,
+              "paired_speedup": 1.002897155583388
+            },
+            {
+              "a_us": 22.64160066843033,
+              "b_us": 22.63679951429367,
+              "order": "BA",
+              "pair": 55,
+              "paired_speedup": 1.0002120950946987
+            },
+            {
+              "a_us": 22.71679937839508,
+              "b_us": 22.646400332450867,
+              "order": "AB",
+              "pair": 56,
+              "paired_speedup": 1.003108619688372
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.696000337600708,
+              "order": "BA",
+              "pair": 57,
+              "paired_speedup": 0.9993655057294886
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.681599855422974,
+              "order": "AB",
+              "pair": 58,
+              "paired_speedup": 0.9987302714789555
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.648000717163086,
+              "order": "BA",
+              "pair": 59,
+              "paired_speedup": 1.001271612209793
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.64000028371811,
+              "order": "AB",
+              "pair": 60,
+              "paired_speedup": 1.0004239985830734
+            },
+            {
+              "a_us": 22.672000527381897,
+              "b_us": 22.659200429916382,
+              "order": "BA",
+              "pair": 61,
+              "paired_speedup": 1.00056489625506
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.678400576114655,
+              "order": "AB",
+              "pair": 62,
+              "paired_speedup": 1.0002116403228891
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.710399329662323,
+              "order": "BA",
+              "pair": 63,
+              "paired_speedup": 0.9983796010299009
+            },
+            {
+              "a_us": 22.655999660491943,
+              "b_us": 22.734400629997253,
+              "order": "AB",
+              "pair": 64,
+              "paired_speedup": 0.9965514389061191
+            },
+            {
+              "a_us": 22.684800624847412,
+              "b_us": 22.644799947738647,
+              "order": "BA",
+              "pair": 65,
+              "paired_speedup": 1.001766439853789
+            },
+            {
+              "a_us": 22.61119931936264,
+              "b_us": 22.644799947738647,
+              "order": "AB",
+              "pair": 66,
+              "paired_speedup": 0.9985161878906613
+            },
+            {
+              "a_us": 22.710399329662323,
+              "b_us": 22.74080067873001,
+              "order": "BA",
+              "pair": 67,
+              "paired_speedup": 0.9986631363821713
+            },
+            {
+              "a_us": 22.675199806690216,
+              "b_us": 22.684800624847412,
+              "order": "AB",
+              "pair": 68,
+              "paired_speedup": 0.9995767730862629
+            },
+            {
+              "a_us": 22.66560047864914,
+              "b_us": 22.66879975795746,
+              "order": "BA",
+              "pair": 69,
+              "paired_speedup": 0.9998588686060806
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.68960028886795,
+              "order": "AB",
+              "pair": 70,
+              "paired_speedup": 0.9990127232151507
+            },
+            {
+              "a_us": 22.646400332450867,
+              "b_us": 22.649599611759186,
+              "order": "BA",
+              "pair": 71,
+              "paired_speedup": 0.9998587489684958
+            },
+            {
+              "a_us": 22.705599665641785,
+              "b_us": 22.648000717163086,
+              "order": "AB",
+              "pair": 72,
+              "paired_speedup": 1.0025432244195864
+            },
+            {
+              "a_us": 22.657600045204163,
+              "b_us": 22.66560047864914,
+              "order": "BA",
+              "pair": 73,
+              "paired_speedup": 0.9996470230977329
+            },
+            {
+              "a_us": 22.66400009393692,
+              "b_us": 22.619199752807617,
+              "order": "AB",
+              "pair": 74,
+              "paired_speedup": 1.0019806333388848
+            },
+            {
+              "a_us": 22.63360023498535,
+              "b_us": 22.697600722312927,
+              "order": "BA",
+              "pair": 75,
+              "paired_speedup": 0.9971802972432826
+            },
+            {
+              "a_us": 22.69279956817627,
+              "b_us": 22.732800245285034,
+              "order": "AB",
+              "pair": 76,
+              "paired_speedup": 0.9982403981613721
+            },
+            {
+              "a_us": 22.66079932451248,
+              "b_us": 22.659200429916382,
+              "order": "BA",
+              "pair": 77,
+              "paired_speedup": 1.0000705627103235
+            },
+            {
+              "a_us": 22.753599286079407,
+              "b_us": 22.676800191402435,
+              "order": "AB",
+              "pair": 78,
+              "paired_speedup": 1.0033866812790495
+            },
+            {
+              "a_us": 22.63679951429367,
+              "b_us": 22.652800381183624,
+              "order": "BA",
+              "pair": 79,
+              "paired_speedup": 0.9992936472921359
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.69120067358017,
+              "order": "AB",
+              "pair": 80,
+              "paired_speedup": 0.9992243137833308
+            },
+            {
+              "a_us": 22.657600045204163,
+              "b_us": 22.68960028886795,
+              "order": "BA",
+              "pair": 81,
+              "paired_speedup": 0.9985896515030506
+            },
+            {
+              "a_us": 22.646400332450867,
+              "b_us": 22.683200240135193,
+              "order": "AB",
+              "pair": 82,
+              "paired_speedup": 0.9983776580334898
+            },
+            {
+              "a_us": 22.6623997092247,
+              "b_us": 22.63520061969757,
+              "order": "BA",
+              "pair": 83,
+              "paired_speedup": 1.001201627941546
+            },
+            {
+              "a_us": 22.726400196552277,
+              "b_us": 22.681599855422974,
+              "order": "AB",
+              "pair": 84,
+              "paired_speedup": 1.0019751843527296
+            },
+            {
+              "a_us": 22.69279956817627,
+              "b_us": 22.627200186252594,
+              "order": "BA",
+              "pair": 85,
+              "paired_speedup": 1.002899138266498
+            },
+            {
+              "a_us": 22.724799811840057,
+              "b_us": 22.66560047864914,
+              "order": "AB",
+              "pair": 86,
+              "paired_speedup": 1.0026118581436518
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.63679951429367,
+              "order": "BA",
+              "pair": 87,
+              "paired_speedup": 1.0005654552648855
+            },
+            {
+              "a_us": 22.672000527381897,
+              "b_us": 22.63679951429367,
+              "order": "AB",
+              "pair": 88,
+              "paired_speedup": 1.0015550348920128
+            },
+            {
+              "a_us": 22.657600045204163,
+              "b_us": 22.64160066843033,
+              "order": "BA",
+              "pair": 89,
+              "paired_speedup": 1.0007066362934376
+            },
+            {
+              "a_us": 22.622400522232056,
+              "b_us": 22.66400009393692,
+              "order": "AB",
+              "pair": 90,
+              "paired_speedup": 0.9981645088451975
+            },
+            {
+              "a_us": 22.64000028371811,
+              "b_us": 22.654399275779724,
+              "order": "BA",
+              "pair": 91,
+              "paired_speedup": 0.9993644063615931
+            },
+            {
+              "a_us": 22.7743998169899,
+              "b_us": 23.100799322128296,
+              "order": "AB",
+              "pair": 92,
+              "paired_speedup": 0.9858706402065603
+            },
+            {
+              "a_us": 22.646400332450867,
+              "b_us": 22.673599421977997,
+              "order": "BA",
+              "pair": 93,
+              "paired_speedup": 0.9988004070716374
+            },
+            {
+              "a_us": 22.679999470710754,
+              "b_us": 22.6623997092247,
+              "order": "AB",
+              "pair": 94,
+              "paired_speedup": 1.0007766062602315
+            },
+            {
+              "a_us": 22.644799947738647,
+              "b_us": 22.66079932451248,
+              "order": "BA",
+              "pair": 95,
+              "paired_speedup": 0.9992939623821421
+            },
+            {
+              "a_us": 22.66400009393692,
+              "b_us": 22.63839989900589,
+              "order": "AB",
+              "pair": 96,
+              "paired_speedup": 1.001130830581898
+            },
+            {
+              "a_us": 22.69279956817627,
+              "b_us": 22.66879975795746,
+              "order": "BA",
+              "pair": 97,
+              "paired_speedup": 1.0010587155242034
+            },
+            {
+              "a_us": 22.643199563026428,
+              "b_us": 22.676800191402435,
+              "order": "AB",
+              "pair": 98,
+              "paired_speedup": 0.998518281764076
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.659200429916382,
+              "order": "BA",
+              "pair": 99,
+              "paired_speedup": 1.001059164037718
+            }
+          ],
+          "series": 1,
+          "starts_with": "AB",
+          "summary": {
+            "a_median_us": 22.66719937324524,
+            "ab_pairs": 50,
+            "all_estimators_finite": true,
+            "all_estimators_ge_1_03": false,
+            "b_median_us": 22.66879975795746,
+            "ba_pairs": 50,
+            "estimators": {
+              "ab_ratio_of_medians": 1.0001058425654765,
+              "ba_ratio_of_medians": 0.9998234786771117,
+              "order_balanced_sqrt_ab_ba": 0.9999646506547712,
+              "pooled_ratio_of_medians": 0.9999294014359248
+            },
+            "pairs": 100
+          }
+        },
+        {
+          "graph_capture_order": "BA",
+          "raw_pairs": [
+            {
+              "a_us": 22.686399519443512,
+              "b_us": 22.868800163269043,
+              "order": "BA",
+              "pair": 0,
+              "paired_speedup": 0.9920240396293944
+            },
+            {
+              "a_us": 22.791999578475952,
+              "b_us": 22.623999416828156,
+              "order": "AB",
+              "pair": 1,
+              "paired_speedup": 1.0074257499106385
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.673599421977997,
+              "order": "BA",
+              "pair": 2,
+              "paired_speedup": 1.0004234359961344
+            },
+            {
+              "a_us": 22.753599286079407,
+              "b_us": 22.697600722312927,
+              "order": "AB",
+              "pair": 3,
+              "paired_speedup": 1.0024671578486015
+            },
+            {
+              "a_us": 22.71360009908676,
+              "b_us": 22.69279956817627,
+              "order": "BA",
+              "pair": 4,
+              "paired_speedup": 1.0009166136971333
+            },
+            {
+              "a_us": 22.759999334812164,
+              "b_us": 22.702400386333466,
+              "order": "AB",
+              "pair": 5,
+              "paired_speedup": 1.002537130325363
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.707200050354004,
+              "order": "BA",
+              "pair": 6,
+              "paired_speedup": 0.9982384143786965
+            },
+            {
+              "a_us": 22.648000717163086,
+              "b_us": 22.672000527381897,
+              "order": "AB",
+              "pair": 7,
+              "paired_speedup": 0.9989414339422837
+            },
+            {
+              "a_us": 22.64160066843033,
+              "b_us": 22.703999280929565,
+              "order": "BA",
+              "pair": 8,
+              "paired_speedup": 0.9972516466492469
+            },
+            {
+              "a_us": 22.69120067358017,
+              "b_us": 22.80000001192093,
+              "order": "AB",
+              "pair": 9,
+              "paired_speedup": 0.9952280991980758
+            },
+            {
+              "a_us": 22.659200429916382,
+              "b_us": 22.755199670791626,
+              "order": "BA",
+              "pair": 10,
+              "paired_speedup": 0.9957812173804623
+            },
+            {
+              "a_us": 22.63360023498535,
+              "b_us": 22.64160066843033,
+              "order": "AB",
+              "pair": 11,
+              "paired_speedup": 0.9996466489466829
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.61440008878708,
+              "order": "BA",
+              "pair": 12,
+              "paired_speedup": 1.0026177715508036
+            },
+            {
+              "a_us": 22.657600045204163,
+              "b_us": 22.69439995288849,
+              "order": "AB",
+              "pair": 13,
+              "paired_speedup": 0.9983784586611358
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.631999850273132,
+              "order": "BA",
+              "pair": 14,
+              "paired_speedup": 1.0018380864254186
+            },
+            {
+              "a_us": 22.72160053253174,
+              "b_us": 22.654399275779724,
+              "order": "AB",
+              "pair": 15,
+              "paired_speedup": 1.002966366749961
+            },
+            {
+              "a_us": 22.659200429916382,
+              "b_us": 22.69439995288849,
+              "order": "BA",
+              "pair": 16,
+              "paired_speedup": 0.9984489775871943
+            },
+            {
+              "a_us": 22.776000201702118,
+              "b_us": 22.678400576114655,
+              "order": "AB",
+              "pair": 17,
+              "paired_speedup": 1.004303637959824
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.646400332450867,
+              "order": "BA",
+              "pair": 18,
+              "paired_speedup": 1.0001412709861768
+            },
+            {
+              "a_us": 22.684800624847412,
+              "b_us": 22.63520061969757,
+              "order": "AB",
+              "pair": 19,
+              "paired_speedup": 1.0021912774701311
+            },
+            {
+              "a_us": 22.69439995288849,
+              "b_us": 22.684800624847412,
+              "order": "BA",
+              "pair": 20,
+              "paired_speedup": 1.0004231612258723
+            },
+            {
+              "a_us": 22.787199914455414,
+              "b_us": 22.66079932451248,
+              "order": "AB",
+              "pair": 21,
+              "paired_speedup": 1.0055779404835998
+            },
+            {
+              "a_us": 22.71520048379898,
+              "b_us": 22.648000717163086,
+              "order": "BA",
+              "pair": 22,
+              "paired_speedup": 1.0029671390192498
+            },
+            {
+              "a_us": 22.752000391483307,
+              "b_us": 22.726400196552277,
+              "order": "AB",
+              "pair": 23,
+              "paired_speedup": 1.0011264518229734
+            },
+            {
+              "a_us": 22.708800435066223,
+              "b_us": 22.7743998169899,
+              "order": "BA",
+              "pair": 24,
+              "paired_speedup": 0.9971195999696669
+            },
+            {
+              "a_us": 22.737599909305573,
+              "b_us": 22.707200050354004,
+              "order": "AB",
+              "pair": 25,
+              "paired_speedup": 1.001338776198041
+            },
+            {
+              "a_us": 22.646400332450867,
+              "b_us": 22.726400196552277,
+              "order": "BA",
+              "pair": 26,
+              "paired_speedup": 0.9964798708370213
+            },
+            {
+              "a_us": 22.66400009393692,
+              "b_us": 22.777600586414337,
+              "order": "AB",
+              "pair": 27,
+              "paired_speedup": 0.9950126225083965
+            },
+            {
+              "a_us": 22.654399275779724,
+              "b_us": 22.63679951429367,
+              "order": "BA",
+              "pair": 28,
+              "paired_speedup": 1.0007774845324287
+            },
+            {
+              "a_us": 22.707200050354004,
+              "b_us": 22.77120053768158,
+              "order": "AB",
+              "pair": 29,
+              "paired_speedup": 0.9971894109306328
+            },
+            {
+              "a_us": 22.723199427127838,
+              "b_us": 22.697600722312927,
+              "order": "BA",
+              "pair": 30,
+              "paired_speedup": 1.0011278154518661
+            },
+            {
+              "a_us": 22.71360009908676,
+              "b_us": 22.644799947738647,
+              "order": "AB",
+              "pair": 31,
+              "paired_speedup": 1.003038231801866
+            },
+            {
+              "a_us": 22.74080067873001,
+              "b_us": 22.700800001621246,
+              "order": "BA",
+              "pair": 32,
+              "paired_speedup": 1.0017620822660835
+            },
+            {
+              "a_us": 22.697600722312927,
+              "b_us": 22.734400629997253,
+              "order": "AB",
+              "pair": 33,
+              "paired_speedup": 0.9983813117274017
+            },
+            {
+              "a_us": 22.737599909305573,
+              "b_us": 22.63360023498535,
+              "order": "BA",
+              "pair": 34,
+              "paired_speedup": 1.0045949240615935
+            },
+            {
+              "a_us": 22.750400006771088,
+              "b_us": 22.654399275779724,
+              "order": "AB",
+              "pair": 35,
+              "paired_speedup": 1.0042376198027902
+            },
+            {
+              "a_us": 22.64160066843033,
+              "b_us": 22.711999714374542,
+              "order": "BA",
+              "pair": 36,
+              "paired_speedup": 0.9969003589807348
+            },
+            {
+              "a_us": 22.74560034275055,
+              "b_us": 22.734400629997253,
+              "order": "AB",
+              "pair": 37,
+              "paired_speedup": 1.0004926328578252
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.710399329662323,
+              "order": "BA",
+              "pair": 38,
+              "paired_speedup": 0.9985205395214692
+            },
+            {
+              "a_us": 22.675199806690216,
+              "b_us": 22.74560034275055,
+              "order": "AB",
+              "pair": 39,
+              "paired_speedup": 0.996904872370943
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.654399275779724,
+              "order": "BA",
+              "pair": 40,
+              "paired_speedup": 1.0012006753881277
+            },
+            {
+              "a_us": 22.686399519443512,
+              "b_us": 22.7183997631073,
+              "order": "AB",
+              "pair": 41,
+              "paired_speedup": 0.9985914393620384
+            },
+            {
+              "a_us": 22.708800435066223,
+              "b_us": 22.755199670791626,
+              "order": "BA",
+              "pair": 42,
+              "paired_speedup": 0.9979609391964616
+            },
+            {
+              "a_us": 22.63839989900589,
+              "b_us": 22.707200050354004,
+              "order": "AB",
+              "pair": 43,
+              "paired_speedup": 0.9969701173550439
+            },
+            {
+              "a_us": 22.654399275779724,
+              "b_us": 22.657600045204163,
+              "order": "BA",
+              "pair": 44,
+              "paired_speedup": 0.9998587330777288
+            },
+            {
+              "a_us": 22.675199806690216,
+              "b_us": 22.69279956817627,
+              "order": "AB",
+              "pair": 45,
+              "paired_speedup": 0.999224434101523
+            },
+            {
+              "a_us": 22.707200050354004,
+              "b_us": 22.648000717163086,
+              "order": "BA",
+              "pair": 46,
+              "paired_speedup": 1.0026138878186301
+            },
+            {
+              "a_us": 22.77279943227768,
+              "b_us": 22.710399329662323,
+              "order": "AB",
+              "pair": 47,
+              "paired_speedup": 1.0027476444473549
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.63679951429367,
+              "order": "BA",
+              "pair": 48,
+              "paired_speedup": 1.0005654552648855
+            },
+            {
+              "a_us": 22.74879962205887,
+              "b_us": 22.71520048379898,
+              "order": "AB",
+              "pair": 49,
+              "paired_speedup": 1.0014791477752465
+            },
+            {
+              "a_us": 22.66560047864914,
+              "b_us": 22.72000014781952,
+              "order": "BA",
+              "pair": 50,
+              "paired_speedup": 0.9976056483795578
+            },
+            {
+              "a_us": 22.655999660491943,
+              "b_us": 22.806400060653687,
+              "order": "AB",
+              "pair": 51,
+              "paired_speedup": 0.9934053423704858
+            },
+            {
+              "a_us": 22.69120067358017,
+              "b_us": 22.711999714374542,
+              "order": "BA",
+              "pair": 52,
+              "paired_speedup": 0.9990842267939442
+            },
+            {
+              "a_us": 22.731199860572815,
+              "b_us": 22.732800245285034,
+              "order": "AB",
+              "pair": 53,
+              "paired_speedup": 0.9999296001946548
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.71679937839508,
+              "order": "BA",
+              "pair": 54,
+              "paired_speedup": 0.9980983255740609
+            },
+            {
+              "a_us": 22.679999470710754,
+              "b_us": 22.703999280929565,
+              "order": "AB",
+              "pair": 55,
+              "paired_speedup": 0.9989429258730215
+            },
+            {
+              "a_us": 22.68799990415573,
+              "b_us": 22.68960028886795,
+              "order": "BA",
+              "pair": 56,
+              "paired_speedup": 0.9999294661566601
+            },
+            {
+              "a_us": 22.76960015296936,
+              "b_us": 22.648000717163086,
+              "order": "AB",
+              "pair": 57,
+              "paired_speedup": 1.0053691024353475
+            },
+            {
+              "a_us": 22.87999987602234,
+              "b_us": 23.150399327278137,
+              "order": "BA",
+              "pair": 58,
+              "paired_speedup": 0.9883198796084184
+            },
+            {
+              "a_us": 22.780799865722656,
+              "b_us": 22.79680073261261,
+              "order": "AB",
+              "pair": 59,
+              "paired_speedup": 0.9992981091040962
+            },
+            {
+              "a_us": 22.699199616909027,
+              "b_us": 22.643199563026428,
+              "order": "BA",
+              "pair": 60,
+              "paired_speedup": 1.0024731510989304
+            },
+            {
+              "a_us": 22.66400009393692,
+              "b_us": 22.673599421977997,
+              "order": "AB",
+              "pair": 61,
+              "paired_speedup": 0.9995766297241817
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.69439995288849,
+              "order": "BA",
+              "pair": 62,
+              "paired_speedup": 0.9981669675430405
+            },
+            {
+              "a_us": 22.728000581264496,
+              "b_us": 22.71360009908676,
+              "order": "AB",
+              "pair": 63,
+              "paired_speedup": 1.000634002629038
+            },
+            {
+              "a_us": 22.68960028886795,
+              "b_us": 22.679999470710754,
+              "order": "BA",
+              "pair": 64,
+              "paired_speedup": 1.00042331650711
+            },
+            {
+              "a_us": 22.68799990415573,
+              "b_us": 22.686399519443512,
+              "order": "AB",
+              "pair": 65,
+              "paired_speedup": 1.0000705437947899
+            },
+            {
+              "a_us": 22.651199996471405,
+              "b_us": 22.652800381183624,
+              "order": "BA",
+              "pair": 66,
+              "paired_speedup": 0.9999293515730819
+            },
+            {
+              "a_us": 22.699199616909027,
+              "b_us": 22.66079932451248,
+              "order": "AB",
+              "pair": 67,
+              "paired_speedup": 1.0016945691917851
+            },
+            {
+              "a_us": 22.711999714374542,
+              "b_us": 22.683200240135193,
+              "order": "BA",
+              "pair": 68,
+              "paired_speedup": 1.0012696389369429
+            },
+            {
+              "a_us": 22.804799675941467,
+              "b_us": 22.678400576114655,
+              "order": "AB",
+              "pair": 69,
+              "paired_speedup": 1.0055735456035615
+            },
+            {
+              "a_us": 22.74720072746277,
+              "b_us": 22.66879975795746,
+              "order": "BA",
+              "pair": 70,
+              "paired_speedup": 1.0034585408289112
+            },
+            {
+              "a_us": 22.731199860572815,
+              "b_us": 22.74720072746277,
+              "order": "AB",
+              "pair": 71,
+              "paired_speedup": 0.9992965786392065
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.673599421977997,
+              "order": "BA",
+              "pair": 72,
+              "paired_speedup": 1.000352852376726
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.72000014781952,
+              "order": "AB",
+              "pair": 73,
+              "paired_speedup": 0.9979577145449106
+            },
+            {
+              "a_us": 22.657600045204163,
+              "b_us": 22.659200429916382,
+              "order": "BA",
+              "pair": 74,
+              "paired_speedup": 0.9999293715275979
+            },
+            {
+              "a_us": 22.63520061969757,
+              "b_us": 22.728000581264496,
+              "order": "AB",
+              "pair": 75,
+              "paired_speedup": 0.9959169324536439
+            },
+            {
+              "a_us": 22.71520048379898,
+              "b_us": 22.707200050354004,
+              "order": "BA",
+              "pair": 76,
+              "paired_speedup": 1.0003523302488742
+            },
+            {
+              "a_us": 22.72160053253174,
+              "b_us": 22.897599637508392,
+              "order": "AB",
+              "pair": 77,
+              "paired_speedup": 0.9923136438856958
+            },
+            {
+              "a_us": 23.54239970445633,
+              "b_us": 22.74080067873001,
+              "order": "BA",
+              "pair": 78,
+              "paired_speedup": 1.035249375650879
+            },
+            {
+              "a_us": 22.654399275779724,
+              "b_us": 22.737599909305573,
+              "order": "AB",
+              "pair": 79,
+              "paired_speedup": 0.9963408348349115
+            },
+            {
+              "a_us": 22.670400142669678,
+              "b_us": 22.72000014781952,
+              "order": "BA",
+              "pair": 80,
+              "paired_speedup": 0.9978169011959886
+            },
+            {
+              "a_us": 22.803199291229248,
+              "b_us": 22.66560047864914,
+              "order": "AB",
+              "pair": 81,
+              "paired_speedup": 1.006070821406639
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.659200429916382,
+              "order": "BA",
+              "pair": 82,
+              "paired_speedup": 1.000776715910188
+            },
+            {
+              "a_us": 22.679999470710754,
+              "b_us": 22.68799990415573,
+              "order": "AB",
+              "pair": 83,
+              "paired_speedup": 0.9996473715850329
+            },
+            {
+              "a_us": 22.696000337600708,
+              "b_us": 22.679999470710754,
+              "order": "BA",
+              "pair": 84,
+              "paired_speedup": 1.0007055056112597
+            },
+            {
+              "a_us": 22.657600045204163,
+              "b_us": 22.74879962205887,
+              "order": "AB",
+              "pair": 85,
+              "paired_speedup": 0.9959910158615018
+            },
+            {
+              "a_us": 22.7183997631073,
+              "b_us": 22.71679937839508,
+              "order": "BA",
+              "pair": 86,
+              "paired_speedup": 1.0000704493923445
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.652800381183624,
+              "order": "AB",
+              "pair": 87,
+              "paired_speedup": 1.0013419912081518
+            },
+            {
+              "a_us": 22.724799811840057,
+              "b_us": 22.649599611759186,
+              "order": "BA",
+              "pair": 88,
+              "paired_speedup": 1.0033201558248221
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.74879962205887,
+              "order": "AB",
+              "pair": 89,
+              "paired_speedup": 0.9957800304864369
+            },
+            {
+              "a_us": 22.726400196552277,
+              "b_us": 22.654399275779724,
+              "order": "BA",
+              "pair": 90,
+              "paired_speedup": 1.0031782312960966
+            },
+            {
+              "a_us": 22.679999470710754,
+              "b_us": 22.655999660491943,
+              "order": "AB",
+              "pair": 91,
+              "paired_speedup": 1.001059313673131
+            },
+            {
+              "a_us": 22.732800245285034,
+              "b_us": 22.686399519443512,
+              "order": "BA",
+              "pair": 92,
+              "paired_speedup": 1.0020453102662568
+            },
+            {
+              "a_us": 22.750400006771088,
+              "b_us": 22.681599855422974,
+              "order": "AB",
+              "pair": 93,
+              "paired_speedup": 1.0030333024031224
+            },
+            {
+              "a_us": 22.729599475860596,
+              "b_us": 22.678400576114655,
+              "order": "BA",
+              "pair": 94,
+              "paired_speedup": 1.0022576062881552
+            },
+            {
+              "a_us": 22.697600722312927,
+              "b_us": 22.686399519443512,
+              "order": "AB",
+              "pair": 95,
+              "paired_speedup": 1.0004937408802932
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.672000527381897,
+              "order": "BA",
+              "pair": 96,
+              "paired_speedup": 0.999788234208496
+            },
+            {
+              "a_us": 22.71679937839508,
+              "b_us": 22.649599611759186,
+              "order": "AB",
+              "pair": 97,
+              "paired_speedup": 1.0029669295611303
+            },
+            {
+              "a_us": 22.69120067358017,
+              "b_us": 22.63520061969757,
+              "order": "BA",
+              "pair": 98,
+              "paired_speedup": 1.0024740250737547
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.758400440216064,
+              "order": "AB",
+              "pair": 99,
+              "paired_speedup": 0.9952193112717791
+            }
+          ],
+          "series": 2,
+          "starts_with": "BA",
+          "summary": {
+            "a_median_us": 22.69120067358017,
+            "ab_pairs": 50,
+            "all_estimators_finite": true,
+            "all_estimators_ge_1_03": false,
+            "b_median_us": 22.69279956817627,
+            "ba_pairs": 50,
+            "estimators": {
+              "ab_ratio_of_medians": 0.9997885908569845,
+              "ba_ratio_of_medians": 1.0001410368209893,
+              "order_balanced_sqrt_ab_ba": 0.9999647983111707,
+              "pooled_ratio_of_medians": 0.9999295417653826
+            },
+            "pairs": 100
+          }
+        },
+        {
+          "graph_capture_order": "AB",
+          "raw_pairs": [
+            {
+              "a_us": 22.871999442577362,
+              "b_us": 22.705599665641785,
+              "order": "AB",
+              "pair": 0,
+              "paired_speedup": 1.00732857882575
+            },
+            {
+              "a_us": 22.69279956817627,
+              "b_us": 22.71679937839508,
+              "order": "BA",
+              "pair": 1,
+              "paired_speedup": 0.9989435214961824
+            },
+            {
+              "a_us": 22.63839989900589,
+              "b_us": 22.66719937324524,
+              "order": "AB",
+              "pair": 2,
+              "paired_speedup": 0.9987294648198426
+            },
+            {
+              "a_us": 22.710399329662323,
+              "b_us": 22.66079932451248,
+              "order": "BA",
+              "pair": 3,
+              "paired_speedup": 1.0021888021000296
+            },
+            {
+              "a_us": 22.627200186252594,
+              "b_us": 22.68799990415573,
+              "order": "AB",
+              "pair": 4,
+              "paired_speedup": 0.997320181674895
+            },
+            {
+              "a_us": 22.71360009908676,
+              "b_us": 22.64000028371811,
+              "order": "BA",
+              "pair": 5,
+              "paired_speedup": 1.0032508751963922
+            },
+            {
+              "a_us": 22.655999660491943,
+              "b_us": 22.678400576114655,
+              "order": "AB",
+              "pair": 6,
+              "paired_speedup": 0.9990122356491796
+            },
+            {
+              "a_us": 22.651199996471405,
+              "b_us": 22.700800001621246,
+              "order": "BA",
+              "pair": 7,
+              "paired_speedup": 0.9978150547493349
+            },
+            {
+              "a_us": 22.737599909305573,
+              "b_us": 22.708800435066223,
+              "order": "AB",
+              "pair": 8,
+              "paired_speedup": 1.0012682076414252
+            },
+            {
+              "a_us": 22.657600045204163,
+              "b_us": 22.672000527381897,
+              "order": "BA",
+              "pair": 9,
+              "paired_speedup": 0.9993648340753899
+            },
+            {
+              "a_us": 22.69120067358017,
+              "b_us": 22.66560047864914,
+              "order": "AB",
+              "pair": 10,
+              "paired_speedup": 1.0011294734924472
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.69279956817627,
+              "order": "BA",
+              "pair": 11,
+              "paired_speedup": 0.9995769879334527
+            },
+            {
+              "a_us": 22.728000581264496,
+              "b_us": 22.675199806690216,
+              "order": "AB",
+              "pair": 12,
+              "paired_speedup": 1.0023285693190982
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.646400332450867,
+              "order": "BA",
+              "pair": 13,
+              "paired_speedup": 1.0016249782368987
+            },
+            {
+              "a_us": 22.729599475860596,
+              "b_us": 22.623999416828156,
+              "order": "AB",
+              "pair": 14,
+              "paired_speedup": 1.0046676123477043
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.679999470710754,
+              "order": "BA",
+              "pair": 15,
+              "paired_speedup": 0.9988007455836913
+            },
+            {
+              "a_us": 22.703999280929565,
+              "b_us": 22.623999416828156,
+              "order": "AB",
+              "pair": 16,
+              "paired_speedup": 1.0035360619768185
+            },
+            {
+              "a_us": 22.643199563026428,
+              "b_us": 22.686399519443512,
+              "order": "BA",
+              "pair": 17,
+              "paired_speedup": 0.9980957773233228
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.708800435066223,
+              "order": "AB",
+              "pair": 18,
+              "paired_speedup": 0.9981680643176226
+            },
+            {
+              "a_us": 22.651199996471405,
+              "b_us": 22.700800001621246,
+              "order": "BA",
+              "pair": 19,
+              "paired_speedup": 0.9978150547493349
+            },
+            {
+              "a_us": 22.66879975795746,
+              "b_us": 22.631999850273132,
+              "order": "AB",
+              "pair": 20,
+              "paired_speedup": 1.0016260121919311
+            },
+            {
+              "a_us": 22.707200050354004,
+              "b_us": 22.628800570964813,
+              "order": "BA",
+              "pair": 21,
+              "paired_speedup": 1.003464588374595
+            },
+            {
+              "a_us": 22.63679951429367,
+              "b_us": 22.654399275779724,
+              "order": "AB",
+              "pair": 22,
+              "paired_speedup": 0.999223119480159
+            },
+            {
+              "a_us": 22.654399275779724,
+              "b_us": 22.66879975795746,
+              "order": "BA",
+              "pair": 23,
+              "paired_speedup": 0.9993647443917855
+            },
+            {
+              "a_us": 22.625599801540375,
+              "b_us": 22.683200240135193,
+              "order": "AB",
+              "pair": 24,
+              "paired_speedup": 0.9974606564336146
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.66719937324524,
+              "order": "BA",
+              "pair": 25,
+              "paired_speedup": 1.0004235555526337
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.761599719524384,
+              "order": "AB",
+              "pair": 26,
+              "paired_speedup": 0.9958526488716797
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.628800570964813,
+              "order": "BA",
+              "pair": 27,
+              "paired_speedup": 1.002404001440544
+            },
+            {
+              "a_us": 22.69120067358017,
+              "b_us": 22.699199616909027,
+              "order": "AB",
+              "pair": 28,
+              "paired_speedup": 0.9996476112169655
+            },
+            {
+              "a_us": 22.6623997092247,
+              "b_us": 22.655999660491943,
+              "order": "BA",
+              "pair": 29,
+              "paired_speedup": 1.0002824880309262
+            },
+            {
+              "a_us": 22.659200429916382,
+              "b_us": 22.6623997092247,
+              "order": "AB",
+              "pair": 30,
+              "paired_speedup": 0.9998588287494101
+            },
+            {
+              "a_us": 22.66719937324524,
+              "b_us": 22.66079932451248,
+              "order": "BA",
+              "pair": 31,
+              "paired_speedup": 1.000282428198631
+            },
+            {
+              "a_us": 22.66079932451248,
+              "b_us": 22.679999470710754,
+              "order": "AB",
+              "pair": 32,
+              "paired_speedup": 0.9991534326875506
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.649599611759186,
+              "order": "BA",
+              "pair": 33,
+              "paired_speedup": 1.0
+            },
+            {
+              "a_us": 22.69120067358017,
+              "b_us": 22.69279956817627,
+              "order": "AB",
+              "pair": 34,
+              "paired_speedup": 0.9999295417653826
+            },
+            {
+              "a_us": 22.708800435066223,
+              "b_us": 22.659200429916382,
+              "order": "BA",
+              "pair": 35,
+              "paired_speedup": 1.0021889565478381
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.776000201702118,
+              "order": "AB",
+              "pair": 36,
+              "paired_speedup": 0.9945908052587176
+            },
+            {
+              "a_us": 22.644799947738647,
+              "b_us": 22.711999714374542,
+              "order": "BA",
+              "pair": 37,
+              "paired_speedup": 0.9970412219319744
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.631999850273132,
+              "order": "AB",
+              "pair": 38,
+              "paired_speedup": 1.0009190761332671
+            },
+            {
+              "a_us": 22.678400576114655,
+              "b_us": 22.646400332450867,
+              "order": "BA",
+              "pair": 39,
+              "paired_speedup": 1.0014130388580094
+            },
+            {
+              "a_us": 22.66560047864914,
+              "b_us": 22.787199914455414,
+              "order": "AB",
+              "pair": 40,
+              "paired_speedup": 0.9946636955719541
+            },
+            {
+              "a_us": 22.8752002120018,
+              "b_us": 22.951999306678772,
+              "order": "BA",
+              "pair": 41,
+              "paired_speedup": 0.9966539257146708
+            },
+            {
+              "a_us": 22.750400006771088,
+              "b_us": 22.672000527381897,
+              "order": "AB",
+              "pair": 42,
+              "paired_speedup": 1.0034579868368698
+            },
+            {
+              "a_us": 22.670400142669678,
+              "b_us": 22.657600045204163,
+              "order": "BA",
+              "pair": 43,
+              "paired_speedup": 1.0005649361556377
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.699199616909027,
+              "order": "AB",
+              "pair": 44,
+              "paired_speedup": 0.9990132063735893
+            },
+            {
+              "a_us": 22.68960028886795,
+              "b_us": 22.697600722312927,
+              "order": "BA",
+              "pair": 45,
+              "paired_speedup": 0.9996475207427051
+            },
+            {
+              "a_us": 22.844800353050232,
+              "b_us": 22.764800488948822,
+              "order": "AB",
+              "pair": 46,
+              "paired_speedup": 1.003514191312164
+            },
+            {
+              "a_us": 22.679999470710754,
+              "b_us": 22.644799947738647,
+              "order": "BA",
+              "pair": 47,
+              "paired_speedup": 1.0015544196925272
+            },
+            {
+              "a_us": 22.622400522232056,
+              "b_us": 22.679999470710754,
+              "order": "AB",
+              "pair": 48,
+              "paired_speedup": 0.9974603637644224
+            },
+            {
+              "a_us": 22.686399519443512,
+              "b_us": 22.61279970407486,
+              "order": "BA",
+              "pair": 49,
+              "paired_speedup": 1.0032547856228253
+            },
+            {
+              "a_us": 22.625599801540375,
+              "b_us": 22.683200240135193,
+              "order": "AB",
+              "pair": 50,
+              "paired_speedup": 0.9974606564336146
+            },
+            {
+              "a_us": 22.659200429916382,
+              "b_us": 22.66400009393692,
+              "order": "BA",
+              "pair": 51,
+              "paired_speedup": 0.9997882252029366
+            },
+            {
+              "a_us": 22.710399329662323,
+              "b_us": 22.76799976825714,
+              "order": "AB",
+              "pair": 52,
+              "paired_speedup": 0.997470114231329
+            },
+            {
+              "a_us": 22.631999850273132,
+              "b_us": 22.68960028886795,
+              "order": "BA",
+              "pair": 53,
+              "paired_speedup": 0.9974613727054911
+            },
+            {
+              "a_us": 22.64000028371811,
+              "b_us": 22.71520048379898,
+              "order": "AB",
+              "pair": 54,
+              "paired_speedup": 0.996689432693561
+            },
+            {
+              "a_us": 22.649599611759186,
+              "b_us": 22.684800624847412,
+              "order": "BA",
+              "pair": 55,
+              "paired_speedup": 0.9984482555667838
+            },
+            {
+              "a_us": 22.672000527381897,
+              "b_us": 22.625599801540375,
+              "order": "AB",
+              "pair": 56,
+              "paired_speedup": 1.0020508064426368
+            },
+            {
+              "a_us": 22.71360009908676,
+              "b_us": 22.657600045204163,
+              "order": "BA",
+              "pair": 57,
+              "paired_speedup": 1.0024715792392342
+            },
+            {
+              "a_us": 22.696000337600708,
+              "b_us": 22.619199752807617,
+              "order": "AB",
+              "pair": 58,
+              "paired_speedup": 1.003395371438088
+            },
+            {
+              "a_us": 22.631999850273132,
+              "b_us": 22.63360023498535,
+              "order": "BA",
+              "pair": 59,
+              "paired_speedup": 0.9999292916418244
+            },
+            {
+              "a_us": 22.659200429916382,
+              "b_us": 22.71679937839508,
+              "order": "AB",
+              "pair": 60,
+              "paired_speedup": 0.9974644778289727
+            },
+            {
+              "a_us": 22.69120067358017,
+              "b_us": 22.66400009393692,
+              "order": "BA",
+              "pair": 61,
+              "paired_speedup": 1.0012001667636123
+            },
+            {
+              "a_us": 22.82399982213974,
+              "b_us": 22.87680059671402,
+              "order": "AB",
+              "pair": 62,
+              "paired_speedup": 0.9976919510946883
+            },
+            {
+              "a_us": 22.697600722312927,
+              "b_us": 22.761599719524384,
+              "order": "BA",
+              "pair": 63,
+              "paired_speedup": 0.9971882908934314
+            },
+            {
+              "a_us": 22.710399329662323,
+              "b_us": 22.63520061969757,
+              "order": "AB",
+              "pair": 64,
+              "paired_speedup": 1.00332220205282
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.711999714374542,
+              "order": "BA",
+              "pair": 65,
+              "paired_speedup": 0.998731971002046
+            },
+            {
+              "a_us": 22.918400168418884,
+              "b_us": 22.652800381183624,
+              "order": "AB",
+              "pair": 66,
+              "paired_speedup": 1.0117248103000933
+            },
+            {
+              "a_us": 22.703999280929565,
+              "b_us": 22.63520061969757,
+              "order": "BA",
+              "pair": 67,
+              "paired_speedup": 1.0030394544491965
+            },
+            {
+              "a_us": 22.63679951429367,
+              "b_us": 22.69439995288849,
+              "order": "AB",
+              "pair": 68,
+              "paired_speedup": 0.997461909602616
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.71360009908676,
+              "order": "BA",
+              "pair": 69,
+              "paired_speedup": 0.9982389107435957
+            },
+            {
+              "a_us": 22.68960028886795,
+              "b_us": 22.838400304317474,
+              "order": "AB",
+              "pair": 70,
+              "paired_speedup": 0.993484656829428
+            },
+            {
+              "a_us": 22.87359982728958,
+              "b_us": 22.779199481010437,
+              "order": "BA",
+              "pair": 71,
+              "paired_speedup": 1.0041441467843433
+            },
+            {
+              "a_us": 22.63360023498535,
+              "b_us": 22.705599665641785,
+              "order": "AB",
+              "pair": 72,
+              "paired_speedup": 0.996829001139953
+            },
+            {
+              "a_us": 22.675199806690216,
+              "b_us": 22.68799990415573,
+              "order": "BA",
+              "pair": 73,
+              "paired_speedup": 0.9994358208074935
+            },
+            {
+              "a_us": 22.7743998169899,
+              "b_us": 22.673599421977997,
+              "order": "AB",
+              "pair": 74,
+              "paired_speedup": 1.0044457164976723
+            },
+            {
+              "a_us": 22.646400332450867,
+              "b_us": 22.66079932451248,
+              "order": "BA",
+              "pair": 75,
+              "paired_speedup": 0.9993645858711595
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.672000527381897,
+              "order": "AB",
+              "pair": 76,
+              "paired_speedup": 1.000070522872217
+            },
+            {
+              "a_us": 22.68960028886795,
+              "b_us": 22.66560047864914,
+              "order": "BA",
+              "pair": 77,
+              "paired_speedup": 1.0010588649632919
+            },
+            {
+              "a_us": 22.69439995288849,
+              "b_us": 22.655999660491943,
+              "order": "AB",
+              "pair": 78,
+              "paired_speedup": 1.0016949281855574
+            },
+            {
+              "a_us": 22.630399465560913,
+              "b_us": 22.66560047864914,
+              "order": "BA",
+              "pair": 79,
+              "paired_speedup": 0.9984469410761305
+            },
+            {
+              "a_us": 22.63520061969757,
+              "b_us": 22.616000473499298,
+              "order": "AB",
+              "pair": 80,
+              "paired_speedup": 1.0008489629375792
+            },
+            {
+              "a_us": 22.617599368095398,
+              "b_us": 22.643199563026428,
+              "order": "BA",
+              "pair": 81,
+              "paired_speedup": 0.9988694091195118
+            },
+            {
+              "a_us": 22.643199563026428,
+              "b_us": 22.63520061969757,
+              "order": "AB",
+              "pair": 82,
+              "paired_speedup": 1.0003533851306754
+            },
+            {
+              "a_us": 22.63520061969757,
+              "b_us": 22.63520061969757,
+              "order": "BA",
+              "pair": 83,
+              "paired_speedup": 1.0
+            },
+            {
+              "a_us": 22.684800624847412,
+              "b_us": 22.758400440216064,
+              "order": "AB",
+              "pair": 84,
+              "paired_speedup": 0.996766037421567
+            },
+            {
+              "a_us": 22.71679937839508,
+              "b_us": 22.64160066843033,
+              "order": "BA",
+              "pair": 85,
+              "paired_speedup": 1.0033212629736732
+            },
+            {
+              "a_us": 22.74239957332611,
+              "b_us": 22.696000337600708,
+              "order": "AB",
+              "pair": 86,
+              "paired_speedup": 1.0020443794076146
+            },
+            {
+              "a_us": 22.620800137519836,
+              "b_us": 22.644799947738647,
+              "order": "BA",
+              "pair": 87,
+              "paired_speedup": 0.9989401624092861
+            },
+            {
+              "a_us": 23.049600422382355,
+              "b_us": 22.66079932451248,
+              "order": "AB",
+              "pair": 88,
+              "paired_speedup": 1.0171574308700269
+            },
+            {
+              "a_us": 22.683200240135193,
+              "b_us": 22.63839989900589,
+              "order": "BA",
+              "pair": 89,
+              "paired_speedup": 1.0019789535183212
+            },
+            {
+              "a_us": 22.646400332450867,
+              "b_us": 22.732800245285034,
+              "order": "AB",
+              "pair": 90,
+              "paired_speedup": 0.9961993281996974
+            },
+            {
+              "a_us": 22.676800191402435,
+              "b_us": 22.620800137519836,
+              "order": "BA",
+              "pair": 91,
+              "paired_speedup": 1.0024756000469548
+            },
+            {
+              "a_us": 22.69120067358017,
+              "b_us": 22.95839935541153,
+              "order": "AB",
+              "pair": 92,
+              "paired_speedup": 0.988361615385509
+            },
+            {
+              "a_us": 22.944000363349915,
+              "b_us": 22.87359982728958,
+              "order": "BA",
+              "pair": 93,
+              "paired_speedup": 1.0030778074545286
+            },
+            {
+              "a_us": 22.702400386333466,
+              "b_us": 22.732800245285034,
+              "order": "AB",
+              "pair": 94,
+              "paired_speedup": 0.9986627314442763
+            },
+            {
+              "a_us": 22.652800381183624,
+              "b_us": 22.63360023498535,
+              "order": "BA",
+              "pair": 95,
+              "paired_speedup": 1.0008483027887272
+            },
+            {
+              "a_us": 22.64000028371811,
+              "b_us": 22.69439995288849,
+              "order": "AB",
+              "pair": 96,
+              "paired_speedup": 0.997602947454733
+            },
+            {
+              "a_us": 22.673599421977997,
+              "b_us": 22.679999470710754,
+              "order": "BA",
+              "pair": 97,
+              "paired_speedup": 0.9997178108958502
+            },
+            {
+              "a_us": 22.681599855422974,
+              "b_us": 22.675199806690216,
+              "order": "AB",
+              "pair": 98,
+              "paired_speedup": 1.0002822488351732
+            },
+            {
+              "a_us": 22.63360023498535,
+              "b_us": 22.66560047864914,
+              "order": "BA",
+              "pair": 99,
+              "paired_speedup": 0.9985881581344411
+            }
+          ],
+          "series": 3,
+          "starts_with": "AB",
+          "summary": {
+            "a_median_us": 22.675999999046326,
+            "ab_pairs": 50,
+            "all_estimators_finite": true,
+            "all_estimators_ge_1_03": false,
+            "b_median_us": 22.672799974679947,
+            "ba_pairs": 50,
+            "estimators": {
+              "ab_ratio_of_medians": 0.9996472969704328,
+              "ba_ratio_of_medians": 1.0005294698667344,
+              "order_balanced_sqrt_ab_ba": 1.0000882861485485,
+              "pooled_ratio_of_medians": 1.000141139355084
+            },
+            "pairs": 100
+          }
+        }
+      ]
+    }
+  },
+  "m": 16,
+  "num_splits": [
+    0,
+    8,
+    16,
+    24,
+    32,
+    40,
+    48,
+    56,
+    64,
+    72,
+    80,
+    88,
+    96,
+    104,
+    112,
+    120,
+    128
+  ],
+  "runtime": {
+    "cache_seqlens": [
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048
+    ],
+    "combine_kernel_pattern": "flash_fwd_mla_combine_kernel*",
+    "indices": {
+      "dtype": "torch.int32",
+      "shape": [
+        16,
+        1,
+        2048
+      ],
+      "stride": [
+        2048,
+        2048,
+        1
+      ]
+    },
+    "kv_cache": {
+      "bytes_per_token": 656,
+      "dtype": "torch.float8_e4m3fn",
+      "shape": [
+        2049,
+        64,
+        1,
+        656
+      ],
+      "stride": [
+        41984,
+        656,
+        656,
+        1
+      ]
+    },
+    "m": 16,
+    "main_kernel_pattern": "flash_fwd_splitkv_mla_fp8_sparse_kernel*",
+    "num_splits_prefix": [
+      0,
+      8,
+      16,
+      24,
+      32,
+      40,
+      48,
+      56,
+      64,
+      72,
+      80,
+      88,
+      96,
+      104,
+      112,
+      120,
+      128
+    ],
+    "python_symbol": "sgl_kernel.flash_mla.flash_mla_with_kvcache",
+    "q": {
+      "dtype": "torch.bfloat16",
+      "shape": [
+        16,
+        1,
+        64,
+        576
+      ],
+      "stride": [
+        36864,
+        36864,
+        576,
+        1
+      ]
+    },
+    "selected_backend": "flashmla_kv",
+    "sm100_instantiation": "csrc/sm100/decode/head64/instantiations/v32.cu",
+    "softmax_scale": 0.0625,
+    "splits_per_request": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
+    "stream": "torch current CUDA stream",
+    "tile_scheduler_metadata_shape": [
+      148,
+      8
+    ],
+    "torch_op": "sgl_kernel::fwd_kvcache_mla"
+  },
+  "schema_version": 1,
+  "stage": "provider_pair_fair_measurement",
+  "task": "dsa_flashmla_kv_decode_m16",
+  "timing": {
+    "ab_pairs_per_series": 50,
+    "ba_pairs_per_series": 50,
+    "method": "CUDA events; one synchronization per observation",
+    "observation_unit": "microseconds per single call",
+    "pairs_per_series": 100,
+    "replays_per_observation": 20,
+    "series": 3,
+    "series_start_order": [
+      "AB",
+      "BA",
+      "AB"
+    ],
+    "unit": "microseconds",
+    "warmup_per_boundary": 20
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "conclusion": "At M32 the candidate's main kernel is genuinely 1120 ns faster inside the gate's own process (12140 launches per arm, ratio 1.0509), and the combine is unchanged, yet the K=20 back-to-back chain moves only ~0.07 us. The gain is returned by a smaller main->combine PDL overlap window: removing the variable-latency Q TMA from the front of every CTA also compresses the spread between the first and last CTA to trigger programmatic launch completion, and that spread is the window during which combine CTAs run concurrently with the main. At M16 (~9.3 CTAs per request, most Q reads L2-warm) the spread is dominated by block-count imbalance instead, so the win reaches the chain; at M32 (~4.6 CTAs per request, a larger cold-Q fraction) the compression cancels it.",
+  "method": "Both arms in ONE process sharing ONE preallocated workspace set, so the buffer-placement term cancels; nsys attributes kernels by prefixed symbol; the paired gate's own K=20 back-to-back protocol profiled directly.",
+  "observations": {
+    "gate": {
+      "run1_m16_containing_graph": {
+        "a_us": 22.683,
+        "b_us": 20.667,
+        "delta_us": 2.016,
+        "ratio_max": 1.0984,
+        "ratio_min": 1.0963
+      },
+      "run1_m16_leaf_graph": {
+        "a_us": 22.689,
+        "b_us": 20.711,
+        "delta_us": 1.977,
+        "ratio_max": 1.098,
+        "ratio_min": 1.0919
+      },
+      "run1_m32_containing_graph": {
+        "a_us": 28.886,
+        "b_us": 28.818,
+        "delta_us": 0.067,
+        "ratio_max": 1.0083,
+        "ratio_min": 1.0003
+      },
+      "run1_m32_leaf_graph": {
+        "a_us": 29.018,
+        "b_us": 28.845,
+        "delta_us": 0.173,
+        "ratio_max": 1.0225,
+        "ratio_min": 1.0001
+      },
+      "run2_m16_containing_graph": {
+        "a_us": 22.702,
+        "b_us": 20.685,
+        "delta_us": 2.017,
+        "ratio_max": 1.099,
+        "ratio_min": 1.0952
+      },
+      "run2_m16_leaf_graph": {
+        "a_us": 22.695,
+        "b_us": 20.687,
+        "delta_us": 2.008,
+        "ratio_max": 1.0986,
+        "ratio_min": 1.0951
+      },
+      "run2_m32_containing_graph": {
+        "a_us": 28.905,
+        "b_us": 28.818,
+        "delta_us": 0.087,
+        "ratio_max": 1.0034,
+        "ratio_min": 1.0024
+      },
+      "run2_m32_leaf_graph": {
+        "a_us": 28.901,
+        "b_us": 28.825,
+        "delta_us": 0.075,
+        "ratio_max": 1.0037,
+        "ratio_min": 1.0007
+      }
+    },
+    "gate_under_nsys_m32": {
+      "combine_launches": 24281,
+      "combine_median_ns": 7999.0,
+      "launches_per_arm": 12140,
+      "main_delta_ns": 1120.0,
+      "main_median_ns": {
+        "p1": 23104.0,
+        "r2a": 21984.0,
+        "ratio": 1.0509
+      }
+    }
+  },
+  "question": "Why does a confirmed ~5-6% main-kernel speedup reach the chain at M16 but not at M32?",
+  "schema_version": 1
+}

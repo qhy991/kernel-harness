@@ -1,0 +1,80 @@
+{
+  "all_caches_are_task_local": true,
+  "caches": {
+    "CUDA_CACHE_PATH": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/dsa_decode_attn_r2/cuda",
+    "DG_JIT_CACHE_DIR": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/dsa_decode_attn_r2/deepgemm",
+    "GLM52_TASK_BUILD_DIR": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/dsa_decode_attn_r2/build",
+    "SGLANG_DG_CACHE_DIR": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/dsa_decode_attn_r2/deepgemm",
+    "TORCH_EXTENSIONS_DIR": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/dsa_decode_attn_r2/torch_extensions",
+    "TRITON_CACHE_DIR": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/dsa_decode_attn_r2/triton",
+    "XDG_CACHE_HOME": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/dsa_decode_attn_r2/xdg"
+  },
+  "cuda_visible_devices": "",
+  "cutlass_commit": "147f5673d0c1c3dcf66f78d677fd647e4a020219",
+  "disk_root": {
+    "above_8gib_floor": false,
+    "free_gib": 7.92,
+    "used_pct": 88.0
+  },
+  "repos": {
+    "flashmla": {
+      "branch": "goal/glm52-hotspot-dsa-decode-attn-r2",
+      "diff_check_clean": true,
+      "head": "d08a52821065e4e519c99af1b4a4878d96063780",
+      "path": "/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/dsa-decode-attn/flashmla",
+      "tracked_dirty": [
+        "csrc/sm100/decode/head64/config.h",
+        "csrc/sm100/decode/head64/kernel.cuh"
+      ],
+      "untracked": [
+        "csrc/glm52_hotspot/v32_r2a_prologue_overlap.cu"
+      ]
+    },
+    "kernel_harness": {
+      "branch": "goal/glm52-hotspot-dsa-decode-attn-r2",
+      "diff_check_clean": true,
+      "head": "a7d1f2662b55eca0ecfb98a06ee4011b74ac745d",
+      "path": "/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/dsa-decode-attn/kernel-harness",
+      "tracked_dirty": [],
+      "untracked": [
+        "profile/",
+        "serving_native/candidates/flashmla_combine_decode_provider.py",
+        "serving_native/candidates/flashmla_sparse_decode_provider.py",
+        "serving_native/candidates/flashmla_stack_decode_provider.py",
+        "serving_native/test_flashmla_graph_only.py"
+      ]
+    },
+    "sglang": {
+      "branch": "goal/glm52-hotspot-dsa-decode-attn-r2",
+      "diff_check_clean": true,
+      "head": "a68cc538acb98ce02d812f974d3745f7fe78cb47",
+      "path": "/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/dsa-decode-attn/sglang",
+      "tracked_dirty": [
+        "python/sglang/srt/layers/glm52_opt/config.py",
+        "python/sglang/srt/layers/glm52_opt/dispatch.py",
+        "python/sglang/srt/layers/glm52_opt/registry.py"
+      ],
+      "untracked": []
+    }
+  },
+  "schema_version": 1,
+  "source_sha256": {
+    "csrc/glm52_hotspot/api_combine.cpp": "a6031c9d499736bb16c2125328dbc04e6ed1cd9a3a5a7fa80142cadd4295d381",
+    "csrc/glm52_hotspot/combine.cuh": "51331c4a4ca2f416e6590826a6fc4c354ffefd4d36bbbef3f701bfef7dd0efa8",
+    "csrc/glm52_hotspot/combine.h": "f750bf3c556058540df86610952fe475e5a6c6d92388eda45074657aa161e28c",
+    "csrc/glm52_hotspot/v32_combine_c2_bucket_stages.cu": "f842e1281e2cbbeb45b422ee963ec7717e9ba7515f5c7ed32fb4d2a59eaebed3",
+    "csrc/glm52_hotspot/v32_p1_consumer_scale.cu": "58299603d7343c1daffa086c6c601bc57bb864213b0cb839470bdbc5dedbf565",
+    "csrc/glm52_hotspot/v32_r2a_prologue_overlap.cu": "0524a32eac8f0efdaef006a1b57965898b368c21a685d273daed0f70e62bc7a5",
+    "csrc/kerutils/include/kerutils/device/sm100/intrinsics.cuh": "032f5cbeb060a37f95316a4efca1ea80a0890daf00db148b7ddad09cd9a0c738",
+    "csrc/params.h": "a4cc4ccf965ee012ec619401eb8ec0aaa182f2625888b6b1326e345ede218f1b",
+    "csrc/sm100/decode/head64/config.h": "2c2ce7985599475d023102605029b5ac5bae5116bc4f1ed2ea2802947228bc96",
+    "csrc/sm100/decode/head64/kernel.cuh": "8662f00074c650c5a0972469cbc1e7ed9e482817c9f41cc5ec3c595efbcba2cc",
+    "csrc/sm100/decode/head64/kernel.h": "953548cea84d9c7190a6f41dc6ba127281783208dedb7cded12bdeac8bdc422d",
+    "csrc/sm100/helpers.h": "7e3c6e42ef778f7120c90f607082cf6dc3817540b5c24442e52e91fd15c7e791"
+  },
+  "stage": "post",
+  "toolchain": {
+    "nvcc": "Build cuda_13.2.r13.2/compiler.37668154_0",
+    "ptxas": "Build cuda_13.2.r13.2/compiler.37668154_0"
+  }
+}
