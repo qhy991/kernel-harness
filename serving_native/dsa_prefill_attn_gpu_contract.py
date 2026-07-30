@@ -289,7 +289,12 @@ def _capture(torch, fn: Callable[[], Any]) -> tuple[Any, Any]:
 def _run_m(torch, extensions: dict[str, Any], m: int, args) -> dict[str, Any]:
     device = torch.device("cuda:0")
     inp = _build_inputs(torch, device, m, args.index_mode)
-    record: dict[str, Any] = {"m": m, "index_mode": args.index_mode}
+    record: dict[str, Any] = {
+        "m": m,
+        "index_mode": args.index_mode,
+        "capture_order": args.capture_order,
+        "capture_order": args.capture_order,
+    }
 
     q_all = torch.cat((inp["q_nope"], inp["q_rope"]), dim=-1)
     q = q_all.view(-1, 1, NUM_HEADS, HEAD_DIM_Q).contiguous()
@@ -332,22 +337,39 @@ def _run_m(torch, extensions: dict[str, Any], m: int, args) -> dict[str, Any]:
     record["B_bit_exactness"] = exactness
 
     # ---- graph arms --------------------------------------------------------
-    stock_graph, _ = _capture(torch, lambda: _stock_leaf_prebuilt_q(torch, inp, q))
-    stock_region_graph, _ = _capture(torch, lambda: _stock_leaf(torch, inp))
-
-    graph_arms: dict[str, Any] = {}
-    for name, extension in extensions.items():
-        leaf_graph, _ = _capture(
-            torch, lambda ext=extension: _provider_leaf(ext, inp, q)
+    # Later captures of the same callable replay slightly slower on this host, so
+    # capture order is a real confound at a 1.03 gate. The default order puts
+    # every candidate AFTER stock, which biases against the candidate; passing
+    # --capture-order candidate_first inverts it, and a win that survives both
+    # orders is not a capture-order artifact.
+    def _capture_stock():
+        return (
+            _capture(torch, lambda: _stock_leaf_prebuilt_q(torch, inp, q))[0],
+            _capture(torch, lambda: _stock_leaf(torch, inp))[0],
         )
 
-        def region(ext=extension):
-            q_local = torch.cat((inp["q_nope"], inp["q_rope"]), dim=-1)
-            q_local = q_local.view(-1, 1, NUM_HEADS, HEAD_DIM_Q)
-            _provider_leaf(ext, inp, q_local)
+    def _capture_candidates():
+        arms: dict[str, Any] = {}
+        for name, extension in extensions.items():
+            leaf_graph, _ = _capture(
+                torch, lambda ext=extension: _provider_leaf(ext, inp, q)
+            )
 
-        region_graph, _ = _capture(torch, region)
-        graph_arms[name] = {"leaf": leaf_graph, "region": region_graph}
+            def region(ext=extension):
+                q_local = torch.cat((inp["q_nope"], inp["q_rope"]), dim=-1)
+                q_local = q_local.view(-1, 1, NUM_HEADS, HEAD_DIM_Q)
+                _provider_leaf(ext, inp, q_local)
+
+            region_graph, _ = _capture(torch, region)
+            arms[name] = {"leaf": leaf_graph, "region": region_graph}
+        return arms
+
+    if args.capture_order == "candidate_first":
+        graph_arms = _capture_candidates()
+        stock_graph, stock_region_graph = _capture_stock()
+    else:
+        stock_graph, stock_region_graph = _capture_stock()
+        graph_arms = _capture_candidates()
 
     # ---- C/D/E. paired alternating series ---------------------------------
     for name in extensions:
@@ -425,6 +447,7 @@ def run(args) -> dict[str, Any]:
         "warmup": args.warmup,
         "graph_win_floor": GRAPH_WIN_FLOOR,
         "index_mode": args.index_mode,
+        "capture_order": args.capture_order,
         "workload": {
             "num_heads": NUM_HEADS,
             "head_dim_q": HEAD_DIM_Q,
@@ -472,7 +495,7 @@ def audit(evidence: dict[str, Any]) -> list[str]:
                 )
 
         for name in record:
-            if name in ("m", "index_mode", "B_bit_exactness"):
+            if name in ("m", "index_mode", "capture_order", "B_bit_exactness"):
                 continue
             is_identity = name == "identity"
             for lane in ("graph_leaf", "graph_region"):
@@ -506,7 +529,7 @@ def _summary(evidence: dict[str, Any]) -> dict[str, Any]:
     for record in evidence["results"]:
         m = record["m"]
         for name in record:
-            if name in ("m", "index_mode", "B_bit_exactness"):
+            if name in ("m", "index_mode", "capture_order", "B_bit_exactness"):
                 continue
             for lane in ("graph_leaf", "graph_region", "eager_leaf"):
                 if lane not in record[name]:
@@ -547,6 +570,10 @@ def main() -> int:
     parser.add_argument(
         "--index-mode", default="random", choices=["random", "shared"],
         dest="index_mode",
+    )
+    parser.add_argument(
+        "--capture-order", default="stock_first",
+        choices=["stock_first", "candidate_first"], dest="capture_order",
     )
     parser.add_argument("--output", default="")
     args = parser.parse_args()
