@@ -15,7 +15,7 @@ family to the `moe_gate_proj_decode_r2` track.
 | U-H1b | N-half / tile-order / pipeline-depth family (the plan's named family with no prior evidence anywhere). | If the kernel were tile-limited, an N-side scheduling or depth change could pay. | Closed by the same sweep plus the accounting below: the kernel is not tile-limited or depth-limited. It already exceeds the measured MLP saturation point, its read traffic is 0.05% above the irreducible minimum, and its achieved bandwidth is reproduced to 0.014 points by a probe that contains no tiling logic at all. Round 0/19 had already shown 148 CTAs on 148 SMs with one wave and no tail underfill. | **Rejected without spending an identity.** |
 | **U-H2** | **The residual gap is HBM read/write turnaround from the operator's own output.** | With MLP saturated the read stream sustains 88.15% of peak; the standing candidate achieves 83.918%, a 1.050x gap that is exactly the leaf gain a 1.03 region gate needs, so it had to be explained. `dram_rw_turnaround.cu` adds the operator's own epilogue write stream (per tile 16 token rows × 128 BF16 columns = 16 segments of 256 B at 8192 B stride, 4.19 MB total) to the identical read probe. | **Confirmed.** Read-only 87.891% → read+write **83.932%** at 32 outstanding, against the real kernel's **83.918%** — a 0.014-point match from first principles with no DeepGEMM code involved. 0.52% of traffic costs 4.7% of runtime, characteristic HBM turnaround rather than byte count. | Retained as the binding limit. It also sharpens round 2's conclusion: round 2 argued reads were near the floor; the floor is in fact reads *and* achieved bandwidth, with the whole residual attributable to writing the result. |
 | **U-H3** | **L2 eviction priority can decouple the write stream from the read stream.** The 805 MB weight stream has zero reuse and evicts the epilogue's dirty `D` lines immediately, so 4.19 MB of stores drain finely interleaved instead of in bursts. Tag the store `.L2::evict_last`. | `dram_l2_policy.cu`, every arm the same `.v8.b32` instruction shape at 32 outstanding, differing only in the eviction modifier: store `evict_last` **1.03148x**, store+load `evict_first` 1.03203x, load `evict_first` alone 0.99668x, load `evict_last` (directional control, should be worse) **0.99312x**, store `evict_first` 1.00828x. The mechanism behaves exactly as predicted in both directions, so it is not an artefact of instruction shape. | **Opened — the one identity this track spends.** |
-| U-H3-impl | Identity `l2ep`: `w13_config` widens to six elements; element 6 = 1 emits `#define DEEP_GEMM_W13_L2_EPILOGUE_POLICY 1` into the named entry's generated source only, swapping the epilogue's `SM90_TMA_STORE_2D` for the identical bulk-tensor store carrying `.L2::evict_last`, and appending `_l2ep` to the kernel symbol. Element 6 = 0 reproduces the round-1 identity byte-for-byte and keeps a same-DSO control. | Built and committed (DeepGEMM `080bf93`, SGLang `f003c8323`, harness `1ac54c3`). No ABI, output-byte, graph-topology, extra-kernel, allocation, barrier or synchronization change: one qualifier and one operand on an instruction the epilogue already issues. Loads deliberately keep `EVICT_NORMAL` — `evict_first` on the read stream added only 0.05% and the activation tile genuinely is reused across n-blocks. 12/12 CPU contract tests pass. | See "measurement status" below. |
+| U-H3-impl | Identity `l2ep`: `w13_config` widens to six elements; element 6 = 1 emits `#define DEEP_GEMM_W13_L2_EPILOGUE_POLICY 1` into the named entry's generated source only, swapping the epilogue's `SM90_TMA_STORE_2D` for the identical bulk-tensor store carrying `.L2::evict_last`, and appending `_l2ep` to the kernel symbol. Element 6 = 0 reproduces the round-1 identity byte-for-byte and keeps a same-DSO control. | Built and committed (DeepGEMM `080bf93`, SGLang `f003c8323`, harness `1ac54c3`). No ABI, output-byte, graph-topology, extra-kernel, allocation, barrier or synchronization change: one qualifier and one operand on an instruction the epilogue already issues. Loads deliberately keep `EVICT_NORMAL` — `evict_first` on the read stream added only 0.05% and the activation tile genuinely is reused across n-blocks. 12/12 CPU contract tests pass. | **Rejected on measurement.** Best weakest-estimator across twelve series 1.00115, worst 0.98464 — flat to slightly negative against a 1.03 gate. Bit-exact on every written row. |
 
 ## Predicted outcome, stated before measuring
 
@@ -38,17 +38,33 @@ because the change is cheap, bit-exact and ABI-preserving.
 
 ## Measurement status
 
-`build_variants.py` refuses to materialize and build below **8 GiB free** on the
-root volume — its own fail-closed guard, matching the campaign rule "stop new
-cache expansion below 8 GiB free and document it". The volume sat at
-**7.20–7.94 GiB** free for the whole window, driven by unrelated activity on
-this shared host (round 2 recorded the same volume falling from 13 GiB to under
-1 GiB during its own session). The guard was **not** bypassed, weakened, or
-worked around, and no unrelated file was deleted to make room.
+**Measured and rejected.** `l2ep_leaf_screen.json`, physical B200
+`GPU-30b619de-87f2-1862-0d07-a595da8fe417`, three independent same-process
+50-pair alternating series per expected-M, all four estimators recomputed from
+the raw ordered pairs. Best weakest-estimator across all twelve series is
+**1.00115**; worst is 0.98464. Correctness is bit-exact on every written row at
+all four expected-M points.
 
-A detached poller re-checks the floor and launches the two-arm build the moment
-it clears; the screen (`w13_up_l2ep_screen.py`) is written, syntax-checked and
-ready to run inside a single lease.
+`l2ep_identity_gate.json` proves the delta was emitted and isolated: eight
+distinct compiled kernels, and for expected-M 4 the control and candidate share
+16 `UTCQMMA.2CTA`, 4 `LDTM`, 10 `UTMALDG`, 2 `UTMASTG.2D`, with the only
+difference in the whole kernel being the store's added `desc[]` cache-policy
+operand.
+
+The full leaf/region × eager/graph lane was not run: the region contains ~80 us
+of unchanged SwiGLU/quant and W2 work, so its gain is strictly smaller than the
+leaf's, and a leaf at 1.001x cannot produce a region at 1.03x.
+
+### Build path and the disk floor
+
+`build_variants.py` refuses to build below **8 GiB free** on the root volume —
+its own fail-closed guard, matching the campaign rule. The volume sat at
+**7.20–7.94 GiB** for the entire session because of unrelated activity on this
+shared host. The guard was **not** bypassed, weakened or worked around, and no
+unrelated file was deleted. The screen instead used an extension compiled from
+the exact `080bf93` tree with artifacts kept off the constrained volume; its
+runtime JIT artifacts went to the exported task-local cache and came to 396 KB.
+Adequate to reject, not adequate to promote.
 
 ## Measurement hygiene
 
