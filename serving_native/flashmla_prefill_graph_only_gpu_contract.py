@@ -144,7 +144,7 @@ def _capture(torch, fn: Callable[[], Any]):
     return graph, out
 
 
-def _lane(torch, ref_fn, cand_fn, *, series: int, pairs: int, warmup: int):
+def _lane(torch, ref_fn, cand_fn, *, series: int, pairs: int, warmup: int, keep_raw: bool = False):
     runs = [
         _time_alternating_series(
             torch, ref_fn, cand_fn, series_index=i, warmup=warmup, pairs=pairs
@@ -158,11 +158,14 @@ def _lane(torch, ref_fn, cand_fn, *, series: int, pairs: int, warmup: int):
         "ab_median_speedup",
         "ba_median_speedup",
     )
-    return {
+    out = {
         "estimates": ests,
         "min_estimator": min(min(e[k] for k in keys) for e in ests),
         "max_estimator": max(max(e[k] for k in keys) for e in ests),
     }
+    if keep_raw:
+        out["raw_ordered_samples"] = [r["raw_ordered_samples"] for r in runs]
+    return out
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
@@ -274,6 +277,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             series=args.series,
             pairs=args.pairs,
             warmup=args.warmup,
+            keep_raw=args.keep_raw,
         )
         region_gate = lane["E_graph_region"]["min_estimator"]
         lane["E_pass"] = region_gate >= GRAPH_WIN_FLOOR
@@ -319,6 +323,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--m", type=int, nargs="*", default=[4096])
     ap.add_argument("--variant", default="b3_b5_native_exact")
+    ap.add_argument("--keep-raw", action="store_true")
     ap.add_argument("--ctx", type=int, default=32768)
     ap.add_argument("--series", type=int, default=3)
     ap.add_argument("--pairs", type=int, default=50)

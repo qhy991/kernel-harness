@@ -30,12 +30,12 @@ nvidia-smi --query-gpu=name,uuid,clocks.sm,clocks.max.sm,power.limit \
 echo "== leaf gate (candidate vs stock, identity control, same-binary null) =="
 "$PY" serving_native/flashmla_prefill_leaf_gpu_contract.py \
     --m $MS --gate-m $GATE_MS --candidate-variant "$VARIANT" \
-    --series "$SERIES" --pairs "$PAIRS" \
+    --series "$SERIES" --pairs "$PAIRS" --keep-raw \
     --out "$EVIDENCE/leaf_all_buckets.json"
 
 echo "== containing-region gate + graph-only dispatch policy =="
 "$PY" serving_native/flashmla_prefill_graph_only_gpu_contract.py \
-    --m $GATE_MS --variant "$VARIANT" --series "$SERIES" --pairs "$PAIRS" \
+    --m $GATE_MS --variant "$VARIANT" --series "$SERIES" --pairs "$PAIRS" --keep-raw \
     --out "$EVIDENCE/region_all_buckets.json"
 
 echo "== done =="

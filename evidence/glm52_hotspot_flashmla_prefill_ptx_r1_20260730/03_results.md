@@ -95,3 +95,29 @@ Per M ∈ {1024, 2048, 4096}, all **True**:
 /home/qinhaiyan/glm52-hotspot-goal-runs/with_hotspot_gpu.sh -- \
   bash serving_native/run_flashmla_prefill_campaign.sh
 ```
+
+## Reproduction across leases
+
+The gate set was run three times, twice on `GPU-5b9be10b` and once on
+`GPU-df8b1d78`, each time entirely inside one lease. Independent repeats of the
+selected candidate's graph leaf / region min-estimators:
+
+| M | run 1 | run 2 (raw pairs retained) |
+|---:|---|---|
+| 1024 | 1.0450 / 1.0481 | 1.0434 / 1.0470 |
+| 2048 | 1.0712 / 1.0710 | 1.0711 / 1.0708 |
+| 4096 | 1.0892 / 1.0947 | 1.0948 / 1.0912 |
+
+`leaf_all_buckets.json` and `region_all_buckets.json` are from the second run
+and retain every raw ordered AB/BA sample alongside the four-estimator audit.
+
+## Harness verifier provenance
+
+`testbench/bin/verify_harness.py` exits 1 on this tree, on
+`sync_glm52_tasks.py --check` for `testbench/tasks/glm52/index_score_prefill`
+and `index_score_decode` generated metadata, plus a missing `runs/index.jsonl`
+pointer. Both **predate this goal** — the last commit touching that metadata or
+the `glm52_ops.py` oracle is `abc851d`, and this goal's harness commit touches
+only `serving_native/` and `evidence/`. Neither was repaired here: generated
+task metadata is forbidden to edit and belongs to another task's scope.
+`serving_native/selftest.py` passes (56 fixed workloads).
