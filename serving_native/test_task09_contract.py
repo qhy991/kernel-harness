@@ -50,6 +50,8 @@ class Task09ContractTests(unittest.TestCase):
         source = (HERE / "task09_a1_probe.py").read_text()
         self.assertIn("requires a fresh JIT cache", source)
         self.assertIn('cache / "cache"', source)
+        self.assertIn("SGLANG_DG_CACHE_DIR", source)
+        self.assertIn("SGLang rebound DG_JIT_CACHE_DIR", source)
         self.assertIn("dynamic call emitted", source)
         self.assertIn("candidate_delta", source)
         self.assertIn('"cubin": _artifact(cubin)', source)

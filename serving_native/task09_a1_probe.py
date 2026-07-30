@@ -221,6 +221,15 @@ def main() -> int:
             f"--jit-cache {cache} does not match DG_JIT_CACHE_DIR "
             f"{configured_cache}"
         )
+    configured_sglang_cache = Path(
+        os.environ.get("SGLANG_DG_CACHE_DIR", "")
+    ).resolve(strict=True)
+    if cache != configured_sglang_cache:
+        raise RuntimeError(
+            f"--jit-cache {cache} does not match SGLANG_DG_CACHE_DIR "
+            f"{configured_sglang_cache}; SGLang rewrites DG_JIT_CACHE_DIR "
+            "from this value before the first production JIT"
+        )
     if _kernel_dirs(cache):
         raise RuntimeError(
             "Task09 A0/A1 requires a fresh JIT cache to bind each call to "
@@ -241,6 +250,14 @@ def main() -> int:
         raise RuntimeError("Task09 freezes production DeepGEMM PDL=true")
 
     inputs = _build_inputs(torch, deep_gemm)
+    rebound_cache = Path(
+        os.environ.get("DG_JIT_CACHE_DIR", "")
+    ).resolve(strict=True)
+    if rebound_cache != cache:
+        raise RuntimeError(
+            f"SGLang rebound DG_JIT_CACHE_DIR to {rebound_cache}, expected "
+            f"the fresh Task09 cache {cache}"
+        )
     packed_a = (inputs["x_fp8"], inputs["x_scale"])
     packed_b = (inputs["weight_fp8"], inputs["weight_scale"])
     reference_output = torch.empty(
@@ -397,6 +414,9 @@ def main() -> int:
                 "CUDA_VISIBLE_DEVICES", ""
             ),
             "dg_jit_cache_dir": str(cache),
+            "sglang_dg_cache_dir": os.environ.get(
+                "SGLANG_DG_CACHE_DIR", ""
+            ),
             "torch_extensions_dir": os.environ.get(
                 "TORCH_EXTENSIONS_DIR", ""
             ),
