@@ -1,0 +1,159 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "cmd": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/.venv/bin/python",
+        "-m",
+        "py_compile",
+        "testbench/bin/check_env.py",
+        "testbench/bin/audit_result.py",
+        "testbench/bin/selftest.py",
+        "testbench/bin/brief.py",
+        "testbench/bin/bw_ceiling.py",
+        "testbench/bin/knowledge.py",
+        "testbench/bin/kwiki_bridge.py",
+        "testbench/bin/sync_glm52_tasks.py",
+        "testbench/bin/verify_harness.py",
+        "testbench/harness/evaluate_task.py",
+        "testbench/harness/glm52_ops.py",
+        "testbench/harness/gpu_lease.py",
+        "testbench/harness/result_store.py",
+        "serving_native/audit_result.py",
+        "serving_native/contract_v2.py",
+        "serving_native/launch.py",
+        "serving_native/runner.py",
+        "serving_native/selftest.py",
+        "serving_native/test_contract_v2.py",
+        "serving_native/workloads.py"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/.venv/bin/python",
+        "testbench/bin/selftest.py"
+      ],
+      "returncode": 0,
+      "stdout": "selftest: 24 tasks, 0 problems\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/.venv/bin/python",
+        "serving_native/selftest.py"
+      ],
+      "returncode": 0,
+      "stdout": "serving_native selftest OK: 42 fixed workloads\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/.venv/bin/python",
+        "-m",
+        "unittest",
+        "serving_native.test_contract_v2"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ".............................\n----------------------------------------------------------------------\nRan 29 tests in 0.071s\n\nOK\n"
+    },
+    {
+      "cmd": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/.venv/bin/python",
+        "testbench/bin/knowledge.py",
+        "lint"
+      ],
+      "returncode": 0,
+      "stdout": "knowledge lint: 14 entries, 0 problems\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/.venv/bin/python",
+        "testbench/bin/knowledge.py",
+        "index",
+        "--check"
+      ],
+      "returncode": 0,
+      "stdout": "index --check: 0 stale\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/.venv/bin/python",
+        "testbench/bin/knowledge.py",
+        "distill",
+        "--check"
+      ],
+      "returncode": 0,
+      "stdout": "distill --check: up to date\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/.venv/bin/python",
+        "testbench/bin/sync_glm52_tasks.py",
+        "--check"
+      ],
+      "returncode": 0,
+      "stdout": "24 task dirs are in sync with glm52_ops\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "AGENTS.md",
+        "testbench/README.md",
+        "testbench/VERIFY.md",
+        "testbench/setup_env.sh",
+        "testbench/bin",
+        "testbench/harness",
+        "testbench/knowledge",
+        "testbench/tasks/glm52",
+        "serving_native",
+        ":(exclude)testbench/tasks/glm52/*/candidate.py"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "audit_result.py",
+        "runs/glm52/*/*/result.json"
+      ],
+      "returncode": 0,
+      "strict": false,
+      "audited": 0,
+      "invalid": 0,
+      "official": 0,
+      "provisional": 0
+    },
+    {
+      "cmd": [
+        "verify_harness.py",
+        "pointer-audit"
+      ],
+      "returncode": 0,
+      "strict": false,
+      "index_rows": 0,
+      "latest_files": 0,
+      "stale_index": 0,
+      "stale_latest": 0,
+      "malformed": 1,
+      "mismatched": 0,
+      "problem_count": 1,
+      "_problem": {
+        "kind": "index",
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/runs/index.jsonl",
+        "detail": "runs/index.jsonl is missing"
+      }
+    }
+  ]
+}

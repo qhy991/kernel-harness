@@ -1,0 +1,109 @@
+{
+  "artifacts": {
+    "correctness": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/refinement_build_20260730_01/persistent_clc_refine_128x64.correctness.json",
+      "sha256": "0ad620dc8cc22145155689a0b90687af92c4a3fb3aca4deac177ae226f0155e8"
+    },
+    "manifest": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/refinement_build_20260730_01/topology/persistent_clc_refine_128x64/build_manifest.json",
+      "sha256": "7752071c296b812d1f5834c0582e8fc2bf41860307a5ef0f4f6550430cb22d78"
+    },
+    "nvdisasm": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/refinement_build_20260730_01/topology/persistent_clc_refine_128x64/nvdisasm.txt",
+      "sha256": "bef1b5c3995c8d8477c3a454ff46ff38201a5e9a9d6db3bcbac2a1036f3fb745"
+    },
+    "ptx": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/refinement_build_20260730_01/topology/persistent_clc_refine_128x64/ptx.txt",
+      "sha256": "008574a0444b7406ce9ce8e2a66c7193068e8a4edbc464cd0e3516f388c795b2"
+    },
+    "resources": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/refinement_build_20260730_01/topology/persistent_clc_refine_128x64/resource_usage.txt",
+      "sha256": "ecd76ce16790bf13c34a2ce682e457a44226512eb43e2a0c86795e2ff4c85272"
+    },
+    "sass": {
+      "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/refinement_build_20260730_01/topology/persistent_clc_refine_128x64/sass.txt",
+      "sha256": "11ab2515efb91f14a2ae0cc6f32476ae9f0aa45139e180675f25e9c1fb94cd7b"
+    }
+  },
+  "binary": {
+    "cubin_path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/refinement_build_20260730_01/topology/persistent_clc_refine_128x64/cutlass_bf16_gemm.sm_100a.cubin",
+    "cubin_sha256": "6a7b5f7c8fbce09ab99a566ebce730f71f0ae4a1d4001c3c714bb6c7d9348424",
+    "manifest_sha256": "1fca110daa175e44d5886dbf0b98ebd25c49386c2d7aa42345c722da0cd79a9b",
+    "module_matches_manifest": true,
+    "module_sha256": "1fca110daa175e44d5886dbf0b98ebd25c49386c2d7aa42345c722da0cd79a9b",
+    "sm_target": "sm_100a"
+  },
+  "correctness_passed": true,
+  "launch": {
+    "block": [
+      256,
+      1,
+      1
+    ],
+    "cluster": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_persistent_scheduler": true,
+    "grid": [
+      3,
+      32,
+      1
+    ],
+    "logical_problem": [
+      4096,
+      160,
+      6144
+    ],
+    "logical_work_tiles": 96,
+    "mainloop_stages": 4,
+    "tile": [
+      128,
+      64,
+      128
+    ],
+    "workspace_bytes": 0
+  },
+  "ptx_intent": {
+    "cluster_launch_control": {
+      "query_first_ctaid": 4,
+      "query_is_canceled": 4,
+      "try_cancel": 1
+    },
+    "tcgen05_alloc": 1,
+    "tcgen05_commit": 2,
+    "tcgen05_dealloc": 1,
+    "tcgen05_mma_cta_group_1": 8,
+    "tcgen05_mma_cta_group_2": 0,
+    "tma_load": 10
+  },
+  "reached_symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi4ELi2ELi4ENS5_IJNS4_1CILi1EEESB_SB_EEEEENS5_IJNSA_ILi128EEENSA_ILi64EEESE_EEENS_10bfloat16_tENS5_IJlSB_lEEESH_SI_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISH_SH_fLi128ELi64ELNS4_4UMMA5MajorE0ELSN_0ELNSM_7ScaleInE0ELSO_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESS_SS_EEEEENS5_IJNS4_10UnderscoreESV_SV_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSR_INS5_IJNSA_ILi8EEESF_EEENS5_IJSF_SB_EEEEEEEvNS4_8identityESY_S18_vS19_EENS_8epilogue10collective18CollectiveEpilogueINS1B_23Sm100TmaWarpSpecializedILi2ELi2ELi32ELb0ELb1EEEJSG_NS5_IJNSR_ISE_SB_EENSR_INSA_ILi32EEESB_EEEEEvSI_SH_SI_NS1B_6fusion15FusionCallbacksIS1F_NS1K_17LinearCombinationISH_fvfLNS_15FloatRoundStyleE2EEESG_S1J_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_32dp32b32xESY_NSZ_INS10_ILi2ELi4ELi3EEES13_NSR_INS5_IJS14_S1H_EEENS5_IJS1H_SB_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES1Y_S20_S20_EEENS1_19PersistentSchedulerEvEEEEvNT_6ParamsE",
+  "resources": {
+    "dynamic_shared_bytes": 214016,
+    "local_bytes": 0,
+    "max_active_blocks_per_sm": 1,
+    "registers": 76,
+    "stack_bytes": 0,
+    "static_shared_bytes": 1024
+  },
+  "sass_executed": {
+    "TMEM_mentions": 2,
+    "UTCBAR": 2,
+    "UTCCP": 0,
+    "UTCHMMA_BF16": 8,
+    "UTCQMMA_2CTA": 0,
+    "UTCQMMA_explicit_1CTA": 0,
+    "UTCQMMA_one_CTA": 0,
+    "UTCQMMA_plain_one_CTA_encoding": 0,
+    "UTMALDG": 8,
+    "UTMASTG": 2,
+    "instruction_count": 1480,
+    "local_load_LDL": 0,
+    "local_store_STL": 0,
+    "nvinfo_cluster_launch_control_used": 1
+  },
+  "schema": "glm52-task13-cutlass-binary-topology-v1",
+  "topology_passed": true,
+  "variant": "persistent_clc_refine_128x64"
+}

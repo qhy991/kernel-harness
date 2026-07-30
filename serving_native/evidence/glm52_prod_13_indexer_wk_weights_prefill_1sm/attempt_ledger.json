@@ -1,0 +1,80 @@
+{
+  "schema": "glm52-task13-attempt-ledger-v1",
+  "date": "2026-07-30",
+  "task": "GLM-5.2 DSA Indexer wk_weights_proj prefill M4096",
+  "disposition": "no-replacement",
+  "material_candidate_binary_count": 2,
+  "forbidden_negative_families_rerun": false,
+  "attempts": [
+    {
+      "id": "history-goal05-and-kernelwiki",
+      "hypothesis": "The prior production route, negative families, and SM100 CUTLASS guidance remain valid route-selection evidence.",
+      "delta": "Audited the legacy Goal 05 report/ledger/Nsys/NCU and KernelWiki tcgen05, TMEM, TMA, CLC, persistent-scheduler, CUTLASS, and FlashInfer references without modifying prior paths.",
+      "expected_signal": "Avoid repeating closed TGV, FlashInfer sweep, torch.mm, K-before-Q, and single-stream routes.",
+      "observed": "The prior route and negative-family exclusions remain consistent with the current checkout and exact M4096 branch.",
+      "decision": "retain-as-read-only-evidence",
+      "rollback": "None; prior campaign paths remained read-only.",
+      "status": "audited-not-rerun"
+    },
+    {
+      "id": "task11-terminal-dependency",
+      "hypothesis": "Task 11 may provide a correct one-SM collective reusable at prefill M4096.",
+      "delta": "Pinned terminal Task 11 commit b14aac5a88d7204819dcb0f85f50757c81e20e54 and reviewed its final report, ledger, exact probes, cubin topology, source, and checksums.",
+      "expected_signal": "Reuse one correct decode collective without independently repeating a failed route.",
+      "observed": "Task 11 ended no-replacement: both collectives prove one-SM topology but fail exact BF16 equality, and the M32 selected kernel is directionally slower than stock.",
+      "decision": "do-not-build-b1",
+      "rollback": "No Task 11 source or binary was copied; the dependency is a hash-bound read-only review.",
+      "status": "ineligible"
+    },
+    {
+      "id": "a0-stock-identity",
+      "hypothesis": "The same-source identity control must be valid yet forced non-promotional even if noise favors one arm.",
+      "delta": "Ran leaf and complete eager dual-stream region controls with three 50-pair alternating AB/BA series each.",
+      "expected_signal": "Correctness and audit validity pass while the identity-control policy forces a non-win.",
+      "observed": "Both results are valid and exact; the combined four-estimator audit fails promotion and identity_control_forced_non_win is true.",
+      "decision": "retain-as-control",
+      "rollback": "None; stock remains the only production path.",
+      "status": "pass-non-promotional"
+    },
+    {
+      "id": "b2-persistent-clc-128x32",
+      "hypothesis": "An activation-first 128x32 persistent CLC collective with 160 logical tiles will fill B200 and beat the clustered stock skinny-N GEMM.",
+      "delta": "Built CUTLASS 4.2.1 SM100 one-SM BF16 128x32x128 with direct output, dynamic persistent scheduler, CLC, TMA/TMEM, no workspace, and no helper launch.",
+      "expected_signal": "Exact outputs, exact cubin topology, and at least 1.03x for all four estimators in every leaf and complete-region series.",
+      "observed": "Correctness and topology pass, but leaf pooled speedups are 0.674x, 0.668x, and 0.666x; region pooled speedups are 0.868x, 0.832x, and 0.868x. Nsys observes a 160-CTA 5x32 launch and a slower candidate projection kernel in both orders.",
+      "decision": "reject",
+      "rollback": "No SGLang integration; retain raw results and exact binary evidence only.",
+      "status": "slower"
+    },
+    {
+      "id": "b3-split-k-stream-k",
+      "hypothesis": "More K-parallel work could hide the persistent candidate's tail.",
+      "delta": "Modeled split-K=2 partial-output traffic, reduction reads, final store, and launch cost; no binary was built.",
+      "expected_signal": "Open B3 only if the measured bottleneck can outweigh added reduction traffic and launch work.",
+      "observed": "B2 loses from a sparse second residency wave and containing-boundary overhead; split-K adds bytes and a reduction launch without removing that mechanism.",
+      "decision": "do-not-attempt",
+      "rollback": "No source delta or cache expansion.",
+      "status": "model-rejected"
+    },
+    {
+      "id": "b4-persistent-clc-refine-128x64",
+      "hypothesis": "A 96-CTA single-wave 128x64 tile can trade 20% padded-N work for removal of B2's 12-CTA second wave.",
+      "delta": "Built the one permitted profiler-driven refinement with the same direct-output, one-SM, persistent CLC contract.",
+      "expected_signal": "Retain exactness and topology while reversing every leaf and complete-region estimator above 1.03x.",
+      "observed": "Correctness and topology pass. The runner profiler places the device kernels near parity, but leaf pooled speedups are 0.784x, 0.786x, and 0.786x; region pooled speedups are 0.890x, 0.883x, and 0.887x. Every AB, BA, balanced, and pooled estimator remains below 1.03.",
+      "decision": "reject-and-stop",
+      "rollback": "No SGLang integration; stock remains active.",
+      "status": "slower"
+    },
+    {
+      "id": "final-ncu-and-fusion-stop",
+      "hypothesis": "The final binary audit may expose a bounded device-code mechanism or justify projection-consumer fusion.",
+      "delta": "Captured stock and B4 with named LaunchStats, Occupancy, SpeedOfLight, SchedulerStats, and MemoryWorkloadAnalysis sections on one locked B200.",
+      "expected_signal": "Proceed only if a concrete remaining mechanism can recover both failed paired boundaries.",
+      "observed": "B4 executes 96 CTAs at 0.65 waves per SM versus stock 128 CTAs at 0.86; it reaches lower SM, tensor, DRAM, and issue throughput. NCU replay latency is diagnostic only and identifies no bounded recovery mechanism.",
+      "decision": "stop-bounded-portfolio",
+      "rollback": "No fusion or further tile was built; production default stays off.",
+      "status": "abandoned"
+    }
+  ]
+}

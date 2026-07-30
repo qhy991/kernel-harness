@@ -1,0 +1,57 @@
+{
+  "cuda_arch_list": "10.0a+PTX",
+  "cutlass_root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/cutlass",
+  "cutlass_vendor_tree": "5b393769cfb402384cb360823af13dd615ba1048",
+  "cutlass_version": [
+    4,
+    2,
+    1
+  ],
+  "logical_problem": [
+    4096,
+    160,
+    6144
+  ],
+  "logical_work_tiles": 160,
+  "module_name": "task13_cutlass_persistent_clc_128x32",
+  "route": "activation-first skinny-N dynamic persistent CLC",
+  "schema": "glm52-task13-cutlass-build-v1",
+  "sglang_revision": "c7565dba14221c900df749af18a74052aee91158",
+  "sglang_root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/sglang",
+  "shared_object": "/home/qinhaiyan/glm52-v2-goal-runs/cache/13-indexer_wk_weights_prefill/torch_extensions/task13_cutlass/persistent_clc_128x32/task13_cutlass_persistent_clc_128x32.so",
+  "shared_object_sha256": "1bd0d5fb3f88cc396a6e004a0019e5810ce98831e88c9c92404ea68fff30e9d1",
+  "sources": {
+    "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/candidates/cutlass_bf16/binding.cpp": "6adb9d844ebac18b90b5a5f34795ed976010ac933e47bf601ec4bed3488eb477",
+    "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/candidates/cutlass_bf16/build_variant.py": "a4965262d817bfa833185d1639f2e5e0cffdf047974b488c1da9bcdcb4dc5235",
+    "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/candidates/cutlass_bf16/cutlass_bf16_gemm.cu": "8606eb3db97f25b9ad790a5d2cbad0e51050432c5d0d005113c8abed1b3b6a05"
+  },
+  "task11_dependency": {
+    "correct_collective_available": false,
+    "failed_route_rebuilt": false,
+    "review": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/TASK11_DEPENDENCY_REVIEW.json",
+    "terminal_commit": "b14aac5a88d7204819dcb0f85f50757c81e20e54",
+    "terminal_disposition": "no-replacement"
+  },
+  "tile_k": 128,
+  "tile_m": 128,
+  "tile_n": 32,
+  "topology_intent": {
+    "caller_output": "contiguous BF16 [4096,160]",
+    "caller_problem": [
+      4096,
+      160,
+      6144
+    ],
+    "cluster": [
+      1,
+      1,
+      1
+    ],
+    "helper_launches": 0,
+    "mma_cta_group": 1,
+    "scheduler": "PersistentTileSchedulerSm100/dynamic CLC",
+    "timed_transforms": 0
+  },
+  "variant": "persistent_clc_128x32",
+  "weight_first": false
+}

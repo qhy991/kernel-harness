@@ -1,0 +1,71 @@
+[1/3] c++ -MMD -MF binding.o.d -DTORCH_EXTENSION_NAME=task13_cutlass_persistent_clc_128x32 -DTORCH_API_INCLUDE_EXTENSION_H -I/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/cutlass/include -I/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/cutlass/tools/util/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/include/python3.12 -fPIC -std=c++17 -O3 -std=c++17 -c /home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/candidates/cutlass_bf16/binding.cpp -o binding.o 
+[2/3] /usr/local/cuda/bin/nvcc -MD -MF cutlass_bf16_gemm.cuda.o.d -DTORCH_EXTENSION_NAME=task13_cutlass_persistent_clc_128x32 -DTORCH_API_INCLUDE_EXTENSION_H -I/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/cutlass/include -I/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/cutlass/tools/util/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr -gencode=arch=compute_100a,code=compute_100a -gencode=arch=compute_100a,code=sm_100a --compiler-options '-fPIC' -O3 -std=c++17 -lineinfo --ptxas-options=-v -DTASK13_WEIGHT_FIRST=0 -DTASK13_TILE_M=128 -DTASK13_TILE_N=32 -c /home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/candidates/cutlass_bf16/cutlass_bf16_gemm.cu -o cutlass_bf16_gemm.cuda.o 
+ptxas info    : 1556 bytes gmem
+ptxas info    : Compiling entry function '_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi5ELi2ELi4ENS5_IJNS4_1CILi1EEESB_SB_EEEEENS5_IJNSA_ILi128EEENSA_ILi32EEESE_EEENS_10bfloat16_tENS5_IJlSB_lEEESH_SI_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISH_SH_fLi128ELi32ELNS4_4UMMA5MajorE0ELSN_0ELNSM_7ScaleInE0ELSO_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESS_SS_EEEEENS5_IJNS4_10UnderscoreESV_SV_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSR_INS5_IJNSA_ILi8EEENSA_ILi64EEEEEENS5_IJS15_SB_EEEEEEEvNS4_8identityESY_S19_vS1A_EENS_8epilogue10collective18CollectiveEpilogueINS1C_23Sm100TmaWarpSpecializedILi1ELi1ELi32ELb0ELb1EEEJSG_NS5_IJNSR_ISE_SB_EENSR_ISF_SB_EEEEEvSI_SH_SI_NS1C_6fusion15FusionCallbacksIS1G_NS1K_17LinearCombinationISH_fvfLNS_15FloatRoundStyleE2EEESG_S1J_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_32dp32b32xESY_NSZ_INS10_ILi2ELi4ELi3EEES13_NSR_INS5_IJS14_SF_EEENS5_IJSF_SB_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES1Y_S20_S20_EEENS1_19PersistentSchedulerEvEEEEvNT_6ParamsE' for 'sm_100a'
+ptxas info    : Function properties for _ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi5ELi2ELi4ENS5_IJNS4_1CILi1EEESB_SB_EEEEENS5_IJNSA_ILi128EEENSA_ILi32EEESE_EEENS_10bfloat16_tENS5_IJlSB_lEEESH_SI_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISH_SH_fLi128ELi32ELNS4_4UMMA5MajorE0ELSN_0ELNSM_7ScaleInE0ELSO_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESS_SS_EEEEENS5_IJNS4_10UnderscoreESV_SV_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSR_INS5_IJNSA_ILi8EEENSA_ILi64EEEEEENS5_IJS15_SB_EEEEEEEvNS4_8identityESY_S19_vS1A_EENS_8epilogue10collective18CollectiveEpilogueINS1C_23Sm100TmaWarpSpecializedILi1ELi1ELi32ELb0ELb1EEEJSG_NS5_IJNSR_ISE_SB_EENSR_ISF_SB_EEEEEvSI_SH_SI_NS1C_6fusion15FusionCallbacksIS1G_NS1K_17LinearCombinationISH_fvfLNS_15FloatRoundStyleE2EEESG_S1J_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_32dp32b32xESY_NSZ_INS10_ILi2ELi4ELi3EEES13_NSR_INS5_IJS14_SF_EEENS5_IJSF_SB_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES1Y_S20_S20_EEENS1_19PersistentSchedulerEvEEEEvNT_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 76 registers, used 7 barriers
+ptxas info    : Compile time = 83.683 ms
+ptxas info    : Compiling entry function '_ZN3cub17_V_300200_SM_10006detail11EmptyKernelIvEEvv' for 'sm_100a'
+ptxas info    : Function properties for _ZN3cub17_V_300200_SM_10006detail11EmptyKernelIvEEvv
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 4 registers, used 0 barriers
+ptxas info    : Compile time = 0.768 ms
+[3/3] c++ binding.o cutlass_bf16_gemm.cuda.o -shared -L/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib -lc10 -lc10_cuda -ltorch_cpu -ltorch_cuda -ltorch -ltorch_python -L/usr/local/cuda/lib64 -lcudart -o task13_cutlass_persistent_clc_128x32.so
+{
+  "cuda_arch_list": "10.0a+PTX",
+  "cutlass_root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/cutlass",
+  "cutlass_vendor_tree": "5b393769cfb402384cb360823af13dd615ba1048",
+  "cutlass_version": [
+    4,
+    2,
+    1
+  ],
+  "logical_problem": [
+    4096,
+    160,
+    6144
+  ],
+  "logical_work_tiles": 160,
+  "module_name": "task13_cutlass_persistent_clc_128x32",
+  "route": "activation-first skinny-N dynamic persistent CLC",
+  "schema": "glm52-task13-cutlass-build-v1",
+  "sglang_revision": "c7565dba14221c900df749af18a74052aee91158",
+  "sglang_root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/sglang",
+  "shared_object": "/home/qinhaiyan/glm52-v2-goal-runs/cache/13-indexer_wk_weights_prefill/torch_extensions/task13_cutlass/persistent_clc_128x32/task13_cutlass_persistent_clc_128x32.so",
+  "shared_object_sha256": "1bd0d5fb3f88cc396a6e004a0019e5810ce98831e88c9c92404ea68fff30e9d1",
+  "sources": {
+    "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/candidates/cutlass_bf16/binding.cpp": "6adb9d844ebac18b90b5a5f34795ed976010ac933e47bf601ec4bed3488eb477",
+    "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/candidates/cutlass_bf16/build_variant.py": "a4965262d817bfa833185d1639f2e5e0cffdf047974b488c1da9bcdcb4dc5235",
+    "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/candidates/cutlass_bf16/cutlass_bf16_gemm.cu": "8606eb3db97f25b9ad790a5d2cbad0e51050432c5d0d005113c8abed1b3b6a05"
+  },
+  "task11_dependency": {
+    "correct_collective_available": false,
+    "failed_route_rebuilt": false,
+    "review": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/TASK11_DEPENDENCY_REVIEW.json",
+    "terminal_commit": "b14aac5a88d7204819dcb0f85f50757c81e20e54",
+    "terminal_disposition": "no-replacement"
+  },
+  "tile_k": 128,
+  "tile_m": 128,
+  "tile_n": 32,
+  "topology_intent": {
+    "caller_output": "contiguous BF16 [4096,160]",
+    "caller_problem": [
+      4096,
+      160,
+      6144
+    ],
+    "cluster": [
+      1,
+      1,
+      1
+    ],
+    "helper_launches": 0,
+    "mma_cta_group": 1,
+    "scheduler": "PersistentTileSchedulerSm100/dynamic CLC",
+    "timed_transforms": 0
+  },
+  "variant": "persistent_clc_128x32",
+  "weight_first": false
+}

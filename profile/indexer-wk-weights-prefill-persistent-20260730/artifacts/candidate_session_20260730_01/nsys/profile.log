@@ -1,0 +1,185 @@
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/nsys-report-165a.qdstrm'
+[1/1] [0%                          ] region.nsys-repProcessing events...
+[1/1] [0%                          ] region.nsys-rep[1/1] [==========49%               ] region.nsys-rep[1/1] [========================98% ] region.nsys-rep[1/1] [========================100%] region.nsys-rep[1/1] [========================100%] region.nsys-rep
+{
+  "candidate": {
+    "identity": "task13-cutlass-persistent_clc_128x32-1bd0d5fb3f88",
+    "manifest": "profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/build_portfolio_20260730_01/persistent_clc_128x32.build.json",
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/candidates/cutlass_bf16_candidate.py",
+    "sha256": "e83b704c94206c900d98a95340b19e15cb02cc0472c1aba17e1b1e3466e2e9ef"
+  },
+  "extension_hits_delta": 2,
+  "input_hashes_after": {
+    "out_cache_loc": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+    "positions": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+    "q_lora": "05ba4644fe82a2ccc862f2e01863004882f365d7abb76f546e4a79f648bfe627",
+    "wk_weight": "ac6aac20401f4f281122d60476b32e5aa33ab9fa1ee145c30ab029aa139171dc",
+    "wq_weight": "f6e53176720a5584e605c6bcacd4e7523064830ca50f0fea690c0a8fc1b6f849",
+    "x": "7c60876e48f14bde1039b6193f86c40a89df99d3e9c8940e420d438db3d55fcd"
+  },
+  "input_hashes_before": {
+    "out_cache_loc": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+    "positions": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+    "q_lora": "05ba4644fe82a2ccc862f2e01863004882f365d7abb76f546e4a79f648bfe627",
+    "wk_weight": "ac6aac20401f4f281122d60476b32e5aa33ab9fa1ee145c30ab029aa139171dc",
+    "wq_weight": "f6e53176720a5584e605c6bcacd4e7523064830ca50f0fea690c0a8fc1b6f849",
+    "x": "7c60876e48f14bde1039b6193f86c40a89df99d3e9c8940e420d438db3d55fcd"
+  },
+  "inputs_immutable": true,
+  "passed": true,
+  "production_manifest": {
+    "alternate_stream": 104628211316144,
+    "cache": {
+      "contiguous": true,
+      "data_ptr": 1099752865792,
+      "device": "cuda:0",
+      "dtype": "torch.uint8",
+      "shape": [
+        64,
+        8448
+      ],
+      "storage_offset": 0,
+      "stride": [
+        8448,
+        1
+      ]
+    },
+    "cache_page_size": 64,
+    "cache_record": "128 FP8 bytes + one FP32 scale per token",
+    "checkpoint_limitation": "exact current classes and ABI with deterministic synthetic BF16 weights; checkpoint shards and TP8 lane unavailable",
+    "current_stream": 0,
+    "default_stream": 0,
+    "eager_schedule": "alternate:wq_b || current:wk_weights_proj; current:fused_q || alternate:fused_k_norm_rope_cache_store",
+    "frozen_prefill_graph_backend": "disabled",
+    "graph_backend_reason": "TP8/DP8/EP8 uses DP attention and DeepEP MoE A2A; both are prefill graph auto-disable rules in current ServerArgs",
+    "head_gate_rows": [
+      128,
+      160
+    ],
+    "input": {
+      "contiguous": true,
+      "data_ptr": 126959719809024,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        4096,
+        6144
+      ],
+      "storage_offset": 0,
+      "stride": [
+        6144,
+        1
+      ]
+    },
+    "key_rows": [
+      0,
+      128
+    ],
+    "leaf_source_symbol": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear",
+    "out_cache_loc": {
+      "contiguous": true,
+      "data_ptr": 1099752833024,
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "shape": [
+        4096
+      ],
+      "storage_offset": 0,
+      "stride": [
+        1
+      ]
+    },
+    "positions": {
+      "contiguous": true,
+      "data_ptr": 1099752800256,
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "shape": [
+        4096
+      ],
+      "storage_offset": 0,
+      "stride": [
+        1
+      ]
+    },
+    "prefix": "model.layers.3.self_attn.indexer.wk_weights_proj",
+    "shape": {
+      "k": 6144,
+      "m": 4096,
+      "n": 160
+    },
+    "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+    "weight": {
+      "contiguous": true,
+      "data_ptr": 126943187959808,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        160,
+        6144
+      ],
+      "storage_offset": 0,
+      "stride": [
+        6144,
+        1
+      ]
+    },
+    "wq_input": {
+      "contiguous": true,
+      "data_ptr": 1099736023040,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        4096,
+        2048
+      ],
+      "storage_offset": 0,
+      "stride": [
+        2048,
+        1
+      ]
+    },
+    "wq_weight": {
+      "contiguous": true,
+      "data_ptr": 126943171182592,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        4096,
+        2048
+      ],
+      "storage_offset": 0,
+      "stride": [
+        2048,
+        1
+      ]
+    }
+  },
+  "ranges": [
+    {
+      "cache_poison": 49,
+      "implementation": "stock",
+      "name": "task13-stock-ab"
+    },
+    {
+      "cache_poison": 206,
+      "implementation": "candidate",
+      "name": "task13-candidate-ab"
+    },
+    {
+      "cache_poison": 82,
+      "implementation": "candidate",
+      "name": "task13-candidate-ba"
+    },
+    {
+      "cache_poison": 173,
+      "implementation": "stock",
+      "name": "task13-stock-ba"
+    }
+  ],
+  "schema": "glm52-task13-nsys-capture-v1"
+}
+Generated:
+	/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/candidate_session_20260730_01/nsys/region.nsys-rep

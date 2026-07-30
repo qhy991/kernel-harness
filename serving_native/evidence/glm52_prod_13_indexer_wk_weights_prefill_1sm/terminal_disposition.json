@@ -1,0 +1,67 @@
+{
+  "schema": "glm52-task13-terminal-disposition-v1",
+  "disposition": "no-replacement",
+  "task": "GLM-5.2 DSA Indexer wk_weights_proj prefill M4096",
+  "kernel_harness_base": "070ad056bf00fcdeaa95d71d4a0a43458894d799",
+  "candidate_source_commits": [
+    "2768a532153f85db6c2ad80ced2af5b9a46fb1cf",
+    "c9e206a6b9e01637669f7a200b8ec2f94e2ef359",
+    "92bbf9903981d909989e9a636b4775335cc406cd",
+    "10f2c40f93f1bc31b4dc96082bce46a40a62511c"
+  ],
+  "sglang_base_and_head": "c7565dba14221c900df749af18a74052aee91158",
+  "task11_terminal_dependency": "b14aac5a88d7204819dcb0f85f50757c81e20e54",
+  "production_integration_present": false,
+  "production_default_enabled": false,
+  "external_acceptance_eligible": false,
+  "material_candidate_binary_count": 2,
+  "candidates": {
+    "persistent_clc_128x32": {
+      "correctness_passed": true,
+      "topology_passed": true,
+      "leaf_performance_passed": false,
+      "containing_region_performance_passed": false,
+      "shared_object_sha256": "1bd0d5fb3f88cc396a6e004a0019e5810ce98831e88c9c92404ea68fff30e9d1",
+      "cubin_sha256": "bb629574a0510d5dbd95a9cc1876b596ef4f41705913df4b5bcf1b02fbed864f"
+    },
+    "persistent_clc_refine_128x64": {
+      "correctness_passed": true,
+      "topology_passed": true,
+      "leaf_performance_passed": false,
+      "containing_region_performance_passed": false,
+      "shared_object_sha256": "1fca110daa175e44d5886dbf0b98ebd25c49386c2d7aa42345c722da0cd79a9b",
+      "cubin_sha256": "6a7b5f7c8fbce09ab99a566ebce730f71f0ae4a1d4001c3c714bb6c7d9348424"
+    }
+  },
+  "reasons": [
+    "Task 11 supplied no correct collective to reuse, so its failed route was retained only as read-only evidence.",
+    "The mandatory 128x32 persistent CLC candidate regressed every leaf and complete-region estimator in all three series.",
+    "The single permitted 128x64 refinement also regressed every leaf and complete-region estimator in all three series.",
+    "Final same-GPU NCU shows the refined 96-CTA grid underfills the 148-SM device and reaches lower SM, tensor-pipe, DRAM, and issue throughput than stock.",
+    "A local latency gate fails, so unavailable checkpoint-backed TP8 acceptance cannot change the terminal result."
+  ],
+  "evidence": {
+    "dependency_review": "../../../profile/indexer-wk-weights-prefill-persistent-20260730/TASK11_DEPENDENCY_REVIEW.json",
+    "b2_correctness": "../../../profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/build_portfolio_20260730_01/persistent_clc_128x32.correctness.json",
+    "b2_topology": "../../../profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/build_portfolio_20260730_01/persistent_clc_128x32.topology.json",
+    "b2_performance": "../../../profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/candidate_session_20260730_01/four_estimator_audit.json",
+    "b2_nsys": "../../../profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/candidate_session_20260730_01/nsys/analysis.json",
+    "b4_correctness": "../../../profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/refinement_build_20260730_01/persistent_clc_refine_128x64.correctness.json",
+    "b4_topology": "../../../profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/refinement_build_20260730_01/persistent_clc_refine_128x64.topology.json",
+    "b4_performance": "../../../profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/refinement_session_20260730_01/four_estimator_audit.json",
+    "b4_nsys": "../../../profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/refinement_session_20260730_01/nsys/analysis.json",
+    "b4_ncu": "../../../profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/final_ncu_20260730_01/analysis.json"
+  },
+  "stock_retained_for": [
+    "prefill M4096",
+    "every other M value",
+    "eager",
+    "PCG and BCG surfaces",
+    "dual-stream fused preparation",
+    "C4Indexer",
+    "attention projections",
+    "FP8 and FP4 operands",
+    "bias and LoRA",
+    "unsupported modes, layouts, recipes, and topologies"
+  ]
+}

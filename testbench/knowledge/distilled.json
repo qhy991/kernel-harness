@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 13,
+  "generated_from_entries": 14,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -246,6 +246,101 @@
       ],
       "whys": [
         "The direct grid removed prefix-scan work but scalar conversion and store code measured 47.2 us on M=16, still slower than SGLang's vectorized production kernel."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "occupancy::task11-terminal-dependency-audit",
+      "bottleneck": "occupancy",
+      "technique": "task11-terminal-dependency-audit",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer WK/Weights Projection"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Task 11 supplied no correct collective to reuse, so rebuilding its failed weight-first route would violate the dependency rule."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "occupancy::split-k-stream-k-model",
+      "bottleneck": "occupancy",
+      "technique": "split-k-stream-k-model",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer WK/Weights Projection"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Partial-output traffic and reduction launch cost add work without addressing the measured scheduler/tail and containing-region losses."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "occupancy::projection-consumer-fusion-stop",
+      "bottleneck": "occupancy",
+      "technique": "projection-consumer-fusion-stop",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer WK/Weights Projection"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "Fusion would be an unbounded new kernel family after the allowed refinement and cannot rescue a replacement whose projection boundary already loses."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "occupancy::cutlass-sm100-persistent-clc-128x64-refinement",
+      "bottleneck": "occupancy",
+      "technique": "cutlass-sm100-persistent-clc-128x64-refinement",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer WK/Weights Projection"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The device kernel approaches stock duration in the runner capture, but launch/wrapper cost and device underfill still make every leaf and complete-region estimator regress."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "occupancy::cutlass-sm100-persistent-clc-128x32",
+      "bottleneck": "occupancy",
+      "technique": "cutlass-sm100-persistent-clc-128x32",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "Indexer WK/Weights Projection"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The exact 160-CTA launch leaves a small second residency wave and loses every paired leaf and full-region estimator despite byte-exact outputs."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

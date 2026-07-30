@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "task": "indexer_wk_weights_prefill",
+  "date_utc": "2026-07-30",
+  "status": "PASS",
+  "command": "/home/qinhaiyan/glm52-goal-runs/with_flexible_gpu.sh -- bash -lc '.venv/bin/python testbench/bin/verify_harness.py --json | tee profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/final_verify_20260730_01.json'",
+  "exit_code": 0,
+  "allocation": {
+    "physical_gpu": 0,
+    "physical_uuid": "GPU-30b619de-87f2-1862-0d07-a595da8fe417",
+    "logical_gpu": 0
+  },
+  "verifier": {
+    "ok": true,
+    "python_compile": "PASS",
+    "glm52_selftest": {
+      "tasks": 24,
+      "problems": 0
+    },
+    "serving_native_selftest": {
+      "fixed_workloads": 42
+    },
+    "contract_tests": {
+      "tests": 29,
+      "status": "PASS"
+    },
+    "knowledge": {
+      "entries": 14,
+      "problems": 0,
+      "stale_index_rows": 0,
+      "distill_up_to_date": true
+    },
+    "task_projection": {
+      "task_directories": 24,
+      "in_sync": true
+    },
+    "diff_check": "PASS",
+    "historical_results": {
+      "audited": 0,
+      "invalid": 0,
+      "official": 0,
+      "provisional": 0
+    },
+    "pointer_audit": {
+      "strict": false,
+      "index_rows": 0,
+      "latest_files": 0,
+      "stale_index": 0,
+      "stale_latest": 0,
+      "mismatched": 0,
+      "malformed": 1,
+      "advisory": "runs/index.jsonl is missing"
+    }
+  },
+  "task_local_checks": {
+    "four_estimator_tests": 3,
+    "nsys_analysis_tests": 3,
+    "ruff": "PASS",
+    "shell_syntax": "PASS",
+    "python_compileall": "PASS",
+    "knowledge_lint": "PASS",
+    "knowledge_index": "PASS",
+    "knowledge_distill": "PASS"
+  },
+  "raw_verifier_artifact": {
+    "path": "profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/final_verify_20260730_01.json",
+    "sha256": "042f3c0d8eb870f8455d2823b855b5f5c15b08bb66aba438d55c61728ea75b71"
+  },
+  "disposition_effect": "No replacement. The production default remains stock and off-by-absence for every candidate route."
+}

@@ -1,0 +1,65 @@
+{
+  "schema": "glm52-task13-final-ncu-analysis-v1",
+  "profiler_latency_is_promotional": false,
+  "questions": [
+    "Does the candidate execute the modeled 96-CTA single wave at one active CTA per SM?",
+    "Is the refined candidate limited by scheduler issue behavior, tensor utilization, or memory throughput?",
+    "Does the same-GPU stock comparison expose a remaining device-code mechanism capable of recovering the failed latency gates?"
+  ],
+  "artifacts": {
+    "stock_report": {
+      "path": "stock.ncu-rep",
+      "sha256": "27199e87f30850aeb713b1704e84b0032cacf1c66e3850753cf656ef521613e9"
+    },
+    "candidate_report": {
+      "path": "candidate.ncu-rep",
+      "sha256": "ad3e2732ed961a5097826e9896fc00136277f7039f17b906cd1570f10e105a7c"
+    },
+    "stock_raw_csv": {
+      "path": "stock.raw.csv",
+      "sha256": "6920a49f627ba46e05aae48123722ffbb24ad68a5bd248e8d7536f594d1e5ab1"
+    },
+    "candidate_raw_csv": {
+      "path": "candidate.raw.csv",
+      "sha256": "1d5a02927a1d156de4636bb8e2731cda8a2f67babaa6913bca415f1b3a2acfb7"
+    }
+  },
+  "metrics": {
+    "stock": {
+      "grid": [128, 1, 1],
+      "block": [256, 1, 1],
+      "waves_per_sm": 0.86,
+      "registers_per_thread": 255,
+      "shared_kib_per_block": 224.76,
+      "replay_duration_us": 16.224,
+      "sm_throughput_pct": 38.089529,
+      "dram_throughput_pct": 42.387644,
+      "tensor_pipe_active_pct": 26.161937,
+      "sm_issue_active_pct": 4.112941,
+      "active_warps_per_cycle": 1.454656,
+      "eligible_warps_per_cycle": 0.07043,
+      "dram_tb_per_s": 3.241325
+    },
+    "candidate": {
+      "grid": [3, 32, 1],
+      "block": [256, 1, 1],
+      "waves_per_sm": 0.65,
+      "registers_per_thread": 76,
+      "shared_kib_per_block": 215.04,
+      "replay_duration_us": 23.04,
+      "sm_throughput_pct": 29.123048,
+      "dram_throughput_pct": 29.656052,
+      "tensor_pipe_active_pct": 18.224227,
+      "sm_issue_active_pct": 3.137947,
+      "active_warps_per_cycle": 1.753771,
+      "eligible_warps_per_cycle": 0.064265,
+      "dram_tb_per_s": 2.272444
+    }
+  },
+  "answers": {
+    "single_wave": "Yes. The final candidate launches 96 CTAs, reported as 0.65 waves per SM, with one resource-limited CTA per active SM.",
+    "limiter": "The 96-CTA refinement underfills the 148-SM device and reaches lower SM, tensor-pipe, DRAM, and issue throughput than stock. Eligible warps remain extremely sparse in both kernels.",
+    "remaining_mechanism": "No bounded device-code refinement remains. NCU replay duration is perturbed and non-promotional, but its utilization direction agrees with the failed paired leaf and containing-region gates."
+  },
+  "decision": "stop-bounded-portfolio-no-replacement"
+}

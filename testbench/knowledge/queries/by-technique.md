@@ -27,6 +27,14 @@
 
 - `glm52--index_q_upproj_decode--b200--20260729a` [no-win] Indexer Q Up-Projection/decode — On B200 tiny-M packed-FP8 GEMMs, proving genuine one-SM tcgen05 topology is not enough: graph replay can favor a short two-SM DeepGEMM wave even when the one-SM kernel wins eager. Validate the immediate quantized consumer as well, because a handful of BF16 differences can cross FP8 bins and change sparse scores.
 
+## cutlass-sm100-persistent-clc-128x32
+
+- `glm52--indexer_wk_weights_prefill--b200--20260730a` [no-win] Indexer WK/Weights Projection/prefill — For B200 BF16 skinny-N prefill, a genuine one-SM persistent CLC kernel and even a single-wave grid are not sufficient. Compare the exact caller boundary and dual-stream containing region: sparse device coverage plus extension launch cost can erase a kernel-level parity result, so stop before opening split-K or fusion without a faster correct collective.
+
+## cutlass-sm100-persistent-clc-128x64-refinement
+
+- `glm52--indexer_wk_weights_prefill--b200--20260730a` [no-win] Indexer WK/Weights Projection/prefill — For B200 BF16 skinny-N prefill, a genuine one-SM persistent CLC kernel and even a single-wave grid are not sufficient. Compare the exact caller boundary and dual-stream containing region: sparse device coverage plus extension launch cost can erase a kernel-level parity result, so stop before opening split-K or fusion without a faster correct collective.
+
 ## cutlass-swap-ab-packed-scale-one-sm
 
 - `glm52--index_q_upproj_decode--b200--20260729a` [no-win] Indexer Q Up-Projection/decode — On B200 tiny-M packed-FP8 GEMMs, proving genuine one-SM tcgen05 topology is not enough: graph replay can favor a short two-SM DeepGEMM wave even when the one-SM kernel wins eager. Validate the immediate quantized consumer as well, because a handful of BF16 differences can cross FP8 bins and change sparse scores.
@@ -101,6 +109,10 @@
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 
+## projection-consumer-fusion-stop
+
+- `glm52--indexer_wk_weights_prefill--b200--20260730a` [no-win] Indexer WK/Weights Projection/prefill — For B200 BF16 skinny-N prefill, a genuine one-SM persistent CLC kernel and even a single-wave grid are not sufficient. Compare the exact caller boundary and dual-stream containing region: sparse device coverage plus extension launch cost can erase a kernel-level parity result, so stop before opening split-K or fusion without a faster correct collective.
+
 ## raw-deepgemm-fp8-gemm-nt
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
@@ -129,6 +141,14 @@
 ## sglang-triton-w8a8-block-fp8
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## split-k-stream-k-model
+
+- `glm52--indexer_wk_weights_prefill--b200--20260730a` [no-win] Indexer WK/Weights Projection/prefill — For B200 BF16 skinny-N prefill, a genuine one-SM persistent CLC kernel and even a single-wave grid are not sufficient. Compare the exact caller boundary and dual-stream containing region: sparse device coverage plus extension launch cost can erase a kernel-level parity result, so stop before opening split-K or fusion without a faster correct collective.
+
+## task11-terminal-dependency-audit
+
+- `glm52--indexer_wk_weights_prefill--b200--20260730a` [no-win] Indexer WK/Weights Projection/prefill — For B200 BF16 skinny-N prefill, a genuine one-SM persistent CLC kernel and even a single-wave grid are not sufficient. Compare the exact caller boundary and dual-stream containing region: sparse device coverage plus extension launch cost can erase a kernel-level parity result, so stop before opening split-K or fusion without a faster correct collective.
 
 ## triton-direct-active-row-kernel
 

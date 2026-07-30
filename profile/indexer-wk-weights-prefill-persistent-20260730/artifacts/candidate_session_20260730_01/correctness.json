@@ -1,0 +1,857 @@
+{
+  "candidate": {
+    "identity": "task13-cutlass-persistent_clc_128x32-1bd0d5fb3f88",
+    "manifest": "profile/indexer-wk-weights-prefill-persistent-20260730/artifacts/build_portfolio_20260730_01/persistent_clc_128x32.build.json",
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/13-indexer-wk-weights-prefill/kernel-harness/profile/indexer-wk-weights-prefill-persistent-20260730/candidates/cutlass_bf16_candidate.py",
+    "sha256": "e83b704c94206c900d98a95340b19e15cb02cc0472c1aba17e1b1e3466e2e9ef"
+  },
+  "extension_hits_after_graphs": 15,
+  "extension_hits_before_graphs": 7,
+  "fail_closed": {
+    "passed": true,
+    "probes": {
+      "wrong_dtype": {
+        "exception_type": "RuntimeError",
+        "message": "candidate reached outside exact Task-13 BF16 M4096 ABI",
+        "rejected": true
+      },
+      "wrong_k": {
+        "exception_type": "RuntimeError",
+        "message": "candidate reached outside exact Task-13 BF16 M4096 ABI",
+        "rejected": true
+      },
+      "wrong_m": {
+        "exception_type": "RuntimeError",
+        "message": "candidate reached outside exact Task-13 BF16 M4096 ABI",
+        "rejected": true
+      },
+      "wrong_n": {
+        "exception_type": "RuntimeError",
+        "message": "candidate reached outside exact Task-13 BF16 M4096 ABI",
+        "rejected": true
+      },
+      "wrong_workload": {
+        "exception_type": "RuntimeError",
+        "message": "Task-13 candidate is unreachable outside its two exact workloads",
+        "rejected": true
+      }
+    }
+  },
+  "graph_semantics": {
+    "captures": {
+      "candidate_leaf": {
+        "correctness": {
+          "allclose_rtol_2e_2_atol_2e_2": true,
+          "anomaly_positions_exact": true,
+          "dtype_equal": true,
+          "exact": true,
+          "max_abs_finite": 0.0,
+          "mean_abs_finite": 0.0,
+          "numel": 655360,
+          "passed": true,
+          "shape_equal": true
+        },
+        "deterministic_replay_exact": true,
+        "first_replay": {
+          "output_pointers": {
+            "output": 135519270862848
+          },
+          "poisoned_tensor_count": 1,
+          "stable_output_pointers": true
+        },
+        "graph": {
+          "forbidden_nodes": [],
+          "kernel_identities": [
+            "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi5ELi2ELi4ENS5_IJNS4_1CILi1EEESB_SB_EEEEENS5_IJNSA_ILi128EEENSA_ILi32EEESE_EEENS_10bfloat16_tENS5_IJlSB_lEEESH_SI_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISH_SH_fLi128ELi32ELNS4_4UMMA5MajorE0ELSN_0ELNSM_7ScaleInE0ELSO_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESS_SS_EEEEENS5_IJNS4_10UnderscoreESV_SV_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSR_INS5_IJNSA_ILi8EEENSA_ILi64EEEEEENS5_IJS15_SB_EEEEEEEvNS4_8identityESY_S19_vS1A_EENS_8epilogue10collective18CollectiveEpilogueINS1C_23Sm100TmaWarpSpecializedILi1ELi1ELi32ELb0ELb1EEEJSG_NS5_IJNSR_ISE_SB_EENSR_ISF_SB_EEEEEvSI_SH_SI_NS1C_6fusion15FusionCallbacksIS1G_NS1K_17LinearCombinationISH_fvfLNS_15FloatRoundStyleE2EEESG_S1J_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_32dp32b32xESY_NSZ_INS10_ILi2ELi4ELi3EEES13_NSR_INS5_IJS14_SF_EEENS5_IJSF_SB_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES1Y_S20_S20_EEENS1_19PersistentSchedulerEvEEEEvNT_6ParamsE"
+          ],
+          "node_count": 1,
+          "node_type_counts": {
+            "CU_GRAPH_NODE_TYPE_KERNEL": 1
+          },
+          "nodes": [
+            {
+              "block": [
+                256,
+                1,
+                1
+              ],
+              "grid": [
+                5,
+                32,
+                1
+              ],
+              "index": 0,
+              "kernel": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi5ELi2ELi4ENS5_IJNS4_1CILi1EEESB_SB_EEEEENS5_IJNSA_ILi128EEENSA_ILi32EEESE_EEENS_10bfloat16_tENS5_IJlSB_lEEESH_SI_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISH_SH_fLi128ELi32ELNS4_4UMMA5MajorE0ELSN_0ELNSM_7ScaleInE0ELSO_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESS_SS_EEEEENS5_IJNS4_10UnderscoreESV_SV_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSR_INS5_IJNSA_ILi8EEENSA_ILi64EEEEEENS5_IJS15_SB_EEEEEEEvNS4_8identityESY_S19_vS1A_EENS_8epilogue10collective18CollectiveEpilogueINS1C_23Sm100TmaWarpSpecializedILi1ELi1ELi32ELb0ELb1EEEJSG_NS5_IJNSR_ISE_SB_EENSR_ISF_SB_EEEEEvSI_SH_SI_NS1C_6fusion15FusionCallbacksIS1G_NS1K_17LinearCombinationISH_fvfLNS_15FloatRoundStyleE2EEESG_S1J_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_32dp32b32xESY_NSZ_INS10_ILi2ELi4ELi3EEES13_NSR_INS5_IJS14_SF_EEENS5_IJSF_SB_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES1Y_S20_S20_EEENS1_19PersistentSchedulerEvEEEEvNT_6ParamsE",
+              "shared_memory_bytes": 214016,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            }
+          ]
+        },
+        "passed": true,
+        "second_replay": {
+          "output_pointers": {
+            "output": 135519270862848
+          },
+          "poisoned_tensor_count": 1,
+          "stable_output_pointers": true
+        },
+        "stable_input_pointers": true
+      },
+      "candidate_region": {
+        "correctness": {
+          "passed": true,
+          "reports": {
+            "head_gates": {
+              "allclose_rtol_2e_2_atol_2e_2": true,
+              "anomaly_positions_exact": true,
+              "dtype_equal": true,
+              "exact": true,
+              "max_abs_finite": 0.0,
+              "mean_abs_finite": 0.0,
+              "numel": 131072,
+              "passed": true,
+              "shape_equal": true
+            },
+            "prepared_k_cache": {
+              "dtype_equal": true,
+              "exact": true,
+              "numel": 540672,
+              "passed": true,
+              "shape_equal": true
+            },
+            "prepared_q": {
+              "allclose_rtol_2e_2_atol_2e_2": true,
+              "anomaly_positions_exact": true,
+              "dtype_equal": true,
+              "exact": true,
+              "max_abs_finite": 0.0,
+              "mean_abs_finite": 0.0,
+              "numel": 16777216,
+              "passed": true,
+              "shape_equal": true
+            }
+          }
+        },
+        "deterministic_replay_exact": true,
+        "first_replay": {
+          "output_pointers": {
+            "output.index_k_cache": 1099752865792,
+            "output.q_fp8": 135519360253952,
+            "output.weights": 135519291834368
+          },
+          "poisoned_tensor_count": 3,
+          "stable_output_pointers": true
+        },
+        "graph": {
+          "forbidden_nodes": [],
+          "kernel_identities": [
+            "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi5ELi2ELi4ENS5_IJNS4_1CILi1EEESB_SB_EEEEENS5_IJNSA_ILi128EEENSA_ILi32EEESE_EEENS_10bfloat16_tENS5_IJlSB_lEEESH_SI_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISH_SH_fLi128ELi32ELNS4_4UMMA5MajorE0ELSN_0ELNSM_7ScaleInE0ELSO_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESS_SS_EEEEENS5_IJNS4_10UnderscoreESV_SV_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSR_INS5_IJNSA_ILi8EEENSA_ILi64EEEEEENS5_IJS15_SB_EEEEEEEvNS4_8identityESY_S19_vS1A_EENS_8epilogue10collective18CollectiveEpilogueINS1C_23Sm100TmaWarpSpecializedILi1ELi1ELi32ELb0ELb1EEEJSG_NS5_IJNSR_ISE_SB_EENSR_ISF_SB_EEEEEvSI_SH_SI_NS1C_6fusion15FusionCallbacksIS1G_NS1K_17LinearCombinationISH_fvfLNS_15FloatRoundStyleE2EEESG_S1J_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_32dp32b32xESY_NSZ_INS10_ILi2ELi4ELi3EEES13_NSR_INS5_IJS14_SF_EEENS5_IJSF_SB_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES1Y_S20_S20_EEENS1_19PersistentSchedulerEvEEEEvNT_6ParamsE",
+            "_ZN39_GLOBAL__N__b290bc57_7_cuda_cu_f8d7a7ff31fused_k_indexer_norm_rope_storeI13__nv_bfloat16lLb1ELi6EEEvNS_32FusedKIndexerNormRopeStoreParamsE",
+            "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+            "_ZN39_GLOBAL__N__f8f50568_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb1ELb0EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE"
+          ],
+          "node_count": 4,
+          "node_type_counts": {
+            "CU_GRAPH_NODE_TYPE_KERNEL": 4
+          },
+          "nodes": [
+            {
+              "block": [
+                256,
+                1,
+                1
+              ],
+              "grid": [
+                5,
+                32,
+                1
+              ],
+              "index": 0,
+              "kernel": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi5ELi2ELi4ENS5_IJNS4_1CILi1EEESB_SB_EEEEENS5_IJNSA_ILi128EEENSA_ILi32EEESE_EEENS_10bfloat16_tENS5_IJlSB_lEEESH_SI_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISH_SH_fLi128ELi32ELNS4_4UMMA5MajorE0ELSN_0ELNSM_7ScaleInE0ELSO_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESS_SS_EEEEENS5_IJNS4_10UnderscoreESV_SV_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSR_INS5_IJNSA_ILi8EEENSA_ILi64EEEEEENS5_IJS15_SB_EEEEEEEvNS4_8identityESY_S19_vS1A_EENS_8epilogue10collective18CollectiveEpilogueINS1C_23Sm100TmaWarpSpecializedILi1ELi1ELi32ELb0ELb1EEEJSG_NS5_IJNSR_ISE_SB_EENSR_ISF_SB_EEEEEvSI_SH_SI_NS1C_6fusion15FusionCallbacksIS1G_NS1K_17LinearCombinationISH_fvfLNS_15FloatRoundStyleE2EEESG_S1J_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_32dp32b32xESY_NSZ_INS10_ILi2ELi4ELi3EEES13_NSR_INS5_IJS14_SF_EEENS5_IJSF_SB_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES1Y_S20_S20_EEENS1_19PersistentSchedulerEvEEEEvNT_6ParamsE",
+              "shared_memory_bytes": 214016,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            },
+            {
+              "block": [
+                128,
+                1,
+                1
+              ],
+              "grid": [
+                1024,
+                1,
+                1
+              ],
+              "index": 1,
+              "kernel": "_ZN39_GLOBAL__N__b290bc57_7_cuda_cu_f8d7a7ff31fused_k_indexer_norm_rope_storeI13__nv_bfloat16lLb1ELi6EEEvNS_32FusedKIndexerNormRopeStoreParamsE",
+              "shared_memory_bytes": 0,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            },
+            {
+              "block": [
+                256,
+                1,
+                1
+              ],
+              "grid": [
+                512,
+                1,
+                1
+              ],
+              "index": 2,
+              "kernel": "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+              "shared_memory_bytes": 213280,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            },
+            {
+              "block": [
+                128,
+                1,
+                1
+              ],
+              "grid": [
+                32768,
+                1,
+                1
+              ],
+              "index": 3,
+              "kernel": "_ZN39_GLOBAL__N__f8f50568_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb1ELb0EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+              "shared_memory_bytes": 0,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            }
+          ]
+        },
+        "passed": true,
+        "second_replay": {
+          "output_pointers": {
+            "output.index_k_cache": 1099752865792,
+            "output.q_fp8": 135519360253952,
+            "output.weights": 135519291834368
+          },
+          "poisoned_tensor_count": 3,
+          "stable_output_pointers": true
+        },
+        "stable_input_pointers": true
+      },
+      "stock_leaf": {
+        "correctness": {
+          "allclose_rtol_2e_2_atol_2e_2": true,
+          "anomaly_positions_exact": true,
+          "dtype_equal": true,
+          "exact": true,
+          "max_abs_finite": 0.0,
+          "mean_abs_finite": 0.0,
+          "numel": 655360,
+          "passed": true,
+          "shape_equal": true
+        },
+        "deterministic_replay_exact": true,
+        "first_replay": {
+          "output_pointers": {
+            "output": 135519245697024
+          },
+          "poisoned_tensor_count": 1,
+          "stable_output_pointers": true
+        },
+        "graph": {
+          "forbidden_nodes": [],
+          "kernel_identities": [
+            "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN"
+          ],
+          "node_count": 1,
+          "node_type_counts": {
+            "CU_GRAPH_NODE_TYPE_KERNEL": 1
+          },
+          "nodes": [
+            {
+              "block": [
+                256,
+                1,
+                1
+              ],
+              "grid": [
+                128,
+                1,
+                1
+              ],
+              "index": 0,
+              "kernel": "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN",
+              "shared_memory_bytes": 223736,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            }
+          ]
+        },
+        "passed": true,
+        "second_replay": {
+          "output_pointers": {
+            "output": 135519245697024
+          },
+          "poisoned_tensor_count": 1,
+          "stable_output_pointers": true
+        },
+        "stable_input_pointers": true
+      },
+      "stock_region": {
+        "correctness": {
+          "passed": true,
+          "reports": {
+            "head_gates": {
+              "allclose_rtol_2e_2_atol_2e_2": true,
+              "anomaly_positions_exact": true,
+              "dtype_equal": true,
+              "exact": true,
+              "max_abs_finite": 0.0,
+              "mean_abs_finite": 0.0,
+              "numel": 131072,
+              "passed": true,
+              "shape_equal": true
+            },
+            "prepared_k_cache": {
+              "dtype_equal": true,
+              "exact": true,
+              "numel": 540672,
+              "passed": true,
+              "shape_equal": true
+            },
+            "prepared_q": {
+              "allclose_rtol_2e_2_atol_2e_2": true,
+              "anomaly_positions_exact": true,
+              "dtype_equal": true,
+              "exact": true,
+              "max_abs_finite": 0.0,
+              "mean_abs_finite": 0.0,
+              "numel": 16777216,
+              "passed": true,
+              "shape_equal": true
+            }
+          }
+        },
+        "deterministic_replay_exact": true,
+        "first_replay": {
+          "output_pointers": {
+            "output.index_k_cache": 1099752865792,
+            "output.q_fp8": 135519548997632,
+            "output.weights": 135519266668544
+          },
+          "poisoned_tensor_count": 3,
+          "stable_output_pointers": true
+        },
+        "graph": {
+          "forbidden_nodes": [],
+          "kernel_identities": [
+            "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN",
+            "_ZN39_GLOBAL__N__b290bc57_7_cuda_cu_f8d7a7ff31fused_k_indexer_norm_rope_storeI13__nv_bfloat16lLb1ELi6EEEvNS_32FusedKIndexerNormRopeStoreParamsE",
+            "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+            "_ZN39_GLOBAL__N__f8f50568_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb1ELb0EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE"
+          ],
+          "node_count": 4,
+          "node_type_counts": {
+            "CU_GRAPH_NODE_TYPE_KERNEL": 4
+          },
+          "nodes": [
+            {
+              "block": [
+                256,
+                1,
+                1
+              ],
+              "grid": [
+                128,
+                1,
+                1
+              ],
+              "index": 0,
+              "kernel": "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN",
+              "shared_memory_bytes": 223736,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            },
+            {
+              "block": [
+                128,
+                1,
+                1
+              ],
+              "grid": [
+                1024,
+                1,
+                1
+              ],
+              "index": 1,
+              "kernel": "_ZN39_GLOBAL__N__b290bc57_7_cuda_cu_f8d7a7ff31fused_k_indexer_norm_rope_storeI13__nv_bfloat16lLb1ELi6EEEvNS_32FusedKIndexerNormRopeStoreParamsE",
+              "shared_memory_bytes": 0,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            },
+            {
+              "block": [
+                256,
+                1,
+                1
+              ],
+              "grid": [
+                512,
+                1,
+                1
+              ],
+              "index": 2,
+              "kernel": "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+              "shared_memory_bytes": 213280,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            },
+            {
+              "block": [
+                128,
+                1,
+                1
+              ],
+              "grid": [
+                32768,
+                1,
+                1
+              ],
+              "index": 3,
+              "kernel": "_ZN39_GLOBAL__N__f8f50568_7_cuda_cu_f8d7a7ff35fused_q_indexer_rope_hadamard_quantI13__nv_bfloat16lLb1ELb1ELb0EEEvNS_36FusedQIndexerRopeHadamardQuantParamsE",
+              "shared_memory_bytes": 0,
+              "type": "CU_GRAPH_NODE_TYPE_KERNEL"
+            }
+          ]
+        },
+        "passed": true,
+        "second_replay": {
+          "output_pointers": {
+            "output.index_k_cache": 1099752865792,
+            "output.q_fp8": 135519548997632,
+            "output.weights": 135519266668544
+          },
+          "poisoned_tensor_count": 3,
+          "stable_output_pointers": true
+        },
+        "stable_input_pointers": true
+      }
+    },
+    "passed": true,
+    "production_graph_performance_promotional": false,
+    "reason": "frozen TP8/DP8/EP8 prefill uses DP attention and DeepEP; current ServerArgs disables PCG and BCG"
+  },
+  "inspect": {
+    "block_x": 256,
+    "block_y": 1,
+    "block_z": 1,
+    "caller_k": 6144,
+    "caller_m": 4096,
+    "caller_n": 160,
+    "cluster_x": 1,
+    "cluster_y": 1,
+    "cluster_z": 1,
+    "dynamic_persistent_scheduler": 1,
+    "dynamic_shared_memory_bytes": 214016,
+    "grid_x": 5,
+    "grid_y": 32,
+    "grid_z": 1,
+    "mainloop_stages": 5,
+    "max_active_blocks_per_sm": 1,
+    "mma_cta_group": 1,
+    "problem_m": 4096,
+    "problem_n": 160,
+    "tile_k": 128,
+    "tile_m": 128,
+    "tile_n": 32,
+    "weight_first": 0,
+    "workspace_bytes": 0
+  },
+  "leaf_cases": [
+    {
+      "case": 0,
+      "head_gate_source_rows": {
+        "allclose_rtol_2e_2_atol_2e_2": true,
+        "anomaly_positions_exact": true,
+        "dtype_equal": true,
+        "exact": true,
+        "max_abs_finite": 0.0,
+        "mean_abs_finite": 0.0,
+        "numel": 131072,
+        "passed": true,
+        "shape_equal": true
+      },
+      "key_rows": {
+        "allclose_rtol_2e_2_atol_2e_2": true,
+        "anomaly_positions_exact": true,
+        "dtype_equal": true,
+        "exact": true,
+        "max_abs_finite": 0.0,
+        "mean_abs_finite": 0.0,
+        "numel": 524288,
+        "passed": true,
+        "shape_equal": true
+      },
+      "passed": true,
+      "whole_projection": {
+        "allclose_rtol_2e_2_atol_2e_2": true,
+        "anomaly_positions_exact": true,
+        "dtype_equal": true,
+        "exact": true,
+        "max_abs_finite": 0.0,
+        "mean_abs_finite": 0.0,
+        "numel": 655360,
+        "passed": true,
+        "shape_equal": true
+      }
+    },
+    {
+      "case": 1,
+      "head_gate_source_rows": {
+        "allclose_rtol_2e_2_atol_2e_2": true,
+        "anomaly_positions_exact": true,
+        "dtype_equal": true,
+        "exact": true,
+        "max_abs_finite": 0.0,
+        "mean_abs_finite": 0.0,
+        "numel": 131072,
+        "passed": true,
+        "shape_equal": true
+      },
+      "key_rows": {
+        "allclose_rtol_2e_2_atol_2e_2": true,
+        "anomaly_positions_exact": true,
+        "dtype_equal": true,
+        "exact": true,
+        "max_abs_finite": 0.0,
+        "mean_abs_finite": 0.0,
+        "numel": 524288,
+        "passed": true,
+        "shape_equal": true
+      },
+      "passed": true,
+      "whole_projection": {
+        "allclose_rtol_2e_2_atol_2e_2": true,
+        "anomaly_positions_exact": true,
+        "dtype_equal": true,
+        "exact": true,
+        "max_abs_finite": 0.0,
+        "mean_abs_finite": 0.0,
+        "numel": 655360,
+        "passed": true,
+        "shape_equal": true
+      }
+    },
+    {
+      "case": 2,
+      "head_gate_source_rows": {
+        "allclose_rtol_2e_2_atol_2e_2": true,
+        "anomaly_positions_exact": true,
+        "dtype_equal": true,
+        "exact": true,
+        "max_abs_finite": 0.0,
+        "mean_abs_finite": 0.0,
+        "numel": 131072,
+        "passed": true,
+        "shape_equal": true
+      },
+      "key_rows": {
+        "allclose_rtol_2e_2_atol_2e_2": true,
+        "anomaly_positions_exact": true,
+        "dtype_equal": true,
+        "exact": true,
+        "max_abs_finite": 0.0,
+        "mean_abs_finite": 0.0,
+        "numel": 524288,
+        "passed": true,
+        "shape_equal": true
+      },
+      "passed": true,
+      "whole_projection": {
+        "allclose_rtol_2e_2_atol_2e_2": true,
+        "anomaly_positions_exact": true,
+        "dtype_equal": true,
+        "exact": true,
+        "max_abs_finite": 0.0,
+        "mean_abs_finite": 0.0,
+        "numel": 655360,
+        "passed": true,
+        "shape_equal": true
+      }
+    }
+  ],
+  "ownership_and_immutability": {
+    "candidate_inputs_immutable": true,
+    "fresh_case_input_hashes_after": {
+      "out_cache_loc": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+      "positions": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+      "q_lora": "481955ecb3cc99c8fa23919ac20b40add9b05c6cff133bd81dfd7e4f0a04cf6f",
+      "wk_weight": "9951903fd107fc876196d85d753804891697f4d188b5840cb6e8d856012313de",
+      "wq_weight": "c1c3ee4bcfddd4c71c08599d519b2475fc9121891e533f3bb8f0fe57b20ca6f5",
+      "x": "2b63045675c08cf7e648e8294ff9b6657df4f93eafd5074566f6888c89304274"
+    },
+    "fresh_case_input_hashes_before": {
+      "out_cache_loc": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+      "positions": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+      "q_lora": "481955ecb3cc99c8fa23919ac20b40add9b05c6cff133bd81dfd7e4f0a04cf6f",
+      "wk_weight": "9951903fd107fc876196d85d753804891697f4d188b5840cb6e8d856012313de",
+      "wq_weight": "c1c3ee4bcfddd4c71c08599d519b2475fc9121891e533f3bb8f0fe57b20ca6f5",
+      "x": "2b63045675c08cf7e648e8294ff9b6657df4f93eafd5074566f6888c89304274"
+    },
+    "input_hashes_after": {
+      "out_cache_loc": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+      "positions": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+      "q_lora": "bc5317eec497e7d13f70606a3dc712196585c67c226cda4ecf546e5005643e54",
+      "wk_weight": "c2b4e404cae0f1783e3c1f38cbac8dc2429d0a20d9ac52c3ca4e95591e519185",
+      "wq_weight": "78bf67c6a8ee0bc1c0a347de465b1915f11a5f72f842e215a274d8af3c6d274e",
+      "x": "b06a70daebd49ed8ee5299a54b008e29ff32253c3cbb7c1a9488bfd8954da658"
+    },
+    "input_hashes_before": {
+      "out_cache_loc": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+      "positions": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+      "q_lora": "05ba4644fe82a2ccc862f2e01863004882f365d7abb76f546e4a79f648bfe627",
+      "wk_weight": "ac6aac20401f4f281122d60476b32e5aa33ab9fa1ee145c30ab029aa139171dc",
+      "wq_weight": "f6e53176720a5584e605c6bcacd4e7523064830ca50f0fea690c0a8fc1b6f849",
+      "x": "7c60876e48f14bde1039b6193f86c40a89df99d3e9c8940e420d438db3d55fcd"
+    },
+    "stable_input_pointers": true
+  },
+  "passed": true,
+  "production_manifest": {
+    "alternate_stream": 108389854107088,
+    "cache": {
+      "contiguous": true,
+      "data_ptr": 1099752865792,
+      "device": "cuda:0",
+      "dtype": "torch.uint8",
+      "shape": [
+        64,
+        8448
+      ],
+      "storage_offset": 0,
+      "stride": [
+        8448,
+        1
+      ]
+    },
+    "cache_page_size": 64,
+    "cache_record": "128 FP8 bytes + one FP32 scale per token",
+    "checkpoint_limitation": "exact current classes and ABI with deterministic synthetic BF16 weights; checkpoint shards and TP8 lane unavailable",
+    "current_stream": 0,
+    "default_stream": 0,
+    "eager_schedule": "alternate:wq_b || current:wk_weights_proj; current:fused_q || alternate:fused_k_norm_rope_cache_store",
+    "frozen_prefill_graph_backend": "disabled",
+    "graph_backend_reason": "TP8/DP8/EP8 uses DP attention and DeepEP MoE A2A; both are prefill graph auto-disable rules in current ServerArgs",
+    "head_gate_rows": [
+      128,
+      160
+    ],
+    "input": {
+      "contiguous": true,
+      "data_ptr": 135531937660928,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        4096,
+        6144
+      ],
+      "storage_offset": 0,
+      "stride": [
+        6144,
+        1
+      ]
+    },
+    "key_rows": [
+      0,
+      128
+    ],
+    "leaf_source_symbol": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear",
+    "out_cache_loc": {
+      "contiguous": true,
+      "data_ptr": 1099752833024,
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "shape": [
+        4096
+      ],
+      "storage_offset": 0,
+      "stride": [
+        1
+      ]
+    },
+    "positions": {
+      "contiguous": true,
+      "data_ptr": 1099752800256,
+      "device": "cuda:0",
+      "dtype": "torch.int64",
+      "shape": [
+        4096
+      ],
+      "storage_offset": 0,
+      "stride": [
+        1
+      ]
+    },
+    "prefix": "model.layers.3.self_attn.indexer.wk_weights_proj",
+    "shape": {
+      "k": 6144,
+      "m": 4096,
+      "n": 160
+    },
+    "source_symbol": "sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store",
+    "weight": {
+      "contiguous": true,
+      "data_ptr": 135519700779008,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        160,
+        6144
+      ],
+      "storage_offset": 0,
+      "stride": [
+        6144,
+        1
+      ]
+    },
+    "wq_input": {
+      "contiguous": true,
+      "data_ptr": 1099736023040,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        4096,
+        2048
+      ],
+      "storage_offset": 0,
+      "stride": [
+        2048,
+        1
+      ]
+    },
+    "wq_weight": {
+      "contiguous": true,
+      "data_ptr": 135519684001792,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "shape": [
+        4096,
+        2048
+      ],
+      "storage_offset": 0,
+      "stride": [
+        2048,
+        1
+      ]
+    }
+  },
+  "region_cases": [
+    {
+      "cache_poison": 60,
+      "candidate_output_sha256": "afd7f186ab440236e76ead5fb5fd02a2a03e76d8a24e7a15101b7f815dda49b5",
+      "case": 0,
+      "changed_from_previous_case": true,
+      "passed": true,
+      "reports": {
+        "head_gates": {
+          "allclose_rtol_2e_2_atol_2e_2": true,
+          "anomaly_positions_exact": true,
+          "dtype_equal": true,
+          "exact": true,
+          "max_abs_finite": 0.0,
+          "mean_abs_finite": 0.0,
+          "numel": 131072,
+          "passed": true,
+          "shape_equal": true
+        },
+        "prepared_k_cache": {
+          "dtype_equal": true,
+          "exact": true,
+          "numel": 540672,
+          "passed": true,
+          "shape_equal": true
+        },
+        "prepared_q": {
+          "allclose_rtol_2e_2_atol_2e_2": true,
+          "anomaly_positions_exact": true,
+          "dtype_equal": true,
+          "exact": true,
+          "max_abs_finite": 0.0,
+          "mean_abs_finite": 0.0,
+          "numel": 16777216,
+          "passed": true,
+          "shape_equal": true
+        }
+      }
+    },
+    {
+      "cache_poison": 195,
+      "candidate_output_sha256": "3056c1f7f2d443089d3c76bf46fe2375a2feb4032ed653ebcedbddd56ca14814",
+      "case": 1,
+      "changed_from_previous_case": true,
+      "passed": true,
+      "reports": {
+        "head_gates": {
+          "allclose_rtol_2e_2_atol_2e_2": true,
+          "anomaly_positions_exact": true,
+          "dtype_equal": true,
+          "exact": true,
+          "max_abs_finite": 0.0,
+          "mean_abs_finite": 0.0,
+          "numel": 131072,
+          "passed": true,
+          "shape_equal": true
+        },
+        "prepared_k_cache": {
+          "dtype_equal": true,
+          "exact": true,
+          "numel": 540672,
+          "passed": true,
+          "shape_equal": true
+        },
+        "prepared_q": {
+          "allclose_rtol_2e_2_atol_2e_2": true,
+          "anomaly_positions_exact": true,
+          "dtype_equal": true,
+          "exact": true,
+          "max_abs_finite": 0.0,
+          "mean_abs_finite": 0.0,
+          "numel": 16777216,
+          "passed": true,
+          "shape_equal": true
+        }
+      }
+    },
+    {
+      "cache_poison": 90,
+      "candidate_output_sha256": "41548fec9b0b5dcd938e887f0f5b750d4f6bf7cced7e75215dba2cc28bb64341",
+      "case": 2,
+      "changed_from_previous_case": true,
+      "passed": true,
+      "reports": {
+        "head_gates": {
+          "allclose_rtol_2e_2_atol_2e_2": true,
+          "anomaly_positions_exact": true,
+          "dtype_equal": true,
+          "exact": true,
+          "max_abs_finite": 0.0,
+          "mean_abs_finite": 0.0,
+          "numel": 131072,
+          "passed": true,
+          "shape_equal": true
+        },
+        "prepared_k_cache": {
+          "dtype_equal": true,
+          "exact": true,
+          "numel": 540672,
+          "passed": true,
+          "shape_equal": true
+        },
+        "prepared_q": {
+          "allclose_rtol_2e_2_atol_2e_2": true,
+          "anomaly_positions_exact": true,
+          "dtype_equal": true,
+          "exact": true,
+          "max_abs_finite": 0.0,
+          "mean_abs_finite": 0.0,
+          "numel": 16777216,
+          "passed": true,
+          "shape_equal": true
+        }
+      }
+    }
+  ],
+  "schema": "glm52-task13-correctness-v1",
+  "status": "PASS"
+}

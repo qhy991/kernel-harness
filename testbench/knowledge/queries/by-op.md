@@ -10,6 +10,10 @@
 
 - `glm52--index_q_upproj_decode--b200--20260729a` [no-win] Indexer Q Up-Projection/decode — On B200 tiny-M packed-FP8 GEMMs, proving genuine one-SM tcgen05 topology is not enough: graph replay can favor a short two-SM DeepGEMM wave even when the one-SM kernel wins eager. Validate the immediate quantized consumer as well, because a handful of BF16 differences can cross FP8 bins and change sparse scores.
 
+## Indexer WK/Weights Projection
+
+- `glm52--indexer_wk_weights_prefill--b200--20260730a` [no-win] Indexer WK/Weights Projection/prefill — For B200 BF16 skinny-N prefill, a genuine one-SM persistent CLC kernel and even a single-wave grid are not sufficient. Compare the exact caller boundary and dual-stream containing region: sparse device coverage plus extension launch cost can erase a kernel-level parity result, so stop before opening split-K or fusion without a faster correct collective.
+
 ## Routed Expert Down
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.

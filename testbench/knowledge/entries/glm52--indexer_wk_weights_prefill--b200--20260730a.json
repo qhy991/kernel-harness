@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "id": "glm52--indexer_wk_weights_prefill--b200--20260730a",
+  "date": "2026-07-30",
+  "model": "glm52",
+  "task": "glm52/indexer_wk_weights_prefill",
+  "op": "Indexer WK/Weights Projection",
+  "family": "bf16-linear-gemm",
+  "phase": "prefill",
+  "shapes": {
+    "K": 6144,
+    "N": 160,
+    "M_sweep": [
+      4096
+    ],
+    "activation": "BF16",
+    "weight": "BF16 fused K128 plus gate32 rows",
+    "output": "BF16 projection feeding page-64 K cache and FP32 gates"
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "c7565dba1422",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "torch.nn.functional.linear through clustered cuBLASLt BF16 GEMM",
+  "bottleneck": {
+    "kind": "occupancy",
+    "evidence": "Final same-GPU NCU shows that the single-wave persistent refinement covers fewer SMs and reaches lower SM, tensor-pipe, DRAM, and issue throughput than the stock kernel; every paired leaf and complete dual-stream region estimator regresses."
+  },
+  "approaches": [
+    {
+      "technique": "task11-terminal-dependency-audit",
+      "summary": "Pinned and reviewed the terminal decode collective, its exact-correctness probes, measured cubins, and attempt ledger as read-only evidence.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "Task 11 supplied no correct collective to reuse, so rebuilding its failed weight-first route would violate the dependency rule."
+    },
+    {
+      "technique": "cutlass-sm100-persistent-clc-128x32",
+      "summary": "Built an activation-first, one-SM tcgen05/TMEM/TMA persistent CUTLASS collective with direct BF16 output, dynamic CLC, and no workspace or helper kernel.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The exact 160-CTA launch leaves a small second residency wave and loses every paired leaf and full-region estimator despite byte-exact outputs."
+    },
+    {
+      "technique": "split-k-stream-k-model",
+      "summary": "Modeled a split-K alternative before allowing another material binary.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "Partial-output traffic and reduction launch cost add work without addressing the measured scheduler/tail and containing-region losses."
+    },
+    {
+      "technique": "cutlass-sm100-persistent-clc-128x64-refinement",
+      "summary": "Used the one permitted profiler-driven refinement to remove the tail wave with a 96-CTA single-wave tile while retaining exact cubin and consumer checks.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The device kernel approaches stock duration in the runner capture, but launch/wrapper cost and device underfill still make every leaf and complete-region estimator regress."
+    },
+    {
+      "technique": "projection-consumer-fusion-stop",
+      "summary": "Closed projection-plus-K/store/head-gate fusion after the two exact collectives failed the leaf and containing-region performance prerequisites.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "Fusion would be an unbounded new kernel family after the allowed refinement and cannot rescue a replacement whose projection boundary already loses."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "no-recipe"
+  },
+  "lesson": "For B200 BF16 skinny-N prefill, a genuine one-SM persistent CLC kernel and even a single-wave grid are not sufficient. Compare the exact caller boundary and dual-stream containing region: sparse device coverage plus extension launch cost can erase a kernel-level parity result, so stop before opening split-K or fusion without a faster correct collective.",
+  "transfers_to": [
+    "BF16 skinny-N prefill GEMMs on sm_100",
+    "persistent CUTLASS kernels with fewer work tiles than physical SMs",
+    "dual-stream DSA preparation branches whose fair denominator is the containing max path"
+  ],
+  "caveats": [
+    "This serving-native production campaign did not use testbench evaluate_task.py, so result timing fields are intentionally null rather than copying serving-native or profiler observations into the knowledge result schema.",
+    "Checkpoint-backed TP8/DP8/EP8 acceptance was unavailable, but the local latency veto already decides no-replacement.",
+    "C4Indexer, attention projections, FP8/FP4 operands, bias, LoRA, decode, and production PCG/BCG performance were not candidate lanes."
+  ],
+  "agent": "codex"
+}

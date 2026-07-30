@@ -1,0 +1,406 @@
+{
+  "both_ab_ba_orders_present": true,
+  "equal_event_counts": true,
+  "passed": true,
+  "profiler_latency_is_promotional": false,
+  "ranges": {
+    "task13-candidate-ab": {
+      "cross_stream_overlap_ns": 0,
+      "event_count": 4,
+      "implementation": "candidate",
+      "kernel_sum_ns": 112095,
+      "non_target_names": [
+        "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+        "fused_q_indexer_rope_hadamard_quant",
+        "fused_k_indexer_norm_rope_store"
+      ],
+      "non_target_roles": [
+        "wq_b_bf16_gemm",
+        "fused_q_rope_quant_gate",
+        "fused_k_norm_rope_quant_cache_store"
+      ],
+      "operations": [
+        {
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "duration_ns": 42144,
+          "grid": [
+            512,
+            1,
+            1
+          ],
+          "implementation": "candidate",
+          "name": "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+          "offset_ns": 0,
+          "range": "task13-candidate-ab",
+          "role": "wq_b_bf16_gemm",
+          "start_ns": 34115088,
+          "stream": 13
+        },
+        {
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "duration_ns": 31168,
+          "grid": [
+            5,
+            32,
+            1
+          ],
+          "implementation": "candidate",
+          "name": "device_kernel",
+          "offset_ns": 116672,
+          "range": "task13-candidate-ab",
+          "role": "wk_weights_proj",
+          "start_ns": 34231760,
+          "stream": 7
+        },
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "duration_ns": 35711,
+          "grid": [
+            32768,
+            1,
+            1
+          ],
+          "implementation": "candidate",
+          "name": "fused_q_indexer_rope_hadamard_quant",
+          "offset_ns": 202016,
+          "range": "task13-candidate-ab",
+          "role": "fused_q_rope_quant_gate",
+          "start_ns": 34317104,
+          "stream": 7
+        },
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "duration_ns": 3072,
+          "grid": [
+            1024,
+            1,
+            1
+          ],
+          "implementation": "candidate",
+          "name": "fused_k_indexer_norm_rope_store",
+          "offset_ns": 243679,
+          "range": "task13-candidate-ab",
+          "role": "fused_k_norm_rope_quant_cache_store",
+          "start_ns": 34358767,
+          "stream": 13
+        }
+      ],
+      "projected_gpu_span_ns": 246751
+    },
+    "task13-candidate-ba": {
+      "cross_stream_overlap_ns": 0,
+      "event_count": 4,
+      "implementation": "candidate",
+      "kernel_sum_ns": 111999,
+      "non_target_names": [
+        "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+        "fused_q_indexer_rope_hadamard_quant",
+        "fused_k_indexer_norm_rope_store"
+      ],
+      "non_target_roles": [
+        "wq_b_bf16_gemm",
+        "fused_q_rope_quant_gate",
+        "fused_k_norm_rope_quant_cache_store"
+      ],
+      "operations": [
+        {
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "duration_ns": 42432,
+          "grid": [
+            512,
+            1,
+            1
+          ],
+          "implementation": "candidate",
+          "name": "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+          "offset_ns": 0,
+          "range": "task13-candidate-ba",
+          "role": "wq_b_bf16_gemm",
+          "start_ns": 34507823,
+          "stream": 13
+        },
+        {
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "duration_ns": 30720,
+          "grid": [
+            5,
+            32,
+            1
+          ],
+          "implementation": "candidate",
+          "name": "device_kernel",
+          "offset_ns": 88672,
+          "range": "task13-candidate-ba",
+          "role": "wk_weights_proj",
+          "start_ns": 34596495,
+          "stream": 7
+        },
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "duration_ns": 35839,
+          "grid": [
+            32768,
+            1,
+            1
+          ],
+          "implementation": "candidate",
+          "name": "fused_q_indexer_rope_hadamard_quant",
+          "offset_ns": 160064,
+          "range": "task13-candidate-ba",
+          "role": "fused_q_rope_quant_gate",
+          "start_ns": 34667887,
+          "stream": 7
+        },
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "duration_ns": 3008,
+          "grid": [
+            1024,
+            1,
+            1
+          ],
+          "implementation": "candidate",
+          "name": "fused_k_indexer_norm_rope_store",
+          "offset_ns": 197215,
+          "range": "task13-candidate-ba",
+          "role": "fused_k_norm_rope_quant_cache_store",
+          "start_ns": 34705038,
+          "stream": 13
+        }
+      ],
+      "projected_gpu_span_ns": 200223
+    },
+    "task13-stock-ab": {
+      "cross_stream_overlap_ns": 0,
+      "event_count": 4,
+      "implementation": "stock",
+      "kernel_sum_ns": 98624,
+      "non_target_names": [
+        "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+        "fused_q_indexer_rope_hadamard_quant",
+        "fused_k_indexer_norm_rope_store"
+      ],
+      "non_target_roles": [
+        "wq_b_bf16_gemm",
+        "fused_q_rope_quant_gate",
+        "fused_k_norm_rope_quant_cache_store"
+      ],
+      "operations": [
+        {
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "duration_ns": 42528,
+          "grid": [
+            512,
+            1,
+            1
+          ],
+          "implementation": "stock",
+          "name": "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+          "offset_ns": 0,
+          "range": "task13-stock-ab",
+          "role": "wq_b_bf16_gemm",
+          "start_ns": 33442034,
+          "stream": 13
+        },
+        {
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "duration_ns": 16960,
+          "grid": [
+            128,
+            1,
+            1
+          ],
+          "implementation": "stock",
+          "name": "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN",
+          "offset_ns": 118368,
+          "range": "task13-stock-ab",
+          "role": "wk_weights_proj",
+          "start_ns": 33560402,
+          "stream": 7
+        },
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "duration_ns": 36032,
+          "grid": [
+            32768,
+            1,
+            1
+          ],
+          "implementation": "stock",
+          "name": "fused_q_indexer_rope_hadamard_quant",
+          "offset_ns": 304639,
+          "range": "task13-stock-ab",
+          "role": "fused_q_rope_quant_gate",
+          "start_ns": 33746673,
+          "stream": 7
+        },
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "duration_ns": 3104,
+          "grid": [
+            1024,
+            1,
+            1
+          ],
+          "implementation": "stock",
+          "name": "fused_k_indexer_norm_rope_store",
+          "offset_ns": 378271,
+          "range": "task13-stock-ab",
+          "role": "fused_k_norm_rope_quant_cache_store",
+          "start_ns": 33820305,
+          "stream": 13
+        }
+      ],
+      "projected_gpu_span_ns": 381375
+    },
+    "task13-stock-ba": {
+      "cross_stream_overlap_ns": 5984,
+      "event_count": 4,
+      "implementation": "stock",
+      "kernel_sum_ns": 102688,
+      "non_target_names": [
+        "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+        "fused_q_indexer_rope_hadamard_quant",
+        "fused_k_indexer_norm_rope_store"
+      ],
+      "non_target_roles": [
+        "wq_b_bf16_gemm",
+        "fused_q_rope_quant_gate",
+        "fused_k_norm_rope_quant_cache_store"
+      ],
+      "operations": [
+        {
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "duration_ns": 42880,
+          "grid": [
+            512,
+            1,
+            1
+          ],
+          "implementation": "stock",
+          "name": "nvjet_sm100_tst_128x256_64x6_2x2_2cta_h_bz_TNT",
+          "offset_ns": 0,
+          "range": "task13-stock-ba",
+          "role": "wq_b_bf16_gemm",
+          "start_ns": 34849006,
+          "stream": 13
+        },
+        {
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "duration_ns": 20832,
+          "grid": [
+            128,
+            1,
+            1
+          ],
+          "implementation": "stock",
+          "name": "nvjet_sm100_tst_96x64_64x15_2x2_2cta_h_bz_TNN",
+          "offset_ns": 36896,
+          "range": "task13-stock-ba",
+          "role": "wk_weights_proj",
+          "start_ns": 34885902,
+          "stream": 7
+        },
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "duration_ns": 35840,
+          "grid": [
+            32768,
+            1,
+            1
+          ],
+          "implementation": "stock",
+          "name": "fused_q_indexer_rope_hadamard_quant",
+          "offset_ns": 98784,
+          "range": "task13-stock-ba",
+          "role": "fused_q_rope_quant_gate",
+          "start_ns": 34947790,
+          "stream": 7
+        },
+        {
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "duration_ns": 3136,
+          "grid": [
+            1024,
+            1,
+            1
+          ],
+          "implementation": "stock",
+          "name": "fused_k_indexer_norm_rope_store",
+          "offset_ns": 159264,
+          "range": "task13-stock-ba",
+          "role": "fused_k_norm_rope_quant_cache_store",
+          "start_ns": 35008270,
+          "stream": 13
+        }
+      ],
+      "projected_gpu_span_ns": 162400
+    }
+  },
+  "schema": "glm52-task13-nsys-analysis-v1",
+  "unchanged_ordered_non_target_kernels": true
+}
