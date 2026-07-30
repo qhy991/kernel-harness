@@ -1,0 +1,456 @@
+{
+  "decision": "no candidate is eligible for promotion or further refinement",
+  "fair_paired_latency": {
+    "a0_dynamic_leaf_fair.json": {
+      "artifact": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/a0_dynamic_leaf_fair.json",
+        "sha256": "eb9287922837a02a689a21f1c85684e858b2b820b0ab96dc6afe5585b7490586",
+        "size_bytes": 546587
+      },
+      "candidate_identity": "task12:A0 DeepGEMM compiled_dims='' ownership-matched control",
+      "correctness": "pass",
+      "every_series_passes_all_estimators": false,
+      "maximum_estimator": 0.9820523272118162,
+      "minimum_estimator": 0.9600732128692061,
+      "pairs_per_series": [
+        50,
+        50,
+        50
+      ],
+      "performance_gate_passed": false,
+      "series_count": 3
+    },
+    "a1_mnk_leaf.json": {
+      "artifact": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/a1_mnk_leaf.json",
+        "sha256": "50fece589400130911f6e5b7b696ff0b14c62f2585d8aaa8ca0b25eeded7f576",
+        "size_bytes": 546570
+      },
+      "candidate_identity": "task12:A1 DeepGEMM compiled_dims='mnk'",
+      "correctness": "pass",
+      "every_series_passes_all_estimators": false,
+      "maximum_estimator": 1.0043159958757213,
+      "minimum_estimator": 0.9475965006416603,
+      "pairs_per_series": [
+        50,
+        50,
+        50
+      ],
+      "performance_gate_passed": false,
+      "series_count": 3
+    },
+    "a1_nk_leaf.json": {
+      "artifact": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/a1_nk_leaf.json",
+        "sha256": "75c902ac88d4d607f5308153f696c5cac49a105a8a62d8a72feb42e412da8777",
+        "size_bytes": 546549
+      },
+      "candidate_identity": "task12:A1 DeepGEMM compiled_dims='nk'",
+      "correctness": "pass",
+      "every_series_passes_all_estimators": false,
+      "maximum_estimator": 0.987629907343543,
+      "minimum_estimator": 0.9414044164762022,
+      "pairs_per_series": [
+        50,
+        50,
+        50
+      ],
+      "performance_gate_passed": false,
+      "series_count": 3
+    },
+    "b1_direct256_leaf.json": {
+      "artifact": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/b1_direct256_leaf.json",
+        "sha256": "1c20b40731a15bcab122ed94ce6b1c14324f5accb54ddf86041c98b024116fc0",
+        "size_bytes": 549666
+      },
+      "candidate_identity": "task12:B1 CUTLASS4.2.1 2SM direct 128x256x128",
+      "correctness": "pass",
+      "every_series_passes_all_estimators": false,
+      "maximum_estimator": 0.7974349633118267,
+      "minimum_estimator": 0.7423957582331381,
+      "pairs_per_series": [
+        50,
+        50,
+        50
+      ],
+      "performance_gate_passed": false,
+      "series_count": 3
+    }
+  },
+  "interpretation": {
+    "compiled_dims_nk": "Fixed N/K changes the generated symbol and one register, but NCU duration and the complete same-process paired callable do not improve. MNK also fails every-series promotion.",
+    "containing_region": "The stock leaf is only about 3.2% of normal preparation and 2.8% of the available score/top-k region in this Nsys trace. NCU is multipass diagnostic evidence; the three alternating AB/BA paired series decide promotion.",
+    "cutlass_direct256": "The executed packed two-SM CUTLASS cubin uses 190 registers per thread and reaches only about 23% tensor-cycle activity; its NCU and Nsys kernel durations are far above stock.",
+    "further_experiment": "No retained candidate is within 3%. The profile identifies low tensor utilization/high register footprint for CUTLASS but no exact permitted SASS/config change predicted to close the measured gap, so the plan's extra-experiment gate is not met.",
+    "stock": "The exact stock cubin is tensor-compute dominated rather than HBM limited: about 60% SM/tensor activity versus about 7.8% DRAM throughput, with no local spilling."
+  },
+  "ncu": {
+    "direct256": {
+      "artifacts": {
+        "raw_csv": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/direct256_ncu_raw.csv",
+          "sha256": "b4fa99f30a50f0a07eace1e1d0b586045d426973d3b706599afad4c315f4809c",
+          "size_bytes": 184112
+        },
+        "report": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/direct256.ncu-rep",
+          "sha256": "60ae54f9647fcfeea87bd93444272cff80b2dba536b150a6484428e94690bd93",
+          "size_bytes": 5248772
+        },
+        "stdout": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/direct256_ncu_stdout.txt",
+          "sha256": "6f776e83fdbef58a52460b40474ef610dd303fbd28658584364b9830c6bb4df6",
+          "size_bytes": 749
+        }
+      },
+      "kernel": "void device_kernel<GemmUniversal<tuple<int, int, int, int>, PackedK128Collective<CollectiveMma<MainloopSm100TmaUmmaWarpSpecializedBlockScaled<4, 2, 1, tuple<C<2>, C<1>, C<1>>>, tuple<C<256>, C<256>, C<128>>, tuple<float_e4m3_t, float_ue8m0_t>, tuple<tuple<long, C<1>, long>, Layout<tuple<tuple<tuple<C<32>, C<4>>, int>, tuple<tuple<C<32>, C<4>>, int>, tuple<C<1>, int>>, tuple<tuple<tuple<C<16>, C<4>>, int>, tuple<tuple<C<0>, C<1>>, C<512>>, tuple<C<0>, int>>>>, tuple<float_e4m3_t, float_ue8m0_t>, tuple<tuple<long, C<1>, long>, Layout<tuple<tuple<tuple<C<32>, C<4>>, int>, tuple<tuple<C<32>, C<4>>, int>, tuple<C<1>, int>>, tuple<tuple<tuple<C<16>, C<4>>, int>, tuple<tuple<C<0>, C<1>>, C<512>>, tuple<C<0>, int>>>>, TiledMMA<MMA_Atom<SM100_MMA_MXF8F6F4_2x1SM_SS<float_e4m3_t, float_e4m3_t, float, float_ue8m0_t, 256, 256, 0, 0, 0, 0>>, Layout<tuple<C<1>, C<1>, C<1>>, tuple<C<0>, C<0>, C<0>>>, tuple<Underscore, Underscore, Underscore>>, tuple<SM100_TMA_2SM_LOAD, SM100_TMA_2SM_LOAD>, tuple<ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<8>, Layout<tuple<C<8>, C<128>>, tuple<C<128>, C<1>>>>, Layout<tuple<tuple<tuple<tuple<C<32>, C<4>>, C<1>>, tuple<C<32>, C<1>>>, C<1>, tuple<C<4>, C<1>>>, tuple<tuple<tuple<tuple<C<16>, C<4>>, C<512>>, tuple<C<0>, C<1>>>, C<0>, tuple<C<1>, C<512>>>>>, void, identity, tuple<SM100_TMA_2SM_LOAD, SM100_TMA_2SM_LOAD_MULTICAST>, tuple<ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<8>, Layout<tuple<C<8>, C<128>>, tuple<C<128>, C<1>>>>, Layout<tuple<tuple<tuple<tuple<C<32>, C<4>>, C<2>>, tuple<C<32>, C<1>>>, C<1>, tuple<C<4>, C<1>>>, tuple<tuple<tuple<tuple<C<16>, C<4>>, C<512>>, tuple<C<0>, C<1>>>, C<0>, tuple<C<1>, C<1024>>>>>, void, identity>, 4096, 4096, 2048>, CollectiveEpilogue<Sm100TmaWarpSpecialized<2, 2, 128, 0, 1>, tuple<C<128>, C<256>, C<128>>, tuple<C<128>, C<128>>, void, tuple<long, C<1>, long>, bfloat16_t, tuple<long, C<1>, long>, FusionCallbacks<Sm100TmaWarpSpecialized<2, 2, 128, 0, 1>, LinearCombination<bfloat16_t, float, void, float, 2>, tuple<C<128>, C<256>, C<128>>, tuple<C<128>, C<128>>, >, SM100_TMEM_LOAD_32dp32b128x, SM90_TMA_LOAD, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<16>, Layout<tuple<C<8>, C<64>>, tuple<C<64>, C<1>>>>, AutoVectorizingCopyWithAssumedAlignment<128>, SM90_TMA_STORE, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<16>, Layout<tuple<C<8>, C<64>>, tuple<C<64>, C<1>>>>, AutoVectorizingCopyWithAssumedAlignment<128>, AutoVectorizingCopyWithAssumedAlignment<128>>, void, void>>(Params)",
+      "launch": {
+        "block": "(256, 1, 1)",
+        "cc": "10.0",
+        "grid": "(32, 16, 1)",
+        "stream": "7"
+      },
+      "metrics": {
+        "active_warps_pct": {
+          "metric": "sm__warps_active.avg.pct_of_peak_sustained_active",
+          "unit": "%",
+          "value": 10.156083
+        },
+        "allocated_registers_per_thread": {
+          "metric": "launch__registers_per_thread_allocated",
+          "unit": "register/thread",
+          "value": 192.0
+        },
+        "cluster_occupancy_pct": {
+          "metric": "launch__occupancy_cluster_pct",
+          "unit": "%",
+          "value": 3.125
+        },
+        "dram_read_mb": {
+          "metric": "dram__bytes_read.sum",
+          "unit": "Mbyte",
+          "value": 16.947456
+        },
+        "dram_throughput_pct": {
+          "metric": "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed",
+          "unit": "%",
+          "value": 3.090478
+        },
+        "dram_write_kb": {
+          "metric": "dram__bytes_write.sum",
+          "unit": "Kbyte",
+          "value": 149.248
+        },
+        "duration_us": {
+          "metric": "gpu__time_duration.avg",
+          "unit": "us",
+          "value": 72.16
+        },
+        "dynamic_shared_kb": {
+          "metric": "launch__shared_mem_per_block_dynamic",
+          "unit": "Kbyte/block",
+          "value": 204.8
+        },
+        "local_spilling_requests": {
+          "metric": "derived__local_spilling_requests",
+          "unit": "",
+          "value": 0.0
+        },
+        "registers_per_thread": {
+          "metric": "launch__registers_per_thread",
+          "unit": "register/thread",
+          "value": 190.0
+        },
+        "sm_throughput_pct": {
+          "metric": "sm__throughput.avg.pct_of_peak_sustained_elapsed",
+          "unit": "%",
+          "value": 25.146547
+        },
+        "tensor_cycles_elapsed_pct": {
+          "metric": "sm__mem_tensor_cycles_active.avg.pct_of_peak_sustained_elapsed",
+          "unit": "%",
+          "value": 23.09695
+        },
+        "total_shared_kb": {
+          "metric": "launch__shared_mem_per_block",
+          "unit": "Kbyte/block",
+          "value": 205.824
+        }
+      },
+      "passes": 40,
+      "variant": "direct256"
+    },
+    "nk": {
+      "artifacts": {
+        "raw_csv": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/nk_ncu_raw.csv",
+          "sha256": "9041c309908521695409d40df0df0e5aa392fcc5f16698e182ecc5aa90f65285",
+          "size_bytes": 181708
+        },
+        "report": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/nk.ncu-rep",
+          "sha256": "91cd1d9b6461e9ba040341f1254e4cb02f27df649935be69bee85959c5a0463d",
+          "size_bytes": 3122129
+        },
+        "stdout": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/nk_ncu_stdout.txt",
+          "sha256": "729806c47c4af98d0bf7c06e498a3c1917f1b504ef13b7814f8eb635d8e7b7a8",
+          "size_bytes": 757
+        }
+      },
+      "kernel": "void sm100_fp8_fp4_gemm_1d1d_impl<0, 0, 128, 128, 128, 0, 4096, 2048, 240, 128, 128, 1, 128, 128, 128, 6, 128, 128, 2, 1, 148, 1, 1, 0, 0, float_e4m3_t, float_e4m3_t, bfloat16_t, EpilogueIdentity>(int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+      "launch": {
+        "block": "(256, 1, 1)",
+        "cc": "10.0",
+        "grid": "(148, 1, 1)",
+        "stream": "7"
+      },
+      "metrics": {
+        "active_warps_pct": {
+          "metric": "sm__warps_active.avg.pct_of_peak_sustained_active",
+          "unit": "%",
+          "value": 12.462694
+        },
+        "allocated_registers_per_thread": {
+          "metric": "launch__registers_per_thread_allocated",
+          "unit": "register/thread",
+          "value": 48.0
+        },
+        "cluster_occupancy_pct": {
+          "metric": "launch__occupancy_cluster_pct",
+          "unit": "%",
+          "value": 3.125
+        },
+        "dram_read_mb": {
+          "metric": "dram__bytes_read.sum",
+          "unit": "Mbyte",
+          "value": 16.930816
+        },
+        "dram_throughput_pct": {
+          "metric": "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed",
+          "unit": "%",
+          "value": 7.701157
+        },
+        "dram_write_kb": {
+          "metric": "dram__bytes_write.sum",
+          "unit": "Kbyte",
+          "value": 102.912
+        },
+        "duration_us": {
+          "metric": "gpu__time_duration.avg",
+          "unit": "us",
+          "value": 28.864
+        },
+        "dynamic_shared_kb": {
+          "metric": "launch__shared_mem_per_block_dynamic",
+          "unit": "Kbyte/block",
+          "value": 208.684
+        },
+        "local_spilling_requests": {
+          "metric": "derived__local_spilling_requests",
+          "unit": "",
+          "value": 0.0
+        },
+        "registers_per_thread": {
+          "metric": "launch__registers_per_thread",
+          "unit": "register/thread",
+          "value": 41.0
+        },
+        "sm_throughput_pct": {
+          "metric": "sm__throughput.avg.pct_of_peak_sustained_elapsed",
+          "unit": "%",
+          "value": 60.334215
+        },
+        "tensor_cycles_elapsed_pct": {
+          "metric": "sm__mem_tensor_cycles_active.avg.pct_of_peak_sustained_elapsed",
+          "unit": "%",
+          "value": 60.334215
+        },
+        "total_shared_kb": {
+          "metric": "launch__shared_mem_per_block",
+          "unit": "Kbyte/block",
+          "value": 209.708
+        }
+      },
+      "passes": 40,
+      "variant": "nk"
+    },
+    "stock": {
+      "artifacts": {
+        "raw_csv": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/stock_ncu_raw.csv",
+          "sha256": "4c3071115079093e634e81ac2f2437122260a8eecfd40a48f0f56a9e936fa8bb",
+          "size_bytes": 181669
+        },
+        "report": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/stock.ncu-rep",
+          "sha256": "9354f53a21ceb0d3f732405b8577996624ddb0c2550439b31ebd53088f0e8be1",
+          "size_bytes": 3095017
+        },
+        "stdout": {
+          "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/stock_ncu_stdout.txt",
+          "sha256": "6dffe20616891463dba46cb98c0bfa84d5353963c3ae904facc6212748966319",
+          "size_bytes": 760
+        }
+      },
+      "kernel": "void sm100_fp8_fp4_gemm_1d1d_impl<0, 0, 128, 128, 128, 0, 0, 0, 240, 128, 128, 1, 128, 128, 128, 6, 128, 128, 2, 1, 148, 1, 1, 0, 0, float_e4m3_t, float_e4m3_t, bfloat16_t, EpilogueIdentity>(int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+      "launch": {
+        "block": "(256, 1, 1)",
+        "cc": "10.0",
+        "grid": "(148, 1, 1)",
+        "stream": "7"
+      },
+      "metrics": {
+        "active_warps_pct": {
+          "metric": "sm__warps_active.avg.pct_of_peak_sustained_active",
+          "unit": "%",
+          "value": 12.39628
+        },
+        "allocated_registers_per_thread": {
+          "metric": "launch__registers_per_thread_allocated",
+          "unit": "register/thread",
+          "value": 48.0
+        },
+        "cluster_occupancy_pct": {
+          "metric": "launch__occupancy_cluster_pct",
+          "unit": "%",
+          "value": 3.125
+        },
+        "dram_read_mb": {
+          "metric": "dram__bytes_read.sum",
+          "unit": "Mbyte",
+          "value": 16.95104
+        },
+        "dram_throughput_pct": {
+          "metric": "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed",
+          "unit": "%",
+          "value": 7.824797
+        },
+        "dram_write_kb": {
+          "metric": "dram__bytes_write.sum",
+          "unit": "Kbyte",
+          "value": 203.52
+        },
+        "duration_us": {
+          "metric": "gpu__time_duration.avg",
+          "unit": "us",
+          "value": 28.608
+        },
+        "dynamic_shared_kb": {
+          "metric": "launch__shared_mem_per_block_dynamic",
+          "unit": "Kbyte/block",
+          "value": 208.684
+        },
+        "local_spilling_requests": {
+          "metric": "derived__local_spilling_requests",
+          "unit": "",
+          "value": 0.0
+        },
+        "registers_per_thread": {
+          "metric": "launch__registers_per_thread",
+          "unit": "register/thread",
+          "value": 42.0
+        },
+        "sm_throughput_pct": {
+          "metric": "sm__throughput.avg.pct_of_peak_sustained_elapsed",
+          "unit": "%",
+          "value": 59.847312
+        },
+        "tensor_cycles_elapsed_pct": {
+          "metric": "sm__mem_tensor_cycles_active.avg.pct_of_peak_sustained_elapsed",
+          "unit": "%",
+          "value": 59.847312
+        },
+        "total_shared_kb": {
+          "metric": "launch__shared_mem_per_block",
+          "unit": "Kbyte/block",
+          "value": 209.708
+        }
+      },
+      "passes": 40,
+      "variant": "stock"
+    }
+  },
+  "nsys": {
+    "artifacts": {
+      "report": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/critical_path.nsys-rep",
+        "sha256": "1961be03b83474b3d54844fe768700b369170317696349e59ce239d56402058c",
+        "size_bytes": 1875513
+      },
+      "sqlite": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/critical_path.sqlite",
+        "sha256": "a7786b487ed4382c93c0b300d88e4e94d1f1ae897ec11c3b229f59c4ac62f0da",
+        "size_bytes": 6279168
+      },
+      "stats_csv": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/critical_path_stats.csv",
+        "sha256": "0bcb776c87695602219dd63a449dc6b7eb033615fc3727258cfcfbe4502fcab0",
+        "size_bytes": 21916
+      },
+      "stdout": {
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/kernel-harness/serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profilers/nsys_stdout.txt",
+        "sha256": "ad8b315509ad5b0f5b50e9884acc637912cc9d349d4121849b52e13a45cb2c46",
+        "size_bytes": 1100
+      }
+    },
+    "derived": {
+      "direct256_over_stock_leaf": 2.260035103785104,
+      "mnk_kernel_speedup_vs_stock": 1.0393401015228427,
+      "nk_kernel_speedup_vs_stock": 1.027603513174404,
+      "stock_leaf_fraction_of_prepare": 0.03157902346978858,
+      "stock_leaf_fraction_of_score_topk_region": 0.027544283363076284
+    },
+    "ranges": {
+      "leaf_direct256": {
+        "gpu_ops": 1,
+        "instances": 1,
+        "projected_gpu_time_ns": 59231,
+        "range_time_ns": 93756
+      },
+      "leaf_mnk": {
+        "gpu_ops": 1,
+        "instances": 1,
+        "projected_gpu_time_ns": 25216,
+        "range_time_ns": 67823
+      },
+      "leaf_nk": {
+        "gpu_ops": 1,
+        "instances": 1,
+        "projected_gpu_time_ns": 25504,
+        "range_time_ns": 114249
+      },
+      "leaf_stock": {
+        "gpu_ops": 1,
+        "instances": 1,
+        "projected_gpu_time_ns": 26208,
+        "range_time_ns": 341751
+      },
+      "prepare_normal_stock": {
+        "gpu_ops": 9,
+        "instances": 1,
+        "projected_gpu_time_ns": 829918,
+        "range_time_ns": 907554
+      },
+      "score_topk_stock": {
+        "gpu_ops": 11,
+        "instances": 1,
+        "projected_gpu_time_ns": 951486,
+        "range_time_ns": 884577
+      },
+      "task12_nsys_critical_path": {
+        "gpu_ops": 24,
+        "instances": 1,
+        "projected_gpu_time_ns": 2196667,
+        "range_time_ns": 2529499
+      }
+    }
+  },
+  "passed": true,
+  "schema": "glm52-task12-profiler-audit-v1",
+  "tool_versions": {
+    "ncu": "NVIDIA (R) Nsight Compute Command Line Profiler\nCopyright (c) 2018-2026 NVIDIA Corporation\nVersion 2026.1.1.0 (build 37634170) (public-release)",
+    "nsys": "NVIDIA Nsight Systems version 2025.6.3.541-256337736014v0"
+  }
+}

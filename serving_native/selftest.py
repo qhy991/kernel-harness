@@ -27,8 +27,13 @@ def main() -> int:
     )
 
     names = set(WORKLOADS)
-    assert len(names) == 40
+    assert len(names) == 45
     assert "linear_attn_o_prefill_m4096" in names
+    assert "linear_indexer_wq_b_prefill_m4096" in names
+    assert "linear_indexer_wq_b_apply_prefill_m4096" in names
+    assert "linear_indexer_wq_b_compute_q_prefill_m4096" in names
+    assert "linear_indexer_wq_b_prepare_prefill_m4096" in names
+    assert "linear_indexer_wq_b_score_topk_prefill_m4096" in names
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
     assert "indexer_wk_weights_decode_m16" in names
@@ -62,7 +67,10 @@ def main() -> int:
         )
         for workload in WORKLOADS.values()
         if workload.phase == "prefill" and workload.family == "packed_fp8_gemm"
-    } == {(4096, 6144, 16384)}
+    } == {
+        (4096, 4096, 2048),
+        (4096, 6144, 16384),
+    }
     assert {
         workload.name
         for workload in WORKLOADS.values()

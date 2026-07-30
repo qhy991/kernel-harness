@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 13,
+  "generated_from_entries": 14,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -381,6 +381,82 @@
         "The swizzled DSV4 kernel requires a different scale tensor layout and rejected the task buffer with a TensorMatcher stride/size error."
       ],
       "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "compute::deepgemm-compiled-dims-nk",
+      "bottleneck": "compute",
+      "technique": "deepgemm-compiled-dims-nk",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_wq_b"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The generated symbol changed, but exact same-process paired callable timing did not improve over stock."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "compute::deepgemm-compiled-dims-mnk",
+      "bottleneck": "compute",
+      "technique": "deepgemm-compiled-dims-mnk",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_wq_b"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Full fixed-shape generation still failed every-series promotion, so a shorter isolated trace was not a callable win."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "compute::cutlass-sm100-two-sm-blockscaled",
+      "bottleneck": "compute",
+      "technique": "cutlass-sm100-two-sm-blockscaled",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_wq_b"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Executed SASS proved the intended two-CTA path, but the best variant had a high register footprint and low tensor utilization and remained decisively slower than DeepGEMM."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "compute::boundary-and-provenance-audit",
+      "bottleneck": "compute",
+      "technique": "boundary-and-provenance-audit",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "indexer_wq_b"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "The apparent gains disappeared once output ownership, custom-op preparation, and all shared implementation artifacts matched production."
+      ],
+      "suggested_owner": "doc|reviewer",
       "promoted": false,
       "recurring": false
     }

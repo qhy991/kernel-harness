@@ -2,6 +2,10 @@
 
 # by-bottleneck
 
+## compute
+
+- `glm52-serving-native--indexer-wq-b-prefill--b200--20260730a` [no-win] indexer_wq_b/prefill — For balanced square FP8 prefill on B200, first compare fixed-dimension DeepGEMM at the complete production callable; isolated kernel shortening is not enough. A new CUTLASS two-SM kernel should not be refined unless executed SASS/resources and paired latency put it within the explicit refinement gate, and every apparent wrapper win must bind output ownership, preparation, and shared-source provenance.
+
 ## kernel-count
 
 - `glm52--routed_swiglu_prefill--b200--20260715a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — Contiguous SwiGLU+FP8 GLM prefill wins that write quantized payloads into provided out buffers ARE real sglang drop-ins at the dsv4/sgl_kernel launch site. If integrate fails on Float8, fix the harness compare path before abandoning the solution.

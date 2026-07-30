@@ -11,6 +11,10 @@
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714b` [no-win] Routed Expert Gate+Up NVFP4/decode — For GLM-5.2 NVFP4 MoE decode on sm_100, enabling FlashInfer PDL may shift median latency by about 1-2%, but it is not stable enough to satisfy the conservative gate on the M=16/32 sweep. The main remaining headroom is likely reducing fixed TRT-LLM runner overhead or exposing a gate-up-only primitive instead of timing the fused MoE path.
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714a` [no-win] Routed Expert Gate+Up NVFP4/decode — For a new SGLang NVFP4 MoE task, first validate the exact FlashInfer TRT-LLM packed tensor and scale contract separately from FP8 DeepGEMM. A pass-through baseline is useful for contract validation but provides no speedup; future work must reduce TRTLLM runner overhead or expose a gate-up-only primitive for the M=16/32 decode regime.
 
+## boundary-and-provenance-audit
+
+- `glm52-serving-native--indexer-wq-b-prefill--b200--20260730a` [no-win] indexer_wq_b/prefill — For balanced square FP8 prefill on B200, first compare fixed-dimension DeepGEMM at the complete production callable; isolated kernel shortening is not enough. A new CUTLASS two-SM kernel should not be refined unless executed SASS/resources and paired latency put it within the explicit refinement gate, and every apparent wrapper win must bind output ownership, preparation, and shared-source provenance.
+
 ## cuda-direct-expert-token-kernel
 
 - `glm52--routed_swiglu_decode--b200--20260714a` [no-win] Routed Expert SwiGLU+FP8 Quant/decode — For GLM-5.2 masked routed SwiGLU decode on B200, the production SGLang C++ kernel is already close to the small-shape floor despite sparse active rows. Removing the CTA prefix mapping is not enough; a replacement must match the production vectorized bf16x2/fp8x2 instruction quality and beat run-to-run noise on M=16.
@@ -27,6 +31,10 @@
 
 - `glm52--index_q_upproj_decode--b200--20260729a` [no-win] Indexer Q Up-Projection/decode — On B200 tiny-M packed-FP8 GEMMs, proving genuine one-SM tcgen05 topology is not enough: graph replay can favor a short two-SM DeepGEMM wave even when the one-SM kernel wins eager. Validate the immediate quantized consumer as well, because a handful of BF16 differences can cross FP8 bins and change sparse scores.
 
+## cutlass-sm100-two-sm-blockscaled
+
+- `glm52-serving-native--indexer-wq-b-prefill--b200--20260730a` [no-win] indexer_wq_b/prefill — For balanced square FP8 prefill on B200, first compare fixed-dimension DeepGEMM at the complete production callable; isolated kernel shortening is not enough. A new CUTLASS two-SM kernel should not be refined unless executed SASS/resources and paired latency put it within the explicit refinement gate, and every apparent wrapper win must bind output ownership, preparation, and shared-source provenance.
+
 ## cutlass-swap-ab-packed-scale-one-sm
 
 - `glm52--index_q_upproj_decode--b200--20260729a` [no-win] Indexer Q Up-Projection/decode — On B200 tiny-M packed-FP8 GEMMs, proving genuine one-SM tcgen05 topology is not enough: graph replay can favor a short two-SM DeepGEMM wave even when the one-SM kernel wins eager. Validate the immediate quantized consumer as well, because a handful of BF16 differences can cross FP8 bins and change sparse scores.
@@ -36,6 +44,14 @@
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
 - `glm52--routed_down_decode--b200--20260714b` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
 - `glm52--routed_down_decode--b200--20260714a` [win] Routed Expert Down/decode — For decode-only GLM52 grouped-MoE tasks, avoid reading scalar layout tensors inside run() when the workload sweep fixes layout=1. The saved device synchronization can be larger than the DeepGEMM kernel tuning headroom at tiny routed loads.
+
+## deepgemm-compiled-dims-mnk
+
+- `glm52-serving-native--indexer-wq-b-prefill--b200--20260730a` [no-win] indexer_wq_b/prefill — For balanced square FP8 prefill on B200, first compare fixed-dimension DeepGEMM at the complete production callable; isolated kernel shortening is not enough. A new CUTLASS two-SM kernel should not be refined unless executed SASS/resources and paired latency put it within the explicit refinement gate, and every apparent wrapper win must bind output ownership, preparation, and shared-source provenance.
+
+## deepgemm-compiled-dims-nk
+
+- `glm52-serving-native--indexer-wq-b-prefill--b200--20260730a` [no-win] indexer_wq_b/prefill — For balanced square FP8 prefill on B200, first compare fixed-dimension DeepGEMM at the complete production callable; isolated kernel shortening is not enough. A new CUTLASS two-SM kernel should not be refined unless executed SASS/resources and paired latency put it within the explicit refinement gate, and every apparent wrapper win must bind output ownership, preparation, and shared-source provenance.
 
 ## deepgemm-num-sms-sweep
 

@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "id": "glm52-serving-native--indexer-wq-b-prefill--b200--20260730a",
+  "date": "2026-07-30",
+  "model": "glm52-serving-native",
+  "task": "glm52-serving-native/indexer_wq_b_prefill",
+  "op": "indexer_wq_b",
+  "family": "fp8-linear-gemm",
+  "phase": "prefill",
+  "shapes": {
+    "K": 2048,
+    "M": 4096,
+    "N": 4096,
+    "activation": "FP8 E4M3 with packed int32 UE8M0 K128 scales",
+    "output": "BF16"
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "c7565dba1",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "deep_gemm": "0.1.4",
+    "cutlass_headers": "4.2.1"
+  },
+  "baseline_kernel": "SGLang packed-UE8M0 DeepGEMM w8a8 block-FP8 production path",
+  "bottleneck": {
+    "kind": "compute",
+    "evidence": "Exact-cubin NCU shows the stock leaf is tensor/SM dominated rather than HBM limited, with no local spilling; Nsys shows the leaf is a small fraction of normal preparation and the score/top-k containing region. See serving_native/evidence/glm52_prod_12_indexer_wq_b_prefill_2sm/raw/profiler_audit.json."
+  },
+  "approaches": [
+    {
+      "technique": "deepgemm-compiled-dims-nk",
+      "summary": "Specialized the current DeepGEMM generator for immutable N/K while preserving the exact production preparation, packed ABI, caller-owned output, and stream.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The generated symbol changed, but exact same-process paired callable timing did not improve over stock."
+    },
+    {
+      "technique": "deepgemm-compiled-dims-mnk",
+      "summary": "Specialized the current DeepGEMM generator for proven immutable M/N/K.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Full fixed-shape generation still failed every-series promotion, so a shorter isolated trace was not a callable win."
+    },
+    {
+      "technique": "cutlass-sm100-two-sm-blockscaled",
+      "summary": "Built three genuine CUTLASS two-SM packed-K128 variants covering direct, wider-N, and swap-AB formulations with TMA, TMEM, CLC, and direct BF16 output.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Executed SASS proved the intended two-CTA path, but the best variant had a high register footprint and low tensor utilization and remained decisively slower than DeepGEMM."
+    },
+    {
+      "technique": "boundary-and-provenance-audit",
+      "summary": "Replaced apparent early wins that used private output, skipped production preparation, or omitted shared source provenance with an exact fully bound callable.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "The apparent gains disappeared once output ownership, custom-op preparation, and all shared implementation artifacts matched production."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": null,
+    "integrate": "no-recipe"
+  },
+  "lesson": "For balanced square FP8 prefill on B200, first compare fixed-dimension DeepGEMM at the complete production callable; isolated kernel shortening is not enough. A new CUTLASS two-SM kernel should not be refined unless executed SASS/resources and paired latency put it within the explicit refinement gate, and every apparent wrapper win must bind output ownership, preparation, and shared-source provenance.",
+  "transfers_to": [
+    "B200 balanced-prefill packed-FP8 GEMMs",
+    "DeepGEMM compiled-dimension specialization",
+    "CUTLASS SM100 two-SM block-scaled kernels",
+    "serving-native candidate boundary audits"
+  ],
+  "caveats": [
+    "Decode and tiny-M shapes have different launch and memory bottlenecks.",
+    "The host lacked checkpoint-backed TP8 validation, although no local candidate remained eligible for it.",
+    "Timing numbers live in the serving-native evidence rather than evaluate_task result.json and are intentionally omitted from the knowledge result fields."
+  ],
+  "agent": "Codex GPT-5"
+}

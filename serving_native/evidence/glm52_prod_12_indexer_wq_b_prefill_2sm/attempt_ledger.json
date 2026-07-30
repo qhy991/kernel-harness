@@ -1,0 +1,114 @@
+{
+  "attempts": [
+    {
+      "decision": "retain_as_stock_control",
+      "delta": "Added exact M4096 eager workloads for the packed GEMM leaf, BF16-caller apply, C4Indexer.compute_q, normal preparation, and score/top-k region, plus independent graph semantic probes and a CPU-only route audit.",
+      "expected_signal": "Prove that the pinned GLM-5.2 FP8 configuration reaches indexer.wq_b, freeze the packed ABI and output ownership, identify the production stream/graph policy, and establish unbiased identity controls before candidate work.",
+      "hypothesis": "The canonical zai-org/GLM-5.2-FP8 configuration selects Fp8LinearMethod for model.layers.3.self_attn.indexer.wq_b and balanced local prefill runs the packed-UE8M0 DeepGEMM path eagerly on the current stream.",
+      "id": "a0-reachability-identity-and-boundaries",
+      "observed": "PASS. Pinned revision ba978f7d347eaf65d22f1a86833408afdb953541 constructs FP8 E4M3 weight [4096,2048] and reaches packed DeepGEMM. M4096 uses EXTEND, eager normal/current-stream execution; DP attention disables promotional prefill graphs. Four identity controls each completed 3x50 alternating AB/BA pairs and were forcibly non-winning. Graph liveness, poison overwrite, mutation/replay, input immutability, prepared-query FP8 bytes, FP32 head weights, score validity, and row-wise top-k sets pass.",
+      "rollback": "None; these are measurement-only controls and test-harness additions.",
+      "status": "pass"
+    },
+    {
+      "decision": "reject_diagnostic",
+      "delta": "Initial A0 probe returned a private candidate output and did not match caller-owned output preparation.",
+      "expected_signal": "Determine whether a raw current-source DeepGEMM call could expose specialization headroom.",
+      "hypothesis": "The apparent latency reduction would survive exact output ownership and production preparation.",
+      "id": "a0-private-output-diagnostic",
+      "observed": "Rejected. The diagnostic showed an apparent 1.37-1.43x range, but it measured a different ownership boundary; its source was superseded and its full-file provenance audit now fails. It is retained only as negative evidence.",
+      "rollback": "Replaced by the exact ownership-matched, production-preparation A0 result; never cite this result for promotion.",
+      "status": "invalid-boundary"
+    },
+    {
+      "decision": "reject_diagnostic",
+      "delta": "Second A0 probe matched output ownership but still bypassed the exact production custom-op/preparation boundary.",
+      "expected_signal": "Test whether output ownership alone explained the initial apparent win.",
+      "hypothesis": "An ownership-matched wrapper would retain the apparent speedup under the exact callable boundary.",
+      "id": "a0-ownership-only-diagnostic",
+      "observed": "Rejected. The apparent speedup was about 1.22x, but the wrapper still skipped the exact production preparation contract; the source was superseded and the full-file audit correctly fails.",
+      "rollback": "Replaced by the final exact A0 wrapper; retained only as a provenance/boundary caution.",
+      "status": "invalid-boundary"
+    },
+    {
+      "decision": "reject_diagnostic",
+      "delta": "Third A0 probe used a custom-op wrapper but omitted the shared implementation module from its artifact list and predated the final prepare_block_fp8_matmul_inputs path.",
+      "expected_signal": "Check whether custom-op registration alone reproduced the production callable cost.",
+      "hypothesis": "The apparent roughly 1.09x result would remain after binding all shared source and the exact preparation route.",
+      "id": "a0-incomplete-provenance-diagnostic",
+      "observed": "Rejected despite a schema-valid apparent performance pass. The shared implementation was not bound into provenance and the callable was not the final exact production preparation wrapper.",
+      "rollback": "Re-ran the final exact A0 arm with all shared source bound; the valid result loses.",
+      "status": "incomplete-provenance"
+    },
+    {
+      "decision": "reject",
+      "delta": "Used the exact current-source DeepGEMM dynamic compiled-dimension policy through prepare_block_fp8_matmul_inputs, the SGLang custom op, and caller-owned BF16 output.",
+      "expected_signal": "An exact A0 control should be neutral; any real wrapper or dispatch improvement must pass all four 1.03 estimators in every 50-pair series.",
+      "hypothesis": "The final exact current-source callable might retain the earlier diagnostic improvement.",
+      "id": "a0-exact-dynamic",
+      "observed": "Correctness passes, but run 20260730T034524812672Z-30b7185c records reference 0.075392 ms versus candidate 0.077328 ms. Order-balanced series speedups are 0.978462, 0.968023, and 0.973500; all estimator values span 0.960073-0.982052. No series passes.",
+      "rollback": "No production integration; stock remains selected.",
+      "status": "slower"
+    },
+    {
+      "decision": "reject",
+      "delta": "Specialized the installed DeepGEMM 0.1.4 generator with compiled_dims='nk' for immutable N4096/K2048 while preserving the exact callable, ABI, output, and stream.",
+      "expected_signal": "Removing dynamic N/K code generation should change the generated cubin and deliver at least 1.03x in every estimator.",
+      "hypothesis": "The fixed-N/K route seen in prior two-SM evidence may reduce specialization overhead at this balanced prefill shape.",
+      "id": "a1-deepgemm-nk",
+      "observed": "Correctness passes and the generated symbol changes, but run 20260730T034541914279Z-ab9c1f1e records reference 0.066208 ms versus candidate 0.067440 ms. Order-balanced series speedups are 0.974865, 0.947986, and 0.981685; all estimator values span 0.941404-0.987630. NCU reports 28.864 us versus stock 28.608 us.",
+      "rollback": "No global compiled-dimension policy or production dispatch was added.",
+      "status": "slower"
+    },
+    {
+      "decision": "reject",
+      "delta": "Specialized DeepGEMM with compiled_dims='mnk' after independently proving immutable M4096/N4096/K2048.",
+      "expected_signal": "Full fixed-shape generation should exceed the NK arm and satisfy all four 1.03 estimators in every series.",
+      "hypothesis": "Fixing M as well as N/K may remove enough dynamic work to create a reliable leaf win.",
+      "id": "a1-deepgemm-mnk",
+      "observed": "Correctness passes, but run 20260730T034557245553Z-efcd92ee records reference 0.083296 ms versus candidate 0.084944 ms. Order-balanced series speedups are 0.970180, 0.983683, and 0.965596; all estimator values span 0.947597-1.004316. No series passes.",
+      "rollback": "No production integration; exact-shape wrapper remains an evidence artifact only.",
+      "status": "slower"
+    },
+    {
+      "decision": "reject_portfolio",
+      "delta": "Built the bounded CUTLASS 4.2.1 portfolio: direct 128x128x128, direct 128x256x128, and swap-AB 128x128x128, each as a genuine cluster [2,1,1] two-SM packed-K128 kernel with direct caller-owned BF16 output.",
+      "expected_signal": "One kernel node, no adapter/copy/helper, PTX tcgen05.mma.cta_group::2, executed SASS UTCQMMA.2CTA, matching TMA/mbarrier/CLC/TMEM schedule, zero LDL/STL, exact correctness, and all paired estimators at least 1.03.",
+      "hypothesis": "A fixed-shape two-SM CUTLASS collective may beat the general DeepGEMM schedule by choosing a better direct or swap-AB tile at M=N4096.",
+      "id": "b1-cutlass-two-sm-portfolio",
+      "observed": "Topology and correctness pass for all three. Direct128 run a3461f51 records 0.068448/0.141104 ms and estimator range 0.462356-0.492008. Direct256 run 17b0c104 records 0.066656/0.085792 ms and range 0.742396-0.797435. Swap-AB run 2aaaaa22 records 0.067984/0.141456 ms and range 0.465279-0.496569. Exact SASS has 4/8/4 UTCQMMA.2CTA instructions, 79/190/75 registers, and zero LDL/STL respectively. NCU isolates direct256 at 72.160 us, 190 registers, and 23.10% tensor activity versus stock 28.608 us, 42 registers, and 59.85%.",
+      "rollback": "The DSO and disassembly are archived as evidence only; SGLang never imports them.",
+      "status": "slower"
+    },
+    {
+      "decision": "do_not_attempt",
+      "delta": "No per-call tile/stage refinement was built.",
+      "expected_signal": "Eligibility required a correct result within 3% or a profiler-named exact mechanism that predicted a matching SASS/resource/latency improvement.",
+      "hypothesis": "A focused generated-source or stage change might close a small measured gap.",
+      "id": "a1-profiler-gated-refinement",
+      "observed": "Ineligible. Neither DeepGEMM specialization is within the mandatory 1.03 threshold across all estimators, and NCU shows NK essentially identical to stock rather than a named stage/tile defect. The one allowed refinement was not spent on an unpredicted sweep.",
+      "rollback": "No source delta.",
+      "status": "ineligible"
+    },
+    {
+      "decision": "do_not_attempt",
+      "delta": "No fourth CUTLASS/CuTe experiment and no forbidden Triton, one-SM tiny-M, graph SM-budget, PDL, or online-tuning route was run.",
+      "expected_signal": "Eligibility required a correct retained candidate within 3% or an exact profiler limiter whose prescribed SASS/resource change could plausibly close the measured gap.",
+      "hypothesis": "A stage, swizzle, CLC, epilogue, or scale-vectorization change could be justified only from executed-cubin evidence.",
+      "id": "b1-further-experiment-gate",
+      "observed": "Ineligible. The best CUTLASS arm tops out at 0.797435, and direct256 is 2.26x slower than stock in the Nsys leaf range. Low tensor activity and a 190-register footprint identify why it loses but do not identify one permitted exact change capable of crossing 1.03.",
+      "rollback": "No source delta; forbidden Task-10 negative families were not repeated.",
+      "status": "ineligible"
+    }
+  ],
+  "candidate_sources": {
+    "cutlass_builder_sha256": "1402964d67f11332e50b84342db7fa12f85489f14caa55be5b95b3b99ff63f65",
+    "cutlass_module_sha256": "3253ca181a01eca762e6129990a61291a59be78f36a5c7e6fecc20999d5f8e9e",
+    "deepgemm_common_sha256": "8a94acb43a2cea7cdf54eb71c1b6e503b55486c3f0b77d5a87809f734aadf506"
+  },
+  "date": "2026-07-30",
+  "disposition": "no-replacement",
+  "forbidden_negative_families_rerun": false,
+  "schema": "glm52-task12-attempt-ledger-v1",
+  "task": "GLM-5.2 C4Indexer indexer.wq_b prefill M4096 N4096 K2048"
+}

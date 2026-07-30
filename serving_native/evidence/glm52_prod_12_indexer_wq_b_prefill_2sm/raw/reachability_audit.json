@@ -1,0 +1,262 @@
+{
+  "canonical_fp8_checkpoint": {
+    "architectures": [
+      "GlmMoeDsaForCausalLM"
+    ],
+    "config_sha256": "22e49334abf8562fecf70ca3292ba3f5b33f5602fb2bf10b52dd64a66cfe65ff",
+    "config_size_bytes": 29464,
+    "config_url": "https://huggingface.co/zai-org/GLM-5.2-FP8/resolve/ba978f7d347eaf65d22f1a86833408afdb953541/config.json",
+    "constructed_exact_layer": {
+      "bias": false,
+      "class": "sglang.srt.layers.linear.ReplicatedLinear",
+      "prefix": "model.layers.3.self_attn.indexer.wq_b",
+      "quant_method": "sglang.srt.layers.quantization.fp8.Fp8LinearMethod",
+      "weight": {
+        "device": "cpu",
+        "dtype": "torch.float8_e4m3fn",
+        "requires_grad": false,
+        "shape": [
+          4096,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ]
+      },
+      "weight_scale_inv": {
+        "device": "cpu",
+        "dtype": "torch.float32",
+        "requires_grad": false,
+        "shape": [
+          32,
+          16
+        ],
+        "stride": [
+          16,
+          1
+        ]
+      }
+    },
+    "model_type": "glm_moe_dsa",
+    "quantization": {
+      "activation_scheme": "dynamic",
+      "ignored_count": 541,
+      "quant_method": "fp8",
+      "target_exactly_ignored": false,
+      "target_related_ignored": [],
+      "weight_block_size": [
+        128,
+        128
+      ]
+    },
+    "repository": "zai-org/GLM-5.2-FP8",
+    "revision": "ba978f7d347eaf65d22f1a86833408afdb953541",
+    "route_reaches_packed_fp8": true
+  },
+  "checkpoint_acceptance_limit": "No FP8 weight shards are present locally, so the exact loaded checkpoint values and TP8 server lane cannot be exercised here. The config/method selection is checkpoint-pinned; GPU validation uses exact-shape deterministic production-ABI tensors.",
+  "cpu_only": {
+    "CUDA_VISIBLE_DEVICES": "",
+    "cuda_initialized_after": false,
+    "cuda_initialized_before": false
+  },
+  "locally_cached_different_checkpoint": {
+    "checkpoint_shards_present": false,
+    "config_path": "/home/qinhaiyan/.cache/huggingface/hub/models--nvidia--GLM-5.2-NVFP4/snapshots/aec724e8c7b8ee9db3b48c01c320f63f9cdaf8aa/config.json",
+    "config_sha256": "d3783a603e5aa9cb58eff7a5d8ac9c42d83156b229efe185c72e9e2dc8444923",
+    "config_size_bytes": 15517,
+    "constructed_exact_layer": {
+      "bias": false,
+      "class": "sglang.srt.layers.linear.ReplicatedLinear",
+      "prefix": "model.layers.3.self_attn.indexer.wq_b",
+      "quant_method": "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod",
+      "weight": {
+        "device": "cpu",
+        "dtype": "torch.bfloat16",
+        "requires_grad": false,
+        "shape": [
+          4096,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ]
+      }
+    },
+    "interpretation": "This is a different ModelOpt-NVFP4 deployment; its broad self_attn ignore rule leaves indexer.wq_b BF16.",
+    "quantization": {
+      "ignored_count": 156,
+      "matching_ignore_patterns": [
+        "model.layers.3.self_attn*"
+      ],
+      "quant_algo": "NVFP4",
+      "quant_method": "modelopt"
+    },
+    "repository": "nvidia/GLM-5.2-NVFP4",
+    "route_reaches_packed_fp8": false,
+    "snapshot": "aec724e8c7b8ee9db3b48c01c320f63f9cdaf8aa"
+  },
+  "passed": true,
+  "production_route": {
+    "downstream": "view [4096,32,128] -> fused RoPE/Hadamard/FP8 query and FP32 head weights -> paged MQA scores -> topk_transform_512_v2",
+    "layer": "C4Indexer.wq_b -> Fp8LinearMethod.apply -> production BF16-to-FP8 quantizer -> packed UE8M0 DeepGEMM",
+    "prefill_graph": {
+      "reason": "DP attention disables TC piecewise; current DSV4 and DP rules disable breakable capture; ModelRunner installs EagerRunner for disabled prefill graphs.",
+      "selected": "eager"
+    },
+    "stream": {
+      "dual_stream_checked_diagnostically": true,
+      "reason": "multi-stream requires capture mode and M <= 128 on Blackwell; M4096 eager satisfies neither.",
+      "selected": "normal current stream"
+    }
+  },
+  "schema": "glm52-task12-reachability-v1",
+  "sglang": {
+    "commit": "c7565dba14221c900df749af18a74052aee91158",
+    "root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/sglang",
+    "source": {
+      "fp8": {
+        "matches": [
+          {
+            "line": 60,
+            "text": "deepgemm_w8a8_block_fp8_linear_with_fallback,"
+          },
+          {
+            "line": 652,
+            "text": "is deepgemm_w8a8_block_fp8_linear_with_fallback"
+          },
+          {
+            "line": 654,
+            "text": "requant_block_scale_ue8m0_for_deepgemm("
+          },
+          {
+            "line": 1588,
+            "text": "if requant_block_scale_ue8m0_for_deepgemm("
+          },
+          {
+            "line": 1597,
+            "text": "requant_block_scale_ue8m0_for_deepgemm("
+          }
+        ],
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/sglang/python/sglang/srt/layers/quantization/fp8.py",
+        "relative_path": "python/sglang/srt/layers/quantization/fp8.py",
+        "sha256": "705b1e15bb77a170bfa1f5cbeead8b0a4d3e58183b1ff7d23e4a4c4d8d9f9197"
+      },
+      "indexer": {
+        "matches": [
+          {
+            "line": 621,
+            "text": "if enable_multi_stream:"
+          },
+          {
+            "line": 765,
+            "text": "topk_transform_512_v2("
+          },
+          {
+            "line": 831,
+            "text": "self.wq_b = ReplicatedLinear("
+          },
+          {
+            "line": 872,
+            "text": "q, _ = self.wq_b(q_lora)"
+          },
+          {
+            "line": 878,
+            "text": "return fused_q_indexer_rope_hadamard_quant("
+          }
+        ],
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/sglang/python/sglang/srt/layers/attention/dsv4/indexer.py",
+        "relative_path": "python/sglang/srt/layers/attention/dsv4/indexer.py",
+        "sha256": "40561248f1b2bd6d484f2e0286533e6b3aad3cae13ca2d289d8090b923b31031"
+      },
+      "leaf": {
+        "matches": [
+          {
+            "line": 140,
+            "text": "def deep_gemm_fp8_fp8_bf16_nt("
+          },
+          {
+            "line": 1368,
+            "text": "def w8a8_block_fp8_matmul_deepgemm("
+          },
+          {
+            "line": 1381,
+            "text": "deep_gemm_fp8_fp8_bf16_nt(A, As, B, Bs, C)"
+          }
+        ],
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/sglang/python/sglang/kernels/ops/quantization/fp8_kernel.py",
+        "relative_path": "python/sglang/kernels/ops/quantization/fp8_kernel.py",
+        "sha256": "e247654bdc6dfececdf4fa6a904cfc83e18dbb72cdfaa8c0723adf3fd4db5eac"
+      },
+      "model_multi_stream": {
+        "matches": [
+          {
+            "line": 560,
+            "text": "self._multi_stream_bs_limit = 128 if is_blackwell_supported() else 64"
+          },
+          {
+            "line": 1063,
+            "text": "and get_is_capture_mode()"
+          },
+          {
+            "line": 1064,
+            "text": "and x.shape[0] <= self._multi_stream_bs_limit"
+          }
+        ],
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/sglang/python/sglang/srt/models/deepseek_v4.py",
+        "relative_path": "python/sglang/srt/models/deepseek_v4.py",
+        "sha256": "3241c92fb4eba5b6b861b48c021dd42e749a5532379a0ab9e65efcbb1223d157"
+      },
+      "model_runner": {
+        "matches": [
+          {
+            "line": 2700,
+            "text": "self.prefill_cuda_graph_runner = self.eager_runner"
+          },
+          {
+            "line": 2725,
+            "text": "self.prefill_cuda_graph_runner = self.eager_runner"
+          },
+          {
+            "line": 3211,
+            "text": "and self.prefill_cuda_graph_runner.can_run_graph(forward_batch)"
+          }
+        ],
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/sglang/python/sglang/srt/model_executor/model_runner.py",
+        "relative_path": "python/sglang/srt/model_executor/model_runner.py",
+        "sha256": "daa74a0673f1ed7b5c03070ab7e7e9e06304c96fab83964f8e50502c7cca43e5"
+      },
+      "server_graph_policy": {
+        "matches": [
+          {
+            "line": 3558,
+            "text": "(\"DP attention\", lambda: self._resolved().enable_dp_attention),"
+          },
+          {
+            "line": 3631,
+            "text": "\"DeepSeek-V4 (heavy capture-pool memory pressure)\","
+          },
+          {
+            "line": 3647,
+            "text": "(\"DP attention\", lambda: self._resolved().enable_dp_attention),"
+          }
+        ],
+        "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/12-indexer-wq-b-prefill/sglang/python/sglang/srt/server_args.py",
+        "relative_path": "python/sglang/srt/server_args.py",
+        "sha256": "1ca51d89b2dcbe14157b3c2fd04596015299bd5f283c8fc57dccaa7594407943"
+      }
+    }
+  },
+  "target": {
+    "forward_mode": "EXTEND",
+    "phase": "prefill",
+    "prefix": "model.layers.3.self_attn.indexer.wq_b",
+    "shape": {
+      "K": 2048,
+      "M": 4096,
+      "N": 4096
+    },
+    "tensor_parallel_topology": "TP8/DP-attention production acceptance"
+  }
+}

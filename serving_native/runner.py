@@ -304,6 +304,8 @@ class Runtime:
         family = self.workload.family
         if family == "packed_fp8_gemm":
             return self._build_packed_fp8_gemm()
+        if family == "indexer_wq_b_region":
+            return self._build_indexer_wq_b_region()
         if family == "bf16_linear":
             return self._build_bf16_linear()
         if family == "moe_grouped_masked":
@@ -319,6 +321,25 @@ class Runtime:
         if family.startswith("deepep_"):
             return self._build_deepep()
         raise NotImplementedError(f"unsupported family: {family}")
+
+    def _build_indexer_wq_b_region(self) -> dict[str, Any]:
+        """Build Task 12's checkpoint-shaped M4096 C4Indexer boundary."""
+        from serving_native.task10_region import Task10ProductionRegion
+
+        p = self.workload.params
+        if (
+            self.workload.phase != "prefill"
+            or p.get("forward_mode") != "extend"
+            or (p.get("m"), p.get("n"), p.get("k"))
+            != (4096, 4096, 2048)
+            or p.get("prefix")
+            != "model.layers.3.self_attn.indexer.wq_b"
+        ):
+            raise RuntimeError("Task 12 indexer region metadata drift")
+        return {
+            "region": Task10ProductionRegion(4096, allow_prefill=True),
+            "boundary": p["boundary"],
+        }
 
     def _build_packed_fp8_gemm(self) -> dict[str, Any]:
         import deep_gemm
@@ -551,6 +572,8 @@ class Runtime:
         """Restore destructive collective inputs outside the timed window."""
         if self.workload.family == "allreduce":
             inputs["local"].copy_(inputs["source"])
+        elif self.workload.family == "indexer_wq_b_region":
+            inputs["region"].reset_outputs()
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
         if self.deep_ep_buffer is not None:
@@ -682,6 +705,10 @@ class Runtime:
                 self.torch.bfloat16,
             )
             return TaskResult(out)
+        if family == "indexer_wq_b_region":
+            return TaskResult(
+                inputs["region"].run_stock(inputs["boundary"])
+            )
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
         if family == "moe_grouped_masked":

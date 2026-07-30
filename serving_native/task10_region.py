@@ -118,11 +118,18 @@ def _make_backend(base: type, pool: _TokenPool, metadata: Any, marker: Any) -> A
 
 
 class Task10ProductionRegion:
-    """Own exact Task 10 modules, ABI tensors, streams, and score metadata."""
+    """Own exact C4Indexer modules, ABI tensors, streams, and score metadata.
 
-    def __init__(self, m: int):
-        if m not in (16, 32):
-            raise ValueError("Task 10 has only M16 and M32 promotional buckets")
+    ``allow_prefill`` is an additive Task 12 evidence lane.  The default keeps
+    the completed Task 10 M16/M32 decode contract unchanged.
+    """
+
+    def __init__(self, m: int, *, allow_prefill: bool = False):
+        if m not in (16, 32) and not (allow_prefill and m == 4096):
+            raise ValueError(
+                "C4Indexer evidence supports Task 10 M16/M32 decode and "
+                "Task 12 M4096 prefill only"
+            )
 
         import deep_gemm
         import torch
@@ -147,6 +154,7 @@ class Task10ProductionRegion:
 
         self.torch = torch
         self.m = m
+        self.phase = "prefill" if allow_prefill else "decode"
         self.n = 4096
         self.k = 2048
         self.hidden = 6144
@@ -330,11 +338,18 @@ class Task10ProductionRegion:
             metadata,
             self.marker,
         )
-        self.forward_batch = SimpleNamespace(forward_mode=ForwardMode.DECODE)
+        self.forward_batch = SimpleNamespace(
+            forward_mode=(
+                ForwardMode.EXTEND if allow_prefill else ForwardMode.DECODE
+            )
+        )
         self.sparse_page_indices = sparse_page_indices
         self.q_lora_ready = torch.cuda.Event()
         self._precomputed_weights = self.c4.compute_weights(
             self.x, skip_scale=True
+        )
+        self._stock_w8a8_linear = (
+            self.c4.wq_b.quant_method.w8a8_block_fp8_linear
         )
         torch.cuda.synchronize(self.device)
 
@@ -457,6 +472,23 @@ class Task10ProductionRegion:
             False,
         )
 
+    def run_with_linear(
+        self,
+        name: str,
+        linear: Callable[..., Any],
+    ) -> Any:
+        """Run one boundary with a layer-private FP8 linear implementation."""
+        method = self.c4.wq_b.quant_method
+        previous = method.w8a8_block_fp8_linear
+        method.w8a8_block_fp8_linear = linear
+        try:
+            return self.boundary(name)()
+        finally:
+            method.w8a8_block_fp8_linear = previous
+
+    def run_stock(self, name: str) -> Any:
+        return self.run_with_linear(name, self._stock_w8a8_linear)
+
     def boundary(self, name: str) -> Callable[[], Any]:
         functions = {
             "leaf": self.run_leaf,
@@ -478,6 +510,7 @@ class Task10ProductionRegion:
             "m": self.m,
             "n": self.n,
             "k": self.k,
+            "phase": self.phase,
             "prefix": self.wq_prefix,
             "fp4_indexer": self.c4.use_fp4_indexer,
             "caller_q_lora": tensor_meta(self.q_lora),

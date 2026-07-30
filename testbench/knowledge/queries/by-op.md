@@ -32,3 +32,7 @@
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
+
+## indexer_wq_b
+
+- `glm52-serving-native--indexer-wq-b-prefill--b200--20260730a` [no-win] indexer_wq_b/prefill — For balanced square FP8 prefill on B200, first compare fixed-dimension DeepGEMM at the complete production callable; isolated kernel shortening is not enough. A new CUTLASS two-SM kernel should not be refined unless executed SASS/resources and paired latency put it within the explicit refinement gate, and every apparent wrapper win must bind output ownership, preparation, and shared-source provenance.
