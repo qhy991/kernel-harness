@@ -1,0 +1,119 @@
+{
+  "all_abi_checks_pass": true,
+  "all_frozen_build_ids_reproduce": true,
+  "all_worktrees_clean": false,
+  "caches_are_task_local": true,
+  "captured_utc": "2026-07-30T11:03:03.499888+00:00",
+  "closed_hypotheses_not_to_reopen": {
+    "combine_L1_no_allocate_evict_first": "16.8MB o_accum fits in 126.5MB L2 and was just written by the main kernel, so reads are L2 hits with no displaced reuse to protect (combine-r1 sec.8)",
+    "combine_ldg_nc_on_oaccum": "non-coherent path invalid under PDL: o_accum lifetime begins before the producer's stores land (combine-r1 sec.8)",
+    "combine_oaccum_before_griddepsync": "illegal: griddepcontrol.wait is the acquire making the prerequisite grid's stores visible; 3.8-4.1us prologue overlap is a hard bound (combine-r1 sec.8)",
+    "combine_reduce_num_sm_parts": "num_sm_parts / tile_scheduler_metadata / num_splits are frozen caller inputs in plan sec.0.2 (combine-r1 sec.8)",
+    "main_P2_bank_conflict_remap": "shared-memory stalls 10.7% vs 56.3% long-scoreboard+barrier; prior B2 lost to its own address arithmetic (sass-followup sec.7, graph-only-r3 sec.8)",
+    "main_P3_ptx_scheduling": "ablation bounds further scale-chain shortening at ~1.00; registers/barriers/stack/local/spill already 168/16/0/0/0 (sass-followup sec.7)",
+    "main_r3a_coord_prefetch": "delivered the predeclared SASS motion but measured 1.00 within the null (shared load ~30cyc vs P1's global ~600cyc round trip); guarded inert by GLM52_COORD_PREFETCH_ACROSS_BUF_WAIT (graph-only-r3 sec.3)",
+    "main_tail_partition_imbalance": "tile_scheduler_metadata and num_splits are frozen caller inputs; the kernel only reads the schedule (graph-only-r3 sec.8)",
+    "main_two_sm_rewrite": "one CTA already fills all 148 SMs in a single wave, DRAM 13.7% of peak, 816 free shared bytes vs 106,496 a third KV buffer needs (sass-followup sec.7)"
+  },
+  "cuda_initialized": false,
+  "frozen_abi_and_symbol_prefix": {
+    "kHeadDimQ_576": true,
+    "kHeadDimV_512": true,
+    "kKvBytesPerToken_656": true,
+    "kNumHeads_64": true,
+    "kNumSmParts_148": true,
+    "kPageSize_64": true,
+    "kSoftmaxScale_0_0625": true,
+    "kTopK_2048": true,
+    "m16_expected_pages_2049": true,
+    "m32_expected_pages_4097": true,
+    "prefix_combine_symbol": true,
+    "prefix_main_symbol": true
+  },
+  "frozen_stack_build_ids": {
+    "combine_c1_stage8": {
+      "build_id_full": "430fa79702e17a68a9a097b324508ad304e5bf3918e8ed379617e5d25a899641",
+      "build_id_short": "430fa79702e17a68",
+      "recorded_short": "430fa79702e17a68",
+      "reproduces": true
+    },
+    "combine_c2_bucket_stages": {
+      "build_id_full": "ea8c72aac9631a9134540d9d970b627737b55acc9623e30ae49f26b4a96d84c9",
+      "build_id_short": "ea8c72aac9631a91",
+      "recorded_short": "ea8c72aac9631a91",
+      "reproduces": true
+    },
+    "combine_identity": {
+      "build_id_full": "264037f2c6872c7ffa1a8ae6ae8012e44e0d0bd3c7adfea8cb7fff4b2915ff17",
+      "build_id_short": "264037f2c6872c7f",
+      "recorded_short": "264037f2c6872c7f",
+      "reproduces": true
+    }
+  },
+  "open_bounded_hypotheses": {
+    "H1_main_on_stack": "a PTX/SASS change to the P1 consumer path improving the full graph chain >=1.03 vs the frozen P1+combine_c2 stack without breaking bitwise exactness",
+    "H2_combine_on_stack": "a further combine specialization beyond c2 improving the same gates >=1.03 vs the frozen stack"
+  },
+  "prior_evidence_read": [
+    "profile/glm52-flashmla-ptx-sass-followup-20260730/FINAL_REPORT.md",
+    "profile/glm52-flashmla-graph-only-r3-20260730/FINAL_REPORT.md",
+    "profile/glm52-flashmla-combine-ptx-r1-20260730/FINAL_REPORT.md",
+    "serving_native/prebuilt/flashmla_sparse_decode/README.md"
+  ],
+  "repositories": {
+    "flashmla": {
+      "branch": "goal/glm52-hotspot-flashmla-main",
+      "head": "a168813371a5f0652d8148fc8d23eddc921927df",
+      "head_is_at_or_after_required_base": true,
+      "path": "/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla",
+      "required_base": "a168813",
+      "status_porcelain": []
+    },
+    "kernel_harness": {
+      "branch": "goal/glm52-hotspot-flashmla-sparse-decode",
+      "head": "bde5be2eabaa93cf1e34c58a6c82f596c1d652f6",
+      "head_is_at_or_after_required_base": true,
+      "path": "/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/kernel-harness",
+      "required_base": "c6a5802",
+      "status_porcelain": [
+        "?? profile/glm52-flashmla-joint-ptx-r4-20260730/"
+      ]
+    },
+    "sglang": {
+      "branch": "goal/glm52-hotspot-flashmla-sparse-decode",
+      "head": "2ba196205dc4f6e2dae41acc3ecffccfdb386660",
+      "head_is_at_or_after_required_base": true,
+      "path": "/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/sglang",
+      "required_base": "d7fe89a71",
+      "status_porcelain": []
+    }
+  },
+  "root_filesystem": {
+    "free_bytes": 11593187328,
+    "free_gib": 10.7969970703125,
+    "stop_expansion_below_gib": 8,
+    "threshold_satisfied": true
+  },
+  "schema_version": 1,
+  "stage": "P0_cpu_audit",
+  "task": "flashmla_joint_ptx_r4",
+  "task_local_cache_environment": {
+    "CMAKE_BUILD_PARALLEL_LEVEL": "4",
+    "CUDA_CACHE_PATH": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/flashmla_joint_ptx_r4/cuda",
+    "DG_JIT_CACHE_DIR": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/flashmla_joint_ptx_r4/deepgemm",
+    "GLM52_TASK_BUILD_DIR": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/flashmla_joint_ptx_r4/build",
+    "MAX_JOBS": "4",
+    "NVCC_THREADS": null,
+    "SGLANG_DG_CACHE_DIR": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/flashmla_joint_ptx_r4/deepgemm",
+    "TORCH_EXTENSIONS_DIR": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/flashmla_joint_ptx_r4/torch_extensions",
+    "TRITON_CACHE_DIR": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/flashmla_joint_ptx_r4/triton",
+    "XDG_CACHE_HOME": "/home/qinhaiyan/glm52-hotspot-goal-runs/cache/flashmla_joint_ptx_r4/xdg"
+  },
+  "toolchain": {
+    "cuobjdump": "Build cuda_13.2.r13.2/compiler.37668154_0",
+    "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "nvcc": "Build cuda_13.2.r13.2/compiler.37668154_0",
+    "nvdisasm": "Build cuda_13.2.r13.2/compiler.37668154_0",
+    "ptxas": "Build cuda_13.2.r13.2/compiler.37668154_0"
+  }
+}

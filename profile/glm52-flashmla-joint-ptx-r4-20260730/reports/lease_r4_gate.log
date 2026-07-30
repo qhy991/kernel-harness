@@ -1,0 +1,663 @@
+allocated physical GPU 0 (GPU-30b619de-87f2-1862-0d07-a595da8fe417) as logical GPU 0 after 3 idle samples
+{
+  "free_gib": 10.68,
+  "gpu_model": "NVIDIA B200",
+  "leased": 0,
+  "physical_gpus": 4,
+  "sm_count": 148,
+  "threshold_satisfied": true,
+  "torch": "2.11.0+cu130"
+}
+### DECISIVE: c3-vs-c2 (vs frozen stack) graph gate, m=16 ###
+ninja: no work to do.
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+[1/3] /usr/local/cuda/bin/nvcc -MD -MF v32_combine_c3_head_split.cuda.o.d -DTORCH_EXTENSION_NAME=infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_split_e43e7dfcd999fdf1 -DTORCH_API_INCLUDE_EXTENSION_H -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/kerutils/include -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/sm90 -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/cutlass/include -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/cutlass/tools/util/include -I/usr/local/cuda/targets/x86_64-linux/include/cccl -isystem /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -std=c++20 -DNDEBUG -D_USE_MATH_DEFINES -Wno-deprecated-declarations -U__CUDA_NO_HALF_OPERATORS__ -U__CUDA_NO_HALF_CONVERSIONS__ -U__CUDA_NO_HALF2_OPERATORS__ -U__CUDA_NO_BFLOAT16_CONVERSIONS__ --expt-relaxed-constexpr --expt-extended-lambda --use_fast_math --ptxas-options=-v,--register-usage-level=10,--warn-on-spills,--warn-on-local-memory-usage,--warn-on-double-precision-use -lineinfo --source-in-ptx -gencode arch=compute_100f,code=sm_100f --threads 2 -c /home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/glm52_hotspot/v32_combine_c3_head_split.cu -o v32_combine_c3_head_split.cuda.o 
+ptxas warning : Local memory used for function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi160ELi512ELi4ELi2EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi160ELi512ELi8ELi2EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi128ELi512ELi4ELi2EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi128ELi512ELi8ELi2EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi96ELi512ELi4ELi2EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi96ELi512ELi8ELi2EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi64ELi512ELi4ELi2EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi64ELi512ELi8ELi2EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi32ELi512ELi4ELi2EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi32ELi512ELi8ELi2EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas info    : 194 bytes gmem
+ptxas info    : Compiling entry function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi160ELi512ELi4ELi2EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi160ELi512ELi4ELi2EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 64 registers, used 0 barriers, 24 bytes cumulative stack size, 10240 bytes smem
+ptxas info    : Compile time = 32.515 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi160ELi512ELi8ELi2EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi160ELi512ELi8ELi2EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 116 registers, used 0 barriers, 24 bytes cumulative stack size, 10240 bytes smem
+ptxas info    : Compile time = 49.166 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi128ELi512ELi4ELi2EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi128ELi512ELi4ELi2EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 64 registers, used 0 barriers, 24 bytes cumulative stack size, 8192 bytes smem
+ptxas info    : Compile time = 27.626 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi128ELi512ELi8ELi2EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi128ELi512ELi8ELi2EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 116 registers, used 0 barriers, 24 bytes cumulative stack size, 8192 bytes smem
+ptxas info    : Compile time = 45.771 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi96ELi512ELi4ELi2EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi96ELi512ELi4ELi2EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 64 registers, used 0 barriers, 24 bytes cumulative stack size, 6144 bytes smem
+ptxas info    : Compile time = 26.980 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi96ELi512ELi8ELi2EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi96ELi512ELi8ELi2EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 116 registers, used 0 barriers, 24 bytes cumulative stack size, 6144 bytes smem
+ptxas info    : Compile time = 44.551 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi64ELi512ELi4ELi2EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi64ELi512ELi4ELi2EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 64 registers, used 0 barriers, 24 bytes cumulative stack size, 4096 bytes smem
+ptxas info    : Compile time = 25.629 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi64ELi512ELi8ELi2EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi64ELi512ELi8ELi2EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 116 registers, used 0 barriers, 24 bytes cumulative stack size, 4096 bytes smem
+ptxas info    : Compile time = 44.073 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi32ELi512ELi4ELi2EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi32ELi512ELi4ELi2EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 64 registers, used 0 barriers, 24 bytes cumulative stack size, 2048 bytes smem
+ptxas info    : Compile time = 25.029 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi32ELi512ELi8ELi2EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine64infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_splitIN7cutlass10bfloat16_tELi512ELi8ELi32ELi512ELi8ELi2EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 116 registers, used 0 barriers, 24 bytes cumulative stack size, 2048 bytes smem
+ptxas info    : Compile time = 43.062 ms
+[2/3] /usr/local/cuda/bin/nvcc -MD -MF v32_p1_consumer_scale.cuda.o.d -DTORCH_EXTENSION_NAME=infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_split_e43e7dfcd999fdf1 -DTORCH_API_INCLUDE_EXTENSION_H -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/kerutils/include -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/sm90 -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/cutlass/include -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/cutlass/tools/util/include -I/usr/local/cuda/targets/x86_64-linux/include/cccl -isystem /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -std=c++20 -DNDEBUG -D_USE_MATH_DEFINES -Wno-deprecated-declarations -U__CUDA_NO_HALF_OPERATORS__ -U__CUDA_NO_HALF_CONVERSIONS__ -U__CUDA_NO_HALF2_OPERATORS__ -U__CUDA_NO_BFLOAT16_CONVERSIONS__ --expt-relaxed-constexpr --expt-extended-lambda --use_fast_math --ptxas-options=-v,--register-usage-level=10,--warn-on-spills,--warn-on-local-memory-usage,--warn-on-double-precision-use -lineinfo --source-in-ptx -gencode arch=compute_100f,code=sm_100f --threads 2 -c /home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/glm52_hotspot/v32_p1_consumer_scale.cu -o v32_p1_consumer_scale.cuda.o 
+/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/sm100/decode/head64/kernel.cuh(747): warning #177-D: variable "cur_block_size" was declared but never referenced
+                      int cur_block_size = IS_EXTRA_BLOCK ? params.extra_page_block_size : params.page_block_size;
+                          ^
+          detected during:
+            instantiation of "void sm100::decode::head64::infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main<Kernel,TmaParams>(SparseAttnDecodeParams, TmaParams) [with Kernel=sm100::decode::head64::KernelTemplate<ModelType::V32>, TmaParams=sm100::decode::head64::KernelTemplate<ModelType::V32>::TmaParams<cute::tuple<int, int, int, int>, cute::TiledCopy<cute::Copy_Atom<cute::Copy_Traits<cute::SM90_TMA_LOAD, cute::C<65536>, cute::AuxTmaParams<cute::tuple<cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>>, const cute::Layout<cute::tuple</* etc... */>, cute::tuple</* etc... */>> &, const cute::Swizzle<3, 4, 3> &>>, bf16>, cute::Layout<cute::tuple<cute::_1, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::_8>>>, cute::tuple<cute::C<0>, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::C</* etc... */>>>>>, cute::tuple<cute::_64, cute::_512>>, cute::tuple<int, int, int, int>, cute::TiledCopy<cute::Copy_Atom<cute::Copy_Traits<cute::SM90_TMA_STORE, cute::C<65536>, cute::AuxTmaParams<cute::tuple<cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>>, const cute::Layout<cute::tuple</* etc... */>, cute::tuple</* etc... */>> &, const cute::Swizzle<3, 4, 3> &>>, bf16>, cute::Layout<cute::tuple<cute::_1, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::_1>>>, cute::tuple<cute::C<0>, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::C</* etc... */>>>>>, cute::tuple<cute::C<64>, cute::C<64>>>>]" at line 1228
+            instantiation of "void sm100::decode::head64::KernelTemplate<MODEL_TYPE>::run(const SparseAttnDecodeParams &) [with MODEL_TYPE=ModelType::V32]" at line 1241
+            instantiation of "void sm100::decode::head64::run_flash_splitkv_mla_fp8_sparse_kernel<MODEL_TYPE>(const SparseAttnDecodeParams &) [with MODEL_TYPE=ModelType::V32]" at line 28 of /home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/glm52_hotspot/v32_p1_consumer_scale.cu
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/sm100/decode/head64/kernel.cuh(748): warning #177-D: variable "cur_k_block_stride" was declared but never referenced
+                      int64_t cur_k_block_stride = IS_EXTRA_BLOCK ? params.stride_extra_kv_block : params.stride_kv_block;
+                              ^
+          detected during:
+            instantiation of "void sm100::decode::head64::infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main<Kernel,TmaParams>(SparseAttnDecodeParams, TmaParams) [with Kernel=sm100::decode::head64::KernelTemplate<ModelType::V32>, TmaParams=sm100::decode::head64::KernelTemplate<ModelType::V32>::TmaParams<cute::tuple<int, int, int, int>, cute::TiledCopy<cute::Copy_Atom<cute::Copy_Traits<cute::SM90_TMA_LOAD, cute::C<65536>, cute::AuxTmaParams<cute::tuple<cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>>, const cute::Layout<cute::tuple</* etc... */>, cute::tuple</* etc... */>> &, const cute::Swizzle<3, 4, 3> &>>, bf16>, cute::Layout<cute::tuple<cute::_1, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::_8>>>, cute::tuple<cute::C<0>, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::C</* etc... */>>>>>, cute::tuple<cute::_64, cute::_512>>, cute::tuple<int, int, int, int>, cute::TiledCopy<cute::Copy_Atom<cute::Copy_Traits<cute::SM90_TMA_STORE, cute::C<65536>, cute::AuxTmaParams<cute::tuple<cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>>, const cute::Layout<cute::tuple</* etc... */>, cute::tuple</* etc... */>> &, const cute::Swizzle<3, 4, 3> &>>, bf16>, cute::Layout<cute::tuple<cute::_1, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::_1>>>, cute::tuple<cute::C<0>, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::C</* etc... */>>>>>, cute::tuple<cute::C<64>, cute::C<64>>>>]" at line 1228
+            instantiation of "void sm100::decode::head64::KernelTemplate<MODEL_TYPE>::run(const SparseAttnDecodeParams &) [with MODEL_TYPE=ModelType::V32]" at line 1241
+            instantiation of "void sm100::decode::head64::run_flash_splitkv_mla_fp8_sparse_kernel<MODEL_TYPE>(const SparseAttnDecodeParams &) [with MODEL_TYPE=ModelType::V32]" at line 28 of /home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/glm52_hotspot/v32_p1_consumer_scale.cu
+
+/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/sm100/decode/head64/kernel.cuh(750): warning #177-D: variable "cur_k_scales_ptr" was declared but never referenced
+                      uint8_t* cur_k_scales_ptr = IS_EXTRA_BLOCK ? extra_k_scales_ptr : k_scales_ptr;
+                               ^
+          detected during:
+            instantiation of "void sm100::decode::head64::infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main<Kernel,TmaParams>(SparseAttnDecodeParams, TmaParams) [with Kernel=sm100::decode::head64::KernelTemplate<ModelType::V32>, TmaParams=sm100::decode::head64::KernelTemplate<ModelType::V32>::TmaParams<cute::tuple<int, int, int, int>, cute::TiledCopy<cute::Copy_Atom<cute::Copy_Traits<cute::SM90_TMA_LOAD, cute::C<65536>, cute::AuxTmaParams<cute::tuple<cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>>, const cute::Layout<cute::tuple</* etc... */>, cute::tuple</* etc... */>> &, const cute::Swizzle<3, 4, 3> &>>, bf16>, cute::Layout<cute::tuple<cute::_1, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::_8>>>, cute::tuple<cute::C<0>, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::C</* etc... */>>>>>, cute::tuple<cute::_64, cute::_512>>, cute::tuple<int, int, int, int>, cute::TiledCopy<cute::Copy_Atom<cute::Copy_Traits<cute::SM90_TMA_STORE, cute::C<65536>, cute::AuxTmaParams<cute::tuple<cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>>, const cute::Layout<cute::tuple</* etc... */>, cute::tuple</* etc... */>> &, const cute::Swizzle<3, 4, 3> &>>, bf16>, cute::Layout<cute::tuple<cute::_1, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::_1>>>, cute::tuple<cute::C<0>, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::C</* etc... */>>>>>, cute::tuple<cute::C<64>, cute::C<64>>>>]" at line 1228
+            instantiation of "void sm100::decode::head64::KernelTemplate<MODEL_TYPE>::run(const SparseAttnDecodeParams &) [with MODEL_TYPE=ModelType::V32]" at line 1241
+            instantiation of "void sm100::decode::head64::run_flash_splitkv_mla_fp8_sparse_kernel<MODEL_TYPE>(const SparseAttnDecodeParams &) [with MODEL_TYPE=ModelType::V32]" at line 28 of /home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/glm52_hotspot/v32_p1_consumer_scale.cu
+
+ptxas info    : 12 bytes gmem
+ptxas info    : Compiling entry function '_ZN5sm1006decode6head6465infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_mainINS1_14KernelTemplateIL9ModelType0EEENS5_9TmaParamsIN4cute5tupleIJiiiiEEENS7_9TiledCopyINS7_9Copy_AtomIJNS7_11Copy_TraitsINS7_13SM90_TMA_LOADEJNS7_1CILi65536EEENS7_12AuxTmaParamsINS8_IJNS7_11ScaledBasisINSE_ILi1EEEJLi1EEEENSH_ISI_JLi0EEEENSH_ISI_JLi2EEEENSH_ISI_JLi3EEEEEEERKNS7_6LayoutINS8_IJNSE_ILi64EEESP_SI_SI_EEESN_EERKNS7_7SwizzleILi3ELi4ELi3EEEEEEEEN7cutlass10bfloat16_tEEEENSO_INS8_IJSI_NS8_IJNS8_IJNS8_IJSP_SP_EEENSE_ILi8EEEEEEEEEEEENS8_IJNSE_ILi0EEENS8_IJNS8_IJNS8_IJSP_SI_EEENSE_ILi4096EEEEEEEEEEEEEENS8_IJSP_NSE_ILi512EEEEEEEES9_NSA_INSB_IJNSC_INS7_14SM90_TMA_STOREEJSF_SY_EEES11_EEENSO_INS8_IJSI_NS8_IJNS8_IJS13_SI_EEEEEEEEENS8_IJS18_NS8_IJNS8_IJS19_S18_EEEEEEEEEEES13_EEEEEEv22SparseAttnDecodeParamsT0_' for 'sm_100f'
+ptxas info    : Function properties for _ZN5sm1006decode6head6465infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_mainINS1_14KernelTemplateIL9ModelType0EEENS5_9TmaParamsIN4cute5tupleIJiiiiEEENS7_9TiledCopyINS7_9Copy_AtomIJNS7_11Copy_TraitsINS7_13SM90_TMA_LOADEJNS7_1CILi65536EEENS7_12AuxTmaParamsINS8_IJNS7_11ScaledBasisINSE_ILi1EEEJLi1EEEENSH_ISI_JLi0EEEENSH_ISI_JLi2EEEENSH_ISI_JLi3EEEEEEERKNS7_6LayoutINS8_IJNSE_ILi64EEESP_SI_SI_EEESN_EERKNS7_7SwizzleILi3ELi4ELi3EEEEEEEEN7cutlass10bfloat16_tEEEENSO_INS8_IJSI_NS8_IJNS8_IJNS8_IJSP_SP_EEENSE_ILi8EEEEEEEEEEEENS8_IJNSE_ILi0EEENS8_IJNS8_IJNS8_IJSP_SI_EEENSE_ILi4096EEEEEEEEEEEEEENS8_IJSP_NSE_ILi512EEEEEEEES9_NSA_INSB_IJNSC_INS7_14SM90_TMA_STOREEJSF_SY_EEES11_EEENSO_INS8_IJSI_NS8_IJNS8_IJS13_SI_EEEEEEEEENS8_IJS18_NS8_IJNS8_IJS19_S18_EEEEEEEEEEES13_EEEEEEv22SparseAttnDecodeParamsT0_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 168 registers, used 16 barriers
+ptxas info    : Compile time = 433.503 ms
+[3/3] c++ api_combine.o v32_p1_consumer_scale.cuda.o v32_combine_c3_head_split.cuda.o -shared -L/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib -lc10 -lc10_cuda -ltorch_cpu -ltorch_cuda -ltorch -ltorch_python -L/usr/local/cuda/lib64 -lcudart -o infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_split_e43e7dfcd999fdf1.so
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+[glm52_opt] hit-file write failed: [Errno 13] Permission denied: '/home/ubuntu'
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m16 (first)
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m16 (first)
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+{
+  "containing_graph": [
+    {
+      "ab_ratio_of_medians": 0.9995068271999744,
+      "ba_ratio_of_medians": 1.0017998995874209,
+      "order_balanced_sqrt_ab_ba": 1.0006527065500177,
+      "pooled_ratio_of_medians": 1.0007404344460034
+    },
+    {
+      "ab_ratio_of_medians": 0.9983792013786501,
+      "ba_ratio_of_medians": 1.0006350763080591,
+      "order_balanced_sqrt_ab_ba": 0.9995065024080156,
+      "pooled_ratio_of_medians": 0.9992950077196556
+    },
+    {
+      "ab_ratio_of_medians": 0.9991191468781808,
+      "ba_ratio_of_medians": 1.001693911338564,
+      "order_balanced_sqrt_ab_ba": 1.0004057007682703,
+      "pooled_ratio_of_medians": 1.0002820169706643
+    }
+  ],
+  "leaf_graph": [
+    {
+      "ab_ratio_of_medians": 0.9990130364148399,
+      "ba_ratio_of_medians": 0.9999647032098651,
+      "order_balanced_sqrt_ab_ba": 0.999488756545741,
+      "pooled_ratio_of_medians": 0.9996472223242496
+    },
+    {
+      "ab_ratio_of_medians": 0.9991899432251753,
+      "ba_ratio_of_medians": 1.0008459674740624,
+      "order_balanced_sqrt_ab_ba": 1.000017612553676,
+      "pooled_ratio_of_medians": 1.0001057224871992
+    },
+    {
+      "ab_ratio_of_medians": 0.9982731064407314,
+      "ba_ratio_of_medians": 1.000741408397133,
+      "order_balanced_sqrt_ab_ba": 0.9995064954788832,
+      "pooled_ratio_of_medians": 0.9992594872044132
+    }
+  ]
+}
+### DECISIVE: c3-vs-c2 (vs frozen stack) graph gate, m=32 ###
+ninja: no work to do.
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+ninja: no work to do.
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+[glm52_opt] hit-file write failed: [Errno 13] Permission denied: '/home/ubuntu'
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m32 (first)
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m32 (first)
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+{
+  "containing_graph": [
+    {
+      "ab_ratio_of_medians": 1.0000830672534347,
+      "ba_ratio_of_medians": 1.0072855178216995,
+      "order_balanced_sqrt_ab_ba": 1.0036778319077737,
+      "pooled_ratio_of_medians": 1.0032948143252196
+    },
+    {
+      "ab_ratio_of_medians": 0.9998615354221011,
+      "ba_ratio_of_medians": 1.0013576208137767,
+      "order_balanced_sqrt_ab_ba": 1.0006092985044086,
+      "pooled_ratio_of_medians": 1.000636995317798
+    },
+    {
+      "ab_ratio_of_medians": 0.9999445834816568,
+      "ba_ratio_of_medians": 1.0021336700766643,
+      "order_balanced_sqrt_ab_ba": 1.0010385283882703,
+      "pooled_ratio_of_medians": 1.0011636694652357
+    }
+  ],
+  "leaf_graph": [
+    {
+      "ab_ratio_of_medians": 0.9986991385227497,
+      "ba_ratio_of_medians": 1.000415497665644,
+      "order_balanced_sqrt_ab_ba": 0.9995569496949569,
+      "pooled_ratio_of_medians": 0.9997231509832833
+    },
+    {
+      "ab_ratio_of_medians": 1.008009965936307,
+      "ba_ratio_of_medians": 1.0194775004811047,
+      "order_balanced_sqrt_ab_ba": 1.0137275178926484,
+      "pooled_ratio_of_medians": 1.0143082363473082
+    },
+    {
+      "ab_ratio_of_medians": 0.9999722948114785,
+      "ba_ratio_of_medians": 0.9999168706157442,
+      "order_balanced_sqrt_ab_ba": 0.9999445823296099,
+      "pooled_ratio_of_medians": 0.9999445834816568
+    }
+  ]
+}
+### same-binary null c2-vs-c2, K=20, m=16 ###
+ninja: no work to do.
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+[glm52_opt] hit-file write failed: [Errno 13] Permission denied: '/home/ubuntu'
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m16 (first)
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m16 (first)
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+{
+  "containing_graph": [
+    {
+      "ab_ratio_of_medians": 1.0002822289158408,
+      "ba_ratio_of_medians": 1.001305606503319,
+      "order_balanced_sqrt_ab_ba": 1.000793786900712,
+      "pooled_ratio_of_medians": 1.0008114857967805
+    },
+    {
+      "ab_ratio_of_medians": 0.9997177641028404,
+      "ba_ratio_of_medians": 1.0,
+      "order_balanced_sqrt_ab_ba": 0.9998588720928772,
+      "pooled_ratio_of_medians": 0.9998941649012697
+    },
+    {
+      "ab_ratio_of_medians": 1.000423421052839,
+      "ba_ratio_of_medians": 1.000317684617979,
+      "order_balanced_sqrt_ab_ba": 1.0003705514384025,
+      "pooled_ratio_of_medians": 1.0003882263681825
+    }
+  ],
+  "leaf_graph": [
+    {
+      "ab_ratio_of_medians": 0.9996471929346319,
+      "ba_ratio_of_medians": 1.0003529270861449,
+      "order_balanced_sqrt_ab_ba": 0.9999999977528036,
+      "pooled_ratio_of_medians": 0.9998588606449158
+    },
+    {
+      "ab_ratio_of_medians": 1.0004938299344708,
+      "ba_ratio_of_medians": 0.9998589880411745,
+      "order_balanced_sqrt_ab_ba": 1.0001763586186783,
+      "pooled_ratio_of_medians": 1.0000705109508565
+    },
+    {
+      "ab_ratio_of_medians": 0.9997882252029366,
+      "ba_ratio_of_medians": 0.9996824842557992,
+      "order_balanced_sqrt_ab_ba": 0.9997353533313544,
+      "pooled_ratio_of_medians": 1.0000352701487956
+    }
+  ]
+}
+### same-binary null c3-vs-c3, K=20, m=16 ###
+ninja: no work to do.
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+[glm52_opt] hit-file write failed: [Errno 13] Permission denied: '/home/ubuntu'
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m16 (first)
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m16 (first)
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+{
+  "containing_graph": [
+    {
+      "ab_ratio_of_medians": 1.0010234852039352,
+      "ba_ratio_of_medians": 1.000352827472886,
+      "order_balanced_sqrt_ab_ba": 1.0006881001543484,
+      "pooled_ratio_of_medians": 1.0005292972275532
+    },
+    {
+      "ab_ratio_of_medians": 0.9989769841305562,
+      "ba_ratio_of_medians": 1.000176418221084,
+      "order_balanced_sqrt_ab_ba": 0.9995765212693826,
+      "pooled_ratio_of_medians": 0.9995766267472402
+    },
+    {
+      "ab_ratio_of_medians": 1.0008825322689114,
+      "ba_ratio_of_medians": 0.9996826298009304,
+      "order_balanced_sqrt_ab_ba": 1.000282401115005,
+      "pooled_ratio_of_medians": 1.0
+    }
+  ],
+  "leaf_graph": [
+    {
+      "ab_ratio_of_medians": 1.0004237619663423,
+      "ba_ratio_of_medians": 1.0001412889134587,
+      "order_balanced_sqrt_ab_ba": 1.0002825154688393,
+      "pooled_ratio_of_medians": 1.0002825050159523
+    },
+    {
+      "ab_ratio_of_medians": 0.9997886385665672,
+      "ba_ratio_of_medians": 1.0004229225880972,
+      "order_balanced_sqrt_ab_ba": 1.0001057302931224,
+      "pooled_ratio_of_medians": 1.0001057157461455
+    },
+    {
+      "ab_ratio_of_medians": 1.0011301845584377,
+      "ba_ratio_of_medians": 1.0003176621955951,
+      "order_balanced_sqrt_ab_ba": 1.000723840912637,
+      "pooled_ratio_of_medians": 1.0006001257587955
+    }
+  ]
+}
+### same-binary null c2-vs-c2, K=20, m=32 ###
+ninja: no work to do.
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+[glm52_opt] hit-file write failed: [Errno 13] Permission denied: '/home/ubuntu'
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m32 (first)
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m32 (first)
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+{
+  "containing_graph": [
+    {
+      "ab_ratio_of_medians": 1.0003325525249214,
+      "ba_ratio_of_medians": 1.0061242342900547,
+      "order_balanced_sqrt_ab_ba": 1.0032242139444962,
+      "pooled_ratio_of_medians": 1.002688124448749
+    },
+    {
+      "ab_ratio_of_medians": 0.9997229843577744,
+      "ba_ratio_of_medians": 1.0001385528130298,
+      "order_balanced_sqrt_ab_ba": 0.9999307469967647,
+      "pooled_ratio_of_medians": 0.9998060421857988
+    },
+    {
+      "ab_ratio_of_medians": 1.0002216488350506,
+      "ba_ratio_of_medians": 1.0017177807727768,
+      "order_balanced_sqrt_ab_ba": 1.0009694352735925,
+      "pooled_ratio_of_medians": 1.00058186045765
+    }
+  ],
+  "leaf_graph": [
+    {
+      "ab_ratio_of_medians": 0.9998337089934223,
+      "ba_ratio_of_medians": 1.0001385528130298,
+      "order_balanced_sqrt_ab_ba": 0.9999861192868456,
+      "pooled_ratio_of_medians": 0.999889203211631
+    },
+    {
+      "ab_ratio_of_medians": 1.0044651426699154,
+      "ba_ratio_of_medians": 1.0175705930539747,
+      "order_balanced_sqrt_ab_ba": 1.0109966325011528,
+      "pooled_ratio_of_medians": 1.0121458441275606
+    },
+    {
+      "ab_ratio_of_medians": 1.0000277097947519,
+      "ba_ratio_of_medians": 1.000055418053881,
+      "order_balanced_sqrt_ab_ba": 1.000041563828352,
+      "pooled_ratio_of_medians": 1.0000277090269405
+    }
+  ]
+}
+### same-binary null c3-vs-c3, K=20, m=32 ###
+ninja: no work to do.
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+[glm52_opt] hit-file write failed: [Errno 13] Permission denied: '/home/ubuntu'
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m32 (first)
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m32 (first)
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+{
+  "containing_graph": [
+    {
+      "ab_ratio_of_medians": 1.0002769696129925,
+      "ba_ratio_of_medians": 1.002077776170072,
+      "order_balanced_sqrt_ab_ba": 1.0011769680051206,
+      "pooled_ratio_of_medians": 1.0008587972328802
+    },
+    {
+      "ab_ratio_of_medians": 1.0000553025954766,
+      "ba_ratio_of_medians": 0.9999723502313657,
+      "order_balanced_sqrt_ab_ba": 1.0000138255532962,
+      "pooled_ratio_of_medians": 1.0000276505331651
+    },
+    {
+      "ab_ratio_of_medians": 1.0003878016865968,
+      "ba_ratio_of_medians": 1.000526200096047,
+      "order_balanced_sqrt_ab_ba": 1.0004569984981506,
+      "pooled_ratio_of_medians": 1.0004154746427618
+    }
+  ],
+  "leaf_graph": [
+    {
+      "ab_ratio_of_medians": 0.9996400952368134,
+      "ba_ratio_of_medians": 1.000000051565394,
+      "order_balanced_sqrt_ab_ba": 0.9998200572021191,
+      "pooled_ratio_of_medians": 0.9998892283376809
+    },
+    {
+      "ab_ratio_of_medians": 1.0042594322845164,
+      "ba_ratio_of_medians": 1.0113793186673368,
+      "order_balanced_sqrt_ab_ba": 1.0078130880223577,
+      "pooled_ratio_of_medians": 1.007058037825065
+    },
+    {
+      "ab_ratio_of_medians": 1.0002216144751248,
+      "ba_ratio_of_medians": 1.0001385528130298,
+      "order_balanced_sqrt_ab_ba": 1.0001800827818277,
+      "pooled_ratio_of_medians": 1.0001385451347025
+    }
+  ]
+}
+### faithfulness: c2-vs-identity (c2 over P1+stock-combine), m=16 ###
+[1/3] /usr/local/cuda/bin/nvcc -MD -MF v32_combine_identity.cuda.o.d -DTORCH_EXTENSION_NAME=infini_kernel_glm52_flashmla_sparse_decode_combine_identity_264037f2c6872c7f -DTORCH_API_INCLUDE_EXTENSION_H -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/kerutils/include -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/sm90 -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/cutlass/include -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/cutlass/tools/util/include -I/usr/local/cuda/targets/x86_64-linux/include/cccl -isystem /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -std=c++20 -DNDEBUG -D_USE_MATH_DEFINES -Wno-deprecated-declarations -U__CUDA_NO_HALF_OPERATORS__ -U__CUDA_NO_HALF_CONVERSIONS__ -U__CUDA_NO_HALF2_OPERATORS__ -U__CUDA_NO_BFLOAT16_CONVERSIONS__ --expt-relaxed-constexpr --expt-extended-lambda --use_fast_math --ptxas-options=-v,--register-usage-level=10,--warn-on-spills,--warn-on-local-memory-usage,--warn-on-double-precision-use -lineinfo --source-in-ptx -gencode arch=compute_100f,code=sm_100f --threads 2 -c /home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/glm52_hotspot/v32_combine_identity.cu -o v32_combine_identity.cuda.o 
+ptxas warning : Local memory used for function '_ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi160ELi256ELi1EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi128ELi256ELi1EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi96ELi256ELi1EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi64ELi256ELi1EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas warning : Local memory used for function '_ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi32ELi256ELi1EEEv13CombineParams', size of stack frame: 24 bytes
+ptxas info    : 183 bytes gmem
+ptxas info    : Compiling entry function '_ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi160ELi256ELi1EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi160ELi256ELi1EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 48 registers, used 0 barriers, 24 bytes cumulative stack size, 5120 bytes smem
+ptxas info    : Compile time = 21.514 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi128ELi256ELi1EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi128ELi256ELi1EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 48 registers, used 0 barriers, 24 bytes cumulative stack size, 4096 bytes smem
+ptxas info    : Compile time = 18.378 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi96ELi256ELi1EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi96ELi256ELi1EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 48 registers, used 0 barriers, 24 bytes cumulative stack size, 3072 bytes smem
+ptxas info    : Compile time = 17.925 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi64ELi256ELi1EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi64ELi256ELi1EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 48 registers, used 0 barriers, 24 bytes cumulative stack size, 2048 bytes smem
+ptxas info    : Compile time = 16.820 ms
+ptxas info    : Compiling entry function '_ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi32ELi256ELi1EEEv13CombineParams' for 'sm_100f'
+ptxas info    : Function properties for _ZN5glm527combine59infini_kernel_glm52_flashmla_sparse_decode_combine_identityIN7cutlass10bfloat16_tELi512ELi8ELi32ELi256ELi1EEEv13CombineParams
+    24 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 48 registers, used 0 barriers, 24 bytes cumulative stack size, 1024 bytes smem
+ptxas info    : Compile time = 16.233 ms
+[2/3] /usr/local/cuda/bin/nvcc -MD -MF v32_p1_consumer_scale.cuda.o.d -DTORCH_EXTENSION_NAME=infini_kernel_glm52_flashmla_sparse_decode_combine_identity_264037f2c6872c7f -DTORCH_API_INCLUDE_EXTENSION_H -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/kerutils/include -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/sm90 -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/cutlass/include -I/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/cutlass/tools/util/include -I/usr/local/cuda/targets/x86_64-linux/include/cccl -isystem /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda/include -isystem /home/qinhaiyan/miniconda3/envs/sglang/include/python3.12 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options '-fPIC' -O3 -std=c++20 -DNDEBUG -D_USE_MATH_DEFINES -Wno-deprecated-declarations -U__CUDA_NO_HALF_OPERATORS__ -U__CUDA_NO_HALF_CONVERSIONS__ -U__CUDA_NO_HALF2_OPERATORS__ -U__CUDA_NO_BFLOAT16_CONVERSIONS__ --expt-relaxed-constexpr --expt-extended-lambda --use_fast_math --ptxas-options=-v,--register-usage-level=10,--warn-on-spills,--warn-on-local-memory-usage,--warn-on-double-precision-use -lineinfo --source-in-ptx -gencode arch=compute_100f,code=sm_100f --threads 2 -c /home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/glm52_hotspot/v32_p1_consumer_scale.cu -o v32_p1_consumer_scale.cuda.o 
+/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/sm100/decode/head64/kernel.cuh(747): warning #177-D: variable "cur_block_size" was declared but never referenced
+                      int cur_block_size = IS_EXTRA_BLOCK ? params.extra_page_block_size : params.page_block_size;
+                          ^
+          detected during:
+            instantiation of "void sm100::decode::head64::infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main<Kernel,TmaParams>(SparseAttnDecodeParams, TmaParams) [with Kernel=sm100::decode::head64::KernelTemplate<ModelType::V32>, TmaParams=sm100::decode::head64::KernelTemplate<ModelType::V32>::TmaParams<cute::tuple<int, int, int, int>, cute::TiledCopy<cute::Copy_Atom<cute::Copy_Traits<cute::SM90_TMA_LOAD, cute::C<65536>, cute::AuxTmaParams<cute::tuple<cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>>, const cute::Layout<cute::tuple</* etc... */>, cute::tuple</* etc... */>> &, const cute::Swizzle<3, 4, 3> &>>, bf16>, cute::Layout<cute::tuple<cute::_1, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::_8>>>, cute::tuple<cute::C<0>, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::C</* etc... */>>>>>, cute::tuple<cute::_64, cute::_512>>, cute::tuple<int, int, int, int>, cute::TiledCopy<cute::Copy_Atom<cute::Copy_Traits<cute::SM90_TMA_STORE, cute::C<65536>, cute::AuxTmaParams<cute::tuple<cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>>, const cute::Layout<cute::tuple</* etc... */>, cute::tuple</* etc... */>> &, const cute::Swizzle<3, 4, 3> &>>, bf16>, cute::Layout<cute::tuple<cute::_1, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::_1>>>, cute::tuple<cute::C<0>, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::C</* etc... */>>>>>, cute::tuple<cute::C<64>, cute::C<64>>>>]" at line 1228
+            instantiation of "void sm100::decode::head64::KernelTemplate<MODEL_TYPE>::run(const SparseAttnDecodeParams &) [with MODEL_TYPE=ModelType::V32]" at line 1241
+            instantiation of "void sm100::decode::head64::run_flash_splitkv_mla_fp8_sparse_kernel<MODEL_TYPE>(const SparseAttnDecodeParams &) [with MODEL_TYPE=ModelType::V32]" at line 28 of /home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/glm52_hotspot/v32_p1_consumer_scale.cu
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/sm100/decode/head64/kernel.cuh(748): warning #177-D: variable "cur_k_block_stride" was declared but never referenced
+                      int64_t cur_k_block_stride = IS_EXTRA_BLOCK ? params.stride_extra_kv_block : params.stride_kv_block;
+                              ^
+          detected during:
+            instantiation of "void sm100::decode::head64::infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main<Kernel,TmaParams>(SparseAttnDecodeParams, TmaParams) [with Kernel=sm100::decode::head64::KernelTemplate<ModelType::V32>, TmaParams=sm100::decode::head64::KernelTemplate<ModelType::V32>::TmaParams<cute::tuple<int, int, int, int>, cute::TiledCopy<cute::Copy_Atom<cute::Copy_Traits<cute::SM90_TMA_LOAD, cute::C<65536>, cute::AuxTmaParams<cute::tuple<cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>>, const cute::Layout<cute::tuple</* etc... */>, cute::tuple</* etc... */>> &, const cute::Swizzle<3, 4, 3> &>>, bf16>, cute::Layout<cute::tuple<cute::_1, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::_8>>>, cute::tuple<cute::C<0>, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::C</* etc... */>>>>>, cute::tuple<cute::_64, cute::_512>>, cute::tuple<int, int, int, int>, cute::TiledCopy<cute::Copy_Atom<cute::Copy_Traits<cute::SM90_TMA_STORE, cute::C<65536>, cute::AuxTmaParams<cute::tuple<cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>>, const cute::Layout<cute::tuple</* etc... */>, cute::tuple</* etc... */>> &, const cute::Swizzle<3, 4, 3> &>>, bf16>, cute::Layout<cute::tuple<cute::_1, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::_1>>>, cute::tuple<cute::C<0>, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::C</* etc... */>>>>>, cute::tuple<cute::C<64>, cute::C<64>>>>]" at line 1228
+            instantiation of "void sm100::decode::head64::KernelTemplate<MODEL_TYPE>::run(const SparseAttnDecodeParams &) [with MODEL_TYPE=ModelType::V32]" at line 1241
+            instantiation of "void sm100::decode::head64::run_flash_splitkv_mla_fp8_sparse_kernel<MODEL_TYPE>(const SparseAttnDecodeParams &) [with MODEL_TYPE=ModelType::V32]" at line 28 of /home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/glm52_hotspot/v32_p1_consumer_scale.cu
+
+/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/sm100/decode/head64/kernel.cuh(750): warning #177-D: variable "cur_k_scales_ptr" was declared but never referenced
+                      uint8_t* cur_k_scales_ptr = IS_EXTRA_BLOCK ? extra_k_scales_ptr : k_scales_ptr;
+                               ^
+          detected during:
+            instantiation of "void sm100::decode::head64::infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main<Kernel,TmaParams>(SparseAttnDecodeParams, TmaParams) [with Kernel=sm100::decode::head64::KernelTemplate<ModelType::V32>, TmaParams=sm100::decode::head64::KernelTemplate<ModelType::V32>::TmaParams<cute::tuple<int, int, int, int>, cute::TiledCopy<cute::Copy_Atom<cute::Copy_Traits<cute::SM90_TMA_LOAD, cute::C<65536>, cute::AuxTmaParams<cute::tuple<cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>>, const cute::Layout<cute::tuple</* etc... */>, cute::tuple</* etc... */>> &, const cute::Swizzle<3, 4, 3> &>>, bf16>, cute::Layout<cute::tuple<cute::_1, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::_8>>>, cute::tuple<cute::C<0>, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::C</* etc... */>>>>>, cute::tuple<cute::_64, cute::_512>>, cute::tuple<int, int, int, int>, cute::TiledCopy<cute::Copy_Atom<cute::Copy_Traits<cute::SM90_TMA_STORE, cute::C<65536>, cute::AuxTmaParams<cute::tuple<cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>, cute::ScaledBasis</* etc... */>>, const cute::Layout<cute::tuple</* etc... */>, cute::tuple</* etc... */>> &, const cute::Swizzle<3, 4, 3> &>>, bf16>, cute::Layout<cute::tuple<cute::_1, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::_1>>>, cute::tuple<cute::C<0>, cute::tuple<cute::tuple<cute::tuple</* etc... */>, cute::C</* etc... */>>>>>, cute::tuple<cute::C<64>, cute::C<64>>>>]" at line 1228
+            instantiation of "void sm100::decode::head64::KernelTemplate<MODEL_TYPE>::run(const SparseAttnDecodeParams &) [with MODEL_TYPE=ModelType::V32]" at line 1241
+            instantiation of "void sm100::decode::head64::run_flash_splitkv_mla_fp8_sparse_kernel<MODEL_TYPE>(const SparseAttnDecodeParams &) [with MODEL_TYPE=ModelType::V32]" at line 28 of /home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/glm52_hotspot/v32_p1_consumer_scale.cu
+
+ptxas info    : 12 bytes gmem
+ptxas info    : Compiling entry function '_ZN5sm1006decode6head6465infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_mainINS1_14KernelTemplateIL9ModelType0EEENS5_9TmaParamsIN4cute5tupleIJiiiiEEENS7_9TiledCopyINS7_9Copy_AtomIJNS7_11Copy_TraitsINS7_13SM90_TMA_LOADEJNS7_1CILi65536EEENS7_12AuxTmaParamsINS8_IJNS7_11ScaledBasisINSE_ILi1EEEJLi1EEEENSH_ISI_JLi0EEEENSH_ISI_JLi2EEEENSH_ISI_JLi3EEEEEEERKNS7_6LayoutINS8_IJNSE_ILi64EEESP_SI_SI_EEESN_EERKNS7_7SwizzleILi3ELi4ELi3EEEEEEEEN7cutlass10bfloat16_tEEEENSO_INS8_IJSI_NS8_IJNS8_IJNS8_IJSP_SP_EEENSE_ILi8EEEEEEEEEEEENS8_IJNSE_ILi0EEENS8_IJNS8_IJNS8_IJSP_SI_EEENSE_ILi4096EEEEEEEEEEEEEENS8_IJSP_NSE_ILi512EEEEEEEES9_NSA_INSB_IJNSC_INS7_14SM90_TMA_STOREEJSF_SY_EEES11_EEENSO_INS8_IJSI_NS8_IJNS8_IJS13_SI_EEEEEEEEENS8_IJS18_NS8_IJNS8_IJS19_S18_EEEEEEEEEEES13_EEEEEEv22SparseAttnDecodeParamsT0_' for 'sm_100f'
+ptxas info    : Function properties for _ZN5sm1006decode6head6465infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_mainINS1_14KernelTemplateIL9ModelType0EEENS5_9TmaParamsIN4cute5tupleIJiiiiEEENS7_9TiledCopyINS7_9Copy_AtomIJNS7_11Copy_TraitsINS7_13SM90_TMA_LOADEJNS7_1CILi65536EEENS7_12AuxTmaParamsINS8_IJNS7_11ScaledBasisINSE_ILi1EEEJLi1EEEENSH_ISI_JLi0EEEENSH_ISI_JLi2EEEENSH_ISI_JLi3EEEEEEERKNS7_6LayoutINS8_IJNSE_ILi64EEESP_SI_SI_EEESN_EERKNS7_7SwizzleILi3ELi4ELi3EEEEEEEEN7cutlass10bfloat16_tEEEENSO_INS8_IJSI_NS8_IJNS8_IJNS8_IJSP_SP_EEENSE_ILi8EEEEEEEEEEEENS8_IJNSE_ILi0EEENS8_IJNS8_IJNS8_IJSP_SI_EEENSE_ILi4096EEEEEEEEEEEEEENS8_IJSP_NSE_ILi512EEEEEEEES9_NSA_INSB_IJNSC_INS7_14SM90_TMA_STOREEJSF_SY_EEES11_EEENSO_INS8_IJSI_NS8_IJNS8_IJS13_SI_EEEEEEEEENS8_IJS18_NS8_IJNS8_IJS19_S18_EEEEEEEEEEES13_EEEEEEv22SparseAttnDecodeParamsT0_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 168 registers, used 16 barriers
+ptxas info    : Compile time = 467.055 ms
+[3/3] c++ api_combine.o v32_p1_consumer_scale.cuda.o v32_combine_identity.cuda.o -shared -L/home/qinhaiyan/miniconda3/envs/sglang/lib/python3.12/site-packages/torch/lib -lc10 -lc10_cuda -ltorch_cpu -ltorch_cuda -ltorch -ltorch_python -L/usr/local/cuda/lib64 -lcudart -o infini_kernel_glm52_flashmla_sparse_decode_combine_identity_264037f2c6872c7f.so
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+ninja: no work to do.
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+[glm52_opt] hit-file write failed: [Errno 13] Permission denied: '/home/ubuntu'
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m16 (first)
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m16 (first)
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+{
+  "containing_graph": [
+    {
+      "ab_ratio_of_medians": 1.1971726352439367,
+      "ba_ratio_of_medians": 1.2012001273147213,
+      "order_balanced_sqrt_ab_ba": 1.1991846904762906,
+      "pooled_ratio_of_medians": 1.1987722471390516
+    },
+    {
+      "ab_ratio_of_medians": 1.1818053585608397,
+      "ba_ratio_of_medians": 1.1856164857174858,
+      "order_balanced_sqrt_ab_ba": 1.1837093883293297,
+      "pooled_ratio_of_medians": 1.1831860125656521
+    },
+    {
+      "ab_ratio_of_medians": 1.213771641471437,
+      "ba_ratio_of_medians": 1.2175922370639503,
+      "order_balanced_sqrt_ab_ba": 1.2156804383652762,
+      "pooled_ratio_of_medians": 1.2155707484820013
+    }
+  ],
+  "leaf_graph": [
+    {
+      "ab_ratio_of_medians": 1.1838763617751278,
+      "ba_ratio_of_medians": 1.185390467602575,
+      "order_balanced_sqrt_ab_ba": 1.184633172787363,
+      "pooled_ratio_of_medians": 1.1848113799816489
+    },
+    {
+      "ab_ratio_of_medians": 1.2079081753842926,
+      "ba_ratio_of_medians": 1.2104465132326372,
+      "order_balanced_sqrt_ab_ba": 1.2091766782398319,
+      "pooled_ratio_of_medians": 1.2092507329896163
+    },
+    {
+      "ab_ratio_of_medians": 1.1827665509233731,
+      "ba_ratio_of_medians": 1.1862385224925414,
+      "order_balanced_sqrt_ab_ba": 1.1845012645923774,
+      "pooled_ratio_of_medians": 1.1842486033774624
+    }
+  ]
+}
+### faithfulness: c2-vs-identity (c2 over P1+stock-combine), m=32 ###
+ninja: no work to do.
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+ninja: no work to do.
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+[glm52_opt] hit-file write failed: [Errno 13] Permission denied: '/home/ubuntu'
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m32 (first)
+glm52_opt HIT hotspot_plugin/flashmla_sparse_decode:dsa_decode_attn:decode:m32 (first)
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+{
+  "containing_graph": [
+    {
+      "ab_ratio_of_medians": 1.0696355332747731,
+      "ba_ratio_of_medians": 1.071865793391486,
+      "order_balanced_sqrt_ab_ba": 1.0707500826585492,
+      "pooled_ratio_of_medians": 1.0708154736600888
+    },
+    {
+      "ab_ratio_of_medians": 1.0681661027854241,
+      "ba_ratio_of_medians": 1.0710409329149704,
+      "order_balanced_sqrt_ab_ba": 1.0696025519955759,
+      "pooled_ratio_of_medians": 1.0701060018353739
+    },
+    {
+      "ab_ratio_of_medians": 1.0703250382245018,
+      "ba_ratio_of_medians": 1.0718976516880774,
+      "order_balanced_sqrt_ab_ba": 1.0711110563409356,
+      "pooled_ratio_of_medians": 1.0710981506392605
+    }
+  ],
+  "leaf_graph": [
+    {
+      "ab_ratio_of_medians": 1.0678218398493822,
+      "ba_ratio_of_medians": 1.0712230384165682,
+      "order_balanced_sqrt_ab_ba": 1.0695210871090972,
+      "pooled_ratio_of_medians": 1.0697533741512075
+    },
+    {
+      "ab_ratio_of_medians": 1.0665287853910281,
+      "ba_ratio_of_medians": 1.0716638649049897,
+      "order_balanced_sqrt_ab_ba": 1.0690932420441976,
+      "pooled_ratio_of_medians": 1.0698883308871912
+    },
+    {
+      "ab_ratio_of_medians": 1.0681051061517062,
+      "ba_ratio_of_medians": 1.0708846979072204,
+      "order_balanced_sqrt_ab_ba": 1.069493999017493,
+      "pooled_ratio_of_medians": 1.0694694309624506
+    }
+  ]
+}
+### r4 gate lease complete ###

@@ -49,6 +49,11 @@ _VARIANT_SOURCES = {
     # Bucket-specialized stage depth: 8 at M16, 4 plus a two-CTA-per-SM launch
     # bound at M32, where 256 CTAs make register pressure cost a whole wave.
     "combine_c2_bucket_stages": "v32_combine_c2_bucket_stages.cu",
+    # r4 hypothesis 2: head_dim split across 2 warps/head on the C2 bucket-stage
+    # policy, doubling resident warps to hide the L2 latency NCU shows the c2
+    # combine cannot hide at 12.5%/25% occupancy. New source in its own header;
+    # the frozen combine.cuh is untouched.
+    "combine_c3_head_split": "v32_combine_c3_head_split.cu",
 }
 if _VARIANT not in _VARIANT_SOURCES:
     raise RuntimeError(
@@ -72,6 +77,12 @@ _HASH_INPUTS = _BUILD_INPUTS + (
     _SOURCE / "csrc/kerutils/include/kerutils/device/sm100/intrinsics.cuh",
     _SOURCE / "csrc/params.h",
 )
+if _VARIANT == "combine_c3_head_split":
+    # c3's kernel lives in its own header; hash it so the build id captures it.
+    # Appended only for c3 so the frozen identity/c1/c2 build ids are unchanged.
+    _HASH_INPUTS = _HASH_INPUTS + (
+        _SOURCE / "csrc/glm52_hotspot/combine_head_split.cuh",
+    )
 _PREBUILT_DIR = (
     Path(__file__).resolve().parents[1]
     / "prebuilt"

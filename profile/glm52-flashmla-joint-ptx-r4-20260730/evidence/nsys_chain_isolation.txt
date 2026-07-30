@@ -1,0 +1,9 @@
+variant            M  main_ns combine_ns cta_thr regs grid
+c2_bucket         16    16256       8128     256  186 [16, 1, 8]
+c3_head_split     16    16225       7841     512  116 [16, 1, 8]
+c2_bucket         32    23552       7968     256  112 [32, 1, 8]
+c3_head_split     32    23040       7712     512   64 [32, 1, 8]
+
+# graph-lane combine duration (isolation): c2 vs c3
+M16: c2 combine 8128 ns, c3 combine 7841 ns, ratio c2/c3 = 1.037
+M32: c2 combine 7968 ns, c3 combine 7712 ns, ratio c2/c3 = 1.033

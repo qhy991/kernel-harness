@@ -1,0 +1,27 @@
+allocated physical GPU 0 (GPU-30b619de-87f2-1862-0d07-a595da8fe417) as logical GPU 0 after 3 idle samples
+{
+  "free_gib": 10.65,
+  "gpu_model": "NVIDIA B200",
+  "leased": 0,
+  "physical_gpus": 4,
+  "sm_count": 148,
+  "threshold_satisfied": true,
+  "torch": "2.11.0+cu130"
+}
+### c3 correctness matrix vs installed stock, m=16 ###
+ninja: no work to do.
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+{"all_cases_passed": true, "case_count": 17, "m": 16}
+### c3 correctness matrix vs installed stock, m=32 ###
+ninja: no work to do.
+GLM-5.2 hotspot provider ready: module=sglang_glm52_hotspot_provider_d1f99f270cebd44a gpu=0 ops=['dsa_decode_attn']
+{"all_cases_passed": true, "case_count": 17, "m": 32}
+### combine_c2_bucket_stages m=16 nsys device chain ###
+{"candidate_combine_prefix_correct": true, "candidate_combine_symbol": "infini_kernel_glm52_flashmla_sparse_decode_combine_c2_bucket_stages", "candidate_main_prefix_correct": true, "candidate_main_symbol": "infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main", "graph_replays_per_lane": 5, "one_main_then_one_combine_per_replay": true, "stock_arm_uses_upstream_combine_symbol": true, "stock_main_is_control_only": true, "unexpected_device_kernels_in_ranges": 0}
+### combine_c2_bucket_stages m=32 nsys device chain ###
+{"candidate_combine_prefix_correct": true, "candidate_combine_symbol": "infini_kernel_glm52_flashmla_sparse_decode_combine_c2_bucket_stages", "candidate_main_prefix_correct": true, "candidate_main_symbol": "infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main", "graph_replays_per_lane": 5, "one_main_then_one_combine_per_replay": true, "stock_arm_uses_upstream_combine_symbol": true, "stock_main_is_control_only": true, "unexpected_device_kernels_in_ranges": 0}
+### combine_c3_head_split m=16 nsys device chain ###
+{"candidate_combine_prefix_correct": true, "candidate_combine_symbol": "infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_split", "candidate_main_prefix_correct": true, "candidate_main_symbol": "infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main", "graph_replays_per_lane": 5, "one_main_then_one_combine_per_replay": true, "stock_arm_uses_upstream_combine_symbol": true, "stock_main_is_control_only": true, "unexpected_device_kernels_in_ranges": 0}
+### combine_c3_head_split m=32 nsys device chain ###
+{"candidate_combine_prefix_correct": true, "candidate_combine_symbol": "infini_kernel_glm52_flashmla_sparse_decode_combine_c3_head_split", "candidate_main_prefix_correct": true, "candidate_main_symbol": "infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main", "graph_replays_per_lane": 5, "one_main_then_one_combine_per_replay": true, "stock_arm_uses_upstream_combine_symbol": true, "stock_main_is_control_only": true, "unexpected_device_kernels_in_ranges": 0}
+### r4 characterization lease complete ###
