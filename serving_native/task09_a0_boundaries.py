@@ -315,10 +315,22 @@ def main() -> int:
     torch.cuda.synchronize()
     after_down = _kernel_dirs(cache)
     down_delta = after_down - before_down
-    if len(down_delta) != 1:
+    if len(down_delta) > 1:
         raise RuntimeError(
             f"Task09 A0 down emitted {len(down_delta)} JIT kernels"
         )
+    if down_delta:
+        down_directory = next(iter(down_delta))
+        down_reused_gate_up_cubin = False
+    else:
+        # Dynamic dimensions are runtime launch arguments.  DeepGEMM may
+        # therefore reuse one compatible tile/stage cubin across the gate-up
+        # and down shapes.  Bind that reuse explicitly instead of inventing a
+        # second material binary.
+        down_directory = next(iter(gate_up_delta))
+        if down_directory not in after_down:
+            raise RuntimeError("Task09 A0 lost the bound dynamic JIT cubin")
+        down_reused_gate_up_cubin = True
 
     # Freeze the exact packed activation produced by the stock prefix for the
     # leaf lane.  Apply/region lanes re-run the production quantizer.
@@ -514,7 +526,10 @@ def main() -> int:
         "immutability": {"passed": all(immutable.values()), "tensors": immutable},
         "jit": {
             "gate_up": _kernel_record(next(iter(gate_up_delta))),
-            "down": _kernel_record(next(iter(down_delta))),
+            "down": {
+                **_kernel_record(down_directory),
+                "reused_gate_up_cubin": down_reused_gate_up_cubin,
+            },
             "all_directories": [
                 _kernel_record(path)
                 for path in sorted(after_down, key=lambda item: item.name)
