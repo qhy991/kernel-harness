@@ -175,7 +175,7 @@ def main() -> int:
     manifest = json.loads(args.manifest.read_text())
     modules = {}
     for arm in ("stock", "candidate"):
-        record = manifest["builds"][arm]
+        record = manifest["variants"][arm]
         modules[arm] = _load_package(
             Path(record["package"]), f"w13_screen_{arm}_{os.getpid()}"
         )
