@@ -135,6 +135,7 @@ class Task09ContractTests(unittest.TestCase):
             "EIATTR_TCGEN05_2CTA_USED",
             "TMEM_CTA2|ENTRY_FRAGMENT_TMEM_CTA2",
             "clusterlaunchcontrol",
+            "UGETNEXTWORKID",
             "STACK:0",
             "LOCAL:0",
             "sass_local_load_or_store",

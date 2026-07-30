@@ -155,10 +155,15 @@ def _audit_binary(
             sass, r"\bUTMA[A-Z0-9_.]*"
         ),
         "sass_mbarrier_markers": _count(
-            sass, r"\bUMBAR[A-Z0-9_.]*|\bMBARRIER"
+            sass,
+            r"\bUCGABAR_(?:ARV|WAIT)\b|"
+            r"\bUTCBAR(?:\.[A-Z0-9_]+)+\b|"
+            r"\bBAR\.(?:SYNC|ARV)",
         ),
         "sass_clc_markers": _count(
-            sass, r"\bUCL[A-Z0-9_.]*|\bCLC"
+            sass,
+            r"\bUGETNEXTWORKID(?:\.BROADCAST)?\b|"
+            r"\bUVIRTCOUNT\.DEALLOC\.SMPOOL\b",
         ),
         "elf_clc_attribute": _count(
             elf, r"EIATTR_CLUSTER_LAUNCH_CONTROL_USED"
@@ -403,6 +408,8 @@ def main() -> int:
         and b1_counts["ptx_tma_markers"] > 0
         and b1_counts["ptx_mbarrier_markers"] > 0
         and b1_counts["ptx_clc_markers"] > 0
+        and b1_counts["sass_mbarrier_markers"] > 0
+        and b1_counts["sass_clc_markers"] > 0
         and b1_counts["elf_clc_attribute"] > 0
         and b1_counts["resource_stack_zero"] >= 2
         and b1_counts["resource_local_zero"] >= 2
