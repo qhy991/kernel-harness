@@ -262,6 +262,36 @@ def _compare_key(layout: Layout, num_blocks: int, num_waves: int, last_wave_util
     )
 
 
+class NumSmsNotAllowed(ValueError):
+    """``num_sms`` violates DeepGEMM's ``GemmDesc::check_validity`` contract."""
+
+
+def validate_num_sms(num_sms: int, device_sm_count: int = 148) -> None:
+    """Reject a ``num_sms`` DeepGEMM would refuse at the descriptor level.
+
+    Discovered on device, not from the layout heuristic: ``GemmDesc``
+    unconditionally asserts ``num_sms % 2 == 0``
+    (``csrc/jit_kernels/heuristics/config.hpp:51``) *before* any layout is
+    enumerated, and ``DeviceRuntime::set_num_sms`` asserts
+    ``0 <= num_sms <= multiProcessorCount`` (``csrc/jit/device_runtime.hpp:104``).
+
+    This matters for more than input hygiene: because every legal ``num_sms`` is
+    even, the ``num_sms % (cluster_m * cluster_n) != 0`` rejection in the layout
+    heuristic can *never* be used to disqualify a 2-CTA cluster.  See
+    ``reachable_layouts`` for what that leaves.
+    """
+    if num_sms % 2 != 0:
+        raise NumSmsNotAllowed(
+            f"num_sms={num_sms} is odd; DeepGEMM GemmDesc::check_validity asserts "
+            "num_sms % 2 == 0"
+        )
+    if not 0 < num_sms <= device_sm_count:
+        raise NumSmsNotAllowed(
+            f"num_sms={num_sms} outside (0, {device_sm_count}]; "
+            "DeviceRuntime::set_num_sms asserts num_sms <= multiProcessorCount"
+        )
+
+
 def select_layout(*, m: int, n: int, k: int, num_sms: int,
                   a_elem: int = 1, b_elem: int = 1, cd_elem: int = 2,
                   major_a: str = "K", major_b: str = "K",
@@ -307,8 +337,60 @@ O_PROJ_K = 16384
 O_PROJ_WEIGHT_BYTES = O_PROJ_N * O_PROJ_K  # fp8 e4m3, 1 byte/elem
 
 
-def o_proj_layout(m: int, num_sms: int) -> Selected:
+def o_proj_layout(m: int, num_sms: int, *, enforce_validity: bool = False) -> Selected:
+    """Layout for the decode o_proj shape.
+
+    ``enforce_validity=True`` additionally applies DeepGEMM's descriptor-level
+    ``num_sms`` contract, i.e. answers "what would the device actually run",
+    rather than "what would the layout comparator prefer".
+    """
+    if enforce_validity:
+        validate_num_sms(num_sms)
     return select_layout(m=m, n=O_PROJ_N, k=O_PROJ_K, num_sms=num_sms)
+
+
+def reachable_layouts(m: int, device_sm_count: int = 148) -> dict[int, Selected]:
+    """Every layout reachable for decode o_proj via ``deep_gemm.set_num_sms``.
+
+    Enumerates only the *legal* (even, in-range) values, so this is the true
+    search space of the "schedule" lever available without changing DeepGEMM.
+    """
+    out: dict[int, Selected] = {}
+    for num_sms in range(2, device_sm_count + 1, 2):
+        out[num_sms] = o_proj_layout(m, num_sms, enforce_validity=True)
+    return out
+
+
+def distinct_reachable_layouts(m: int, device_sm_count: int = 148) -> dict:
+    """Reachable layouts collapsed to distinct (bm, bn, stages, cluster, swap_ab).
+
+    Maps each distinct layout to the sorted list of ``num_sms`` values that
+    select it, and the resulting tile count and weight-sweep count.
+    """
+    grouped: dict[tuple, dict] = {}
+    for num_sms, sel in reachable_layouts(m, device_sm_count).items():
+        key = (
+            sel.layout.block_m,
+            sel.layout.block_n,
+            sel.num_stages,
+            sel.layout.cluster_size,
+            sel.layout.swap_ab,
+        )
+        entry = grouped.setdefault(
+            key,
+            {
+                "block_m": key[0],
+                "block_n": key[1],
+                "num_stages": key[2],
+                "cluster_size": key[3],
+                "swap_ab": key[4],
+                "tiles": sel.num_blocks,
+                "weight_sweeps": weight_sweeps(sel, m),
+                "num_sms_values": [],
+            },
+        )
+        entry["num_sms_values"].append(num_sms)
+    return grouped
 
 
 def weight_sweeps(sel: Selected, m: int) -> int:

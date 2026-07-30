@@ -6,22 +6,27 @@ is the right one, so the **denominator here is the frozen round-1 candidate**
 (``nk148``), not stock.  Stock is timed too, but only as a reported reference --
 it is never a candidate and never the acceptance floor.
 
-Arms (all four run in one process on one leased B200)
-----------------------------------------------------
+Arms (all run in one process on one leased B200)
+-----------------------------------------------
 ``stock``    production ``w8a8_block_fp8_matmul_deepgemm`` (glm52_opt off)
 ``nk148``    round-1 candidate: ``compiled_dims="nk"``, DeepGEMM's own num_sms
-``nk147``    round-2 identity A: same fixed N/K, ``num_sms=147``
-``mnk147``   round-2 identity B: identity A plus ``compiled_dims="mnk"``
+``bn64``     round-2 identity: same fixed N/K on the cluster-free 96-tile layout
 
-Why num_sms=147.  DeepGEMM's SM100 heuristic ranks "doing multicast is better"
-above tile count, and a 2-CTA cluster is legal only when ``num_sms`` is even.  At
-148 the decode GEMM compiles to BLOCK_M=16/BLOCK_N=128 -- 48 tiles on a 148-SM
-B200, and at M=32 a second BLOCK_M row that streams the whole 100.7 MB weight
-matrix a second time.  The FP8 kernel hard-codes ``num_tma_multicast=1``, so that
-cluster shares no weight bytes at all; it only enables the 2-SM UMMA.  An odd
-``num_sms`` disqualifies every clustered candidate and the heuristic falls to
-BLOCK_M=32/BLOCK_N=64 with 16 stages: 96 tiles at both M buckets, each loading a
-distinct weight slice exactly once.
+Why bn64.  DeepGEMM's SM100 comparator ranks "doing multicast is better" above
+tile count, so at the stock 148 SMs this shape compiles to
+BLOCK_M=16/BLOCK_N=128 -- ceil(6144/128) = 48 tiles on a 148-SM B200, and at
+M=32 a second BLOCK_M row that streams the whole 100.7 MB weight matrix again.
+That 2-CTA cluster shares no weight bytes at all: the FP8 1D1D kernel hard-codes
+``num_tma_multicast=1``, so it only enables the 2-SM UMMA.
+
+The device layout screen (``o_proj_r2_layout_screen.py``) measured this shape at
+a flat ~81 GB/s per occupied tile across 28..48 tiles at constant traffic, i.e.
+it is per-SM-bandwidth-limited and tile count sets throughput.  No legal
+``num_sms`` raises M=16 above 48 tiles (DeepGEMM asserts ``num_sms % 2 == 0``,
+so a cluster can never be disqualified by parity), so ``bn64`` reaches
+BLOCK_M=32/BLOCK_N=64 -- 96 single-wave tiles at both M buckets, one weight
+sweep each -- through a narrow per-call descriptor bit in the task's DeepGEMM
+build, loaded as an overlay so the installed package is untouched.
 
 Lanes
 -----
@@ -76,11 +81,17 @@ SCHED_ENV = "SGLANG_GLM52_O_PROJ_DECODE_SCHED"
 
 STOCK = "stock"
 BASELINE = "nk148"  # frozen round-1 candidate == the acceptance denominator
-CANDIDATES = ("nk147", "mnk147")  # the <=2 round-2 identities
+CANDIDATES = ("bn64",)  # the round-2 identity (plan allows <=2)
 ARMS = (STOCK, BASELINE) + CANDIDATES
 
 # num_sms each arm hands DeepGEMM (None = DeepGEMM's multiProcessorCount).
-ARM_NUM_SMS: dict[str, int | None] = {STOCK: None, BASELINE: None, "nk147": 147, "mnk147": 147}
+ARM_NUM_SMS: dict[str, int | None] = {STOCK: None, BASELINE: None, "bn64": None}
+# Arms whose layout the stock SM100 comparator does NOT produce: their expected
+# layout comes from the scoped descriptor bit, not from num_sms.
+ARM_FORCED_LAYOUT: dict[str, tuple[int, int, int, int, bool]] = {
+    # arm -> (block_m, block_n, num_stages, cluster_size, swap_ab)
+    "bn64": (32, 64, 16, 1, False),
+}
 
 # Plan floor: every estimator, every series, on the required graph lanes.
 GRAPH_WIN_FLOOR = 1.03
@@ -336,10 +347,26 @@ def _run_m(torch, device, m: int, args) -> dict[str, Any]:
         try:
             decoded = decode_sm100_gemm_symbol(ids[0]["kernel"])
             entry["decoded"] = decoded
-            predicted_sms = ARM_NUM_SMS[arm] or decoded.get("num_sms")
-            predicted = o_proj_layout(m, int(predicted_sms))
-            entry["predicted"] = predicted.describe()
-            entry["mismatches"] = layout_matches_symbol(predicted, decoded)
+            if arm in ARM_FORCED_LAYOUT:
+                bm, bn, stages, cluster, swap_ab = ARM_FORCED_LAYOUT[arm]
+                entry["predicted"] = (
+                    f"bm={bm} bn={bn} stages={stages} cluster={cluster} "
+                    f"swap_ab={int(swap_ab)} (forced by descriptor bit)"
+                )
+                want = {
+                    "block_m": bm, "block_n": bn, "num_stages": stages,
+                    "cluster_size": cluster, "swap_ab": swap_ab,
+                }
+                entry["mismatches"] = [
+                    f"{f}: expected {v!r} != device {decoded.get(f)!r}"
+                    for f, v in want.items()
+                    if decoded.get(f) != v
+                ]
+            else:
+                predicted_sms = ARM_NUM_SMS[arm] or decoded.get("num_sms")
+                predicted = o_proj_layout(m, int(predicted_sms))
+                entry["predicted"] = predicted.describe()
+                entry["mismatches"] = layout_matches_symbol(predicted, decoded)
             entry["weight_sweeps"] = -(-m // decoded["block_m"])
             entry["active_tiles"] = (-(-m // decoded["block_m"])) * (
                 -(-N // decoded["block_n"])
@@ -420,31 +447,35 @@ def _run_m(torch, device, m: int, args) -> dict[str, Any]:
         ev["G_graph_region_series"][key] = pair_series(region_caps, ref, cand)
 
     # Absolute medians (roofline context; device-specific, ratios are the gate).
-    any_leaf = ev["F_graph_leaf_series"][f"{CANDIDATES[0]}_vs_{BASELINE}"]
     ev["absolute_us"] = {
         "leaf": {
-            BASELINE: _median_us(any_leaf, "reference"),
-            CANDIDATES[0]: _median_us(any_leaf, "candidate"),
             STOCK: _median_us(
                 ev["F_graph_leaf_series"][f"{BASELINE}_vs_{STOCK}"], "reference"
             ),
-            CANDIDATES[1]: _median_us(
-                ev["F_graph_leaf_series"][f"{CANDIDATES[1]}_vs_{BASELINE}"], "candidate"
+            BASELINE: _median_us(
+                ev["F_graph_leaf_series"][f"{CANDIDATES[0]}_vs_{BASELINE}"], "reference"
             ),
+            **{
+                c: _median_us(
+                    ev["F_graph_leaf_series"][f"{c}_vs_{BASELINE}"], "candidate"
+                )
+                for c in CANDIDATES
+            },
         },
         "region": {
-            BASELINE: _median_us(
-                ev["G_graph_region_series"][f"{CANDIDATES[0]}_vs_{BASELINE}"], "reference"
-            ),
-            CANDIDATES[0]: _median_us(
-                ev["G_graph_region_series"][f"{CANDIDATES[0]}_vs_{BASELINE}"], "candidate"
-            ),
             STOCK: _median_us(
                 ev["G_graph_region_series"][f"{BASELINE}_vs_{STOCK}"], "reference"
             ),
-            CANDIDATES[1]: _median_us(
-                ev["G_graph_region_series"][f"{CANDIDATES[1]}_vs_{BASELINE}"], "candidate"
+            BASELINE: _median_us(
+                ev["G_graph_region_series"][f"{CANDIDATES[0]}_vs_{BASELINE}"],
+                "reference",
             ),
+            **{
+                c: _median_us(
+                    ev["G_graph_region_series"][f"{c}_vs_{BASELINE}"], "candidate"
+                )
+                for c in CANDIDATES
+            },
         },
     }
 

@@ -60,17 +60,19 @@ def _fake_symbol(*, block_m: int, block_n: int, stages: int, cluster: int,
 
 def _arm_symbol(m: int, arm: str) -> str:
     num_sms = c.ARM_NUM_SMS[arm] or 148
-    sel = o_proj_layout(m, num_sms)
+    if arm in c.ARM_FORCED_LAYOUT:
+        bm, bn, stages, cluster, swap_ab = c.ARM_FORCED_LAYOUT[arm]
+    else:
+        sel = o_proj_layout(m, num_sms)
+        bm, bn = sel.layout.block_m, sel.layout.block_n
+        stages, cluster, swap_ab = (
+            sel.num_stages, sel.layout.cluster_size, sel.layout.swap_ab,
+        )
     return _fake_symbol(
-        block_m=sel.layout.block_m,
-        block_n=sel.layout.block_n,
-        stages=sel.num_stages,
-        cluster=sel.layout.cluster_size,
-        swap_ab=sel.layout.swap_ab,
+        block_m=bm, block_n=bn, stages=stages, cluster=cluster, swap_ab=swap_ab,
         num_sms=num_sms,
         shape_n=0 if arm == c.STOCK else c.N,
         shape_k=0 if arm == c.STOCK else c.K,
-        shape_m=c.N * 0 + (m if arm == "mnk147" else 0),
     )
 
 
@@ -113,11 +115,9 @@ def _evidence(*, leaf_ratio: float = 1.40, region_ratio: float = 1.30) -> dict:
             "absolute_us": {"leaf": {}, "region": {}},
         }
         for a in c.ARMS:
-            num_sms = c.ARM_NUM_SMS[a] or 148
-            sel = o_proj_layout(m, num_sms)
             ev["L_layout"][a] = {
                 "num_sms_override": c.ARM_NUM_SMS[a],
-                "predicted": sel.describe(),
+                "predicted": "modelled",
                 "mismatches": [],
             }
         for ref, cand in c.ALL_PAIRS:
@@ -139,7 +139,7 @@ def _evidence(*, leaf_ratio: float = 1.40, region_ratio: float = 1.30) -> dict:
 # --- happy path -------------------------------------------------------------
 
 
-def test_clean_evidence_passes_and_accepts_both_identities() -> None:
+def test_clean_evidence_passes_and_accepts_the_identity() -> None:
     ev = _evidence()
     assert c.audit(ev) == []
     table = c.gate_table(ev)
@@ -180,13 +180,13 @@ def test_identity_equal_to_round1_candidate_fails(arm: str) -> None:
 
 def test_multiple_kernel_nodes_fail() -> None:
     ev = _evidence()
-    ev["by_m"]["16"]["C_leaf_graph"]["nk147"]["kernel_node_count"] = 2
+    ev["by_m"]["16"]["C_leaf_graph"][c.CANDIDATES[0]]["kernel_node_count"] = 2
     assert any("not one clean GEMM node" in f for f in c.audit(ev))
 
 
 def test_forbidden_nodes_fail() -> None:
     ev = _evidence()
-    ev["by_m"]["16"]["C_leaf_graph"]["nk147"]["forbidden_nodes"] = ["MEMCPY"]
+    ev["by_m"]["16"]["C_leaf_graph"][c.CANDIDATES[0]]["forbidden_nodes"] = ["MEMCPY"]
     assert any("not one clean GEMM node" in f for f in c.audit(ev))
 
 
@@ -195,19 +195,19 @@ def test_forbidden_nodes_fail() -> None:
 
 def test_device_layout_disagreeing_with_model_fails() -> None:
     ev = _evidence()
-    ev["by_m"]["16"]["L_layout"]["nk147"]["mismatches"] = ["block_n: predicted 64 != device 128"]
+    ev["by_m"]["16"]["L_layout"][c.CANDIDATES[0]]["mismatches"] = ["block_n: expected 64 != device 128"]
     failures = c.audit(ev)
     assert any("device layout != CPU model prediction" in f for f in failures)
 
 
 def test_layout_decode_error_is_a_failure_not_a_pass() -> None:
     ev = _evidence()
-    ev["by_m"]["32"]["L_layout"]["mnk147"] = {
-        "num_sms_override": 147,
+    ev["by_m"]["32"]["L_layout"][c.CANDIDATES[0]] = {
+        "num_sms_override": None,
         "error": "ValueError: not an SM100 fp8 1d1d GEMM symbol",
         "mismatches": ["ValueError: not an SM100 fp8 1d1d GEMM symbol"],
     }
-    assert any("L[mnk147]" in f for f in c.audit(ev))
+    assert any(f"L[{c.CANDIDATES[0]}]" in f for f in c.audit(ev))
 
 
 # --- correctness ------------------------------------------------------------
@@ -216,12 +216,12 @@ def test_layout_decode_error_is_a_failure_not_a_pass() -> None:
 @pytest.mark.parametrize(
     "table_key,arm",
     [
-        ("E_eager_max_abs_err_vs_stock", "nk147"),
-        ("E_eager_max_abs_err_vs_baseline", "nk147"),
-        ("E_graph_max_abs_err_vs_stock", "mnk147"),
-        ("E_graph_max_abs_err_vs_baseline", "mnk147"),
-        ("G_region_max_abs_err_vs_stock", "nk147"),
-        ("G_region_max_abs_err_vs_baseline", "nk147"),
+        ("E_eager_max_abs_err_vs_stock", c.CANDIDATES[0]),
+        ("E_eager_max_abs_err_vs_baseline", c.CANDIDATES[0]),
+        ("E_graph_max_abs_err_vs_stock", c.CANDIDATES[0]),
+        ("E_graph_max_abs_err_vs_baseline", c.CANDIDATES[0]),
+        ("G_region_max_abs_err_vs_stock", c.CANDIDATES[0]),
+        ("G_region_max_abs_err_vs_baseline", c.CANDIDATES[0]),
     ],
 )
 def test_any_numeric_difference_fails(table_key: str, arm: str) -> None:
@@ -236,7 +236,7 @@ def test_any_numeric_difference_fails(table_key: str, arm: str) -> None:
 
 def test_eager_not_declining_fails() -> None:
     ev = _evidence()
-    ev["by_m"]["16"]["A_eager_graph_only_declines"]["nk147"] = {
+    ev["by_m"]["16"]["A_eager_graph_only_declines"][c.CANDIDATES[0]] = {
         "returned_none": False,
         "hit_delta": 1,
     }
@@ -245,7 +245,7 @@ def test_eager_not_declining_fails() -> None:
 
 def test_diagnostic_eager_not_selecting_fails() -> None:
     ev = _evidence()
-    ev["by_m"]["32"]["B_eager_diagnostic_selects"]["mnk147"] = {
+    ev["by_m"]["32"]["B_eager_diagnostic_selects"][c.CANDIDATES[0]] = {
         "returned_tensor": True,
         "hit_delta": 0,
     }
@@ -283,12 +283,16 @@ def test_non_ue8m0_abi_fails() -> None:
 def test_one_subfloor_estimator_denies_the_gate(m_key: str, lane: str, field: str) -> None:
     """A single estimator, series, lane and M below 1.03 must deny acceptance."""
     ev = _evidence()
-    key = f"nk147_vs_{c.BASELINE}"
+    key = f"{c.CANDIDATES[0]}_vs_{c.BASELINE}"
     ev["by_m"][m_key][lane][key][1]["performance_estimates"][field] = 1.0299
     table = c.gate_table(ev)
-    assert not table["nk147"]["clears_floor"]
-    # The other identity is judged independently.
-    assert table["mnk147"]["clears_floor"]
+    assert not table[c.CANDIDATES[0]]["clears_floor"]
+    # ...and the worst estimator is what gets reported, not an average.
+    worst = min(
+        table[c.CANDIDATES[0]]["worst_graph_leaf"],
+        table[c.CANDIDATES[0]]["worst_graph_region"],
+    )
+    assert worst == pytest.approx(1.0299)
 
 
 def test_exactly_at_the_floor_clears() -> None:
@@ -298,11 +302,11 @@ def test_exactly_at_the_floor_clears() -> None:
 
 def test_non_finite_estimator_denies_the_gate() -> None:
     ev = _evidence()
-    key = f"nk147_vs_{c.BASELINE}"
+    key = f"{c.CANDIDATES[0]}_vs_{c.BASELINE}"
     ev["by_m"]["16"]["F_graph_leaf_series"][key][0]["performance_estimates"][
         "pooled_speedup"
     ] = float("nan")
-    assert not c.gate_table(ev)["nk147"]["clears_floor"]
+    assert not c.gate_table(ev)[c.CANDIDATES[0]]["clears_floor"]
 
 
 # --- declared scope ---------------------------------------------------------
@@ -318,4 +322,4 @@ def test_at_most_two_round2_identities() -> None:
 def test_every_arm_num_sms_is_within_the_device() -> None:
     """DeepGEMM host-asserts num_sms <= multiProcessorCount (148 on a B200)."""
     for arm, num_sms in c.ARM_NUM_SMS.items():
-        assert num_sms is None or 1 <= num_sms <= 148, arm
+        assert num_sms is None or (1 <= num_sms <= 148 and num_sms % 2 == 0), arm

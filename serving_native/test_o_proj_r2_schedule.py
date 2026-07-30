@@ -29,10 +29,13 @@ if str(HERE.parent) not in sys.path:
 from serving_native.o_proj_sm100_layout_model import (  # noqa: E402
     O_PROJ_K,
     O_PROJ_N,
+    NumSmsNotAllowed,
     decode_sm100_gemm_symbol,
     layout_matches_symbol,
     o_proj_layout,
+    reachable_layouts,
     select_layout,
+    validate_num_sms,
     weight_sweeps,
 )
 
@@ -93,60 +96,73 @@ def test_round1_schedule_reads_the_weight_twice_at_m32() -> None:
 
 @pytest.mark.parametrize("m", [16, 32])
 @pytest.mark.parametrize("num_sms", [97, 111, 147])
-def test_odd_num_sms_selects_96_tile_single_sweep_layout(m: int, num_sms: int) -> None:
-    """Odd num_sms disqualifies every 2-CTA cluster, flipping the layout.
+def test_odd_num_sms_would_flip_the_layout_but_is_illegal(m: int, num_sms: int) -> None:
+    """The tempting lever, and why it does not exist.
 
-    ``num_sms % (cluster_m * cluster_n) != 0`` rejects clustered candidates, so
-    "doing multicast is better" can no longer outrank tile count and the
-    heuristic falls to BLOCK_M=32 / BLOCK_N=64: 96 tiles at *both* decode M
-    buckets, each loading a distinct weight slice exactly once.
+    The layout *comparator* would fall to BLOCK_M=32/BLOCK_N=64 (96 tiles, one
+    weight sweep at both M) if a 2-CTA cluster could be disqualified by
+    ``num_sms % (cluster_m*cluster_n) != 0``.  But DeepGEMM asserts
+    ``num_sms % 2 == 0`` in ``GemmDesc::check_validity`` *before* enumerating any
+    layout, so no odd value ever reaches the comparator.  Confirmed on device:
+    ``set_num_sms(147)`` aborts with
+    ``Assertion error (heuristics/config.hpp:47): num_sms % 2 == 0``.
     """
-    sel = o_proj_layout(m, num_sms)
-    assert sel.layout.cluster_size == 1
-    assert sel.layout.swap_ab is False
-    assert (sel.layout.block_m, sel.layout.block_n) == (32, 64)
-    assert sel.num_stages == 16
-    assert sel.num_blocks == 96
-    assert sel.num_waves == 1
-    assert weight_sweeps(sel, m) == 1
+    hypothetical = o_proj_layout(m, num_sms)  # comparator-only, no validity check
+    assert (hypothetical.layout.block_m, hypothetical.layout.block_n) == (32, 64)
+    assert hypothetical.num_blocks == 96 and weight_sweeps(hypothetical, m) == 1
+
+    with pytest.raises(NumSmsNotAllowed, match="num_sms % 2 == 0"):
+        o_proj_layout(m, num_sms, enforce_validity=True)
 
 
 @pytest.mark.parametrize("m", [16, 32])
-def test_odd_num_sms_doubles_active_tiles_at_m16(m: int) -> None:
-    """The round-2 layout never occupies fewer SMs than the round-1 layout."""
-    r1 = o_proj_layout(m, R1_NUM_SMS)
-    r2 = o_proj_layout(m, 147)
-    assert r2.num_blocks >= r1.num_blocks
+def test_no_legal_num_sms_beats_round1_tile_count(m: int) -> None:
+    """The decisive negative result for the schedule lever.
+
+    Every legal (even, in-range) ``num_sms`` is enumerated.  At M=16 none of them
+    reaches more than the 48 tiles round 1 already uses, so the round-1 layout is
+    the tile-count maximum and no ``set_num_sms`` candidate can move M=16 at all.
+    """
+    r1_tiles = o_proj_layout(m, R1_NUM_SMS, enforce_validity=True).num_blocks
+    best = max(sel.num_blocks for sel in reachable_layouts(m).values())
     if m == 16:
-        assert r1.num_blocks == 48 and r2.num_blocks == 96
+        assert r1_tiles == 48 and best == 48
+    else:
+        # M=32's round-1 layout is already the tile maximum too -- but it pays
+        # for those tiles with a second weight sweep.
+        assert r1_tiles == 96 and best == 96
 
 
-def test_even_num_sms_below_96_does_not_help_m16() -> None:
-    """Why the lever must be parity, not simply a smaller num_sms.
+def test_only_reachable_improvement_is_m32_single_sweep() -> None:
+    """What the legal knob *can* do: halve M=32's weight traffic, M=16 untouched.
 
-    Shrinking num_sms to 48 does fix the M=32 double sweep (BLOCK_M becomes 32),
-    but it leaves M=16 on the identical 48-tile round-1 kernel -- so an
-    even-num_sms candidate could never clear an M=16 gate.
+    num_sms <= 94 makes the 96-tile clustered layout multi-wave, so BLOCK_M
+    becomes 32 and M=32 drops from two weight sweeps to one -- at the cost of
+    halving its tiles.  M=16 is unaffected, which is exactly why this cannot
+    clear a gate that requires >=1.03 at both decode buckets.
     """
-    assert weight_sweeps(o_proj_layout(32, 48), 32) == 1
-    m16_r1 = o_proj_layout(16, R1_NUM_SMS)
-    m16_48 = o_proj_layout(16, 48)
-    assert (m16_48.layout.block_m, m16_48.layout.block_n) == (
-        m16_r1.layout.block_m,
-        m16_r1.layout.block_n,
-    )
-    assert m16_48.num_blocks == m16_r1.num_blocks == 48
+    m32_94 = o_proj_layout(32, 94, enforce_validity=True)
+    assert (m32_94.layout.block_m, m32_94.layout.block_n) == (32, 128)
+    assert m32_94.num_blocks == 48 and weight_sweeps(m32_94, 32) == 1
+
+    m16_94 = o_proj_layout(16, 94, enforce_validity=True)
+    m16_r1 = o_proj_layout(16, R1_NUM_SMS, enforce_validity=True)
+    for field in ("block_m", "block_n", "cluster_size", "swap_ab"):
+        assert getattr(m16_94.layout, field) == getattr(m16_r1.layout, field)
+    assert m16_94.num_stages == m16_r1.num_stages
+    assert m16_94.num_blocks == m16_r1.num_blocks == 48
 
 
-def test_num_sms_must_stay_within_the_device() -> None:
-    """DeepGEMM host-asserts num_sms <= multiProcessorCount (148 on B200).
-
-    147 is the largest odd value that fits, and it must still leave the 96-tile
-    layout a single wave.
-    """
-    sel = o_proj_layout(32, 147)
-    assert sel.num_blocks <= 147
-    assert sel.num_waves == 1
+def test_num_sms_validity_contract() -> None:
+    """Both descriptor-level constraints DeepGEMM enforces."""
+    validate_num_sms(148)
+    validate_num_sms(94)
+    with pytest.raises(NumSmsNotAllowed, match="odd"):
+        validate_num_sms(147)
+    with pytest.raises(NumSmsNotAllowed, match="multiProcessorCount"):
+        validate_num_sms(150)
+    with pytest.raises(NumSmsNotAllowed):
+        validate_num_sms(0)
 
 
 def test_model_is_shape_general_not_hardcoded() -> None:
@@ -226,13 +242,34 @@ def _config_module():
     return cfg
 
 
-def test_schedule_table_matches_the_two_declared_r2_identities(monkeypatch) -> None:
+def test_schedule_table_matches_the_declared_r2_identities(monkeypatch) -> None:
     cfg = _config_module()
-    assert set(cfg._O_PROJ_DECODE_SCHEDULES) == {"nk148", "nk147", "mnk147"}
-    # nk148 must be the frozen round-1 candidate: DeepGEMM's own num_sms.
-    assert cfg._O_PROJ_DECODE_SCHEDULES["nk148"] == (None, "nk")
-    assert cfg._O_PROJ_DECODE_SCHEDULES["nk147"] == (147, "nk")
-    assert cfg._O_PROJ_DECODE_SCHEDULES["mnk147"] == (147, "mnk")
+    assert set(cfg._O_PROJ_DECODE_SCHEDULES) == {"nk148", "bn64", "nk94"}
+    # nk148 must be the frozen round-1 candidate: DeepGEMM's own num_sms,
+    # the stock comparator's layout, no forked descriptor bit.
+    assert cfg._O_PROJ_DECODE_SCHEDULES["nk148"] == (None, "nk", False)
+    # bn64 is the round-2 identity: same fixed dims and same launch-SM count,
+    # so the *only* difference from the denominator is the forced layout.
+    assert cfg._O_PROJ_DECODE_SCHEDULES["bn64"] == (None, "nk", True)
+    # nk94 is the best the stock package can do; it is a reference point, and
+    # it must not smuggle in the fork.
+    assert cfg._O_PROJ_DECODE_SCHEDULES["nk94"] == (94, "nk", False)
+
+
+def test_only_one_schedule_uses_the_forked_layout() -> None:
+    """The plan allows <=2 new identities; only bn64 is one."""
+    cfg = _config_module()
+    forked = [n for n, v in cfg._O_PROJ_DECODE_SCHEDULES.items() if v[2]]
+    assert forked == ["bn64"]
+    assert len(forked) <= 2
+
+
+def test_every_schedule_num_sms_is_legal() -> None:
+    """Any num_sms in the table must satisfy DeepGEMM's descriptor contract."""
+    cfg = _config_module()
+    for name, (num_sms, _dims, _bn64) in cfg._O_PROJ_DECODE_SCHEDULES.items():
+        if num_sms is not None:
+            validate_num_sms(num_sms)
 
 
 def test_schedule_defaults_to_the_accepted_candidate(monkeypatch) -> None:
@@ -243,7 +280,12 @@ def test_schedule_defaults_to_the_accepted_candidate(monkeypatch) -> None:
 
 
 @pytest.mark.parametrize(
-    "name,expected", [("nk148", (None, "nk")), ("nk147", (147, "nk")), ("mnk147", (147, "mnk"))]
+    "name,expected",
+    [
+        ("nk148", (None, "nk", False)),
+        ("bn64", (None, "nk", True)),
+        ("nk94", (94, "nk", False)),
+    ],
 )
 def test_schedule_env_selects_each_arm(monkeypatch, name, expected) -> None:
     cfg = _config_module()
@@ -255,7 +297,7 @@ def test_schedule_env_selects_each_arm(monkeypatch, name, expected) -> None:
 def test_unknown_schedule_fails_closed(monkeypatch) -> None:
     """A typo must raise, never silently time the wrong kernel."""
     cfg = _config_module()
-    monkeypatch.setenv("SGLANG_GLM52_O_PROJ_DECODE_SCHED", "nk146")
+    monkeypatch.setenv("SGLANG_GLM52_O_PROJ_DECODE_SCHED", "nk147")
     with pytest.raises(ValueError, match="SGLANG_GLM52_O_PROJ_DECODE_SCHED"):
         cfg.o_proj_decode_schedule_name()
 
@@ -267,9 +309,9 @@ def test_profiler_range_names_the_schedule(monkeypatch) -> None:
     from sglang.srt.layers.glm52_opt.registry import _E2E_DECODE
 
     spec = _E2E_DECODE["o_proj"]
-    monkeypatch.setenv("SGLANG_GLM52_O_PROJ_DECODE_SCHED", "nk147")
+    monkeypatch.setenv("SGLANG_GLM52_O_PROJ_DECODE_SCHED", "bn64")
     name = dispatch._profiler_range_name(spec, 16)
-    assert name.startswith("infini_kernel_glm52_attn_o_decode_nk_nk147")
+    assert name.startswith("infini_kernel_glm52_attn_o_decode_nk_bn64")
     assert "N=6144" in name and "K=16384" in name
 
     monkeypatch.setenv("SGLANG_GLM52_O_PROJ_DECODE_SCHED", "nk148")

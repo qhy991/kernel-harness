@@ -38,3 +38,11 @@ export SGLANG_JIT_DEEPGEMM_PRECOMPILE=0
 # Production decode ABI on Blackwell: packed UE8M0 block scales.
 export SGLANG_GLM52_OPT_PROFILE=e2e_candidates
 export SGLANG_GLM52_OPT_OPS=o_proj
+
+# Task-local DeepGEMM build carrying the scoped decode o_proj bn64 layout bit.
+# Loaded as an overlay module (`deep_gemm_experimental`) beside the installed
+# package, which is never modified: the stock arms keep importing `deep_gemm`.
+# Built by serving_native/build_o_proj_bn64_overlay.sh.
+export SGLANG_GLM52_DEEPGEMM_VARIANT=oproj-bn64
+export SGLANG_GLM52_DEEPGEMM_MANIFEST="$GLM52_TASK_CACHE/overlay/manifest.json"
+export SGLANG_GLM52_DEEPGEMM_OVERLAY="$GLM52_TASK_CACHE/overlay"
