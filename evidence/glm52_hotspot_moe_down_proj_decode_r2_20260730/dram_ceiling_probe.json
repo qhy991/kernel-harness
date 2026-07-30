@@ -1,0 +1,55 @@
+{
+  "gpu_name": "NVIDIA B200",
+  "gpu_uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54",
+  "physical_gpu": "1",
+  "sm_count": 148,
+  "l2_bytes": 132644864,
+  "total_mem_bytes": 191490555904,
+  "torch": "2.11.0+cu130",
+  "results": [
+    {
+      "probe": "pure_read_sum_bf16",
+      "label": "w2_weight_sized",
+      "bytes_read": 402653184,
+      "bytes_written": 0,
+      "seconds": 8.553600311279297e-05,
+      "tb_s": 4.707411725434927
+    },
+    {
+      "probe": "pure_read_sum_bf16",
+      "label": "w13_weight_sized",
+      "bytes_read": 805306368,
+      "bytes_written": 0,
+      "seconds": 0.0001571200042963028,
+      "tb_s": 5.125422263108668
+    },
+    {
+      "probe": "pure_read_sum_bf16",
+      "label": "2x_w13_sized",
+      "bytes_read": 1610612736,
+      "bytes_written": 0,
+      "seconds": 0.0002788479924201965,
+      "tb_s": 5.775952417735054
+    },
+    {
+      "probe": "pure_read_max_uint8",
+      "label": "w2_weight_sized_fp8_bytes",
+      "bytes_read": 402653184,
+      "bytes_written": 0,
+      "seconds": 0.0002123199999332428,
+      "tb_s": 1.8964449139346333
+    },
+    {
+      "probe": "d2d_copy_uint8",
+      "label": "half_w2_each_way",
+      "bytes_read": 201326592,
+      "bytes_written": 201326592,
+      "seconds": 7.16800019145012e-05,
+      "tb_s": 5.617371278537052
+    }
+  ],
+  "r1_claimed_candidate_tb_s": 6.0430300751879695,
+  "r1_claimed_stock_tb_s": 6.070344591705857,
+  "best_observed_tb_s": 5.775952417735054,
+  "headroom_vs_r1_candidate": 0.955804016506635
+}

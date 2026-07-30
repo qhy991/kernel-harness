@@ -1,0 +1,104 @@
+{
+  "nodes": {
+    "act_silu_mul_quant": {
+      "instances": 431,
+      "launch": {
+        "block": 256,
+        "dynamic_smem_bytes": 0,
+        "grid": 8192,
+        "registers_per_thread": 30,
+        "static_smem_bytes": 144,
+        "threads": 2097152
+      },
+      "max_us": 8.96,
+      "median_us": 7.04,
+      "min_us": 6.079
+    },
+    "w13_stock": {
+      "achieved_weight_tb_s": 6.021972720746589,
+      "instances": 431,
+      "irreducible_weight_mb": 805.306368,
+      "launch": {
+        "block": 256,
+        "dynamic_smem_bytes": 213804,
+        "grid": 148,
+        "registers_per_thread": 36,
+        "static_smem_bytes": 0,
+        "threads": 37888
+      },
+      "max_us": 142.656,
+      "median_us": 133.728,
+      "min_us": 4.96
+    },
+    "w2_candidate": {
+      "achieved_weight_tb_s": 6.001865967088005,
+      "instances": 212,
+      "irreducible_weight_mb": 402.653184,
+      "launch": {
+        "block": 256,
+        "dynamic_smem_bytes": 230188,
+        "grid": 148,
+        "registers_per_thread": 43,
+        "static_smem_bytes": 0,
+        "threads": 37888
+      },
+      "max_us": 84.896,
+      "median_us": 67.088,
+      "min_us": 5.376
+    },
+    "w2_stock": {
+      "achieved_weight_tb_s": 5.487532490187528,
+      "instances": 219,
+      "irreducible_weight_mb": 402.653184,
+      "launch": {
+        "block": 256,
+        "dynamic_smem_bytes": 213804,
+        "grid": 148,
+        "registers_per_thread": 36,
+        "static_smem_bytes": 0,
+        "threads": 37888
+      },
+      "max_us": 76.256,
+      "median_us": 73.376,
+      "min_us": 5.408
+    }
+  },
+  "pdl_overlap_budget": {
+    "producer_duration_us": 7.04,
+    "producer_grid_ctas": 8192,
+    "producer_kernel": "silu_mul_quant_varlen",
+    "producer_registers_per_thread": 30,
+    "producer_threads": 2097152,
+    "realized_overlap_us": 0.192,
+    "unexploited_producer_window_us": 6.848,
+    "verdict": "W2 needs ~a whole SM's shared memory per CTA and the producer saturates every SM, so W2 CTAs cannot become resident until the producer drains; the realized overlap is the drain tail only.",
+    "w2_dynamic_smem_bytes": 230188,
+    "w2_grid_ctas": 148
+  },
+  "region_device_us": 207.37599999999998,
+  "region_replays": 431,
+  "trace": "/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/claude-1010/-home-qinhaiyan-glm52-hotspot-goal-runs-worktrees-moe-down-decode-kernel-harness/24b78e83-9dfe-44a4-a371-62c38f523a51/scratchpad/region_em4.sqlite",
+  "transitions": {
+    "act_silu_mul_quant->w2_candidate": {
+      "instances": 212,
+      "max_gap_us": 0.32,
+      "median_gap_us": -0.192,
+      "min_gap_us": -0.416,
+      "note": "negative gap == consumer started before producer finished (PDL overlap actually realized)"
+    },
+    "act_silu_mul_quant->w2_stock": {
+      "instances": 219,
+      "max_gap_us": 0.608,
+      "median_gap_us": -0.192,
+      "min_gap_us": -0.448,
+      "note": "negative gap == consumer started before producer finished (PDL overlap actually realized)"
+    },
+    "w13_stock->act_silu_mul_quant": {
+      "instances": 431,
+      "max_gap_us": 0.576,
+      "median_gap_us": -0.288,
+      "min_gap_us": -0.576,
+      "note": "negative gap == consumer started before producer finished (PDL overlap actually realized)"
+    }
+  }
+}
