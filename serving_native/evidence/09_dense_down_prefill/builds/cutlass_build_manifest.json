@@ -1,0 +1,64 @@
+{
+  "build_dir": "/home/qinhaiyan/glm52-v2-goal-runs/cache/09-dense_down_prefill/cutlass_build/task09_b1/build",
+  "build_fingerprint": "bc2e053ed7099d0f7c969c209dbc03b9c39fe9ae76b6a960f2e6735f2ef0f4ac",
+  "builder_sha256": "d384470f9a266f08b15fd340e2671035224816a353234c09effe0ad845067120",
+  "cache_root": "/home/qinhaiyan/glm52-v2-goal-runs/cache/09-dense_down_prefill/cutlass_build/task09_b1",
+  "cuda_version": "13.0",
+  "cutlass": {
+    "required_artifacts": {
+      "include/cute/arch/copy_sm100.hpp": "43f813e1e4541bc682112e7791a9e38d44cabbbd90875858d249b9c79df4c50e",
+      "include/cute/atom/mma_traits_sm100.hpp": "06f6ac58f8e3672b9b41bcb47e2e47c78bb8ddb2a26c68d5fb584dfc64f12631",
+      "include/cutlass/gemm/collective/sm100_blockscaled_mma_warpspecialized.hpp": "6ff8e3a43b8cd560db7b332e45c3236adcbaa98bcdafe45544dcc59e62dbc3ed",
+      "tools/util/include/cutlass/util/packed_stride.hpp": "ca7f6b722a87848a53730cf8049991dcd781a5d79b37d7cda683ab6367710650"
+    },
+    "root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/09-dense-down-prefill/sglang/third_party/DeepGEMM-GLM52/third-party/cutlass",
+    "version": "4.2.1",
+    "version_header_sha256": "471048c340f3a7d8b2bc1618919fd4368c05f357755e2445c34fda652182783d"
+  },
+  "expected_sglang_head": "4024710430a696b93f0d8347a2b484425aa091a7",
+  "module_name": "task09_cutlass_b1_bc2e053ed7099d0f",
+  "module_path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/09-dense_down_prefill/cutlass_build/task09_b1/build/task09_cutlass_b1_bc2e053ed7099d0f.so",
+  "module_sha256": "f7ef56c4aa0987fc98deeb25d86f730502fdafc0c7d98a86dcd71978d4a61681",
+  "portfolio": {
+    "cluster": [
+      2,
+      1,
+      1
+    ],
+    "launch_with_pdl": true,
+    "overall_two_cta_tiles": [
+      [
+        256,
+        128,
+        128
+      ],
+      [
+        256,
+        256,
+        128
+      ]
+    ],
+    "per_cta_tiles": [
+      [
+        128,
+        128,
+        128
+      ],
+      [
+        128,
+        256,
+        128
+      ]
+    ],
+    "physical_transpose": false,
+    "scale_abi": "production packed int32 UE8M0 K128",
+    "scale_workspace": false,
+    "tail_strategy": "exact-divisible logical M6144/N4096/K2048; direct BF16 store"
+  },
+  "schema": "task09_cutlass_b1_build_v1",
+  "sglang_head": "4024710430a696b93f0d8347a2b484425aa091a7",
+  "sglang_root": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/09-dense-down-prefill/sglang",
+  "source": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/09-dense-down-prefill/kernel-harness/serving_native/candidates/task09_cutlass_packed_k128.cu",
+  "source_sha256": "df65ff4189f161de01cd24451799bf67cc1312711a34375563e09dd42bd6115b",
+  "torch_version": "2.11.0+cu130"
+}

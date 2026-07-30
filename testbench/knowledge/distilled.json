@@ -1,6 +1,27 @@
 {
-  "generated_from_entries": 13,
+  "generated_from_entries": 14,
   "mistakes": [
+    {
+      "class": "none-identified::deepgemm-compiled-dimension-control",
+      "bottleneck": "none-identified",
+      "technique": "deepgemm-compiled-dimension-control",
+      "count": 2,
+      "distinct_entries": 2,
+      "ops": [
+        "shared_expert_down_proj",
+        "shared_expert_gate_up_swiglu"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Fixed NK pooled speedup was 0.993870-1.005944x and fixed MNK was 0.998811-1.008336x, with no series clearing all four 1.03 estimators.",
+        "Every NK and MNK series had at least one pooled, balanced, AB, or BA estimator below 1.03, so fixed dimensions did not provide stable headroom."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": true
+    },
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
       "bottleneck": "launch-overhead",
@@ -214,19 +235,38 @@
       "recurring": false
     },
     {
-      "class": "none-identified::deepgemm-compiled-dimension-control",
+      "class": "none-identified::cutlass-4-2-1-two-sm-256x256x128",
       "bottleneck": "none-identified",
-      "technique": "deepgemm-compiled-dimension-control",
+      "technique": "cutlass-4-2-1-two-sm-256x256x128",
       "count": 1,
       "distinct_entries": 1,
       "ops": [
-        "shared_expert_gate_up_swiglu"
+        "shared_expert_down_proj"
       ],
       "outcomes": [
         "slower"
       ],
       "whys": [
-        "Every NK and MNK series had at least one pooled, balanced, AB, or BA estimator below 1.03, so fixed dimensions did not provide stable headroom."
+        "The best correct variant still reached only 0.588894-0.607983x pooled, far outside the within-3% refinement window."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "none-identified::cutlass-4-2-1-two-sm-256x128x128",
+      "bottleneck": "none-identified",
+      "technique": "cutlass-4-2-1-two-sm-256x128x128",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "shared_expert_down_proj"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "The bitwise-correct exact binary reached only 0.335042-0.344414x pooled across the three authoritative series."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,

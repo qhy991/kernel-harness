@@ -1,0 +1,78 @@
+{
+  "cuda_visible_devices": "0",
+  "device_capability": [
+    10,
+    0
+  ],
+  "device_name": "NVIDIA B200",
+  "dimensions": {
+    "hidden": 6144,
+    "k": 2048,
+    "m": 4096,
+    "merged_gate_up": 4096,
+    "n": 6144
+  },
+  "external_overlap_not_recreated": "checkpoint-backed TP8/DP8/EP8 DeepEP critical path unavailable",
+  "iterations": 6,
+  "leaf_correctness": {
+    "abs_tol": 0.001,
+    "anomaly_positions_equal": true,
+    "bitwise": true,
+    "calc_diff": 0.0,
+    "diff_tol": 5e-06,
+    "elements": 25165824,
+    "elementwise_failed": 0,
+    "finite": true,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "passed": true,
+    "rel_tol": 0.015703125
+  },
+  "module": {
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/cache/09-dense_down_prefill/cutlass_build/task09_b1/build/task09_cutlass_b1_bc2e053ed7099d0f.so",
+    "sha256": "f7ef56c4aa0987fc98deeb25d86f730502fdafc0c7d98a86dcd71978d4a61681"
+  },
+  "orders": [
+    "AB",
+    "BA",
+    "AB",
+    "BA",
+    "AB",
+    "BA"
+  ],
+  "passed": true,
+  "performance_claim_permitted": false,
+  "probe": {
+    "path": "/home/qinhaiyan/glm52-v2-goal-runs/worktrees/09-dense-down-prefill/kernel-harness/serving_native/task09_nsys_probe.py",
+    "sha256": "90500f2cda87d97ec9599018baf729d936c4136c8ed276b2236806c48f691892"
+  },
+  "production_pdl": {
+    "after_initialization": [
+      true
+    ],
+    "before_initialization": [
+      false
+    ],
+    "initialization_only": true,
+    "performance_sweep_or_toggle": false,
+    "source": "sglang.srt.environ.SGLANG_DEEPGEMM_PDL=EnvBool(True); update_deep_gemm_config calls set_pdl(True)"
+  },
+  "qualitative_only": true,
+  "reason": "Nsys changes timing; authoritative latency is the paired CUDA-event series executed earlier in this same GPU lock",
+  "region_correctness": {
+    "abs_tol": 0.001,
+    "anomaly_positions_equal": true,
+    "bitwise": true,
+    "calc_diff": 0.0,
+    "diff_tol": 5e-06,
+    "elements": 25165824,
+    "elementwise_failed": 0,
+    "finite": true,
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0,
+    "passed": true,
+    "rel_tol": 0.015703125
+  },
+  "region_scope": "exact stock gate-up/quant, stock SwiGLU, down quant/GEMM, and local shared+routed merge arithmetic",
+  "schema": "task09_nsys_probe_v1"
+}

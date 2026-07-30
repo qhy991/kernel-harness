@@ -21,6 +21,8 @@ Task 09 added only Kernel-Harness probes, tests, candidates, and evidence:
 | `05c8a83` | Blackwell CLC/barrier SASS recognition |
 | `55924f3` | qualitative same-lock Nsys capture |
 | `6c1e584` | independent raw-pair performance auditor and tamper tests |
+| `cae80d4` | terminal documentation and evidence packager |
+| `cd15399` | fail-closed graph-cluster packaging correction |
 
 Clean measurement commits are recorded per result:
 

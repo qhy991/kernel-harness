@@ -23,6 +23,14 @@
 
 - `glm52--serving-native-dense-gate-up-prefill--b200--20260729a` [no-win] shared_expert_gate_up_swiglu/prefill — For compute-heavy B200 prefill, eliminating a BF16 activation intermediate does not by itself beat a mature persistent DeepGEMM: first preserve the stock BF16 semantic round trip, then demand a stock-relative enlarged-boundary gate before refining the fused schedule. A genuine two-SM CUTLASS mechanism and correct final binary are feasibility evidence, not performance evidence.
 
+## cutlass-4.2.1-two-sm-256x128x128
+
+- `glm52--serving-native-dense-down-prefill--b200--20260730a` [no-win] shared_expert_down_proj/prefill — For B200 large-M packed-scale shared down GEMMs, prove a stable current-source fixed-dimension gain before changing the schedule. Genuine two-SM tcgen05/TMEM/TMA execution and clean resources establish feasibility, not competitiveness; require the leaf gate before spending the bounded budget on containing-region integration or NCU refinement.
+
+## cutlass-4.2.1-two-sm-256x256x128
+
+- `glm52--serving-native-dense-down-prefill--b200--20260730a` [no-win] shared_expert_down_proj/prefill — For B200 large-M packed-scale shared down GEMMs, prove a stable current-source fixed-dimension gain before changing the schedule. Genuine two-SM tcgen05/TMEM/TMA execution and clean resources establish feasibility, not competitiveness; require the leaf gate before spending the bounded budget on containing-region integration or NCU refinement.
+
 ## decode-specialized-dispatch
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
@@ -31,6 +39,7 @@
 
 ## deepgemm-compiled-dimension-control
 
+- `glm52--serving-native-dense-down-prefill--b200--20260730a` [no-win] shared_expert_down_proj/prefill — For B200 large-M packed-scale shared down GEMMs, prove a stable current-source fixed-dimension gain before changing the schedule. Genuine two-SM tcgen05/TMEM/TMA execution and clean resources establish feasibility, not competitiveness; require the leaf gate before spending the bounded budget on containing-region integration or NCU refinement.
 - `glm52--serving-native-dense-gate-up-prefill--b200--20260729a` [no-win] shared_expert_gate_up_swiglu/prefill — For compute-heavy B200 prefill, eliminating a BF16 activation intermediate does not by itself beat a mature persistent DeepGEMM: first preserve the stock BF16 semantic round trip, then demand a stock-relative enlarged-boundary gate before refining the fused schedule. A genuine two-SM CUTLASS mechanism and correct final binary are feasibility evidence, not performance evidence.
 
 ## deepgemm-num-sms-sweep

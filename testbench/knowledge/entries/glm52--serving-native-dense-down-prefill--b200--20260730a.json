@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "glm52--serving-native-dense-down-prefill--b200--20260730a",
+  "date": "2026-07-30",
+  "model": "glm52",
+  "task": "glm52/serving-native-dense-down-prefill",
+  "op": "shared_expert_down_proj",
+  "family": "fp8-linear-gemm",
+  "phase": "prefill",
+  "shapes": {
+    "M_sweep": [
+      4096
+    ],
+    "N": 6144,
+    "K": 2048
+  },
+  "hardware": {
+    "gpu": "NVIDIA B200",
+    "sm": "sm_100"
+  },
+  "stack": {
+    "sglang_commit": "4024710430a696b93f0d8347a2b484425aa091a7",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.2"
+  },
+  "baseline_kernel": "current-source DeepGEMM dynamic packed-UE8M0 FP8 GEMM with production PDL=true",
+  "bottleneck": {
+    "kind": "none-identified",
+    "evidence": "Fixed NK/MNK were neutral-to-slower, while correct two-SM CUTLASS variants reached only 0.335042-0.344414x and 0.588894-0.607983x pooled; same-lock Nsys confirms the candidate leaf and containing local region remain slower but is qualitative, so it does not name a deeper hardware limiter."
+  },
+  "approaches": [
+    {
+      "technique": "deepgemm-compiled-dimension-control",
+      "summary": "Compared the production dynamic call against exact fixed NK and fixed MNK cubins in three same-process 50-pair series each.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Fixed NK pooled speedup was 0.993870-1.005944x and fixed MNK was 0.998811-1.008336x, with no series clearing all four 1.03 estimators."
+    },
+    {
+      "technique": "cutlass-4.2.1-two-sm-256x128x128",
+      "summary": "Built a direct packed-int32 UE8M0 K128 two-SM kernel with a 2x1x1 cluster and direct caller-owned BF16 output.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The bitwise-correct exact binary reached only 0.335042-0.344414x pooled across the three authoritative series."
+    },
+    {
+      "technique": "cutlass-4.2.1-two-sm-256x256x128",
+      "summary": "Built the wider bounded two-SM tile with the same direct packed-scale and BF16 ABI.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "The best correct variant still reached only 0.588894-0.607983x pooled, far outside the within-3% refinement window."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": null,
+    "min_speedup_conservative": null,
+    "repeat": 50,
+    "integrate": "not-run"
+  },
+  "lesson": "For B200 large-M packed-scale shared down GEMMs, prove a stable current-source fixed-dimension gain before changing the schedule. Genuine two-SM tcgen05/TMEM/TMA execution and clean resources establish feasibility, not competitiveness; require the leaf gate before spending the bounded budget on containing-region integration or NCU refinement.",
+  "transfers_to": [
+    "large-M packed-scale FP8 linear layers on Blackwell",
+    "two-SM CUTLASS comparisons against mature persistent DeepGEMM",
+    "standalone shared-expert prefill down projections"
+  ],
+  "caveats": [
+    "Exact result is limited to M4096/N6144/K2048, packed int32 UE8M0 K128 scales, BF16 output, and production PDL=true.",
+    "Checkpoint-backed TP8/DP8/EP8 DeepEP overlap was unavailable, but local mandatory performance already failed.",
+    "No NCU diagnosis was performed because neither B1 variant entered the plan's refinement window."
+  ],
+  "agent": "Codex GPT-5"
+}

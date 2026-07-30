@@ -29,6 +29,10 @@
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
 
+## shared_expert_down_proj
+
+- `glm52--serving-native-dense-down-prefill--b200--20260730a` [no-win] shared_expert_down_proj/prefill — For B200 large-M packed-scale shared down GEMMs, prove a stable current-source fixed-dimension gain before changing the schedule. Genuine two-SM tcgen05/TMEM/TMA execution and clean resources establish feasibility, not competitiveness; require the leaf gate before spending the bounded budget on containing-region integration or NCU refinement.
+
 ## shared_expert_gate_up_swiglu
 
 - `glm52--serving-native-dense-gate-up-prefill--b200--20260729a` [no-win] shared_expert_gate_up_swiglu/prefill — For compute-heavy B200 prefill, eliminating a BF16 activation intermediate does not by itself beat a mature persistent DeepGEMM: first preserve the stock BF16 semantic round trip, then demand a stock-relative enlarged-boundary gate before refining the fused schedule. A genuine two-SM CUTLASS mechanism and correct final binary are feasibility evidence, not performance evidence.
