@@ -56,6 +56,37 @@ class Task09ContractTests(unittest.TestCase):
         self.assertIn("candidate_delta", source)
         self.assertIn('"cubin": _artifact(cubin)', source)
 
+    def test_b1_cutlass_source_is_exact_and_bounded(self) -> None:
+        cuda = (
+            HERE / "candidates" / "task09_cutlass_packed_k128.cu"
+        ).read_text()
+        builder = (
+            HERE / "candidates" / "task09_cutlass_b1.py"
+        ).read_text()
+        probe = (HERE / "task09_b1_probe.py").read_text()
+        self.assertIn("constexpr int kLogicalM = 6144;", cuda)
+        self.assertIn("constexpr int kLogicalN = 4096;", cuda)
+        self.assertIn("constexpr int kLogicalK = 2048;", cuda)
+        self.assertIn("static_assert(kPackedWordsK == 4);", cuda)
+        self.assertIn("ClusterShape = cute::Shape<cute::_2", cuda)
+        self.assertIn("module.def(\"run_128\"", cuda)
+        self.assertIn("module.def(\"run_256\"", cuda)
+        self.assertNotIn("task08", cuda)
+        self.assertIn("CUTLASS_VERSION = (4, 2, 1)", builder)
+        self.assertIn("--ptxas-options=-v", builder)
+        self.assertIn("TASK09_CUTLASS_CACHE_DIR", builder)
+        self.assertIn(
+            "4024710430a696b93f0d8347a2b484425aa091a7",
+            builder,
+        )
+        self.assertIn("material_candidate_binaries", probe)
+        self.assertIn('VARIANTS = ("128", "256")', probe)
+        self.assertIn("workspace_size == 0", cuda)
+        self.assertIn(
+            "exact_divisible_logical_m6144_n4096_k2048",
+            cuda,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
