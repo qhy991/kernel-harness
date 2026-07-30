@@ -69,9 +69,14 @@ def _git_record(root: Path) -> dict[str, Any]:
 
 
 def _kernel_dirs(cache: Path) -> set[Path]:
+    # DeepGEMM treats DG_JIT_CACHE_DIR as its root and places final artifacts
+    # in a ``cache/`` child.  Retain the direct-root fallback for package
+    # revisions that already receive the leaf cache path.
+    roots = (cache, cache / "cache")
     return {
         path.resolve()
-        for path in cache.glob(f"{EXPECTED_KERNEL_PREFIX}*")
+        for root in roots
+        for path in root.glob(f"{EXPECTED_KERNEL_PREFIX}*")
         if path.is_dir()
     }
 
