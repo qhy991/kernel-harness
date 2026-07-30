@@ -1,0 +1,132 @@
+{
+  "gpu": "NVIDIA B200",
+  "gpu_uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54",
+  "torch": "2.11.0+cu130",
+  "sglang_module": "/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-prefill/sglang/python/sglang/__init__.py",
+  "provider_info": {
+    "name": "glm52_flashmla_sparse_prefill_p1_consumer_scale",
+    "role": "experimental",
+    "variant": "p1_consumer_scale",
+    "git_commit": "d08a52821065e4e519c99af1b4a4878d96063780-dirty",
+    "build_id": "4e91815cd4bb037dd96d2c5bd752feedda5b3d0bcb719d9659734e44412344f8",
+    "module_name": "infini_kernel_glm52_flashmla_sparse_prefill_p1_consumer_scale_4e91815cd4bb037d",
+    "main_symbol_prefix": "infini_kernel_glm52_flashmla_sparse_prefill",
+    "combine_source": "/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-prefill/flashmla/csrc/smxx/decode/combine/combine.cu",
+    "cutlass_path": "/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/cutlass",
+    "cutlass_commit": "147f5673d0c1c3dcf66f78d677fd647e4a020219",
+    "buckets": [
+      4096
+    ],
+    "source_sha256": {
+      "csrc/glm52_hotspot/api_prefill.cpp": "fa4cbd40cf2ec094e871d8735329e106c1bbc2e4fa5ceb7f8ec99c164bf96997",
+      "csrc/glm52_hotspot/v32_prefill_p1_consumer_scale.cu": "9f7ea69c4bb8d39f0170f746b72b9d1d2abb4581e95d392841394622684faa5e",
+      "csrc/smxx/decode/combine/combine.cu": "1c86f47a8b8bd0adc52123f0a3e51dced9641a00200e93091725d3114eb1fa37",
+      "csrc/sm100/decode/head64/config.h": "694d5e6d9a88ff4f0aaddfb2abbbfeff76d900b48337adf0b0742f87d59ab3a5",
+      "csrc/sm100/decode/head64/kernel.cuh": "afd656a9eae63c557027d4de71a29784a4ad526df6f5ef5ca062645263126617",
+      "csrc/sm100/decode/head64/kernel.h": "953548cea84d9c7190a6f41dc6ba127281783208dedb7cded12bdeac8bdc422d",
+      "csrc/sm100/helpers.h": "7e3c6e42ef778f7120c90f607082cf6dc3817540b5c24442e52e91fd15c7e791",
+      "csrc/kerutils/include/kerutils/device/sm100/intrinsics.cuh": "032f5cbeb060a37f95316a4efca1ea80a0890daf00db148b7ddad09cd9a0c738",
+      "csrc/params.h": "a4cc4ccf965ee012ec619401eb8ec0aaa182f2625888b6b1326e345ede218f1b",
+      "csrc/smxx/decode/combine/combine.h": "90f38d69986474005f74b911e701a4cce1d069de9cdabf7ba55ec1d3a8e83fd9"
+    }
+  },
+  "buckets": [
+    4096
+  ],
+  "ctx": 32768,
+  "graph_win_floor": 1.03,
+  "candidate_nvtx_symbol": "infini_kernel_glm52_flashmla_sparse_prefill_fp8_topk2048",
+  "lanes": {
+    "M4096": {
+      "A_eager_production_declines": {
+        "new_hits": {},
+        "declined": true
+      },
+      "B_eager_diagnostic_selects": {
+        "new_hits": {
+          "hotspot_plugin/flashmla_sparse_prefill:dsa_prefill_attn:prefill:m4096": 1
+        }
+      },
+      "B_bit_exact_vs_stock": true,
+      "C_capture_selects_under_production": {
+        "new_hits": {
+          "hotspot_plugin/flashmla_sparse_prefill:dsa_prefill_attn:prefill:m4096": 2
+        }
+      },
+      "D_graph_bit_exact": true,
+      "E_graph_region": {
+        "estimates": [
+          {
+            "pair_count": 50,
+            "pooled_speedup": 1.0739447944806315,
+            "order_balanced_speedup": 1.0734569904415148,
+            "ab_median_speedup": 1.0740225239890717,
+            "ba_median_speedup": 1.0728917546793268,
+            "reference_p50_ms": 1.7525919675827026,
+            "candidate_p50_ms": 1.6319199800491333
+          },
+          {
+            "pair_count": 50,
+            "pooled_speedup": 1.0726224711032266,
+            "order_balanced_speedup": 1.0721901774296785,
+            "ab_median_speedup": 1.0720486952739596,
+            "ba_median_speedup": 1.0723316782573105,
+            "reference_p50_ms": 1.7506400346755981,
+            "candidate_p50_ms": 1.6321120262145996
+          },
+          {
+            "pair_count": 50,
+            "pooled_speedup": 1.0734080696125419,
+            "order_balanced_speedup": 1.0732467764137834,
+            "ab_median_speedup": 1.0725680412307914,
+            "ba_median_speedup": 1.0739259411093385,
+            "reference_p50_ms": 1.7525920271873474,
+            "candidate_p50_ms": 1.6327360272407532
+          }
+        ],
+        "min_estimator": 1.0720486952739596,
+        "max_estimator": 1.0740225239890717
+      },
+      "E_pass": true,
+      "G_eager_identity_informational": {
+        "estimates": [
+          {
+            "pair_count": 10,
+            "pooled_speedup": 0.9908451259404547,
+            "order_balanced_speedup": 0.9941431722930706,
+            "ab_median_speedup": 0.9966577094746446,
+            "ba_median_speedup": 0.991634979212563,
+            "reference_p50_ms": 1.7784639596939087,
+            "candidate_p50_ms": 1.7948960065841675
+          },
+          {
+            "pair_count": 10,
+            "pooled_speedup": 0.9925519809352004,
+            "order_balanced_speedup": 0.9911048477518013,
+            "ab_median_speedup": 0.9933242271276255,
+            "ba_median_speedup": 0.9888904271242683,
+            "reference_p50_ms": 1.7782719731330872,
+            "candidate_p50_ms": 1.7916159629821777
+          },
+          {
+            "pair_count": 10,
+            "pooled_speedup": 0.9933979740412016,
+            "order_balanced_speedup": 0.9946159161057349,
+            "ab_median_speedup": 0.9956965023556583,
+            "ba_median_speedup": 0.9935365025692244,
+            "reference_p50_ms": 1.7743359804153442,
+            "candidate_p50_ms": 1.786128044128418
+          }
+        ],
+        "min_estimator": 0.9888904271242683,
+        "max_estimator": 0.9966577094746446
+      },
+      "G_note": "both arms run the stock kernel; the ratio is the declining graph-only guard's host cost. Plan-permitted to be below 1.0."
+    }
+  },
+  "failures": [],
+  "hit_counts": {
+    "hotspot_plugin/flashmla_sparse_prefill:dsa_prefill_attn:prefill:m4096": 2
+  },
+  "pass": true
+}

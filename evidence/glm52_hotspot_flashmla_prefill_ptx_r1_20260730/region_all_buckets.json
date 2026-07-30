@@ -1,0 +1,311 @@
+{
+  "gpu": "NVIDIA B200",
+  "gpu_uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54",
+  "torch": "2.11.0+cu130",
+  "sglang_module": "/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-prefill/sglang/python/sglang/__init__.py",
+  "provider_info": {
+    "name": "glm52_flashmla_sparse_prefill_b3_b5_native_exact",
+    "role": "experimental",
+    "selected": true,
+    "variant": "b3_b5_native_exact",
+    "git_commit": "d08a52821065e4e519c99af1b4a4878d96063780-dirty",
+    "build_id": "51bd8a24d99a1d213c63eaf0672bed0fb5029d4a8a8328a65bb89432b6850f9d",
+    "module_name": "infini_kernel_glm52_flashmla_sparse_prefill_b3_b5_native_exact_51bd8a24d99a1d21",
+    "main_symbol_prefix": "infini_kernel_glm52_flashmla_sparse_prefill",
+    "combine_source": "/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-prefill/flashmla/csrc/smxx/decode/combine/combine.cu",
+    "cutlass_path": "/home/qinhaiyan/glm52-hotspot-goal-runs/worktrees/flashmla-sparse-decode/flashmla/csrc/cutlass",
+    "cutlass_commit": "147f5673d0c1c3dcf66f78d677fd647e4a020219",
+    "buckets": [
+      1024,
+      2048,
+      4096
+    ],
+    "source_sha256": {
+      "csrc/glm52_hotspot/api_prefill.cpp": "fa4cbd40cf2ec094e871d8735329e106c1bbc2e4fa5ceb7f8ec99c164bf96997",
+      "csrc/glm52_hotspot/v32_prefill_b3_b5_native_exact.cu": "8554d46bee4087743490e483d1a972ba3e382870aa78a02d0fcea421cc42d733",
+      "csrc/smxx/decode/combine/combine.cu": "1c86f47a8b8bd0adc52123f0a3e51dced9641a00200e93091725d3114eb1fa37",
+      "csrc/sm100/decode/head64/config.h": "694d5e6d9a88ff4f0aaddfb2abbbfeff76d900b48337adf0b0742f87d59ab3a5",
+      "csrc/sm100/decode/head64/kernel.cuh": "afd656a9eae63c557027d4de71a29784a4ad526df6f5ef5ca062645263126617",
+      "csrc/sm100/decode/head64/kernel.h": "953548cea84d9c7190a6f41dc6ba127281783208dedb7cded12bdeac8bdc422d",
+      "csrc/sm100/helpers.h": "7e3c6e42ef778f7120c90f607082cf6dc3817540b5c24442e52e91fd15c7e791",
+      "csrc/kerutils/include/kerutils/device/sm100/intrinsics.cuh": "032f5cbeb060a37f95316a4efca1ea80a0890daf00db148b7ddad09cd9a0c738",
+      "csrc/params.h": "a4cc4ccf965ee012ec619401eb8ec0aaa182f2625888b6b1326e345ede218f1b",
+      "csrc/smxx/decode/combine/combine.h": "90f38d69986474005f74b911e701a4cce1d069de9cdabf7ba55ec1d3a8e83fd9"
+    }
+  },
+  "buckets": [
+    1024,
+    2048,
+    4096
+  ],
+  "ctx": 32768,
+  "graph_win_floor": 1.03,
+  "candidate_nvtx_symbol": "infini_kernel_glm52_flashmla_sparse_prefill_fp8_topk2048",
+  "lanes": {
+    "M1024": {
+      "A_eager_production_declines": {
+        "new_hits": {},
+        "declined": true
+      },
+      "B_eager_diagnostic_selects": {
+        "new_hits": {
+          "hotspot_plugin/flashmla_sparse_prefill:dsa_prefill_attn:prefill:m1024": 1
+        }
+      },
+      "B_bit_exact_vs_stock": true,
+      "C_capture_selects_under_production": {
+        "new_hits": {
+          "hotspot_plugin/flashmla_sparse_prefill:dsa_prefill_attn:prefill:m1024": 2
+        }
+      },
+      "D_graph_bit_exact": true,
+      "E_graph_region": {
+        "estimates": [
+          {
+            "pair_count": 50,
+            "pooled_speedup": 1.0498279722732353,
+            "order_balanced_speedup": 1.050173228751632,
+            "ab_median_speedup": 1.04871657606977,
+            "ba_median_speedup": 1.0516319047037312,
+            "reference_p50_ms": 0.4345279932022095,
+            "candidate_p50_ms": 0.41390399634838104
+          },
+          {
+            "pair_count": 50,
+            "pooled_speedup": 1.0485248837917356,
+            "order_balanced_speedup": 1.048784768435765,
+            "ab_median_speedup": 1.0484070977267217,
+            "ba_median_speedup": 1.049162575194216,
+            "reference_p50_ms": 0.4338879883289337,
+            "candidate_p50_ms": 0.4138080030679703
+          },
+          {
+            "pair_count": 50,
+            "pooled_speedup": 1.0486371454641568,
+            "order_balanced_speedup": 1.0481274884725063,
+            "ab_median_speedup": 1.0480873703745959,
+            "ba_median_speedup": 1.0481676081060345,
+            "reference_p50_ms": 0.4339680075645447,
+            "candidate_p50_ms": 0.41384001076221466
+          }
+        ],
+        "min_estimator": 1.0480873703745959,
+        "max_estimator": 1.0516319047037312
+      },
+      "E_pass": true,
+      "G_eager_identity_informational": {
+        "estimates": [
+          {
+            "pair_count": 10,
+            "pooled_speedup": 0.9794056707311892,
+            "order_balanced_speedup": 0.9778788021443998,
+            "ab_median_speedup": 0.9876809128724034,
+            "ba_median_speedup": 0.9681739711891161,
+            "reference_p50_ms": 0.4535039961338043,
+            "candidate_p50_ms": 0.46303999423980713
+          },
+          {
+            "pair_count": 10,
+            "pooled_speedup": 0.9778007938797462,
+            "order_balanced_speedup": 0.9761948069735005,
+            "ab_median_speedup": 0.9843478205659215,
+            "ba_median_speedup": 0.9681093219814882,
+            "reference_p50_ms": 0.45315200090408325,
+            "candidate_p50_ms": 0.4634400010108948
+          },
+          {
+            "pair_count": 10,
+            "pooled_speedup": 0.978593375226504,
+            "order_balanced_speedup": 0.9810779197716843,
+            "ab_median_speedup": 0.9896993185490632,
+            "ba_median_speedup": 0.9725316231141975,
+            "reference_p50_ms": 0.45348799228668213,
+            "candidate_p50_ms": 0.4634079933166504
+          }
+        ],
+        "min_estimator": 0.9681093219814882,
+        "max_estimator": 0.9896993185490632
+      },
+      "G_note": "both arms run the stock kernel; the ratio is the declining graph-only guard's host cost. Plan-permitted to be below 1.0."
+    },
+    "M2048": {
+      "A_eager_production_declines": {
+        "new_hits": {},
+        "declined": true
+      },
+      "B_eager_diagnostic_selects": {
+        "new_hits": {
+          "hotspot_plugin/flashmla_sparse_prefill:dsa_prefill_attn:prefill:m2048": 1
+        }
+      },
+      "B_bit_exact_vs_stock": true,
+      "C_capture_selects_under_production": {
+        "new_hits": {
+          "hotspot_plugin/flashmla_sparse_prefill:dsa_prefill_attn:prefill:m2048": 2
+        }
+      },
+      "D_graph_bit_exact": true,
+      "E_graph_region": {
+        "estimates": [
+          {
+            "pair_count": 50,
+            "pooled_speedup": 1.0719956192046876,
+            "order_balanced_speedup": 1.072358224736011,
+            "ab_median_speedup": 1.071819747781564,
+            "ba_median_speedup": 1.0728969722186237,
+            "reference_p50_ms": 0.8707520067691803,
+            "candidate_p50_ms": 0.8122719824314117
+          },
+          {
+            "pair_count": 50,
+            "pooled_speedup": 1.0727036422687821,
+            "order_balanced_speedup": 1.0725460597018668,
+            "ab_median_speedup": 1.0709954120372522,
+            "ba_median_speedup": 1.0740989524817757,
+            "reference_p50_ms": 0.8711040019989014,
+            "candidate_p50_ms": 0.812063992023468
+          },
+          {
+            "pair_count": 50,
+            "pooled_speedup": 1.072230769530011,
+            "order_balanced_speedup": 1.0720692685182978,
+            "ab_median_speedup": 1.0710063553646278,
+            "ba_median_speedup": 1.073133236553077,
+            "reference_p50_ms": 0.8707199990749359,
+            "candidate_p50_ms": 0.812063992023468
+          }
+        ],
+        "min_estimator": 1.0709954120372522,
+        "max_estimator": 1.0740989524817757
+      },
+      "E_pass": true,
+      "G_eager_identity_informational": {
+        "estimates": [
+          {
+            "pair_count": 10,
+            "pooled_speedup": 0.988774561305178,
+            "order_balanced_speedup": 0.9900159527915694,
+            "ab_median_speedup": 0.9891755443693871,
+            "ba_median_speedup": 0.9908570752288929,
+            "reference_p50_ms": 0.8935199975967407,
+            "candidate_p50_ms": 0.9036640226840973
+          },
+          {
+            "pair_count": 10,
+            "pooled_speedup": 0.989089829899894,
+            "order_balanced_speedup": 0.988955773424188,
+            "ab_median_speedup": 0.9864065470443856,
+            "ba_median_speedup": 0.9915115879142932,
+            "reference_p50_ms": 0.8935199975967407,
+            "candidate_p50_ms": 0.9033759832382202
+          },
+          {
+            "pair_count": 10,
+            "pooled_speedup": 0.9906126759638699,
+            "order_balanced_speedup": 0.9885755504805268,
+            "ab_median_speedup": 0.9860191845922005,
+            "ba_median_speedup": 0.9911385440355934,
+            "reference_p50_ms": 0.8948639929294586,
+            "candidate_p50_ms": 0.9033439755439758
+          }
+        ],
+        "min_estimator": 0.9860191845922005,
+        "max_estimator": 0.9915115879142932
+      },
+      "G_note": "both arms run the stock kernel; the ratio is the declining graph-only guard's host cost. Plan-permitted to be below 1.0."
+    },
+    "M4096": {
+      "A_eager_production_declines": {
+        "new_hits": {},
+        "declined": true
+      },
+      "B_eager_diagnostic_selects": {
+        "new_hits": {
+          "hotspot_plugin/flashmla_sparse_prefill:dsa_prefill_attn:prefill:m4096": 1
+        }
+      },
+      "B_bit_exact_vs_stock": true,
+      "C_capture_selects_under_production": {
+        "new_hits": {
+          "hotspot_plugin/flashmla_sparse_prefill:dsa_prefill_attn:prefill:m4096": 2
+        }
+      },
+      "D_graph_bit_exact": true,
+      "E_graph_region": {
+        "estimates": [
+          {
+            "pair_count": 50,
+            "pooled_speedup": 1.0958928983620788,
+            "order_balanced_speedup": 1.0962139335935275,
+            "ab_median_speedup": 1.0965999797493222,
+            "ba_median_speedup": 1.0958280233411042,
+            "reference_p50_ms": 1.7508160471916199,
+            "candidate_p50_ms": 1.5976160168647766
+          },
+          {
+            "pair_count": 50,
+            "pooled_speedup": 1.0961087894967219,
+            "order_balanced_speedup": 1.096182009783314,
+            "ab_median_speedup": 1.0947225189097611,
+            "ba_median_speedup": 1.0976434464591804,
+            "reference_p50_ms": 1.7505120038986206,
+            "candidate_p50_ms": 1.5970239639282227
+          },
+          {
+            "pair_count": 50,
+            "pooled_speedup": 1.0963299169726017,
+            "order_balanced_speedup": 1.0960910761915754,
+            "ab_median_speedup": 1.0955774214703176,
+            "ba_median_speedup": 1.0966049717366835,
+            "reference_p50_ms": 1.7512159943580627,
+            "candidate_p50_ms": 1.5973439812660217
+          }
+        ],
+        "min_estimator": 1.0947225189097611,
+        "max_estimator": 1.0976434464591804
+      },
+      "E_pass": true,
+      "G_eager_identity_informational": {
+        "estimates": [
+          {
+            "pair_count": 10,
+            "pooled_speedup": 0.9943978065251948,
+            "order_balanced_speedup": 0.9959241007941577,
+            "ab_median_speedup": 0.9953671513800812,
+            "ba_median_speedup": 0.9964813618446484,
+            "reference_p50_ms": 1.7750239968299866,
+            "candidate_p50_ms": 1.7850240468978882
+          },
+          {
+            "pair_count": 10,
+            "pooled_speedup": 0.9869555964401684,
+            "order_balanced_speedup": 0.9865916060236705,
+            "ab_median_speedup": 0.9882546494146176,
+            "ba_median_speedup": 0.9849313612163897,
+            "reference_p50_ms": 1.7735039591789246,
+            "candidate_p50_ms": 1.79694402217865
+          },
+          {
+            "pair_count": 10,
+            "pooled_speedup": 0.9947681659215406,
+            "order_balanced_speedup": 0.99467584090807,
+            "ab_median_speedup": 0.9936810636410315,
+            "ba_median_speedup": 0.9956716140497884,
+            "reference_p50_ms": 1.7736159563064575,
+            "candidate_p50_ms": 1.7829440236091614
+          }
+        ],
+        "min_estimator": 0.9849313612163897,
+        "max_estimator": 0.9964813618446484
+      },
+      "G_note": "both arms run the stock kernel; the ratio is the declining graph-only guard's host cost. Plan-permitted to be below 1.0."
+    }
+  },
+  "failures": [],
+  "hit_counts": {
+    "hotspot_plugin/flashmla_sparse_prefill:dsa_prefill_attn:prefill:m1024": 2,
+    "hotspot_plugin/flashmla_sparse_prefill:dsa_prefill_attn:prefill:m2048": 2,
+    "hotspot_plugin/flashmla_sparse_prefill:dsa_prefill_attn:prefill:m4096": 2
+  },
+  "pass": true
+}

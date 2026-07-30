@@ -1,0 +1,9 @@
+{
+  "probe": "indices >= total_seq_len_kv expressed as a large sentinel (1<<30)",
+  "arm": "stock only, no candidate loaded, separate process",
+  "m": 4096,
+  "ctx": 32768,
+  "stock_result": "CUDA error (_deps/repo-flashmla-src/csrc/smxx/decode/combine/combine.cu:197): an illegal memory access was encountered",
+  "attribution": "installed sgl_kernel stock faults on its own; the huge-sentinel form of the documented invalid marker overflows the kernel int32 TMA coordinate arithmetic (coord*656). Out of contract for BOTH arms, therefore excluded from the adversarial correctness set rather than treated as a candidate defect. The documented -1 marker and all in-pool slots are exercised instead.",
+  "gpu_uuid": "GPU-5b9be10b-5bfc-b658-9b31-f7ae8516dc54"
+}
