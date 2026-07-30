@@ -171,6 +171,28 @@ class W13UpL2EpilogueDeepGemmSource(unittest.TestCase):
     def test_define_is_emitted_only_for_the_policy_identity(self) -> None:
         self.assertIn('"#define DEEP_GEMM_W13_L2_EPILOGUE_POLICY 1" : ""', self.impl)
 
+    def test_flag_off_generated_source_is_byte_identical_to_round_one(self) -> None:
+        """The policy substitution must add nothing at all when it is off.
+
+        The named-entry template gained a leading `{}` that expands to the
+        `#define` only for the identity that asked. With the flag clear it
+        expands to the empty string, so the emitted source -- and therefore the
+        cubin and SASS -- is exactly what round 1 produced. Anything else would
+        silently re-key the JIT cache for the standing candidate.
+        """
+        import subprocess
+
+        round_one = subprocess.check_output(
+            [
+                "git", "-C", str(DEEPGEMM_ROOT), "show",
+                "87e0359:csrc/jit_kernels/impls/sm100_fp8_fp4_gemm_1d1d.hpp",
+            ],
+            text=True,
+        )
+        marker = "#define DEEP_GEMM_NAMED_DEVICE_WRAPPER 1"
+        self.assertIn('return fmt::format(R"(\n' + marker, round_one)
+        self.assertIn('return fmt::format(R"({}\n' + marker, self.impl)
+
     def test_epilogue_default_path_is_untouched(self) -> None:
         # The hinted store is reachable only behind the macro-derived constant,
         # and the stock CUTLASS store remains the fallback for everyone else.
