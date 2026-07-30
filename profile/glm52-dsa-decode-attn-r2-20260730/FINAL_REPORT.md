@@ -107,6 +107,12 @@ the two headers restored from `HEAD` — and requires the disassembly to match:
 
 Every one of those numbers reproduces the prior campaigns' recorded values. The
 audit also asserts the worktree's dirty set is exactly the two declared headers.
+The committed [`evidence/cpu_identity_gate.json`](evidence/cpu_identity_gate.json)
+is the run taken at FlashMLA `d08a528`, i.e. **before** this round's commit, which
+is the only point at which the comparison has content: once the edits are
+committed, HEAD contains them and the "pristine" build restores them, so a re-run
+passes vacuously. The gate now reports `comparison_is_meaningful` so a later
+reader cannot mistake that for a proof.
 
 **The mechanism is delivered, not compiled away.** The candidate's main has the
 same 3368 static instructions and the same 168 reg / 16 barrier / 0 spill / 0

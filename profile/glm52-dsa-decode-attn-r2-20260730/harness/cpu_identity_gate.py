@@ -232,6 +232,12 @@ def main() -> int:
         "worktree_untracked": untracked,
         "edited_headers_declared": list(EDITED_HEADERS),
         "edited_headers_match_dirty_set": tracked_dirty == sorted(EDITED_HEADERS),
+        # Once the round's edits are committed, HEAD *contains* them, so the
+        # "pristine" build restores the edited headers and the comparison is
+        # vacuously identical.  The meaningful run is the one taken while the
+        # edits are still uncommitted; a later re-run must say so rather than
+        # report a pass that proves nothing.
+        "comparison_is_meaningful": tracked_dirty == sorted(EDITED_HEADERS),
         "nvcc_version": run(["nvcc", "--version"]).stdout.strip().splitlines()[-1],
         "frozen": {},
         "candidates": {},
