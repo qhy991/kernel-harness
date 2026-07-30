@@ -39,7 +39,9 @@ def test_o_proj_e2e_spec_declares_graph_only():
         for keyword in value.keywords:
             if keyword.arg == "graph_only" and keyword.value.value is True:
                 graph_only_ops.add(key.value)
-    assert graph_only_ops == {"o_proj"}
+    # o_proj and (this round) q_b_proj are the graph-only fixed-N/K E2E decode
+    # candidates; index_q_upproj is fixed-N/K but eager (not graph_only).
+    assert graph_only_ops == {"o_proj", "q_b_proj"}
 
 
 def test_fp8_gemm_graph_only_decline_precedes_abi_and_miss_accounting():
