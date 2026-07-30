@@ -103,6 +103,29 @@ class Task09ContractTests(unittest.TestCase):
             source,
         )
 
+    def test_correctness_matrix_covers_task09_risks(self) -> None:
+        source = (HERE / "task09_correctness.py").read_text()
+        for marker in (
+            '"random"',
+            '"zero"',
+            '"signed_ramp"',
+            '"extreme_finite"',
+            '"exponent_boundary"',
+            '"saturation_prone"',
+            '"first_m_tile_only"',
+            '"last_m_tile_only"',
+            "scale_group_and_packed_byte_matrix",
+            "leaf_graph_liveness",
+            "region_graph_liveness",
+            "downstream_merge",
+            "wrong_x_scale_stride",
+            "wrong_output_dtype",
+        ):
+            self.assertIn(marker, source)
+        self.assertIn("for group in range(K // BLOCK_K)", source)
+        self.assertIn("torch.cuda.Stream", source)
+        self.assertIn('clusters == [[2, 1, 1]]', source)
+
 
 if __name__ == "__main__":
     unittest.main()
