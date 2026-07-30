@@ -53,6 +53,63 @@ WORKLOADS: dict[str, Workload] = {
         ),
         ("eager",),
     ),
+    "indexer_wk_weights_prefill_m4096": Workload(
+        "indexer_wk_weights_prefill_m4096",
+        "bf16_linear",
+        "prefill",
+        1,
+        (
+            "sglang.srt.layers.quantization.unquant.UnquantizedLinearMethod.apply -> torch.nn.functional.linear"
+        ),
+        dict(m=4096, n=160, k=6144, dtype="bfloat16"),
+        (
+            "Fused BF16 wk_weights_proj leaf: key rows [0,128) plus FP32 "
+            "head-gate source rows [128,160). The frozen TP8/DP8/EP8 route is "
+            "eager because DP attention and DeepEP disable prefill graphs."
+        ),
+        ("eager",),
+    ),
+    "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream": Workload(
+        "indexer_fused_prepare_store_prefill_m4096_eager_dual_stream",
+        "indexer_fused_prepare_store",
+        "prefill",
+        1,
+        ("sglang.srt.layers.attention.dsa.dsa_indexer.Indexer._fused_q_prepare_and_store"),
+        dict(
+            m=4096,
+            hidden=6144,
+            q_lora_rank=2048,
+            wq_output=4096,
+            wk_weights_output=160,
+            n_heads=32,
+            head_dim=128,
+            rope_head_dim=64,
+            page_size=64,
+            max_position_embeddings=1048576,
+            rope_theta=8000000.0,
+            rope_type="default",
+            rope_scaling=None,
+            is_neox_style=False,
+            index_k_norm_type="layer",
+            layer_norm_eps=1e-6,
+            fp8_block_size=[128, 128],
+            input_dtype="bfloat16",
+            wq_weight_dtype="bfloat16",
+            wk_weight_dtype="bfloat16",
+            q_output_dtype="float8_e4m3fn",
+            weights_output_dtype="float32",
+            cache_dtype="uint8",
+        ),
+        (
+            "Complete eager production preparation branch: BF16 wq_b on the "
+            "alternate stream overlaps BF16 wk_weights_proj on the current "
+            "stream, then fused Q preparation overlaps LayerNorm/RoPE/quantized "
+            "page-64 K-cache store. Exact current classes and ABI use "
+            "deterministic synthetic weights because checkpoint shards and TP8 "
+            "are unavailable locally."
+        ),
+        ("eager",),
+    ),
     "dp_allgather_prefill": Workload(
         "dp_allgather_prefill",
         "allgather",

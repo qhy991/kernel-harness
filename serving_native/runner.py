@@ -234,6 +234,8 @@ class Runtime:
         self.accounting = CallAccounting()
         self._inside_candidate = False
         self._candidate_reference_calls = 0
+        self._task13_region = None
+        self._task13_prepare_count = 0
 
         if not torch.cuda.is_available():
             raise RuntimeError("serving-native workloads require CUDA")
@@ -286,14 +288,20 @@ class Runtime:
         self.torch.distributed.barrier(group=self.device_group)
 
     def close(self) -> None:
-        if self.workload.distributed and self.torch.distributed.is_initialized():
-            self.torch.distributed.barrier(group=self.device_group)
-            try:
-                from sglang.srt.distributed.parallel_state import destroy_model_parallel
+        try:
+            if self.workload.distributed and self.torch.distributed.is_initialized():
+                self.torch.distributed.barrier(group=self.device_group)
+                try:
+                    from sglang.srt.distributed.parallel_state import (
+                        destroy_model_parallel,
+                    )
 
-                destroy_model_parallel()
-            finally:
-                self.torch.distributed.destroy_process_group()
+                    destroy_model_parallel()
+                finally:
+                    self.torch.distributed.destroy_process_group()
+        finally:
+            if self._task13_region is not None:
+                self._task13_region.close()
 
     def _generator(self, offset: int = 0):
         generator = self.torch.Generator(device=self.device)
@@ -306,6 +314,8 @@ class Runtime:
             return self._build_packed_fp8_gemm()
         if family == "bf16_linear":
             return self._build_bf16_linear()
+        if family == "indexer_fused_prepare_store":
+            return self._build_indexer_fused_prepare_store()
         if family == "moe_grouped_masked":
             return self._build_moe_grouped_masked()
         if family == "moe_swiglu_quant":
@@ -373,6 +383,37 @@ class Runtime:
                 generator=self._generator(4),
             ),
         }
+
+    def _build_indexer_fused_prepare_store(self) -> dict[str, Any]:
+        """Build once, then regenerate all floating inputs in place."""
+        if self._task13_region is None:
+            from serving_native.task13_region import Task13ProductionRegion
+
+            self._task13_region = Task13ProductionRegion(self.workload.params)
+            return self._task13_region.inputs
+        return self._task13_region.regenerate()
+
+    def indexer_fused_prepare_store(
+        self,
+        inputs: dict[str, Any],
+        *,
+        wk_backend: Callable[[Any, Any], Any] | None = None,
+        enable_dual_stream: bool = True,
+    ) -> TaskResult:
+        """Run the exact region while replacing only wk_weights_proj."""
+        if self.workload.family != "indexer_fused_prepare_store":
+            raise RuntimeError(
+                "indexer helper is valid only for the named fused-region workload"
+            )
+        if self._task13_region is None:
+            raise RuntimeError("Task 13 region inputs have not been built")
+        return TaskResult(
+            self._task13_region.run(
+                inputs,
+                wk_backend=wk_backend,
+                enable_dual_stream=enable_dual_stream,
+            )
+        )
 
     def _fixed_decode_masked_m(self, params: dict[str, Any]):
         experts = params["experts_per_rank"]
@@ -551,6 +592,17 @@ class Runtime:
         """Restore destructive collective inputs outside the timed window."""
         if self.workload.family == "allreduce":
             inputs["local"].copy_(inputs["source"])
+        elif self.workload.family == "indexer_fused_prepare_store":
+            if self._task13_region is None:
+                raise RuntimeError("Task 13 region inputs have not been built")
+            if inputs is not self._task13_region.inputs:
+                raise ValueError("Task 13 received a non-owned input dictionary")
+            # Alternating poisons make a partial cache writer fail the ordinary
+            # reference/candidate correctness comparison without adding work to
+            # the timed region.
+            poison = (0x3C, 0xC3)[self._task13_prepare_count % 2]
+            self._task13_prepare_count += 1
+            self._task13_region.prepare_outputs(poison)
 
     def _init_deepep_buffer(self, params: dict[str, Any]) -> None:
         if self.deep_ep_buffer is not None:
@@ -684,6 +736,8 @@ class Runtime:
             return TaskResult(out)
         if family == "bf16_linear":
             return TaskResult(self.torch.nn.functional.linear(inputs["x"], inputs["weight"]))
+        if family == "indexer_fused_prepare_store":
+            return self.indexer_fused_prepare_store(inputs)
         if family == "moe_grouped_masked":
             from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
                 grouped_gemm_nt_f8f8bf16_masked,
