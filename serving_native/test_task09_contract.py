@@ -145,6 +145,18 @@ class Task09ContractTests(unittest.TestCase):
         ):
             self.assertIn(marker, source)
 
+    def test_nsys_probe_is_qualitative_and_order_balanced(self) -> None:
+        source = (HERE / "task09_nsys_probe.py").read_text()
+        self.assertIn('"task09/profile_capture"', source)
+        self.assertIn('"AB" if index % 2 == 0 else "BA"', source)
+        self.assertIn('"task09/leaf/stock"', source)
+        self.assertIn('"task09/leaf/b1_256"', source)
+        self.assertIn(
+            '"task09/region/b1_256_nonpromotional"', source
+        )
+        self.assertIn('"qualitative_only": True', source)
+        self.assertIn('"performance_claim_permitted": False', source)
+
 
 if __name__ == "__main__":
     unittest.main()
