@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 import graph_ab as gab                                     # noqa: E402
 from variants import run_variant                           # noqa: E402
 from fused_nq import make_scale_buffers, split_groups      # noqa: E402
-from fused_nq_cuda import (fused_add_rmsnorm_quant_cuda,   # noqa: E402
+from fused_nq_cute import (fused_add_rmsnorm_quant_cute,   # noqa: E402
                            identity, launch_geometry)
 
 
@@ -123,7 +123,7 @@ for M in (1024, 2048, 4096):
         deep_gemm.fp8_gemm_nt((x_fp8, s_view), (w_fp8, w_scale), out)
 
     def cand_cuda():
-        fused_add_rmsnorm_quant_cuda(hid, res, w, eps, x_fp8, s_base, s_view)
+        fused_add_rmsnorm_quant_cute(hid, res, w, eps, x_fp8, s_base, s_view)
         deep_gemm.fp8_gemm_nt((x_fp8, s_view), (w_fp8, w_scale), out)
 
     def gemm_only():
@@ -145,7 +145,7 @@ for M in (1024, 2048, 4096):
                 print(f"                 - {u}")
 
     for a, b, label in (("stock", "cand_triton", "REGION triton"),
-                        ("stock", "cand_cuda", "REGION cuda"),
+                        ("stock", "cand_cuda", "REGION cute"),
                         ("stock", "stock_null", "null(stock)"),
                         ("stock", "gemm_only", "ceiling")):
         r = gab.paired_ab_cupti(graphs[a], graphs[b], a, b, flush=flush,
@@ -162,5 +162,5 @@ for M in (1024, 2048, 4096):
     del graphs
     torch.cuda.empty_cache()
 
-(HERE / "final_measure.json").write_text(json.dumps(report, indent=2))
-print(f"wrote {HERE/'final_measure.json'}")
+(HERE / "final_measure_cute.json").write_text(json.dumps(report, indent=2))
+print(f"wrote {HERE/'final_measure_cute.json'}")

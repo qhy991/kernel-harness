@@ -34,6 +34,7 @@ ops = _load("_glm52_ops", REPO / "testbench/harness/glm52_ops.py")
 
 from variants import run_variant                                   # noqa: E402
 from fused_nq_cuda import fused_add_rmsnorm_quant_cuda             # noqa: E402
+from fused_nq_cute import fused_add_rmsnorm_quant_cute             # noqa: E402
 from fused_nq import make_scale_buffers, split_groups              # noqa: E402
 from sgl_kernel import fused_add_rmsnorm                           # noqa: E402
 from sglang.srt.layers.quantization import fp8_kernel as fk        # noqa: E402
@@ -69,9 +70,11 @@ for M in (1024, 2048, 4096):
     sb_c, sv_c = make_scale_buffers(M, K, device)
     out_c = torch.empty_like(out_ref)
 
-    for rs in ("cuda0", "cuda1", "cuda2", "cuda3", "cuda4", "cuda5"):
+    for rs in ("cuda0", "cute"):
         hid.copy_(h0); res.copy_(r0)
-        if isinstance(rs, str):
+        if rs == "cute":
+            fused_add_rmsnorm_quant_cute(hid, res, w, eps, q_c, sb_c, sv_c)
+        elif isinstance(rs, str):
             fused_add_rmsnorm_quant_cuda(hid, res, w, eps, q_c, sb_c, sv_c,
                                          summode=int(rs[-1]))
         else:

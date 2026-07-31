@@ -18,10 +18,13 @@ DeepGEMM on this box, so the fusion goes *around* ``deep_gemm.fp8_gemm_nt``,
 which still consumes the identical fp8 activation and identical packed UE8M0
 scale layout it consumes today.
 
-Bit-fidelity: residual and the packed scales come out 100% bit-exact against the
-stock pair at every shape, x_fp8 is 100% / 99.9999% bit-exact, and end-to-end
-calc_diff is 1.4e-09 / 3.6e-09 / 1.1e-08 against a 5e-06 tolerance. See
-fused_nq.py for why the fp32-carry and the bf16 double-round are load-bearing.
+Bit-fidelity: BYTE-IDENTICAL to the stock pair at every shape — residual, x_fp8
+and the packed scales all match exactly, and end-to-end calc_diff is 0.0. That is
+required, not just nice: the harness's elementwise layer tolerates zero flipped
+fp8 bytes (one flip perturbs its whole 2624-wide output row and costs ~49
+failures) while calc_diff stays at 1e-8 and cannot see it. See fused_nq_cute.cu
+for the reduction spec being cloned, and note that flashinfer's norm.cuh is NOT
+the kernel that runs.
 """
 from __future__ import annotations
 
@@ -34,7 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import deep_gemm  # noqa: E402
 
-from fused_nq import fused_add_rmsnorm_quant, make_scale_buffers  # noqa: E402
+from fused_nq import make_scale_buffers                            # noqa: E402
+from fused_nq_cute import fused_add_rmsnorm_quant_cute             # noqa: E402
 
 
 def run(inputs: dict):
@@ -47,8 +51,8 @@ def run(inputs: dict):
     x_fp8 = torch.empty((M, K), device=hidden.device, dtype=torch.float8_e4m3fn)
     s_base, s_view = make_scale_buffers(M, K, hidden.device)
 
-    fused_add_rmsnorm_quant(hidden, residual, inputs["norm_weight"],
-                            inputs["eps"], x_fp8, s_base, s_view)
+    fused_add_rmsnorm_quant_cute(hidden, residual, inputs["norm_weight"],
+                                 inputs["eps"], x_fp8, s_base, s_view)
 
     out = inputs["out"]
     deep_gemm.fp8_gemm_nt((x_fp8, s_view),
