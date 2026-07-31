@@ -60,7 +60,7 @@ TASK  norm_quant_qkv/decode — Residual+RMSNorm+FP8Quant -> QKV-A Projection (f
                residual           (16, 6144)                 bfloat16
                norm_weight        (6144,)                    bfloat16
                w_fp8              (2624, 6144)               float8_e4m3fn
-               w_scale            (21, 48)                   float32
+               w_scale            (2624, 12)                 int32
                eps                1e-05
                group_size         128
                rows               16
