@@ -5,9 +5,10 @@ defect that invalidates plan.md §0's central premise.**
 
 B200 (GPU 0, 148 SMs, 126.5 MiB L2), branch `fusion/glm52-norm_quant_qkv_decode`.
 All timings are CUDA-graph replay, CUPTI cold-L2 device span (the same primitive
-the harness uses), paired interleaved A/B, ratio formed per index, 3 series x 50
-indices, reported as the **worst** of {pooled, order-balanced, AB-median,
-BA-median}.
+the harness uses), paired interleaved A/B, ratio formed per index, reported as
+the **worst** of {pooled, order-balanced, AB-median, BA-median}. Final verdicts
+(§1) are additionally **arm-position-bias cancelled** — see §5b, which caught a
+~1% systematic that had inflated an earlier draft of this report.
 
 ---
 
@@ -16,15 +17,15 @@ BA-median}.
 | | M=16 | M=32 | gate |
 |---|---:|---:|---|
 | Harness eager gate (`./run.sh`) | — | — | exit 0, **COMPLETE_WIN**, geomean **1.786x / 1.863x** (two runs), min-conservative 1.579 / 1.664, `calc_diff = 0.0`, 2 won / 0 regressed |
-| Graph region **vs harness reference** | **1.102x** | **1.124x** | §2.3 needs 1.15x — **NOT MET** |
-| Graph region **vs production-faithful reference** | **1.178x** | **1.184x** | clears 1.15x |
+| Graph region **vs harness reference** | **1.106x** | **1.113x** | §2.3 needs 1.15x — **NOT MET** |
+| Graph region **vs production-faithful reference** | **1.142x** | **1.142x** | also short of 1.15x |
 | Measured ceiling for this identity vs harness reference | **1.1404x** | 1.1513x | binding shape is *below* the gate |
 
 The candidate is **bit-exact**: `residual`, `x_fp8` and the packed `x_scale` are
 all bitwise identical to the two stock kernels, and the harness comparator
 reports `calc_diff = 0.0` at both shapes.
 
-The eager/graph pair (1.786x -> 1.102x) is a textbook instance of the trap
+The eager/graph pair (1.786x -> 1.106x) is a textbook instance of the trap
 plan.md §1.2 warned about, reproduced here on a *different* mechanism from the
 one in the prior evidence: 90% of the eager win is reclaimed host-submission gap.
 
@@ -90,10 +91,12 @@ describes. **It does apply here.** Two consequences:
    nothing in production. I did not build one, and no reported number here comes
    from that path.
 2. Because those 9.09 us sit in *both* numerator and denominator, they **dilute**
-   a genuine fusion win. The same bit-exact kernel is worth **1.178x** on the
-   production path and only **1.102x** by the harness's definition. §2.3's gate
+   a genuine fusion win. The same bit-exact kernel is worth **1.142x** on the
+   production path and only **1.106x** by the harness's definition. §2.3's gate
    is stated against the harness definition, so the gate is applied to the
-   diluted number.
+   diluted number. (Correcting the denominator would *not* have rescued this
+   candidate — 1.142x is still short of 1.15x — but on a task where the fusion
+   lever were larger it would decide the verdict.)
 
 ---
 
@@ -149,12 +152,51 @@ Region ceilings, paired against the stock region (`03`, `06`):
 | **MEM + GEMM** — attainable ceiling for any 3->2 fusion | **1.1404x** / 1.1513x | 1.2139x / 1.2561x |
 | nop + GEMM — unattainable (reads nothing) | 1.1725x / 1.2125x | 1.3220x / 1.3165x |
 | GEMM alone — ceiling for a perfect 3->1 fold | 1.2353x / 1.2950x | 1.4548x / 1.4650x |
-| **candidate (real, bit-exact)** | **1.102x** / 1.124x | **1.178x** / 1.184x |
+| **candidate (real, bit-exact)** | **1.106x** / 1.113x | **1.142x** / 1.142x |
 
 At the binding shape M=16 the attainable ceiling is **1.1404x < 1.15x**. A
 candidate that did no arithmetic at all would still miss the gate. The residual
 headroom in the whole identity is 0.800 us of a 29.2 us region — **2.7%**.
 `sum(measured_floors) > ceiling`; per plan.md §3 the search is over.
+
+(The ceiling rows were measured before the §5b bias correction and are therefore
+~0.2-1% optimistic. Correcting them moves them *down*, which only strengthens
+the conclusion.)
+
+---
+
+## 5b. Discharging a protocol warning — and catching a real error
+
+A sibling run recorded mid-session that giving each captured graph a private
+memory pool moved a stock-vs-stock null by 6%. Every capture here used a private
+pool, so that had to be checked rather than assumed
+(`09_null_and_pool_check.json`, `10_final_ab_bias_cancelled.json`).
+
+* **Private vs shared pool: not the issue here.** Stock-vs-stock nulls came out
+  0.9967 / 1.0021 (private / shared) on the harness denominator — a difference
+  of 0.5 pt, not 6. Plausibly because this candidate allocates the same-sized
+  `x_q` / `x_s` buffers the stock quant wrapper allocates, so placement is
+  naturally matched between the arms.
+* **But there IS an arm-position bias**, and it is not about pools: whichever
+  function is measured in the B position came out **~1.0-1.1% faster** on the
+  production denominator, with or without a shared pool.
+
+1.1% is material against a 1.15x gate, so every §1 verdict is now measured twice
+with the arms swapped and combined as `sqrt(fwd/rev)`, in which a multiplicative
+B-position bias cancels exactly; the null-corrected `fwd/null` is computed too
+and the worse of the two is reported.
+
+| | raw | null | arm-swapped | null-corrected | **verdict** |
+|---|---:|---:|---:|---:|---:|
+| M=16 harness ref | 1.1099 | 1.0021 | 1.1098 | 1.1061 | **1.1061** |
+| M=16 production | 1.1474 | 1.0024 | 1.1423 | 1.1447 | **1.1423** |
+| M=32 harness ref | 1.1146 | 0.9990 | 1.1178 | 1.1129 | **1.1129** |
+| M=32 production | 1.1529 | 1.0086 | 1.1471 | 1.1420 | **1.1420** |
+
+The two independent corrections agree to within 0.5 pt. **This changed a
+conclusion:** an earlier draft of this report claimed the candidate cleared
+1.15x on the production denominator (1.178x / 1.184x). That was an uncorrected
+arm-position artifact. It does not clear — 1.142x on both shapes.
 
 ---
 
@@ -205,14 +247,16 @@ does not reach this region, independent of the denominator question.
 |---|---|
 | §2.1 correctness | **PASS** — `calc_diff = 0.0` both shapes, post-timing recheck passes, `(out, residual)` returned, bit-exact on residual / x_fp8 / x_scale |
 | §2.2 harness eager, geomean >= 1.25, no regression | **PASS** — geomean 1.786x and 1.863x on two independent runs, 2 won / 0 regressed, exit 0. (The harness flagged `timing_unstable` on both shapes in run 1 and on M=16 in run 2 — another reason the eager gate cannot decide this task.) |
-| §2.3 graph containing-region >= 1.15x on binding shape | **FAIL** — 1.102x (M=16). Attainable ceiling for the identity is 1.1404x, so the gate is unreachable, not merely unmet |
+| §2.3 graph containing-region >= 1.15x on binding shape | **FAIL** — 1.106x (M=16), bias-cancelled; 1.142x even against a production-faithful denominator. Attainable ceiling for the identity is 1.1404x, so the gate is unreachable, not merely unmet |
 | §2.4 two physical GPUs | **not attempted** — this run was constrained to GPU 0 exclusively. Moot given §2.3 |
 | §2.5 identity before timing | **PASS** — .so / SASS SHA-256, arch, register and smem usage, launch geometry, and SASS instruction fingerprint recorded before every timed run (§4 above) |
 | §2.6 no global-state leak | **PASS** — `deep_gemm.set_pdl` is the only process global touched; saved and restored in a `finally`, verified |
 
-`speedup_vs_production`, stated plainly: **1.178x (M=16) / 1.184x (M=32)** on the
-production-faithful region; **1.102x / 1.124x** against the harness reference as
-§2.3 defines it.
+`speedup_vs_production`, stated plainly: **1.142x (M=16) / 1.142x (M=32)** on the
+production-faithful region; **1.106x / 1.113x** against the harness reference as
+§2.3 defines it. Neither clears 1.15x. There is no strawman denominator behind
+these two numbers and nothing is hidden behind: the candidate is a real but
+insufficient ~1.11-1.14x, against a ceiling of 1.14x.
 
 ---
 
@@ -226,10 +270,12 @@ production-faithful region; **1.102x / 1.124x** against the harness reference as
    every genuine activation-side win by the same factor. The sibling tasks
    `norm_quant_qkv_prefill`, `norm_quant_gate_decode`, `norm_quant_gate_prefill`
    are built by the same code path and are presumed to share the defect.
-2. **The kernel is worth keeping** even though it fails the gate as written: it
-   is bit-exact, it is 1.86x on the norm+quant leaf, and it is 1.18x on the
-   production region at both decode shapes. Under a corrected denominator it
-   clears 1.15x. It is default-off and lives only in this worktree.
+2. **The kernel is worth keeping as a component**, though it does not earn
+   promotion on its own: it is bit-exact, 1.86x on the norm+quant leaf, and
+   1.14x on the production region at both decode shapes. Fixing the denominator
+   would *not* have rescued it. It is default-off and lives only in this
+   worktree. Its value to the campaign is as a drop-in for any future region
+   where the activation-side stage is a larger share than the 22% it is here.
 3. **plan.md §1.3's cost model was wrong in both directions.** Per-node graph
    overhead is ~0, not 5 us; but the norm+quant leaf is 5.8 us against a 1.4 us
    launch floor *and* a 2.3 us mandatory-traffic floor, so the "3 -> 2 is worth
@@ -248,6 +294,8 @@ production-faithful region; **1.102x / 1.124x** against the harness reference as
 | `04_pdl_probe.json` | PDL A/B, both denominators, global restored |
 | `05_physical_floor.json` | first (Triton) mandatory-traffic floor |
 | `06_own_kernel_floor.json` | **airtight floor** — same kernel, work removed in stages |
+| `09_null_and_pool_check.json` | stock-vs-stock null, private vs shared graph pool |
+| `10_final_ab_bias_cancelled.json` | **final verdicts** — arm-swapped and null-corrected |
 | `07_launch_geometry.json` | grid/block/regs/smem for every kernel in both arms |
 | `08_artifact_identity.json` | .so / SASS SHA-256, res-usage, SASS instruction fingerprint |
 | `harness_gate_v1_fused.json` | full `./run.sh --candidate` output |

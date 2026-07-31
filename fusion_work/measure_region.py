@@ -73,7 +73,7 @@ def pack_w_scale(w_scale, N, K):
     return buf.t()[:N, :]
 
 
-def capture(fn, warm=3):
+def capture(fn, warm=3, pool=None):
     s = torch.cuda.Stream()
     s.wait_stream(torch.cuda.current_stream())
     with torch.cuda.stream(s):
@@ -82,7 +82,8 @@ def capture(fn, warm=3):
     torch.cuda.current_stream().wait_stream(s)
     torch.cuda.synchronize()
     g = torch.cuda.CUDAGraph()
-    with torch.cuda.graph(g):
+    kw = {"pool": pool} if pool is not None else {}
+    with torch.cuda.graph(g, **kw):
         fn()
     torch.cuda.synchronize()
     return g
