@@ -1,0 +1,559 @@
+{
+  "candidate": "/home/qinhaiyan/glm52-fusion-goal-runs/worktrees/norm_quant_qkv_decode/fusion_work/cand_fused",
+  "gpu": "NVIDIA B200",
+  "series": 3,
+  "rep_per_series": 50,
+  "protocol": "per index: restore in-place inputs (untimed), flush L2 (untimed), CUPTI span over exactly one graph.replay(); A/B order alternates per index; capture order balanced A,B,B,A; ratio formed per index",
+  "shapes": {
+    "16": {
+      "nodes": {
+        "ref_harness": {
+          "nodes": 7,
+          "span_us": 27.488,
+          "kernels": [
+            "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnorm",
+            "_ZN39_GLOBAL__N__3c30222b_7_cuda_cu_18452cae36per_token_grou",
+            "_ZN50_GLOBAL__N__fa15d16e_17_RangeFactories_cu_38772b0829ele",
+            "_ZN2at6native29vectorized_elementwise_kernelILi2ENS0_13BUnar",
+            "_ZN2at6native24vectorized_gather_kernelILi16ElEEvPcS2_PT0_il",
+            "_ZN9deep_gemm34transpose_and_pack_fp32_into_ue8m0ILj512ELj48",
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5Maj"
+          ],
+          "per_kernel_us": [
+            4.0,
+            1.6,
+            1.12,
+            2.688,
+            2.336,
+            2.4,
+            13.504
+          ]
+        },
+        "cand_harness": {
+          "nodes": 6,
+          "span_us": 24.48,
+          "kernels": [
+            "_ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_62a0518a36f",
+            "_ZN50_GLOBAL__N__fa15d16e_17_RangeFactories_cu_38772b0829ele",
+            "_ZN2at6native29vectorized_elementwise_kernelILi2ENS0_13BUnar",
+            "_ZN2at6native24vectorized_gather_kernelILi16ElEEvPcS2_PT0_il",
+            "_ZN9deep_gemm34transpose_and_pack_fp32_into_ue8m0ILj512ELj48",
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5Maj"
+          ],
+          "per_kernel_us": [
+            2.496,
+            1.12,
+            2.656,
+            2.304,
+            2.4,
+            13.344
+          ]
+        },
+        "ref_prod": {
+          "nodes": 3,
+          "span_us": 18.912,
+          "kernels": [
+            "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnorm",
+            "_ZN39_GLOBAL__N__3c30222b_7_cuda_cu_18452cae36per_token_grou",
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5Maj"
+          ],
+          "per_kernel_us": [
+            4.032,
+            1.632,
+            13.504
+          ]
+        },
+        "cand_prod": {
+          "nodes": 2,
+          "span_us": 16.193,
+          "kernels": [
+            "_ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_62a0518a36f",
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5Maj"
+          ],
+          "per_kernel_us": [
+            2.432,
+            13.569
+          ]
+        }
+      },
+      "results": {
+        "vs_harness_ref": {
+          "combined": {
+            "per_series": {
+              "pooled": [
+                1.1051,
+                1.1016,
+                1.106
+              ],
+              "order_balanced": [
+                1.1059,
+                1.1012,
+                1.1035
+              ],
+              "ab_median": [
+                1.1048,
+                1.1053,
+                1.1067
+              ],
+              "ba_median": [
+                1.107,
+                1.0971,
+                1.1002
+              ]
+            },
+            "series_median": {
+              "pooled": 1.1051,
+              "order_balanced": 1.1035,
+              "ab_median": 1.1053,
+              "ba_median": 1.1002
+            },
+            "worst_reading": 1.1002,
+            "worst_series_reading": 1.0971
+          },
+          "series": [
+            {
+              "n": 50,
+              "readings": {
+                "pooled": 1.1051,
+                "order_balanced": 1.1059,
+                "ab_median": 1.1048,
+                "ba_median": 1.107
+              },
+              "worst": 1.1048,
+              "a_median_us": 28.991,
+              "b_median_us": 26.208,
+              "a_p10_us": 28.831,
+              "b_p90_us": 26.432
+            },
+            {
+              "n": 50,
+              "readings": {
+                "pooled": 1.1016,
+                "order_balanced": 1.1012,
+                "ab_median": 1.1053,
+                "ba_median": 1.0971
+              },
+              "worst": 1.0971,
+              "a_median_us": 28.959,
+              "b_median_us": 26.287,
+              "a_p10_us": 28.799,
+              "b_p90_us": 26.528
+            },
+            {
+              "n": 50,
+              "readings": {
+                "pooled": 1.106,
+                "order_balanced": 1.1035,
+                "ab_median": 1.1067,
+                "ba_median": 1.1002
+              },
+              "worst": 1.1002,
+              "a_median_us": 29.006,
+              "b_median_us": 26.271,
+              "a_p10_us": 28.799,
+              "b_p90_us": 26.527
+            }
+          ],
+          "abs_us": [
+            [
+              28.991,
+              26.208
+            ],
+            [
+              28.959,
+              26.287
+            ],
+            [
+              29.006,
+              26.271
+            ]
+          ]
+        },
+        "vs_production": {
+          "combined": {
+            "per_series": {
+              "pooled": [
+                1.1611,
+                1.1453,
+                1.1644
+              ],
+              "order_balanced": [
+                1.1609,
+                1.1453,
+                1.1658
+              ],
+              "ab_median": [
+                1.1621,
+                1.1443,
+                1.1694
+              ],
+              "ba_median": [
+                1.1597,
+                1.1463,
+                1.1621
+              ]
+            },
+            "series_median": {
+              "pooled": 1.1611,
+              "order_balanced": 1.1609,
+              "ab_median": 1.1621,
+              "ba_median": 1.1597
+            },
+            "worst_reading": 1.1597,
+            "worst_series_reading": 1.1443
+          },
+          "series": [
+            {
+              "n": 50,
+              "readings": {
+                "pooled": 1.1611,
+                "order_balanced": 1.1609,
+                "ab_median": 1.1621,
+                "ba_median": 1.1597
+              },
+              "worst": 1.1597,
+              "a_median_us": 20.48,
+              "b_median_us": 17.632,
+              "a_p10_us": 20.289,
+              "b_p90_us": 17.856
+            },
+            {
+              "n": 50,
+              "readings": {
+                "pooled": 1.1453,
+                "order_balanced": 1.1453,
+                "ab_median": 1.1443,
+                "ba_median": 1.1463
+              },
+              "worst": 1.1443,
+              "a_median_us": 20.383,
+              "b_median_us": 17.823,
+              "a_p10_us": 20.224,
+              "b_p90_us": 18.111
+            },
+            {
+              "n": 50,
+              "readings": {
+                "pooled": 1.1644,
+                "order_balanced": 1.1658,
+                "ab_median": 1.1694,
+                "ba_median": 1.1621
+              },
+              "worst": 1.1621,
+              "a_median_us": 20.527,
+              "b_median_us": 17.6,
+              "a_p10_us": 20.287,
+              "b_p90_us": 17.92
+            }
+          ],
+          "abs_us": [
+            [
+              20.48,
+              17.632
+            ],
+            [
+              20.383,
+              17.823
+            ],
+            [
+              20.527,
+              17.6
+            ]
+          ]
+        }
+      }
+    },
+    "32": {
+      "nodes": {
+        "ref_harness": {
+          "nodes": 7,
+          "span_us": 29.472,
+          "kernels": [
+            "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnorm",
+            "_ZN39_GLOBAL__N__3c30222b_7_cuda_cu_18452cae36per_token_grou",
+            "_ZN50_GLOBAL__N__fa15d16e_17_RangeFactories_cu_38772b0829ele",
+            "_ZN2at6native29vectorized_elementwise_kernelILi2ENS0_13BUnar",
+            "_ZN2at6native24vectorized_gather_kernelILi16ElEEvPcS2_PT0_il",
+            "_ZN9deep_gemm34transpose_and_pack_fp32_into_ue8m0ILj512ELj48",
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5Maj"
+          ],
+          "per_kernel_us": [
+            3.808,
+            1.856,
+            1.248,
+            2.816,
+            2.464,
+            2.528,
+            13.76
+          ]
+        },
+        "cand_harness": {
+          "nodes": 6,
+          "span_us": 25.503,
+          "kernels": [
+            "_ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_62a0518a36f",
+            "_ZN50_GLOBAL__N__fa15d16e_17_RangeFactories_cu_38772b0829ele",
+            "_ZN2at6native29vectorized_elementwise_kernelILi2ENS0_13BUnar",
+            "_ZN2at6native24vectorized_gather_kernelILi16ElEEvPcS2_PT0_il",
+            "_ZN9deep_gemm34transpose_and_pack_fp32_into_ue8m0ILj512ELj48",
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5Maj"
+          ],
+          "per_kernel_us": [
+            2.496,
+            1.12,
+            2.655,
+            2.304,
+            2.4,
+            13.536
+          ]
+        },
+        "ref_prod": {
+          "nodes": 3,
+          "span_us": 18.91,
+          "kernels": [
+            "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnorm",
+            "_ZN39_GLOBAL__N__3c30222b_7_cuda_cu_18452cae36per_token_grou",
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5Maj"
+          ],
+          "per_kernel_us": [
+            3.839,
+            1.696,
+            13.375
+          ]
+        },
+        "cand_prod": {
+          "nodes": 2,
+          "span_us": 16.191,
+          "kernels": [
+            "_ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_62a0518a36f",
+            "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5Maj"
+          ],
+          "per_kernel_us": [
+            2.4,
+            13.471
+          ]
+        }
+      },
+      "results": {
+        "vs_harness_ref": {
+          "combined": {
+            "per_series": {
+              "pooled": [
+                1.1267,
+                1.0991,
+                1.1241
+              ],
+              "order_balanced": [
+                1.1277,
+                1.0987,
+                1.1213
+              ],
+              "ab_median": [
+                1.1326,
+                1.098,
+                1.1173
+              ],
+              "ba_median": [
+                1.1227,
+                1.0993,
+                1.1253
+              ]
+            },
+            "series_median": {
+              "pooled": 1.1241,
+              "order_balanced": 1.1213,
+              "ab_median": 1.1173,
+              "ba_median": 1.1227
+            },
+            "worst_reading": 1.1173,
+            "worst_series_reading": 1.098
+          },
+          "series": [
+            {
+              "n": 50,
+              "readings": {
+                "pooled": 1.1267,
+                "order_balanced": 1.1277,
+                "ab_median": 1.1326,
+                "ba_median": 1.1227
+              },
+              "worst": 1.1227,
+              "a_median_us": 32.208,
+              "b_median_us": 28.593,
+              "a_p10_us": 31.937,
+              "b_p90_us": 28.993
+            },
+            {
+              "n": 50,
+              "readings": {
+                "pooled": 1.0991,
+                "order_balanced": 1.0987,
+                "ab_median": 1.098,
+                "ba_median": 1.0993
+              },
+              "worst": 1.098,
+              "a_median_us": 30.944,
+              "b_median_us": 28.175,
+              "a_p10_us": 30.656,
+              "b_p90_us": 28.512
+            },
+            {
+              "n": 50,
+              "readings": {
+                "pooled": 1.1241,
+                "order_balanced": 1.1213,
+                "ab_median": 1.1173,
+                "ba_median": 1.1253
+              },
+              "worst": 1.1173,
+              "a_median_us": 32.191,
+              "b_median_us": 28.703,
+              "a_p10_us": 31.999,
+              "b_p90_us": 29.151
+            }
+          ],
+          "abs_us": [
+            [
+              32.208,
+              28.593
+            ],
+            [
+              30.944,
+              28.175
+            ],
+            [
+              32.191,
+              28.703
+            ]
+          ]
+        },
+        "vs_production": {
+          "combined": {
+            "per_series": {
+              "pooled": [
+                1.1399,
+                1.1655,
+                1.1466
+              ],
+              "order_balanced": [
+                1.1416,
+                1.1674,
+                1.1493
+              ],
+              "ab_median": [
+                1.1459,
+                1.1708,
+                1.1533
+              ],
+              "ba_median": [
+                1.1374,
+                1.164,
+                1.1453
+              ]
+            },
+            "series_median": {
+              "pooled": 1.1466,
+              "order_balanced": 1.1493,
+              "ab_median": 1.1533,
+              "ba_median": 1.1453
+            },
+            "worst_reading": 1.1453,
+            "worst_series_reading": 1.1374
+          },
+          "series": [
+            {
+              "n": 50,
+              "readings": {
+                "pooled": 1.1399,
+                "order_balanced": 1.1416,
+                "ab_median": 1.1459,
+                "ba_median": 1.1374
+              },
+              "worst": 1.1374,
+              "a_median_us": 20.992,
+              "b_median_us": 18.416,
+              "a_p10_us": 20.8,
+              "b_p90_us": 18.688
+            },
+            {
+              "n": 50,
+              "readings": {
+                "pooled": 1.1655,
+                "order_balanced": 1.1674,
+                "ab_median": 1.1708,
+                "ba_median": 1.164
+              },
+              "worst": 1.164,
+              "a_median_us": 21.072,
+              "b_median_us": 18.144,
+              "a_p10_us": 20.768,
+              "b_p90_us": 18.56
+            },
+            {
+              "n": 50,
+              "readings": {
+                "pooled": 1.1466,
+                "order_balanced": 1.1493,
+                "ab_median": 1.1533,
+                "ba_median": 1.1453
+              },
+              "worst": 1.1453,
+              "a_median_us": 21.119,
+              "b_median_us": 18.4,
+              "a_p10_us": 20.832,
+              "b_p90_us": 18.688
+            }
+          ],
+          "abs_us": [
+            [
+              20.992,
+              18.416
+            ],
+            [
+              21.072,
+              18.144
+            ],
+            [
+              21.119,
+              18.4
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "artifact_identity": {
+    "build_dir": "/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/claude-1010/-home-qinhaiyan-glm52-fusion-goal-runs-worktrees-norm-quant-qkv-decode/9efd5f18-25a8-4a05-b8c7-2c94c8a62b1f/scratchpad/build_fused_norm_quant",
+    "files": {
+      "fused_norm_quant.cuda.o": {
+        "sha256": "062b5cc864c3aa541bd6bf38ba2a2e314f33077ad7e5e989f43ab50db4a62f34",
+        "bytes": 300144
+      },
+      "glm52_fused_norm_quant.so": {
+        "sha256": "6e8e1355b5f6e8d5bf6ad3ec0b9266ee4007c06d3a3817fef3e942b90ba2377c",
+        "bytes": 185968
+      }
+    },
+    "sass_sha256": "7dce4f4108fa16f08684f9c718dea7d53e263fa0d813b39db580e4a52ad1933b",
+    "ptx_sha256": "4d7d14ab1dd4094465236604d61c96a79053f71f5cc494116dd025105b28fb35",
+    "sass_lines": 597,
+    "res_usage": "Fatbin elf code:\n================\narch = sm_100\ncode version = [1,8]\nhost = linux\ncompile_size = 64bit\n\nResource usage:\n Common:\n  GLOBAL:46 CONSTANT[4]:368\n Function _ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_62a0518a36fused_add_rmsnorm_quant_ue8m0_kernelILi24EEEvP13__nv_bfloat16S2_PKS1_PhPjiifb:\n  REG:31 STACK:0 SHARED:1120 LOCAL:0 CONSTANT[0]:949 TEXTURE:0 SURFACE:0 SAMPLER:0\n Function _ZN3cub17_V_300200_SM_10006detail11EmptyKernelIvEEvv:\n  REG:4 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:896 TEXTURE:0 SURFACE:0 SAMPLER:0",
+    "arch": [
+      "100"
+    ],
+    "kernels": [
+      "_ZN3cub17_V_300200_SM_10006detail11EmptyKernelIvEEvv",
+      "_ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_62a0518a36fused_add_rmsnorm_quant_ue8m0_kernelILi24EEEvP13__nv_bfloat16S2_PKS1_PhPjiifb"
+    ],
+    "instr_counts": {
+      "griddepcontrol": 0,
+      "LDG.E.128": 3,
+      "STG.E.128": 2,
+      "STG.E.64": 1,
+      "F2FP": 8,
+      "SHFL": 19,
+      "MUFU.RSQ": 1,
+      "RSQ": 1
+    }
+  }
+}

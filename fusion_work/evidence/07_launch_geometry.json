@@ -1,0 +1,668 @@
+{
+  "gpu": "NVIDIA B200",
+  "sms": 148,
+  "l2_bytes": 132644864,
+  "artifact_identity": {
+    "build_dir": "/mnt/OS-oKqEXySb/home/qinhaiyan/ane-data/tmp/claude-1010/-home-qinhaiyan-glm52-fusion-goal-runs-worktrees-norm-quant-qkv-decode/9efd5f18-25a8-4a05-b8c7-2c94c8a62b1f/scratchpad/build_fused_norm_quant",
+    "files": {
+      "fused_norm_quant.cuda.o": {
+        "sha256": "1811b29a45fc8b473a2f9a6acec0811cf6a5a63284323eb4f72b67d923c52562",
+        "bytes": 352096
+      },
+      "glm52_fused_norm_quant.so": {
+        "sha256": "e5f80cda7102e91258e4b2c52a562e7b6aad5d354fde8665891d7b48a26947cd",
+        "bytes": 228712
+      }
+    },
+    "sass_sha256": "f7a3f9194cea2ffcb019e07c2bebc872fc7e70bd46c4fd5cc3034deba8cc3b8d",
+    "ptx_sha256": "4d7d14ab1dd4094465236604d61c96a79053f71f5cc494116dd025105b28fb35",
+    "sass_lines": 1492,
+    "res_usage": "Fatbin elf code:\n================\narch = sm_100\ncode version = [1,8]\nhost = linux\ncompile_size = 64bit\n\nResource usage:\n Common:\n  GLOBAL:46 CONSTANT[4]:368\n Function _ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_cccb1aa836fused_add_rmsnorm_quant_ue8m0_kernelILi24ELi0EEEvP13__nv_bfloat16S2_PKS1_PhPjiifb:\n  REG:34 STACK:0 SHARED:1120 LOCAL:0 CONSTANT[0]:949 TEXTURE:0 SURFACE:0 SAMPLER:0\n Function _ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_cccb1aa836fused_add_rmsnorm_quant_ue8m0_kernelILi24ELi3EEEvP13__nv_bfloat16S2_PKS1_PhPjiifb:\n  REG:32 STACK:0 SHARED:1120 LOCAL:0 CONSTANT[0]:949 TEXTURE:0 SURFACE:0 SAMPLER:0\n Function _ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_cccb1aa836fused_add_rmsnorm_quant_ue8m0_kernelILi24ELi2EEEvP13__nv_bfloat16S2_PKS1_PhPjiifb:\n  REG:24 STACK:0 SHARED:1120 LOCAL:0 CONSTANT[0]:949 TEXTURE:0 SURFACE:0 SAMPLER:0\n Function _ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_cccb1aa836fused_add_rmsnorm_quant_ue8m0_kernelILi24ELi1EEEvP13__nv_bfloat16S2_PKS1_PhPjiifb:\n  REG:22 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:949 TEXTURE:0 SURFACE:0 SAMPLER:0\n Function _ZN3cub17_V_300200_SM_10006detail11EmptyKernelIvEEvv:\n  REG:4 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:896 TEXTURE:0 SURFACE:0 SAMPLER:0",
+    "arch": [
+      "100"
+    ],
+    "kernels": [
+      "_ZN3cub17_V_300200_SM_10006detail11EmptyKernelIvEEvv",
+      "_ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_cccb1aa836fused_add_rmsnorm_quant_ue8m0_kernelILi24ELi0EEEvP13__nv_bfloat16S2_PKS1_PhPjiifb",
+      "_ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_cccb1aa836fused_add_rmsnorm_quant_ue8m0_kernelILi24ELi1EEEvP13__nv_bfloat16S2_PKS1_PhPjiifb",
+      "_ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_cccb1aa836fused_add_rmsnorm_quant_ue8m0_kernelILi24ELi2EEEvP13__nv_bfloat16S2_PKS1_PhPjiifb",
+      "_ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_cccb1aa836fused_add_rmsnorm_quant_ue8m0_kernelILi24ELi3EEEvP13__nv_bfloat16S2_PKS1_PhPjiifb"
+    ],
+    "instr_counts": {
+      "griddepcontrol": 0,
+      "LDG.E.128": 10,
+      "STG.E.128": 6,
+      "STG.E.64": 1,
+      "F2FP": 20,
+      "SHFL": 49,
+      "MUFU.RSQ": 3,
+      "RSQ": 3
+    }
+  },
+  "shapes": {
+    "16": {
+      "stock_harness_ref": [
+        {
+          "name": "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign_0",
+          "grid": [
+            8,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 49168,
+          "registers": 166,
+          "dur_us": 3.648,
+          "ctas": 8,
+          "threads_per_cta": 128
+        },
+        {
+          "name": "_ZN39_GLOBAL__N__3c30222b_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+          "grid": [
+            48,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 36,
+          "dur_us": 1.888,
+          "ctas": 48,
+          "threads_per_cta": 128
+        },
+        {
+          "name": "_ZN50_GLOBAL__N__fa15d16e_17_RangeFactories_cu_38772b0829elementwise_kernel_with_indexIiZZZN2at6native15arange_cuda_outERKN3c106ScalarES6_S6_RNS1_6TensorEENKUlvE_clEvENKUlvE2_clEvEUllE_EEvT_T0_PN15function_traitsISD_E11result_typeE",
+          "grid": [
+            41,
+            1,
+            1
+          ],
+          "block": [
+            64,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 16,
+          "dur_us": 1.088,
+          "ctas": 41,
+          "threads_per_cta": 64
+        },
+        {
+          "name": "_ZN2at6native29vectorized_elementwise_kernelILi2ENS0_13BUnaryFunctorIlllZZZNS0_15binary_internal21div_floor_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE_clEvENKUlvE2_clEvEUlllE_EESt5arrayIPcLm2EEEEviT0_T1_",
+          "grid": [
+            3,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 36,
+          "dur_us": 2.688,
+          "ctas": 3,
+          "threads_per_cta": 128
+        },
+        {
+          "name": "_ZN2at6native24vectorized_gather_kernelILi16ElEEvPcS2_PT0_illllb",
+          "grid": [
+            2624,
+            1,
+            1
+          ],
+          "block": [
+            32,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 24,
+          "dur_us": 2.336,
+          "ctas": 2624,
+          "threads_per_cta": 32
+        },
+        {
+          "name": "_ZN9deep_gemm34transpose_and_pack_fp32_into_ue8m0ILj512ELj48ELj48ELj1ELb0EEEvPfPjjPKjj",
+          "grid": [
+            55,
+            1,
+            1
+          ],
+          "block": [
+            512,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 9216,
+          "registers": 29,
+          "dur_us": 2.4,
+          "ctas": 55,
+          "threads_per_cta": 512
+        },
+        {
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj32ELj32ELj128ELj1ELj128ELj128ELj64ELj24ELj128ELj128ELj1ELb0ELj148ELb0ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+          "grid": [
+            148,
+            1,
+            1
+          ],
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 226092,
+          "registers": 38,
+          "dur_us": 13.504,
+          "ctas": 148,
+          "threads_per_cta": 256
+        }
+      ],
+      "candidate": [
+        {
+          "name": "_ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_cccb1aa836fused_add_rmsnorm_quant_ue8m0_kernelILi24ELi0EEEvP13__nv_bfloat16S2_PKS1_PhPjiifb",
+          "grid": [
+            16,
+            1,
+            1
+          ],
+          "block": [
+            32,
+            24,
+            1
+          ],
+          "static_smem": 96,
+          "dynamic_smem": 0,
+          "registers": 34,
+          "dur_us": 2.656,
+          "ctas": 16,
+          "threads_per_cta": 768
+        },
+        {
+          "name": "_ZN50_GLOBAL__N__fa15d16e_17_RangeFactories_cu_38772b0829elementwise_kernel_with_indexIiZZZN2at6native15arange_cuda_outERKN3c106ScalarES6_S6_RNS1_6TensorEENKUlvE_clEvENKUlvE2_clEvEUllE_EEvT_T0_PN15function_traitsISD_E11result_typeE",
+          "grid": [
+            41,
+            1,
+            1
+          ],
+          "block": [
+            64,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 16,
+          "dur_us": 1.28,
+          "ctas": 41,
+          "threads_per_cta": 64
+        },
+        {
+          "name": "_ZN2at6native29vectorized_elementwise_kernelILi2ENS0_13BUnaryFunctorIlllZZZNS0_15binary_internal21div_floor_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE_clEvENKUlvE2_clEvEUlllE_EESt5arrayIPcLm2EEEEviT0_T1_",
+          "grid": [
+            3,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 36,
+          "dur_us": 2.816,
+          "ctas": 3,
+          "threads_per_cta": 128
+        },
+        {
+          "name": "_ZN2at6native24vectorized_gather_kernelILi16ElEEvPcS2_PT0_illllb",
+          "grid": [
+            2624,
+            1,
+            1
+          ],
+          "block": [
+            32,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 24,
+          "dur_us": 2.433,
+          "ctas": 2624,
+          "threads_per_cta": 32
+        },
+        {
+          "name": "_ZN9deep_gemm34transpose_and_pack_fp32_into_ue8m0ILj512ELj48ELj48ELj1ELb0EEEvPfPjjPKjj",
+          "grid": [
+            55,
+            1,
+            1
+          ],
+          "block": [
+            512,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 9216,
+          "registers": 29,
+          "dur_us": 2.56,
+          "ctas": 55,
+          "threads_per_cta": 512
+        },
+        {
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj32ELj32ELj128ELj1ELj128ELj128ELj64ELj24ELj128ELj128ELj1ELb0ELj148ELb0ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+          "grid": [
+            148,
+            1,
+            1
+          ],
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 226092,
+          "registers": 38,
+          "dur_us": 13.633,
+          "ctas": 148,
+          "threads_per_cta": 256
+        }
+      ],
+      "stock_production": [
+        {
+          "name": "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign_0",
+          "grid": [
+            8,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 49168,
+          "registers": 166,
+          "dur_us": 3.745,
+          "ctas": 8,
+          "threads_per_cta": 128
+        },
+        {
+          "name": "_ZN39_GLOBAL__N__3c30222b_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+          "grid": [
+            48,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 36,
+          "dur_us": 1.632,
+          "ctas": 48,
+          "threads_per_cta": 128
+        },
+        {
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj32ELj32ELj128ELj1ELj128ELj128ELj64ELj24ELj128ELj128ELj1ELb0ELj148ELb0ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+          "grid": [
+            148,
+            1,
+            1
+          ],
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 226092,
+          "registers": 38,
+          "dur_us": 13.441,
+          "ctas": 148,
+          "threads_per_cta": 256
+        }
+      ]
+    },
+    "32": {
+      "stock_harness_ref": [
+        {
+          "name": "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign_0",
+          "grid": [
+            16,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 49168,
+          "registers": 166,
+          "dur_us": 3.456,
+          "ctas": 16,
+          "threads_per_cta": 128
+        },
+        {
+          "name": "_ZN39_GLOBAL__N__3c30222b_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+          "grid": [
+            96,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 36,
+          "dur_us": 1.824,
+          "ctas": 96,
+          "threads_per_cta": 128
+        },
+        {
+          "name": "_ZN50_GLOBAL__N__fa15d16e_17_RangeFactories_cu_38772b0829elementwise_kernel_with_indexIiZZZN2at6native15arange_cuda_outERKN3c106ScalarES6_S6_RNS1_6TensorEENKUlvE_clEvENKUlvE2_clEvEUllE_EEvT_T0_PN15function_traitsISD_E11result_typeE",
+          "grid": [
+            41,
+            1,
+            1
+          ],
+          "block": [
+            64,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 16,
+          "dur_us": 1.248,
+          "ctas": 41,
+          "threads_per_cta": 64
+        },
+        {
+          "name": "_ZN2at6native29vectorized_elementwise_kernelILi2ENS0_13BUnaryFunctorIlllZZZNS0_15binary_internal21div_floor_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE_clEvENKUlvE2_clEvEUlllE_EESt5arrayIPcLm2EEEEviT0_T1_",
+          "grid": [
+            3,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 36,
+          "dur_us": 2.817,
+          "ctas": 3,
+          "threads_per_cta": 128
+        },
+        {
+          "name": "_ZN2at6native24vectorized_gather_kernelILi16ElEEvPcS2_PT0_illllb",
+          "grid": [
+            2624,
+            1,
+            1
+          ],
+          "block": [
+            32,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 24,
+          "dur_us": 2.304,
+          "ctas": 2624,
+          "threads_per_cta": 32
+        },
+        {
+          "name": "_ZN9deep_gemm34transpose_and_pack_fp32_into_ue8m0ILj512ELj48ELj48ELj1ELb0EEEvPfPjjPKjj",
+          "grid": [
+            55,
+            1,
+            1
+          ],
+          "block": [
+            512,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 9216,
+          "registers": 29,
+          "dur_us": 2.432,
+          "ctas": 55,
+          "threads_per_cta": 512
+        },
+        {
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj32ELj32ELj128ELj1ELj128ELj128ELj64ELj24ELj128ELj128ELj1ELb0ELj148ELb0ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+          "grid": [
+            148,
+            1,
+            1
+          ],
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 226092,
+          "registers": 38,
+          "dur_us": 13.568,
+          "ctas": 148,
+          "threads_per_cta": 256
+        }
+      ],
+      "candidate": [
+        {
+          "name": "_ZN52_GLOBAL__N__2536a58b_19_fused_norm_quant_cu_cccb1aa836fused_add_rmsnorm_quant_ue8m0_kernelILi24ELi0EEEvP13__nv_bfloat16S2_PKS1_PhPjiifb",
+          "grid": [
+            32,
+            1,
+            1
+          ],
+          "block": [
+            32,
+            24,
+            1
+          ],
+          "static_smem": 96,
+          "dynamic_smem": 0,
+          "registers": 34,
+          "dur_us": 2.624,
+          "ctas": 32,
+          "threads_per_cta": 768
+        },
+        {
+          "name": "_ZN50_GLOBAL__N__fa15d16e_17_RangeFactories_cu_38772b0829elementwise_kernel_with_indexIiZZZN2at6native15arange_cuda_outERKN3c106ScalarES6_S6_RNS1_6TensorEENKUlvE_clEvENKUlvE2_clEvEUllE_EEvT_T0_PN15function_traitsISD_E11result_typeE",
+          "grid": [
+            41,
+            1,
+            1
+          ],
+          "block": [
+            64,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 16,
+          "dur_us": 1.248,
+          "ctas": 41,
+          "threads_per_cta": 64
+        },
+        {
+          "name": "_ZN2at6native29vectorized_elementwise_kernelILi2ENS0_13BUnaryFunctorIlllZZZNS0_15binary_internal21div_floor_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE_clEvENKUlvE2_clEvEUlllE_EESt5arrayIPcLm2EEEEviT0_T1_",
+          "grid": [
+            3,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 36,
+          "dur_us": 2.848,
+          "ctas": 3,
+          "threads_per_cta": 128
+        },
+        {
+          "name": "_ZN2at6native24vectorized_gather_kernelILi16ElEEvPcS2_PT0_illllb",
+          "grid": [
+            2624,
+            1,
+            1
+          ],
+          "block": [
+            32,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 24,
+          "dur_us": 2.432,
+          "ctas": 2624,
+          "threads_per_cta": 32
+        },
+        {
+          "name": "_ZN9deep_gemm34transpose_and_pack_fp32_into_ue8m0ILj512ELj48ELj48ELj1ELb0EEEvPfPjjPKjj",
+          "grid": [
+            55,
+            1,
+            1
+          ],
+          "block": [
+            512,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 9216,
+          "registers": 29,
+          "dur_us": 2.528,
+          "ctas": 55,
+          "threads_per_cta": 512
+        },
+        {
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj32ELj32ELj128ELj1ELj128ELj128ELj64ELj24ELj128ELj128ELj1ELb0ELj148ELb0ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+          "grid": [
+            148,
+            1,
+            1
+          ],
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 226092,
+          "registers": 38,
+          "dur_us": 13.631,
+          "ctas": 148,
+          "threads_per_cta": 256
+        }
+      ],
+      "stock_production": [
+        {
+          "name": "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign_0",
+          "grid": [
+            16,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 49168,
+          "registers": 166,
+          "dur_us": 3.616,
+          "ctas": 16,
+          "threads_per_cta": 128
+        },
+        {
+          "name": "_ZN39_GLOBAL__N__3c30222b_7_cuda_cu_18452cae36per_token_group_quant_8bit_v2_kernelINS_14NaiveSchedulerELi128ELi8E13__nv_bfloat1613__nv_fp8_e4m3Lb1ELb1ELb0ELb1EjEEvPKT2_PT3_PT8_PKiiiiii",
+          "grid": [
+            96,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 0,
+          "registers": 36,
+          "dur_us": 1.824,
+          "ctas": 96,
+          "threads_per_cta": 128
+        },
+        {
+          "name": "_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj0ELj0ELj32ELj32ELj128ELj1ELj128ELj128ELj64ELj24ELj128ELj128ELj1ELb0ELj148ELb0ELb1ELNS_8GemmTypeE0ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9transform16EpilogueIdentityEEEvPijjj14CUtensorMap_stSC_SC_SC_SC_",
+          "grid": [
+            148,
+            1,
+            1
+          ],
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "static_smem": 0,
+          "dynamic_smem": 226092,
+          "registers": 38,
+          "dur_us": 13.344,
+          "ctas": 148,
+          "threads_per_cta": 256
+        }
+      ]
+    }
+  }
+}

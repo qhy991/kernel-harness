@@ -1,0 +1,317 @@
+{
+  "schema_version": "1.3",
+  "task": {
+    "name": "norm_quant_qkv_decode",
+    "model": "glm52",
+    "operator": "norm_quant_qkv",
+    "phase": "decode",
+    "S": 65536,
+    "seed": 0,
+    "family": "fusion",
+    "output_kind": "dense_and_residual",
+    "backend": "sgl_kernel.fused_add_rmsnorm -> sglang_per_token_group_quant_fp8(ue8m0) -> deep_gemm.fp8_gemm_nt",
+    "diff_tol": 5e-06,
+    "rel_tol": 0.015703125,
+    "abs_tol_factor": 0.0001,
+    "performance_gate": {
+      "min_speedup": 1.0,
+      "basis": "conservative (q=0.9)"
+    }
+  },
+  "run": {
+    "run_id": "20260731T162243Z-38d13e",
+    "started_utc": "2026-07-31T16:22:43Z",
+    "finished_utc": "2026-07-31T16:22:57Z",
+    "repeat": 10,
+    "repeat_scope": "in-process",
+    "iterations": 30,
+    "warmup": 3,
+    "timing_protocol": "cupti-cold-l2-device-kernel-median",
+    "device": "cuda:0",
+    "auto_gpu": false,
+    "gpu_lock_enabled": true,
+    "gpu_lock_held": true,
+    "gpu_physical_index": 0,
+    "gpu_lock_path": "/tmp/kernel-harness-locks/gpu0.lock",
+    "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
+    "reward_standard": "rewardbench bound-aware roofline (PR2)",
+    "result_dir": "runs/glm52/norm_quant_qkv_decode/20260731T162243Z-38d13e"
+  },
+  "candidate": {
+    "path": "fusion_work/cand_fused/candidate.py",
+    "sha256": "28729bfed73cc34683f2d74838d4ed74ed52fbd152488bac3a6624eb37b14fe9",
+    "is_reference_fallback": false,
+    "external": true,
+    "git": {
+      "in_repo": true,
+      "path": "fusion_work/cand_fused/candidate.py",
+      "dirty": true,
+      "status": [
+        {
+          "status": "??",
+          "path": "fusion_work/cand_fused/candidate.py"
+        }
+      ]
+    }
+  },
+  "environment": {
+    "hostname": "dry-vm-embraces-fin-03",
+    "python": "3.12.13",
+    "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+    "git_sha": "9874df3609aeedc187ac4a81ca34ae7133f6d885",
+    "git_branch": "fusion/glm52-norm_quant_qkv_decode",
+    "git_dirty": true,
+    "git_status": [
+      {
+        "status": "D ",
+        "path": "archive/codex-goal-ultra-xhigh/goals/05-indexer_k_weights_prefill/evidence_text/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/profiles/nsys-single-stream_cuda_gpu_trace_nvtx-name_base.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/05-indexer_k_weights_prefill/evidence_text/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/profiles/nsys-stock_cuda_gpu_trace_nvtx-name_base.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/05-indexer_k_weights_prefill/evidence_text/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/profiles/nsys-torch-mm_cuda_gpu_trace_nvtx-name_base.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_complete_decode_m16_cutedsl_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_complete_decode_m16_deepgemm_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_complete_decode_m32_cutedsl_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_complete_decode_m32_deepgemm_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_dsa_decode_m16_cutedsl_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_dsa_decode_m16_deepgemm_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_dsa_decode_m32_cutedsl_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_dsa_decode_m32_deepgemm_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/audit_floors.py"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/audit_region.py"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/bench_leaf.py"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/cand_fused/candidate.py"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/cand_fused/fused_norm_quant.cu"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/ceiling_control.py"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/glm52_fused_norm_quant.1.sm_100.cubin"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/graph_ab.py"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/identity.py"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/launch_geometry.py"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/measure_region.py"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/mem_floor.py"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/own_floor.py"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/probe_pdl.py"
+      },
+      {
+        "status": "??",
+        "path": "fusion_work/test_bitexact.py"
+      }
+    ],
+    "cuda_visible_devices": "0",
+    "torch": "2.11.0+cu130",
+    "deep_gemm": "0.1.4",
+    "sgl_kernel": "0.4.4",
+    "cuda": "13.0",
+    "gpu": "NVIDIA B200",
+    "gpu_capability": "10.0",
+    "gpu_memory_gb": 191.5,
+    "gpu_count": 1,
+    "driver": "610.43.02\n610.43.02\n610.43.02\n610.43.02"
+  },
+  "cost_model": {
+    "gpu": "NVIDIA B200",
+    "hbm_bytes_per_s": 8000000000000.0,
+    "peak_flops_fp8": 4500000000000000.0,
+    "peak_flops_bf16": 2250000000000000.0,
+    "source": "rewardbench (PR2) + testbench/harness/profile.py; opbench/mfu.py's 7.7e12 not used"
+  },
+  "per_shape": [
+    {
+      "uuid": "glm52-norm_quant_qkv_decode-M16",
+      "axes": {
+        "M": 16,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense_and_residual",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.0318,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 140288,
+      "cosine": 1.0000000000000002,
+      "best_fit_scale": 1.0000000000000002,
+      "timing_spread": 1.412,
+      "timing_unstable": true,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 515899392.0,
+      "bytes_hbm": 16811968.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 57.513,
+      "candidate_us_lo": 53.52,
+      "candidate_us_hi": 63.52,
+      "reference_us": 106.759,
+      "reference_us_lo": 101.374,
+      "reference_us_hi": 143.159,
+      "samples": 10,
+      "candidate_us_p90": 61.965,
+      "reference_us_p10": 103.088,
+      "conservative_quantile": 0.9,
+      "speedup": 1.8563,
+      "speedup_conservative": 1.6637,
+      "speedup_optimistic": 2.1171,
+      "shape_verdict": "win",
+      "bound": "memory",
+      "arithmetic_intensity": 30.686436709848603,
+      "ridge": 562.5,
+      "reward": 0.03653965425057923,
+      "reference_reward": 0.019684439521633956,
+      "achieved_tflops": 8.9701743004812,
+      "achieved_gbps": 292.3172340046338,
+      "compute_util": 0.0019933720667736,
+      "bw_util": 0.03653965425057922
+    },
+    {
+      "uuid": "glm52-norm_quant_qkv_decode-M32",
+      "axes": {
+        "M": 32,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense_and_residual",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.0352,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 280576,
+      "cosine": 1.0000000000000002,
+      "best_fit_scale": 1.0000000000000002,
+      "timing_spread": 1.1,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 1031798784.0,
+      "bytes_hbm": 17485760.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 56.632,
+      "candidate_us_lo": 53.73,
+      "candidate_us_hi": 59.119,
+      "reference_us": 105.901,
+      "reference_us_lo": 100.416,
+      "reference_us_hi": 109.089,
+      "samples": 10,
+      "candidate_us_p90": 58.588,
+      "reference_us_p10": 102.793,
+      "conservative_quantile": 0.9,
+      "speedup": 1.87,
+      "speedup_conservative": 1.7545,
+      "speedup_optimistic": 1.9718,
+      "shape_verdict": "win",
+      "bound": "memory",
+      "arithmetic_intensity": 59.00794612301667,
+      "ridge": 562.5,
+      "reward": 0.038594799805765245,
+      "reference_reward": 0.020639227582299545,
+      "achieved_tflops": 18.21919894053768,
+      "achieved_gbps": 308.75839844612193,
+      "compute_util": 0.00404871087567504,
+      "bw_util": 0.038594799805765245
+    }
+  ],
+  "aggregate": {
+    "min_speedup": 1.8563,
+    "geomean_speedup": 1.8631,
+    "min_speedup_conservative": 1.6637,
+    "best_reward": 0.0386,
+    "worst_reward": 0.0365,
+    "worst_calc_diff": 0.0,
+    "shapes_evaluated": 2,
+    "complete_sweep": true,
+    "timing_unstable_shapes": [
+      "glm52-norm_quant_qkv_decode-M16"
+    ],
+    "shapes_won": 2,
+    "shapes_regressed": 0,
+    "shapes_neutral": 0,
+    "regressed_shapes": []
+  },
+  "verdict": {
+    "correct": true,
+    "performance_ok": true,
+    "status": "CORRECT",
+    "exit_code": 0,
+    "terminal_state": "COMPLETE_WIN",
+    "terminal_reason": "correct on every shape, at least one shape won, and no shape regressed"
+  }
+}
