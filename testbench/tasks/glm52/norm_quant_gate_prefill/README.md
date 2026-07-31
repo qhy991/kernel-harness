@@ -60,7 +60,7 @@ TASK  norm_quant_gate/prefill — Residual+RMSNorm+FP8Quant -> MoE Gate Projecti
                residual           (1024, 6144)               bfloat16
                norm_weight        (6144,)                    bfloat16
                w_fp8              (2048, 6144)               float8_e4m3fn
-               w_scale            (16, 48)                   float32
+               w_scale            (2048, 12)                 int32
                eps                1e-05
                group_size         128
                rows               1024

@@ -169,6 +169,18 @@ BACKEND = {
 RMS_EPS = 1e-5
 QUANT_GROUP = 128
 
+
+def transform_scale_ue8m0(sf, mn: int):
+    """Production's load-time weight-scale transform, verbatim in behaviour.
+
+    sglang/srt/layers/quantization/fp8_utils.py:1448. Imported lazily so that
+    importing glm52_ops stays cheap and does not require sglang for the 24
+    non-fusion tasks.
+    """
+    from sglang.srt.layers.quantization.fp8_utils import (
+        transform_scale_ue8m0 as _t)
+    return _t(sf, mn=mn)
+
 _LABEL = {
     "fused_qkv_a": "Fused QKV-A Projection", "q_b": "Q-B Projection",
     "o_proj": "Attention O Projection", "index_q_upproj": "Indexer Q Up-Projection",
@@ -314,6 +326,20 @@ def _build_fusion(op, M, device):
     norm_weight = torch.randn(K, dtype=torch.bfloat16, device=device)
     w_bf16 = torch.randn(N, K, dtype=torch.bfloat16, device=device)
     w_fp8, w_scale = _dg_per_block_cast(w_bf16, use_ue8m0=True)
+    # 2026-07-31 denominator fix. Handing fp8_gemm_nt the raw f32 block scale
+    # makes it re-derive the packed UE8M0 MN-major layout on EVERY call — four
+    # ATen kernels plus deep_gemm's pack kernel, measured at 9.09 us of a 29.2 us
+    # decode region, i.e. 4 of the region's 7 graph nodes.
+    #
+    # Production does it ONCE at load time: fp8.py process_weights_after_loading
+    # -> requant_weight_ue8m0 -> transform_scale_ue8m0 (fp8_utils.py:1448), which
+    # is index_select(-2, arange(N)//128) to expand block rows to per-N rows,
+    # then get_mn_major_tma_aligned_packed_ue8m0_tensor.
+    #
+    # Leaving it unpacked inflated the reference by 1.446x (M16) / 1.479x (M32)
+    # and DILUTED every genuine activation-side win. Verified: fp8_gemm_nt accepts
+    # the packed int32 scale and returns a bit-identical result (calc_diff 0.0).
+    w_scale = transform_scale_ue8m0(w_scale, mn=N)
     out = torch.empty(M, N, dtype=torch.bfloat16, device=device)
     # Pristine copies. fused_add_rmsnorm updates hidden AND residual in place, so
     # after reference() runs the correctness path would hand the candidate
@@ -725,7 +751,10 @@ def cost(op: str, phase: str, M: int, S: int = DEFAULT_S):
         byts = (M * K * BF16_B * 2          # read hidden + residual
                 + K * BF16_B                # norm weight
                 + N * K * FP8_B             # W
-                + math.ceil(N / 128) * (K // 128) * F32_B   # W block scales
+                # W scale in the PACKED int32 UE8M0 MN-major form production
+                # loads: per-N rows, four K-blocks per int32 (not the f32
+                # ceil(N/128) x K/128 block form, which production never reads).
+                + N * math.ceil(K / 128 / 4) * F32_B
                 + M * K * BF16_B            # write residual
                 + M * N * BF16_B)           # write out
         return 2.0 * M * K * N, float(byts), "fp8"
