@@ -1,0 +1,158 @@
+{
+  "candidate": "STOCK",
+  "per_shape": [
+    {
+      "M": 1024,
+      "replay_wall_us_median": 45.05600035190582,
+      "device_kernel_sum_us": 38.55730000000009,
+      "unaccounted_us": 6.4987003519057325,
+      "unaccounted_frac": 0.1442360684736377,
+      "kernels": [
+        {
+          "kernel": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 0u, 0u, 128u, 128u, 128u, 1u, 128u, 128u, 128u, 7u, 128u, 128u, 2u, false, 148u, false, true, (deep_gemm::GemmType)0, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+          "us_per_replay": 15.587825000000043,
+          "launches": 1.0
+        },
+        {
+          "kernel": "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign_0",
+          "us_per_replay": 11.900800000000027,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void (anonymous namespace)::per_token_group_quant_8bit_v2_kernel<(anonymous namespace)::NaiveScheduler, 128, 8, __nv_bfloat16, __nv_fp8_e4m3, true, true, false, true, unsigned int>(__nv_bfloat16 const*, __nv_fp8_e4m3*, unsigned int*, int const*, int, int, int, int, int)",
+          "us_per_replay": 4.804000000000064,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void deep_gemm::transpose_and_pack_fp32_into_ue8m0<512u, 48u, 48u, 1u, false>(float*, unsigned int*, unsigned int, unsigned int const*, unsigned int)",
+          "us_per_replay": 2.5735000000000694,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",
+          "us_per_replay": 2.45277499999994,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, function_traits<at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>::result_type*)",
+          "us_per_replay": 1.2383999999999447,
+          "launches": 1.0
+        }
+      ],
+      "excluded_as_l2_flush": [
+        {
+          "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<signed char>, std::array<char*, 1ul> >(int, at::native::FillFunctor<signed char>, std::array<char*, 1ul>)",
+          "us_per_replay": 68.42085000000004,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}>, std::array<char*, 2ul> >(int, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}>, std::array<char*, 2ul>)",
+          "us_per_replay": 2.7991749999999684,
+          "launches": 1.0
+        }
+      ]
+    },
+    {
+      "M": 2048,
+      "replay_wall_us_median": 61.43999844789505,
+      "device_kernel_sum_us": 54.956999999999844,
+      "unaccounted_us": 6.482998447895206,
+      "unaccounted_frac": 0.10551755552847536,
+      "kernels": [
+        {
+          "kernel": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 0u, 0u, 240u, 128u, 128u, 1u, 128u, 128u, 128u, 6u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)0, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+          "us_per_replay": 21.714049999999965,
+          "launches": 1.0
+        },
+        {
+          "kernel": "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign_0",
+          "us_per_replay": 19.575774999999965,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void (anonymous namespace)::per_token_group_quant_8bit_v2_kernel<(anonymous namespace)::NaiveScheduler, 128, 8, __nv_bfloat16, __nv_fp8_e4m3, true, true, false, true, unsigned int>(__nv_bfloat16 const*, __nv_fp8_e4m3*, unsigned int*, int const*, int, int, int, int, int)",
+          "us_per_replay": 7.863949999999932,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void deep_gemm::transpose_and_pack_fp32_into_ue8m0<512u, 48u, 48u, 1u, false>(float*, unsigned int*, unsigned int, unsigned int const*, unsigned int)",
+          "us_per_replay": 2.423174999999958,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",
+          "us_per_replay": 2.307225000000051,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, function_traits<at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>::result_type*)",
+          "us_per_replay": 1.0728249999999775,
+          "launches": 1.0
+        }
+      ],
+      "excluded_as_l2_flush": [
+        {
+          "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<signed char>, std::array<char*, 1ul> >(int, at::native::FillFunctor<signed char>, std::array<char*, 1ul>)",
+          "us_per_replay": 68.59574999999992,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}>, std::array<char*, 2ul> >(int, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}>, std::array<char*, 2ul>)",
+          "us_per_replay": 2.6367500000000517,
+          "launches": 1.0
+        }
+      ]
+    },
+    {
+      "M": 4096,
+      "replay_wall_us_median": 96.25600278377533,
+      "device_kernel_sum_us": 89.44615000000012,
+      "unaccounted_us": 6.809852783775213,
+      "unaccounted_frac": 0.07074730496624222,
+      "kernels": [
+        {
+          "kernel": "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 0u, 0u, 240u, 128u, 128u, 1u, 128u, 128u, 128u, 6u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)0, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+          "us_per_replay": 35.367025,
+          "launches": 1.0
+        },
+        {
+          "kernel": "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign_0",
+          "us_per_replay": 33.807025,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void (anonymous namespace)::per_token_group_quant_8bit_v2_kernel<(anonymous namespace)::NaiveScheduler, 128, 8, __nv_bfloat16, __nv_fp8_e4m3, true, true, false, true, unsigned int>(__nv_bfloat16 const*, __nv_fp8_e4m3*, unsigned int*, int const*, int, int, int, int, int)",
+          "us_per_replay": 14.439974999999913,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void deep_gemm::transpose_and_pack_fp32_into_ue8m0<512u, 48u, 48u, 1u, false>(float*, unsigned int*, unsigned int, unsigned int const*, unsigned int)",
+          "us_per_replay": 2.428800000000064,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",
+          "us_per_replay": 2.315274999999997,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, function_traits<at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>::result_type*)",
+          "us_per_replay": 1.0880500000001347,
+          "launches": 1.0
+        }
+      ],
+      "excluded_as_l2_flush": [
+        {
+          "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<signed char>, std::array<char*, 1ul> >(int, at::native::FillFunctor<signed char>, std::array<char*, 1ul>)",
+          "us_per_replay": 68.67250000000011,
+          "launches": 1.0
+        },
+        {
+          "kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}>, std::array<char*, 2ul> >(int, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}>, std::array<char*, 2ul>)",
+          "us_per_replay": 2.642375000000064,
+          "launches": 1.0
+        }
+      ]
+    }
+  ]
+}

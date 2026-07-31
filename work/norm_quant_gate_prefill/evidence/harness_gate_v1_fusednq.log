@@ -1,0 +1,382 @@
+TASK norm_quant_gate/prefill  run=20260731T164757Z-134fbb  candidate=work/norm_quant_gate_prefill/variants/gate_v1_fusednq/candidate.py sha=180e68a288cf
+     timing=cupti-cold-l2-device-kernel-median iters=30 warmup=3 repeat=10  S=65536 seed=0  device=cuda:0
+
+     roofline: fp8 peak 4.50 PFLOP/s, HBM 8.0 TB/s, ridge 562.5 FLOP/byte -> reward = utilisation of whichever resource binds
+
+  shape    ok  calc_diff   cand_us    ref_us  speedup  sp_cons  verdict      AI   bound   TFLOP/s     MFU      GB/s      BW   reward
+ M=1024  PASS   0.00e+00     43.06     96.25   2.235x   2.081x      WIN   472.5  memory     598.5  13.30%    1266.7  15.83%   0.1583
+        └ ref   baseline                                                                    267.7   5.95%     566.7   7.08%   0.0708
+ M=2048  PASS   0.00e+00     55.52    103.51   1.864x   1.744x      WIN   534.2  memory     928.3  20.63%    1737.8  21.72%   0.2172
+        └ ref   baseline                                                                    497.9  11.06%     932.1  11.65%   0.1165
+ M=4096  PASS   0.00e+00     83.85    108.75   1.297x   1.239x      WIN   571.5 compute    1229.4  27.32%    2151.1  26.89%   0.2732
+        └ ref   baseline                                                                    947.9  21.06%    1658.6  20.73%   0.2106
+
+VERDICT: CORRECT
+3/3 shapes WIN, 0 regressed, 0 neutral   geomean_speedup=1.755x  best_reward=0.2732
+performance_gate: >=1 win AND 0 regressions -> MET
+result=runs/glm52/norm_quant_gate_prefill/20260731T164757Z-134fbb/result.json
+
+RESULT_JSON_BEGIN
+{
+  "schema_version": "1.3",
+  "task": {
+    "name": "norm_quant_gate_prefill",
+    "model": "glm52",
+    "operator": "norm_quant_gate",
+    "phase": "prefill",
+    "S": 65536,
+    "seed": 0,
+    "family": "fusion",
+    "output_kind": "dense_and_residual",
+    "backend": "sgl_kernel.fused_add_rmsnorm -> sglang_per_token_group_quant_fp8(ue8m0) -> deep_gemm.fp8_gemm_nt",
+    "diff_tol": 5e-06,
+    "rel_tol": 0.015703125,
+    "abs_tol_factor": 0.0001,
+    "performance_gate": {
+      "min_speedup": 1.0,
+      "basis": "conservative (q=0.9)"
+    }
+  },
+  "run": {
+    "run_id": "20260731T164757Z-134fbb",
+    "started_utc": "2026-07-31T16:47:57Z",
+    "finished_utc": "2026-07-31T16:48:12Z",
+    "repeat": 10,
+    "repeat_scope": "in-process",
+    "iterations": 30,
+    "warmup": 3,
+    "timing_protocol": "cupti-cold-l2-device-kernel-median",
+    "device": "cuda:0",
+    "auto_gpu": false,
+    "gpu_lock_enabled": true,
+    "gpu_lock_held": true,
+    "gpu_physical_index": 3,
+    "gpu_lock_path": "/tmp/kernel-harness-locks/gpu3.lock",
+    "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
+    "reward_standard": "rewardbench bound-aware roofline (PR2)",
+    "result_dir": "runs/glm52/norm_quant_gate_prefill/20260731T164757Z-134fbb"
+  },
+  "candidate": {
+    "path": "work/norm_quant_gate_prefill/variants/gate_v1_fusednq/candidate.py",
+    "sha256": "180e68a288cf4da9c43539a6009d8a7500075b762c84edf7c1286e891bb28a85",
+    "is_reference_fallback": false,
+    "external": true,
+    "git": {
+      "in_repo": true,
+      "path": "work/norm_quant_gate_prefill/variants/gate_v1_fusednq/candidate.py",
+      "dirty": true,
+      "status": [
+        {
+          "status": "??",
+          "path": "work/norm_quant_gate_prefill/variants/gate_v1_fusednq/candidate.py"
+        }
+      ]
+    }
+  },
+  "environment": {
+    "hostname": "dry-vm-embraces-fin-03",
+    "python": "3.12.13",
+    "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+    "git_sha": "9874df3609aeedc187ac4a81ca34ae7133f6d885",
+    "git_branch": "fusion/glm52-norm_quant_gate_prefill",
+    "git_dirty": true,
+    "git_status": [
+      {
+        "status": "D ",
+        "path": "archive/codex-goal-ultra-xhigh/goals/05-indexer_k_weights_prefill/evidence_text/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/profiles/nsys-single-stream_cuda_gpu_trace_nvtx-name_base.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/05-indexer_k_weights_prefill/evidence_text/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/profiles/nsys-stock_cuda_gpu_trace_nvtx-name_base.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/05-indexer_k_weights_prefill/evidence_text/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/profiles/nsys-torch-mm_cuda_gpu_trace_nvtx-name_base.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_complete_decode_m16_cutedsl_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_complete_decode_m16_deepgemm_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_complete_decode_m32_cutedsl_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_complete_decode_m32_deepgemm_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_dsa_decode_m16_cutedsl_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_dsa_decode_m16_deepgemm_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_dsa_decode_m32_cutedsl_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_dsa_decode_m32_deepgemm_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/build/gate_v1_fusednq/.ninja_deps"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/build/gate_v1_fusednq/.ninja_log"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/build/gate_v1_fusednq/build.ninja"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/build/gate_v1_fusednq/fused_norm_quant.cuda.o"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/build/gate_v1_fusednq/gate_v1_fusednq_ext.so"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/graph_breakdown.py"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/graph_region_bench.py"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/leaf_bench.py"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/tests/bw_probe.py"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/tests/search_tree.py"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/tests/solve_rms.py"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/tests/test_bitexact.py"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/variants/gate_v1_fusednq/candidate.py"
+      },
+      {
+        "status": "??",
+        "path": "work/norm_quant_gate_prefill/variants/gate_v1_fusednq/fused_norm_quant.cu"
+      }
+    ],
+    "cuda_visible_devices": "3",
+    "torch": "2.11.0+cu130",
+    "deep_gemm": "0.1.4",
+    "sgl_kernel": "0.4.4",
+    "cuda": "13.0",
+    "gpu": "NVIDIA B200",
+    "gpu_capability": "10.0",
+    "gpu_memory_gb": 191.5,
+    "gpu_count": 1,
+    "driver": "610.43.02\n610.43.02\n610.43.02\n610.43.02"
+  },
+  "cost_model": {
+    "gpu": "NVIDIA B200",
+    "hbm_bytes_per_s": 8000000000000.0,
+    "peak_flops_fp8": 4500000000000000.0,
+    "peak_flops_bf16": 2250000000000000.0,
+    "source": "rewardbench (PR2) + testbench/harness/profile.py; opbench/mfu.py's 7.7e12 not used"
+  },
+  "per_shape": [
+    {
+      "uuid": "glm52-norm_quant_gate_prefill-M1024",
+      "axes": {
+        "M": 1024,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense_and_residual",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.039,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 8388608,
+      "cosine": 1.0,
+      "best_fit_scale": 1.0,
+      "timing_spread": 1.108,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 25769803776.0,
+      "bytes_hbm": 54541312.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 43.056,
+      "candidate_us_lo": 42.688,
+      "candidate_us_hi": 47.281,
+      "reference_us": 96.248,
+      "reference_us_lo": 94.4,
+      "reference_us_hi": 104.385,
+      "samples": 10,
+      "candidate_us_p90": 45.366,
+      "reference_us_p10": 94.401,
+      "conservative_quantile": 0.9,
+      "speedup": 2.2354,
+      "speedup_conservative": 2.0809,
+      "speedup_optimistic": 2.2983,
+      "shape_verdict": "win",
+      "bound": "memory",
+      "arithmetic_intensity": 472.48228601468185,
+      "ridge": 562.5,
+      "reward": 0.15834319059370008,
+      "reference_reward": 0.0708347125899374,
+      "achieved_tflops": 598.5148213325591,
+      "achieved_gbps": 1266.7455247496007,
+      "compute_util": 0.1330032936294576,
+      "bw_util": 0.15834319059370008
+    },
+    {
+      "uuid": "glm52-norm_quant_gate_prefill-M2048",
+      "axes": {
+        "M": 2048,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense_and_residual",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.039,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 16777216,
+      "cosine": 1.0000000000000002,
+      "best_fit_scale": 1.0000000000000002,
+      "timing_spread": 1.207,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 51539607552.0,
+      "bytes_hbm": 96484352.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 55.521,
+      "candidate_us_lo": 55.425,
+      "candidate_us_hi": 66.912,
+      "reference_us": 103.513,
+      "reference_us_lo": 98.177,
+      "reference_us_hi": 111.505,
+      "samples": 10,
+      "candidate_us_p90": 56.862,
+      "reference_us_p10": 99.17,
+      "conservative_quantile": 0.9,
+      "speedup": 1.8644,
+      "speedup_conservative": 1.7441,
+      "speedup_optimistic": 1.93,
+      "shape_verdict": "win",
+      "bound": "memory",
+      "arithmetic_intensity": 534.1758169449073,
+      "ridge": 562.5,
+      "reward": 0.21722588401633625,
+      "reference_reward": 0.11651207937148143,
+      "achieved_tflops": 928.2945124480487,
+      "achieved_gbps": 1737.80707213069,
+      "compute_util": 0.20628766943289972,
+      "bw_util": 0.21722588401633625
+    },
+    {
+      "uuid": "glm52-norm_quant_gate_prefill-M4096",
+      "axes": {
+        "M": 4096,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense_and_residual",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.040400000000000005,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 33554432,
+      "cosine": 1.0,
+      "best_fit_scale": 1.0,
+      "timing_spread": 1.131,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 103079215104.0,
+      "bytes_hbm": 180370432.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 83.848,
+      "candidate_us_lo": 83.665,
+      "candidate_us_hi": 84.081,
+      "reference_us": 108.745,
+      "reference_us_lo": 102.912,
+      "reference_us_hi": 116.416,
+      "samples": 10,
+      "candidate_us_p90": 83.979,
+      "reference_us_p10": 104.036,
+      "conservative_quantile": 0.9,
+      "speedup": 1.2969,
+      "speedup_conservative": 1.2388,
+      "speedup_optimistic": 1.3487,
+      "shape_verdict": "win",
+      "bound": "compute",
+      "arithmetic_intensity": 571.4862129065589,
+      "ridge": 562.5,
+      "reward": 0.2731890522231564,
+      "reference_reward": 0.2106431277186949,
+      "achieved_tflops": 1229.350735004204,
+      "achieved_gbps": 2151.1467945163004,
+      "compute_util": 0.2731890522231564,
+      "bw_util": 0.2688933493145375
+    }
+  ],
+  "aggregate": {
+    "min_speedup": 1.2969,
+    "geomean_speedup": 1.755,
+    "min_speedup_conservative": 1.2388,
+    "best_reward": 0.2732,
+    "worst_reward": 0.1583,
+    "worst_calc_diff": 0.0,
+    "shapes_evaluated": 3,
+    "complete_sweep": true,
+    "timing_unstable_shapes": [],
+    "shapes_won": 3,
+    "shapes_regressed": 0,
+    "shapes_neutral": 0,
+    "regressed_shapes": []
+  },
+  "verdict": {
+    "correct": true,
+    "performance_ok": true,
+    "status": "CORRECT",
+    "exit_code": 0,
+    "terminal_state": "COMPLETE_WIN",
+    "terminal_reason": "correct on every shape, at least one shape won, and no shape regressed"
+  }
+}
+RESULT_JSON_END
