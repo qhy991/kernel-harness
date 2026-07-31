@@ -1,0 +1,67 @@
+status=no-replacement
+task=norm_quant_gate_decode
+session=fusion-gate-dec
+model=claude-opus-5[1m]
+effort=xhigh
+gpu=1
+plan=/home/qinhaiyan/glm52-fusion-goal-runs/tasks/norm_quant_gate_decode/plan.md
+worktree=/home/qinhaiyan/glm52-fusion-goal-runs/worktrees/norm_quant_gate_decode
+branch=fusion/glm52-norm_quant_gate_decode
+started_utc=2026-07-31T15:49:16Z
+finished_utc=2026-07-31T16:35:00Z
+report=/home/qinhaiyan/glm52-fusion-goal-runs/tasks/norm_quant_gate_decode/evidence/REPORT.md
+
+# ── disposition ───────────────────────────────────────────────────────────
+disposition=no-replacement
+reason=measured-floor-closes-gap
+production_default=unchanged
+identities_spent=2/3
+
+# gate 3 (the real gate): CUDA-graph containing region, worst of
+# {pooled, order-balanced, AB-median, BA-median} over 3 series x 30 pairs,
+# paired-interleaved R,C,C,R, shared graph pool, CUPTI device span.
+graph_region_gate=1.15
+graph_region_M16=1.0678
+graph_region_M32=1.0756
+graph_region_verdict=FAIL
+aa_null_M16=0.9873
+aa_null_M32=0.9874
+
+# ceiling and floor (the reason this is terminal, not merely unfinished)
+ceiling_M16=1.2504          # norm+quant deleted from the graph entirely
+ceiling_M32=1.2532
+floor_empty_node_us=0.816   # marginal cost of ONE extra empty graph node
+floor_traffic_only_M16=1.1427   # required bytes, no math, not correct
+floor_traffic_only_M32=1.1438
+node_budget_for_1.15x_us=1.954  # M16; M32 = 2.037
+node_budget_after_empty_node_us=1.138   # M16; nqg_v1 spends 2.816 there
+
+# gate 2 (harness eager) — PASSED, and is exactly the trap this task warns about
+harness_exit=0
+harness_terminal_state=COMPLETE_WIN
+harness_geomean_run1=1.352
+harness_geomean_run2=1.4065
+harness_calc_diff=0.0
+eager_host_gap_fraction=~0.72
+
+# correctness
+bitexact=true               # residual, x_fp8 and x_scale byte-identical at M16 and M32
+calc_diff=0.0
+
+# ── refuted / corrected ───────────────────────────────────────────────────
+refuted_pdl=true            # deep_gemm PDL off by default here; stock+PDL = 0.985/0.992
+correction_node_overhead=plan said ~5us/node; measured 0.80-0.82us/node
+correction_reference_is_production=false for the WEIGHT scale: 4 of 7 graph nodes
+  are a per-call fp32->ue8m0 w_scale repack worth 1.4164x/1.3990x that production
+  hoists to model load; problem.json's BASELINE_CAVEAT is right, plan.md §0 is not
+correction_stock_region_us=plan said 26.73us; measured 27.58/27.92us device span
+  (plan's figure matches the GEMM call alone, not the region)
+
+# ── artifacts ─────────────────────────────────────────────────────────────
+variants=testbench/tasks/glm52/norm_quant_gate_decode/variants/nqg_v1_fused_norm_quant.py,
+         testbench/tasks/glm52/norm_quant_gate_decode/variants/nqg_v2_pdl.py
+tools=testbench/tasks/glm52/norm_quant_gate_decode/tools/
+evidence=/home/qinhaiyan/glm52-fusion-goal-runs/tasks/norm_quant_gate_decode/evidence/
+namespace=nqg_    # disjoint from the norm_quant_qkv track
+candidate_py=unchanged (stock reference)
+gpus_used=1       # gate 4 N/A: nothing cleared gate 3

@@ -1,0 +1,313 @@
+TASK norm_quant_gate/decode  run=20260731T162052Z-1f8096  candidate=testbench/tasks/glm52/norm_quant_gate_decode/variants/nqg_v1_fused_norm_quant.py sha=7a201c489e7e
+     timing=cupti-cold-l2-device-kernel-median iters=30 warmup=3 repeat=10  S=65536 seed=0  device=cuda:0
+
+     roofline: fp8 peak 4.50 PFLOP/s, HBM 8.0 TB/s, ridge 562.5 FLOP/byte -> reward = utilisation of whichever resource binds
+
+  shape    ok  calc_diff   cand_us    ref_us  speedup  sp_cons  verdict      AI   bound   TFLOP/s     MFU      GB/s      BW   reward
+   M=16  PASS   0.00e+00     68.15     97.31   1.428x   1.253x      WIN    30.4  memory       5.9   0.13%     194.5   2.43%   0.0243
+        └ ref   baseline                                                                      4.1   0.09%     136.2   1.70%   0.0170
+         WARN   timing samples spread 1.97x (cand 66.5-131.2us, ref 90.1-165.2us) — sp_cons unreliable, re-run before trusting it
+   M=32  PASS   0.00e+00     72.45    100.37   1.385x   0.737x  neutral    57.9  memory      11.1   0.25%     192.0   2.40%   0.0240
+        └ ref   baseline                                                                      8.0   0.18%     138.6   1.73%   0.0173
+
+VERDICT: CORRECT
+1/2 shapes WIN, 0 regressed, 1 neutral   geomean_speedup=1.4065x  best_reward=0.0243
+performance_gate: >=1 win AND 0 regressions -> MET
+WARNING: unstable timing on glm52-norm_quant_gate_decode-M32 — the conservative margin above is not trustworthy; re-run.
+result=runs/glm52/norm_quant_gate_decode/20260731T162052Z-1f8096/result.json
+
+RESULT_JSON_BEGIN
+{
+  "schema_version": "1.3",
+  "task": {
+    "name": "norm_quant_gate_decode",
+    "model": "glm52",
+    "operator": "norm_quant_gate",
+    "phase": "decode",
+    "S": 65536,
+    "seed": 0,
+    "family": "fusion",
+    "output_kind": "dense_and_residual",
+    "backend": "sgl_kernel.fused_add_rmsnorm -> sglang_per_token_group_quant_fp8(ue8m0) -> deep_gemm.fp8_gemm_nt",
+    "diff_tol": 5e-06,
+    "rel_tol": 0.015703125,
+    "abs_tol_factor": 0.0001,
+    "performance_gate": {
+      "min_speedup": 1.0,
+      "basis": "conservative (q=0.9)"
+    }
+  },
+  "run": {
+    "run_id": "20260731T162052Z-1f8096",
+    "started_utc": "2026-07-31T16:20:52Z",
+    "finished_utc": "2026-07-31T16:21:06Z",
+    "repeat": 10,
+    "repeat_scope": "in-process",
+    "iterations": 30,
+    "warmup": 3,
+    "timing_protocol": "cupti-cold-l2-device-kernel-median",
+    "device": "cuda:0",
+    "auto_gpu": false,
+    "gpu_lock_enabled": true,
+    "gpu_lock_held": true,
+    "gpu_physical_index": 1,
+    "gpu_lock_path": "/tmp/kernel-harness-locks/gpu1.lock",
+    "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
+    "reward_standard": "rewardbench bound-aware roofline (PR2)",
+    "result_dir": "runs/glm52/norm_quant_gate_decode/20260731T162052Z-1f8096"
+  },
+  "candidate": {
+    "path": "testbench/tasks/glm52/norm_quant_gate_decode/variants/nqg_v1_fused_norm_quant.py",
+    "sha256": "7a201c489e7e5347a7b2cbc33b9983a3acdd1f9f077d64c08dde78c461280a47",
+    "is_reference_fallback": false,
+    "external": true,
+    "git": {
+      "in_repo": true,
+      "path": "testbench/tasks/glm52/norm_quant_gate_decode/variants/nqg_v1_fused_norm_quant.py",
+      "dirty": true,
+      "status": [
+        {
+          "status": "??",
+          "path": "testbench/tasks/glm52/norm_quant_gate_decode/variants/nqg_v1_fused_norm_quant.py"
+        }
+      ]
+    }
+  },
+  "environment": {
+    "hostname": "dry-vm-embraces-fin-03",
+    "python": "3.12.13",
+    "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+    "git_sha": "9874df3609aeedc187ac4a81ca34ae7133f6d885",
+    "git_branch": "fusion/glm52-norm_quant_gate_decode",
+    "git_dirty": true,
+    "git_status": [
+      {
+        "status": "D ",
+        "path": "archive/codex-goal-ultra-xhigh/goals/05-indexer_k_weights_prefill/evidence_text/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/profiles/nsys-single-stream_cuda_gpu_trace_nvtx-name_base.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/05-indexer_k_weights_prefill/evidence_text/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/profiles/nsys-stock_cuda_gpu_trace_nvtx-name_base.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/05-indexer_k_weights_prefill/evidence_text/glm52_prod_05_indexer_k_weights_prefill/hardened_runs/20260722T174049Z-immutable/profiles/nsys-torch-mm_cuda_gpu_trace_nvtx-name_base.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_complete_decode_m16_cutedsl_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_complete_decode_m16_deepgemm_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_complete_decode_m32_cutedsl_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_complete_decode_m32_deepgemm_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_dsa_decode_m16_cutedsl_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_dsa_decode_m16_deepgemm_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_dsa_decode_m32_cutedsl_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": " D",
+        "path": "archive/codex-goal-ultra-xhigh/goals/16-indexer_score_decode/evidence_text/glm52_prod_16_indexer_score_decode/region_runs/20260723T120153Z/nsys/stats_indexer_dsa_decode_m32_deepgemm_cuda_gpu_kern_sum.csv"
+      },
+      {
+        "status": "??",
+        "path": "testbench/tasks/glm52/norm_quant_gate_decode/tools/check_fused.py"
+      },
+      {
+        "status": "??",
+        "path": "testbench/tasks/glm52/norm_quant_gate_decode/tools/floor_kernels.py"
+      },
+      {
+        "status": "??",
+        "path": "testbench/tasks/glm52/norm_quant_gate_decode/tools/graph_region_ab.py"
+      },
+      {
+        "status": "??",
+        "path": "testbench/tasks/glm52/norm_quant_gate_decode/tools/probe_rmsnorm_formula.py"
+      },
+      {
+        "status": "??",
+        "path": "testbench/tasks/glm52/norm_quant_gate_decode/tools/recon_region.py"
+      },
+      {
+        "status": "??",
+        "path": "testbench/tasks/glm52/norm_quant_gate_decode/tools/record_identity.py"
+      },
+      {
+        "status": "??",
+        "path": "testbench/tasks/glm52/norm_quant_gate_decode/tools/run_gate.py"
+      },
+      {
+        "status": "??",
+        "path": "testbench/tasks/glm52/norm_quant_gate_decode/variants/nqg_v1_fused_norm_quant.py"
+      },
+      {
+        "status": "??",
+        "path": "testbench/tasks/glm52/norm_quant_gate_decode/variants/nqg_v2_pdl.py"
+      }
+    ],
+    "cuda_visible_devices": "1",
+    "torch": "2.11.0+cu130",
+    "deep_gemm": "0.1.4",
+    "sgl_kernel": "0.4.4",
+    "cuda": "13.0",
+    "gpu": "NVIDIA B200",
+    "gpu_capability": "10.0",
+    "gpu_memory_gb": 191.5,
+    "gpu_count": 1,
+    "driver": "610.43.02\n610.43.02\n610.43.02\n610.43.02"
+  },
+  "cost_model": {
+    "gpu": "NVIDIA B200",
+    "hbm_bytes_per_s": 8000000000000.0,
+    "peak_flops_fp8": 4500000000000000.0,
+    "peak_flops_bf16": 2250000000000000.0,
+    "source": "rewardbench (PR2) + testbench/harness/profile.py; opbench/mfu.py's 7.7e12 not used"
+  },
+  "per_shape": [
+    {
+      "uuid": "glm52-norm_quant_gate_decode-M16",
+      "axes": {
+        "M": 16,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense_and_residual",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.031400000000000004,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 131072,
+      "cosine": 1.0000000000000002,
+      "best_fit_scale": 1.0000000000000002,
+      "timing_spread": 1.224,
+      "timing_unstable": false,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 402653184.0,
+      "bytes_hbm": 13253632.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 68.153,
+      "candidate_us_lo": 63.472,
+      "candidate_us_hi": 77.665,
+      "reference_us": 97.311,
+      "reference_us_lo": 89.039,
+      "reference_us_hi": 107.282,
+      "samples": 10,
+      "candidate_us_p90": 73.013,
+      "reference_us_p10": 91.516,
+      "conservative_quantile": 0.9,
+      "speedup": 1.4278,
+      "speedup_conservative": 1.2534,
+      "speedup_optimistic": 1.6123,
+      "shape_verdict": "win",
+      "bound": "memory",
+      "arithmetic_intensity": 30.380591825697287,
+      "ridge": 562.5,
+      "reward": 0.024308599768168675,
+      "reference_reward": 0.017024881629213628,
+      "achieved_tflops": 5.908077179287778,
+      "achieved_gbps": 194.46879814534938,
+      "compute_util": 0.0013129060398417284,
+      "bw_util": 0.024308599768168675
+    },
+    {
+      "uuid": "glm52-norm_quant_gate_decode-M32",
+      "axes": {
+        "M": 32,
+        "S": 65536
+      },
+      "correct": true,
+      "output_kind": "dense_and_residual",
+      "output_buffer_poisoned": true,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.0352,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 262144,
+      "cosine": 1.0,
+      "best_fit_scale": 1.0,
+      "timing_spread": 1.973,
+      "timing_unstable": true,
+      "post_timing_calc_diff": 0.0,
+      "post_timing_correct": true,
+      "flops": 805306368.0,
+      "bytes_hbm": 13908992.0,
+      "compute_dtype": "fp8",
+      "candidate_us": 72.448,
+      "candidate_us_lo": 66.514,
+      "candidate_us_hi": 131.249,
+      "reference_us": 100.369,
+      "reference_us_lo": 90.146,
+      "reference_us_hi": 165.155,
+      "samples": 10,
+      "candidate_us_p90": 126.208,
+      "reference_us_p10": 93.053,
+      "conservative_quantile": 0.9,
+      "speedup": 1.3854,
+      "speedup_conservative": 0.7373,
+      "speedup_optimistic": 2.2321,
+      "shape_verdict": "neutral",
+      "bound": "memory",
+      "arithmetic_intensity": 57.89825517190606,
+      "ridge": 562.5,
+      "reward": 0.023998150403909003,
+      "reference_reward": 0.01732227749036682,
+      "achieved_tflops": 11.11560828591443,
+      "achieved_gbps": 191.98520323127198,
+      "compute_util": 0.002470135174647651,
+      "bw_util": 0.023998150403908996
+    }
+  ],
+  "aggregate": {
+    "min_speedup": 1.3854,
+    "geomean_speedup": 1.4065,
+    "min_speedup_conservative": 0.7373,
+    "best_reward": 0.0243,
+    "worst_reward": 0.024,
+    "worst_calc_diff": 0.0,
+    "shapes_evaluated": 2,
+    "complete_sweep": true,
+    "timing_unstable_shapes": [
+      "glm52-norm_quant_gate_decode-M32"
+    ],
+    "shapes_won": 1,
+    "shapes_regressed": 0,
+    "shapes_neutral": 1,
+    "regressed_shapes": []
+  },
+  "verdict": {
+    "correct": true,
+    "performance_ok": true,
+    "status": "CORRECT",
+    "exit_code": 0,
+    "terminal_state": "COMPLETE_WIN",
+    "terminal_reason": "correct on every shape, at least one shape won, and no shape regressed"
+  }
+}
+RESULT_JSON_END

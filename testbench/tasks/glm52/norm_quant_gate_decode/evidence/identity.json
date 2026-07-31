@@ -1,0 +1,680 @@
+{
+  "gpu": "NVIDIA B200",
+  "cc": "10.0",
+  "sms": 148,
+  "torch": "2.11.0+cu130",
+  "sources": {
+    "nqg_v1": {
+      "path": "/home/qinhaiyan/glm52-fusion-goal-runs/worktrees/norm_quant_gate_decode/testbench/tasks/glm52/norm_quant_gate_decode/variants/nqg_v1_fused_norm_quant.py",
+      "sha256": "7a201c489e7e5347a7b2cbc33b9983a3acdd1f9f077d64c08dde78c461280a47"
+    },
+    "nqg_v2": {
+      "path": "/home/qinhaiyan/glm52-fusion-goal-runs/worktrees/norm_quant_gate_decode/testbench/tasks/glm52/norm_quant_gate_decode/variants/nqg_v2_pdl.py",
+      "sha256": "c5e77c5f1217b10e1a02963aa714f667ebf362005e763a13279c1cb25e5166b9"
+    }
+  },
+  "kernels": {
+    "M16/nqg_v1": [
+      {
+        "name": "_nqg_fused_norm_quant_kernel",
+        "num_warps": 16,
+        "num_stages": 3,
+        "shared": 16384,
+        "num_regs": null,
+        "launch_pdl": false,
+        "asm": {
+          "source": {
+            "sha256": "de1c8b4e0ac06f60f39bf8eb2c0299bb09868a13d2928a1844d02b02a85cd743",
+            "bytes": 43396
+          },
+          "ttir": {
+            "sha256": "9062ecae2fc04569fcf3c7227f057c953891aa2229924f858105caf077fe01e1",
+            "bytes": 25344
+          },
+          "ttgir": {
+            "sha256": "b5d263ab582434861571229559a6097420c702acee6d7ad733f14516d0c98ea5",
+            "bytes": 31859
+          },
+          "llir": {
+            "sha256": "61096f92a5a98bf96ba8fc02844c58b5a547c0261077a308d6db92a5db02e88b",
+            "bytes": 41545
+          },
+          "ptx": {
+            "sha256": "18c7ce3892f023ae6d6eb02bba291b4b5462f93b76955bf93d90520658ff3849",
+            "bytes": 38414
+          },
+          "cubin": {
+            "sha256": "e0a2a877cc6e3f928bb49f5163f78b28a66140f6693d61685cc6942fecd5184b",
+            "bytes": 38648
+          }
+        }
+      }
+    ],
+    "M16/nqg_v2": [
+      {
+        "name": "_nqg_pdl_fused_norm_quant_kernel",
+        "num_warps": 16,
+        "num_stages": 3,
+        "shared": 16384,
+        "num_regs": null,
+        "launch_pdl": true,
+        "asm": {
+          "source": {
+            "sha256": "d6335f869b0e9a9db75153aad27681c0e1f567a0b9ab7f172d7e2f386abded89",
+            "bytes": 42537
+          },
+          "ttir": {
+            "sha256": "aa952d35df0c68b4f649b155f5c0125ea1c84f34a04d94de7c21a9c60bf0b52d",
+            "bytes": 24576
+          },
+          "ttgir": {
+            "sha256": "7298a2ba4eb51ad21fee6e6483e7f6c0cc17487fa9aca8576ff81dbc5c6ebcfc",
+            "bytes": 31117
+          },
+          "llir": {
+            "sha256": "5dfda40e08a87b53bac3d4187d3332d7fc548328d0f41acda54c918b389101a5",
+            "bytes": 41651
+          },
+          "ptx": {
+            "sha256": "f881ad0b7c689601d2cba584dca16daf1b5e5c8eee566924cfa735f30cd78ac2",
+            "bytes": 36971
+          },
+          "cubin": {
+            "sha256": "3ca4f46f02462852d276603aa66dc40831eaa319792fc528d73227ae4bd2868a",
+            "bytes": 38752
+          }
+        }
+      }
+    ],
+    "M32/nqg_v1": [
+      {
+        "name": "_nqg_fused_norm_quant_kernel",
+        "num_warps": 16,
+        "num_stages": 3,
+        "shared": 16384,
+        "num_regs": null,
+        "launch_pdl": false,
+        "asm": {
+          "source": {
+            "sha256": "de1c8b4e0ac06f60f39bf8eb2c0299bb09868a13d2928a1844d02b02a85cd743",
+            "bytes": 43396
+          },
+          "ttir": {
+            "sha256": "9062ecae2fc04569fcf3c7227f057c953891aa2229924f858105caf077fe01e1",
+            "bytes": 25344
+          },
+          "ttgir": {
+            "sha256": "b5d263ab582434861571229559a6097420c702acee6d7ad733f14516d0c98ea5",
+            "bytes": 31859
+          },
+          "llir": {
+            "sha256": "61096f92a5a98bf96ba8fc02844c58b5a547c0261077a308d6db92a5db02e88b",
+            "bytes": 41545
+          },
+          "ptx": {
+            "sha256": "18c7ce3892f023ae6d6eb02bba291b4b5462f93b76955bf93d90520658ff3849",
+            "bytes": 38414
+          },
+          "cubin": {
+            "sha256": "e0a2a877cc6e3f928bb49f5163f78b28a66140f6693d61685cc6942fecd5184b",
+            "bytes": 38648
+          }
+        }
+      }
+    ],
+    "M32/nqg_v2": [
+      {
+        "name": "_nqg_pdl_fused_norm_quant_kernel",
+        "num_warps": 16,
+        "num_stages": 3,
+        "shared": 16384,
+        "num_regs": null,
+        "launch_pdl": true,
+        "asm": {
+          "source": {
+            "sha256": "d6335f869b0e9a9db75153aad27681c0e1f567a0b9ab7f172d7e2f386abded89",
+            "bytes": 42537
+          },
+          "ttir": {
+            "sha256": "aa952d35df0c68b4f649b155f5c0125ea1c84f34a04d94de7c21a9c60bf0b52d",
+            "bytes": 24576
+          },
+          "ttgir": {
+            "sha256": "7298a2ba4eb51ad21fee6e6483e7f6c0cc17487fa9aca8576ff81dbc5c6ebcfc",
+            "bytes": 31117
+          },
+          "llir": {
+            "sha256": "5dfda40e08a87b53bac3d4187d3332d7fc548328d0f41acda54c918b389101a5",
+            "bytes": 41651
+          },
+          "ptx": {
+            "sha256": "f881ad0b7c689601d2cba584dca16daf1b5e5c8eee566924cfa735f30cd78ac2",
+            "bytes": 36971
+          },
+          "cubin": {
+            "sha256": "3ca4f46f02462852d276603aa66dc40831eaa319792fc528d73227ae4bd2868a",
+            "bytes": 38752
+          }
+        }
+      }
+    ]
+  },
+  "graphs": {
+    "M16/stock": {
+      "node_count": 7,
+      "nodes": [
+        {
+          "type": "KERNEL",
+          "grid": [
+            8,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "smem": 49168,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            48,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            32,
+            1,
+            1
+          ],
+          "block": [
+            64,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            2,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            2048,
+            1,
+            1
+          ],
+          "block": [
+            32,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            43,
+            1,
+            1
+          ],
+          "block": [
+            512,
+            1,
+            1
+          ],
+          "smem": 9216,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            148,
+            1,
+            1
+          ],
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "smem": 230188,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "M16/nqg_v1": {
+      "node_count": 6,
+      "nodes": [
+        {
+          "type": "KERNEL",
+          "kernel": "_nqg_fused_norm_quant_kernel",
+          "grid": [
+            16,
+            1,
+            1
+          ],
+          "block": [
+            512,
+            1,
+            1
+          ],
+          "smem": 16384,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            32,
+            1,
+            1
+          ],
+          "block": [
+            64,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            2,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            2048,
+            1,
+            1
+          ],
+          "block": [
+            32,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            43,
+            1,
+            1
+          ],
+          "block": [
+            512,
+            1,
+            1
+          ],
+          "smem": 9216,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            148,
+            1,
+            1
+          ],
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "smem": 230188,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "M32/stock": {
+      "node_count": 7,
+      "nodes": [
+        {
+          "type": "KERNEL",
+          "grid": [
+            16,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "smem": 49168,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            96,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            32,
+            1,
+            1
+          ],
+          "block": [
+            64,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            2,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            2048,
+            1,
+            1
+          ],
+          "block": [
+            32,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            43,
+            1,
+            1
+          ],
+          "block": [
+            512,
+            1,
+            1
+          ],
+          "smem": 9216,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            148,
+            1,
+            1
+          ],
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "smem": 230188,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "M32/nqg_v1": {
+      "node_count": 6,
+      "nodes": [
+        {
+          "type": "KERNEL",
+          "kernel": "_nqg_fused_norm_quant_kernel",
+          "grid": [
+            32,
+            1,
+            1
+          ],
+          "block": [
+            512,
+            1,
+            1
+          ],
+          "smem": 16384,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            32,
+            1,
+            1
+          ],
+          "block": [
+            64,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            2,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            2048,
+            1,
+            1
+          ],
+          "block": [
+            32,
+            1,
+            1
+          ],
+          "smem": 0,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            43,
+            1,
+            1
+          ],
+          "block": [
+            512,
+            1,
+            1
+          ],
+          "smem": 9216,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "KERNEL",
+          "grid": [
+            148,
+            1,
+            1
+          ],
+          "block": [
+            256,
+            1,
+            1
+          ],
+          "smem": 230188,
+          "cluster": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  }
+}

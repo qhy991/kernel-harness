@@ -1,0 +1,241 @@
+{
+  "gpu": "NVIDIA B200",
+  "sms": 148,
+  "l2_bytes": 132644864,
+  "visible": "1",
+  "torch": "2.11.0+cu130",
+  "shapes": {
+    "M16": {
+      "eager_kernels": {
+        "Memcpy DtoD (Device -> Device)": {
+          "count": 40,
+          "us_per_region": 3.417699999999806
+        },
+        "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign_0": {
+          "count": 20,
+          "us_per_region": 3.7008000000000036
+        },
+        "void (anonymous namespace)::per_token_group_quant_8bit_v2_kernel<(anonymous namespace)::NaiveScheduler, 128, 8, __nv_bfloat16, __nv_fp8_e4m3, true, true, false, true, unsigned int>(__nv_bfloat16 const*, __nv_fp8_e4m3*, unsigned int*, int const*, int, int, int, int, int)": {
+          "count": 20,
+          "us_per_region": 2.019250000000079
+        },
+        "void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, function_traits<at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>::result_type*)": {
+          "count": 20,
+          "us_per_region": 1.5423499999999877
+        },
+        "void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}>, std::array<char*, 2ul> >(int, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}>, std::array<char*, 2ul>)": {
+          "count": 20,
+          "us_per_region": 2.5551999999999224
+        },
+        "void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)": {
+          "count": 20,
+          "us_per_region": 2.678399999999988
+        },
+        "void deep_gemm::transpose_and_pack_fp32_into_ue8m0<512u, 48u, 48u, 1u, false>(float*, unsigned int*, unsigned int, unsigned int const*, unsigned int)": {
+          "count": 20,
+          "us_per_region": 2.702399999999966
+        },
+        "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 0u, 0u, 16u, 128u, 128u, 1u, 128u, 128u, 128u, 12u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)0, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)": {
+          "count": 20,
+          "us_per_region": 12.617550000000051
+        }
+      },
+      "graph": {
+        "stock": {
+          "nodes": null,
+          "cold_l2_us": {
+            "p10": 32.6399989426136,
+            "med": 32.86400064826012,
+            "p90": 33.15199911594391
+          },
+          "hot_us": {
+            "p10": 29.343999922275543,
+            "med": 29.791999608278275,
+            "p90": 35.42400151491165
+          }
+        },
+        "ctrl_no_norm": {
+          "nodes": null,
+          "cold_l2_us": {
+            "p10": 28.575999662280083,
+            "med": 28.831999748945236,
+            "p90": 30.559999868273735
+          },
+          "hot_us": {
+            "p10": 26.688000187277794,
+            "med": 28.575999662280083,
+            "p90": 33.344000577926636
+          }
+        },
+        "ctrl_gemm_only": {
+          "nodes": null,
+          "cold_l2_us": {
+            "p10": 26.464000344276428,
+            "med": 26.768000796437263,
+            "p90": 28.736000880599022
+          },
+          "hot_us": {
+            "p10": 24.960000067949295,
+            "med": 26.688000187277794,
+            "p90": 30.368000268936157
+          }
+        },
+        "norm_only": {
+          "nodes": null,
+          "cold_l2_us": {
+            "p10": 8.063999935984612,
+            "med": 8.191999979317188,
+            "p90": 8.48000030964613
+          },
+          "hot_us": {
+            "p10": 15.904000028967857,
+            "med": 16.704000532627106,
+            "p90": 18.33599992096424
+          }
+        },
+        "quant_only": {
+          "nodes": null,
+          "cold_l2_us": {
+            "p10": 6.0800001956522465,
+            "med": 6.432000081986189,
+            "p90": 8.25599953532219
+          },
+          "hot_us": {
+            "p10": 15.807999297976494,
+            "med": 16.51199907064438,
+            "p90": 17.56799966096878
+          }
+        },
+        "ctrl_empty": {
+          "nodes": null,
+          "cold_l2_us": {
+            "p10": 2.7199999894946814,
+            "med": 2.7840000111609697,
+            "p90": 2.976000076159835
+          },
+          "hot_us": {
+            "p10": 13.472000136971474,
+            "med": 14.175999909639359,
+            "p90": 15.200000256299973
+          }
+        }
+      }
+    },
+    "M32": {
+      "eager_kernels": {
+        "Memcpy DtoD (Device -> Device)": {
+          "count": 40,
+          "us_per_region": 3.5452999999999206
+        },
+        "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign128o614461441_tensorptrbf16gmemalign_0": {
+          "count": 20,
+          "us_per_region": 3.9327000000000454
+        },
+        "void (anonymous namespace)::per_token_group_quant_8bit_v2_kernel<(anonymous namespace)::NaiveScheduler, 128, 8, __nv_bfloat16, __nv_fp8_e4m3, true, true, false, true, unsigned int>(__nv_bfloat16 const*, __nv_fp8_e4m3*, unsigned int*, int const*, int, int, int, int, int)": {
+          "count": 20,
+          "us_per_region": 2.0431000000000723
+        },
+        "void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, function_traits<at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>::result_type*)": {
+          "count": 20,
+          "us_per_region": 1.3725999999999885
+        },
+        "void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}>, std::array<char*, 2ul> >(int, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}>, std::array<char*, 2ul>)": {
+          "count": 20,
+          "us_per_region": 2.5520000000000893
+        },
+        "void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)": {
+          "count": 20,
+          "us_per_region": 2.6430000000000518
+        },
+        "void deep_gemm::transpose_and_pack_fp32_into_ue8m0<512u, 48u, 48u, 1u, false>(float*, unsigned int*, unsigned int, unsigned int const*, unsigned int)": {
+          "count": 20,
+          "us_per_region": 2.7072000000001024
+        },
+        "void deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl<(cute::UMMA::Major)0, (cute::UMMA::Major)0, 128u, 128u, 128u, 0u, 0u, 0u, 16u, 128u, 128u, 1u, 128u, 128u, 128u, 12u, 128u, 128u, 2u, true, 148u, true, true, (deep_gemm::GemmType)0, false, cutlass::float_e4m3_t, cutlass::float_e4m3_t, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(int*, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)": {
+          "count": 20,
+          "us_per_region": 12.783799999999996
+        }
+      },
+      "graph": {
+        "stock": {
+          "nodes": null,
+          "cold_l2_us": {
+            "p10": 30.94400092959404,
+            "med": 32.76799991726875,
+            "p90": 33.055998384952545
+          },
+          "hot_us": {
+            "p10": 29.7279991209507,
+            "med": 29.952000826597214,
+            "p90": 30.112000182271004
+          }
+        },
+        "ctrl_no_norm": {
+          "nodes": null,
+          "cold_l2_us": {
+            "p10": 28.48000079393387,
+            "med": 28.704000636935234,
+            "p90": 28.9280004799366
+          },
+          "hot_us": {
+            "p10": 25.79200081527233,
+            "med": 26.623999699950218,
+            "p90": 27.871999889612198
+          }
+        },
+        "ctrl_gemm_only": {
+          "nodes": null,
+          "cold_l2_us": {
+            "p10": 26.464000344276428,
+            "med": 26.623999699950218,
+            "p90": 26.91200003027916
+          },
+          "hot_us": {
+            "p10": 24.768000468611717,
+            "med": 25.776000693440437,
+            "p90": 26.944000273942947
+          }
+        },
+        "norm_only": {
+          "nodes": null,
+          "cold_l2_us": {
+            "p10": 8.031999692320824,
+            "med": 8.1599997356534,
+            "p90": 8.383999578654766
+          },
+          "hot_us": {
+            "p10": 15.584000386297703,
+            "med": 16.49599988013506,
+            "p90": 18.20800080895424
+          }
+        },
+        "quant_only": {
+          "nodes": null,
+          "cold_l2_us": {
+            "p10": 8.0960001796484,
+            "med": 8.224000222980976,
+            "p90": 8.415999822318554
+          },
+          "hot_us": {
+            "p10": 15.776000916957855,
+            "med": 16.48000068962574,
+            "p90": 17.855999991297722
+          }
+        },
+        "ctrl_empty": {
+          "nodes": null,
+          "cold_l2_us": {
+            "p10": 2.7199999894946814,
+            "med": 2.7840000111609697,
+            "p90": 2.9440000653266907
+          },
+          "hot_us": {
+            "p10": 13.632000423967838,
+            "med": 14.271999709308147,
+            "p90": 15.584000386297703
+          }
+        }
+      }
+    }
+  }
+}
