@@ -42,6 +42,11 @@ _spec.loader.exec_module(ops)
 # as-is; task.json's `operator` field carries the real mapping and the runner
 # never infers it from the path.
 TASKS: list[tuple[str, str, str]] = [
+    # fusion family (2026-07-31) — region tasks: norm+quant+GEMM
+    ("norm_quant_qkv_decode",   "norm_quant_qkv",  "decode"),
+    ("norm_quant_qkv_prefill",  "norm_quant_qkv",  "prefill"),
+    ("norm_quant_gate_decode",  "norm_quant_gate", "decode"),
+    ("norm_quant_gate_prefill", "norm_quant_gate", "prefill"),
     ("fused_qkv_a_prefill",    "fused_qkv_a",    "prefill"),
     ("fused_qkv_a_decode",     "fused_qkv_a",    "decode"),
     ("q_b_prefill",            "q_b",            "prefill"),
@@ -105,6 +110,33 @@ exec "$PYTHON" "$TESTBENCH/harness/evaluate_task.py" "$HERE" "$@"
 # Per-family default candidate: the real backend call, spelled out, so the agent
 # starts from the baseline it has to beat rather than from an indirection.
 _BODY = {
+    "fusion": '''import deep_gemm
+from sgl_kernel import fused_add_rmsnorm
+from sglang.srt.layers.quantization.fp8_kernel import sglang_per_token_group_quant_fp8
+
+
+def run(inputs: dict):
+    """Starting point: the three stock kernels, in production order.
+
+    Correct, speedup ~1.0. This IS the reference — replace it.
+
+    The fusion opportunity is that `fused_add_rmsnorm` and the quant each launch
+    a separate kernel and round-trip the [M,K] activation through HBM between
+    them, then the quantized activation and its packed UE8M0 scale round-trip
+    again into the GEMM. A fused kernel keeps all of that in registers/SMEM.
+
+    MUST return (out, residual). Both are gated.
+    """
+    hidden, residual = inputs["hidden"], inputs["residual"]
+    fused_add_rmsnorm(hidden, residual, inputs["norm_weight"], inputs["eps"])
+    x_fp8, x_scale = sglang_per_token_group_quant_fp8(
+        hidden, inputs["group_size"], column_major_scales=True,
+        scale_tma_aligned=True, scale_ue8m0=True,
+    )
+    out = inputs["out"]
+    deep_gemm.fp8_gemm_nt((x_fp8, x_scale), (inputs["w_fp8"], inputs["w_scale"]), out)
+    return out, residual
+''',
     "gemm": '''import deep_gemm
 
 

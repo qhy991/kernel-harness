@@ -130,7 +130,31 @@ MOE_OPS = {
 MLA_OPS = ("dsa_attn",)
 SCORE_OPS = ("index_score",)
 
-ALL_OPS = list(GEMM_OPS) + list(BMM_OPS) + list(MOE_OPS) + list(MLA_OPS) + list(SCORE_OPS)
+# ── fusion family (2026-07-31) ───────────────────────────────────────────────
+# A fusion op is a REGION, not a leaf: residual-add + RMSNorm + per-token-group
+# FP8 quant (packed UE8M0) followed by the GEMM that consumes it. Three stock
+# kernels; the candidate may collapse them however it likes.
+#
+# Why the region and not the bare norm+quant leaf: a leaf-only gate is what let
+# the 2026-07 campaign report 1.51-1.64x on moe_swiglu that became 1.017-1.020x
+# in its containing region. Gating on the region makes that failure mode
+# unrepresentable.
+#
+# Why this reference is NOT a strawman: it is literally the production call
+# sequence (sgl_kernel.fused_add_rmsnorm -> sglang_per_token_group_quant_fp8
+# with column_major_scales/scale_tma_aligned/scale_ue8m0 -> deep_gemm.fp8_gemm_nt),
+# i.e. exactly what deepgemm_w8a8_block_fp8_linear_with_fallback runs. So
+# BASELINE_CAVEAT's ~1.6x null line does NOT apply to this family: any speedup
+# here is a speedup over production.
+FUSION_OPS = {
+    # norm+quant feeding the attention-block input projection
+    "norm_quant_qkv":  dict(K=HIDDEN_SIZE, N=FUSED_QKV_A_OUT),
+    # norm+quant feeding the MoE gate projection (post-attention residual site)
+    "norm_quant_gate": dict(K=HIDDEN_SIZE, N=MOE_INTERMEDIATE_SIZE),
+}
+
+ALL_OPS = (list(GEMM_OPS) + list(BMM_OPS) + list(MOE_OPS) + list(MLA_OPS)
+           + list(SCORE_OPS) + list(FUSION_OPS))
 
 BACKEND = {
     "gemm":  "deep_gemm.fp8_gemm_nt",
@@ -138,7 +162,12 @@ BACKEND = {
     "moe":   "deep_gemm.fp8_m_grouped_gemm_nt_masked",
     "mla":   "sgl_kernel.flash_mla.flash_mla_sparse_fwd",
     "score": "deep_gemm.fp8_mqa_logits / fp8_paged_mqa_logits",
+    "fusion": ("sgl_kernel.fused_add_rmsnorm -> "
+               "sglang_per_token_group_quant_fp8(ue8m0) -> deep_gemm.fp8_gemm_nt"),
 }
+
+RMS_EPS = 1e-5
+QUANT_GROUP = 128
 
 _LABEL = {
     "fused_qkv_a": "Fused QKV-A Projection", "q_b": "Q-B Projection",
@@ -147,15 +176,18 @@ _LABEL = {
     "absorbed_W_UV": "Absorbed W_UV BMM", "moe_gate": "MoE Gate Projection",
     "moe_up": "MoE Up Projection", "moe_down": "MoE Down Projection",
     "dsa_attn": "DSA Sparse Attention", "index_score": "Indexer Score (MQA logits)",
+    "norm_quant_qkv": "Residual+RMSNorm+FP8Quant -> QKV-A Projection (fusion region)",
+    "norm_quant_gate": "Residual+RMSNorm+FP8Quant -> MoE Gate Projection (fusion region)",
 }
 
 
 def family(op: str) -> str:
-    if op in GEMM_OPS:  return "gemm"
-    if op in BMM_OPS:   return "bmm"
-    if op in MOE_OPS:   return "moe"
-    if op in MLA_OPS:   return "mla"
-    if op in SCORE_OPS: return "score"
+    if op in GEMM_OPS:   return "gemm"
+    if op in BMM_OPS:    return "bmm"
+    if op in MOE_OPS:    return "moe"
+    if op in MLA_OPS:    return "mla"
+    if op in SCORE_OPS:  return "score"
+    if op in FUSION_OPS: return "fusion"
     raise KeyError(f"unknown op {op!r}; known: {', '.join(ALL_OPS)}")
 
 
@@ -218,14 +250,17 @@ def spec(op: str, phase: str) -> dict:
     """The complete contract for one (op, phase). Nothing else may declare these."""
     fam = family(op)
     kind = {"gemm": "dense", "bmm": "dense", "moe": "masked_grouped",
-            "mla": "mla_sparse"}.get(fam) or (
+            "mla": "mla_sparse", "fusion": "dense_and_residual"}.get(fam) or (
         "logits_ksrange" if phase == "prefill" else "logits_paged")
     d = dict(op=op, phase=phase, label=_LABEL[op], family=fam,
              backend=BACKEND[fam], output_kind=kind,
              peak_dtype="bf16" if fam == "mla" else "fp8",
              diff_tol=DIFF_TOL, rel_tol=REL_TOL, abs_tol_factor=ABS_TOL_FACTOR,
              sweep=list(DEFAULT_SWEEP[phase]), S=DEFAULT_S, seed=DEFAULT_SEED,
-             has_output_buffer=fam in ("gemm", "moe"))
+             has_output_buffer=fam in ("gemm", "moe", "fusion"))
+    if fam == "fusion":
+        d.update(K=FUSION_OPS[op]["K"], N=FUSION_OPS[op]["N"],
+                 rms_eps=RMS_EPS, quant_group=QUANT_GROUP)
     if fam == "gemm":
         d.update(K=GEMM_OPS[op]["K"], N=GEMM_OPS[op]["N"], rows=GEMM_OPS[op]["rows"])
     elif fam == "bmm":
@@ -256,11 +291,40 @@ def build_inputs(op: str, phase: str, M: int, S: int = DEFAULT_S,
     torch.manual_seed(seed)
     random.seed(seed)
     fam = family(op)
-    if fam == "gemm":  return _build_gemm(op, phase, M, S, device)
-    if fam == "bmm":   return _build_bmm(op, M, device)
-    if fam == "moe":   return _build_moe(op, M, device)
-    if fam == "mla":   return _build_mla(M, S, device)
+    if fam == "gemm":   return _build_gemm(op, phase, M, S, device)
+    if fam == "bmm":    return _build_bmm(op, M, device)
+    if fam == "moe":    return _build_moe(op, M, device)
+    if fam == "mla":    return _build_mla(M, S, device)
+    if fam == "fusion": return _build_fusion(op, M, device)
     return _build_score(phase, M, S, device)
+
+
+def _build_fusion(op, M, device):
+    """Inputs for one norm+quant+GEMM region.
+
+    hidden/residual are the two bf16 tensors fused_add_rmsnorm consumes and
+    updates IN PLACE, exactly as SGLang's decoder layer calls it. Both are
+    rebuilt by the harness for every timed iteration (clone_args), so an
+    in-place candidate is safe and is the intended implementation.
+    """
+    cfg = FUSION_OPS[op]
+    K, N = cfg["K"], cfg["N"]
+    hidden = torch.randn(M, K, dtype=torch.bfloat16, device=device)
+    residual = torch.randn(M, K, dtype=torch.bfloat16, device=device)
+    norm_weight = torch.randn(K, dtype=torch.bfloat16, device=device)
+    w_bf16 = torch.randn(N, K, dtype=torch.bfloat16, device=device)
+    w_fp8, w_scale = _dg_per_block_cast(w_bf16, use_ue8m0=True)
+    out = torch.empty(M, N, dtype=torch.bfloat16, device=device)
+    # Pristine copies. fused_add_rmsnorm updates hidden AND residual in place, so
+    # after reference() runs the correctness path would hand the candidate
+    # already-normed inputs and compare two different problems. poison() restores
+    # these before the candidate runs. (The timed path is unaffected: it clones
+    # every tensor per iteration in setup(), outside the timed window.)
+    return dict(hidden=hidden, residual=residual, norm_weight=norm_weight,
+                w_fp8=w_fp8, w_scale=w_scale, eps=RMS_EPS,
+                group_size=QUANT_GROUP, rows=M, K=K, N=N,
+                device=device, out=out,
+                _hidden0=hidden.clone(), _residual0=residual.clone())
 
 
 def _build_gemm(op, phase, M, S, device):
@@ -405,6 +469,8 @@ def reference(op: str, phase: str, inputs: dict):
             (inputs["x_fp8"], inputs["x_scale"]), (inputs["w_fp8"], inputs["w_scale"]),
             out, inputs["masked_m"], inputs["expected_m"])
         return out
+    if fam == "fusion":
+        return _reference_fusion(inputs)
     if fam == "mla":
         return flash_mla_sparse_fwd(inputs["q"], inputs["kv"], inputs["indices"],
                                     inputs["sm_scale"], inputs["d_v"])
@@ -418,6 +484,29 @@ def reference(op: str, phase: str, inputs: dict):
         clean_logits=False)
 
 
+def _reference_fusion(inputs: dict):
+    """THE production sequence, three stock kernels, in production order.
+
+    Mirrors sglang/srt/layers/quantization/fp8_utils.py:821 —
+    sglang_per_token_group_quant_fp8(input_2d, block_size[1],
+        column_major_scales=True, scale_tma_aligned=True, scale_ue8m0=True)
+    preceded by the decoder layer's fused_add_rmsnorm and followed by
+    deep_gemm.fp8_gemm_nt. Nothing here is a simplification of production.
+    """
+    from sgl_kernel import fused_add_rmsnorm
+    from sglang.srt.layers.quantization.fp8_kernel import (
+        sglang_per_token_group_quant_fp8)
+
+    hidden, residual = inputs["hidden"], inputs["residual"]
+    fused_add_rmsnorm(hidden, residual, inputs["norm_weight"], inputs["eps"])
+    x_fp8, x_scale = sglang_per_token_group_quant_fp8(
+        hidden, inputs["group_size"], column_major_scales=True,
+        scale_tma_aligned=True, scale_ue8m0=True)
+    out = inputs["out"]
+    deep_gemm.fp8_gemm_nt((x_fp8, x_scale), (inputs["w_fp8"], inputs["w_scale"]), out)
+    return out, residual
+
+
 def poison(inputs: dict) -> bool:
     """Destroy the reference's answer in the shared output buffer.
 
@@ -428,6 +517,13 @@ def poison(inputs: dict) -> bool:
     with NaN makes that candidate fail instead. Returns whether anything was
     poisoned (False for the families that allocate their own output).
     """
+    # fusion: reference() mutates hidden/residual in place, so restore them from
+    # the pristine copies before the candidate runs. Without this the candidate
+    # would be handed already-normed inputs and would be judged on a different
+    # problem than the reference solved.
+    if torch.is_tensor(inputs.get("_hidden0")):
+        inputs["hidden"].copy_(inputs["_hidden0"])
+        inputs["residual"].copy_(inputs["_residual0"])
     out = inputs.get("out")
     if torch.is_tensor(out):
         out.fill_(float("nan"))
@@ -444,6 +540,17 @@ def _main(x):
 
 def prepare(out, kind: str, inputs: dict) -> torch.Tensor:
     """Reduce a raw output to the flat vector that is actually compared."""
+    if kind == "dense_and_residual":
+        # Both halves are gated. The GEMM output alone is not enough: the updated
+        # residual feeds the next decoder layer, so a candidate that produced a
+        # correct projection from a wrong residual would be wrong in production
+        # and must fail here.
+        if not isinstance(out, (tuple, list)) or len(out) != 2:
+            raise ValueError(
+                "fusion run(inputs) must return exactly (out, residual); got "
+                + type(out).__name__
+                + (f" of length {len(out)}" if isinstance(out, (tuple, list)) else ""))
+        return torch.cat([t.reshape(-1).float() for t in out])
     out = _main(out)
     if kind in ("dense", "mla_sparse"):
         return out.reshape(-1)
@@ -604,6 +711,24 @@ def cost(op: str, phase: str, M: int, S: int = DEFAULT_S):
                 + total_m * (K // 128) * F32_B
                 + E * math.ceil(N / 128) * (K // 128) * F32_B)
         return 2.0 * total_m * K * N, float(byts), "fp8"
+    if fam == "fusion":
+        cfg = FUSION_OPS[op]
+        K, N = cfg["K"], cfg["N"]
+        # Region traffic, counted once per tensor the fused region must touch:
+        #   read  hidden + residual (bf16), norm weight (bf16), W (fp8) + its scale
+        #   write residual (bf16), out (bf16)
+        # The fp8 activation and its packed scale are INTERNAL to the region — a
+        # fully fused candidate never spills them to HBM, so counting them would
+        # credit the candidate for traffic it is supposed to eliminate. The stock
+        # sequence does spill them; that gap is exactly the fusion opportunity and
+        # it shows up as stock exceeding this byte model, not as candidate credit.
+        byts = (M * K * BF16_B * 2          # read hidden + residual
+                + K * BF16_B                # norm weight
+                + N * K * FP8_B             # W
+                + math.ceil(N / 128) * (K // 128) * F32_B   # W block scales
+                + M * K * BF16_B            # write residual
+                + M * N * BF16_B)           # write out
+        return 2.0 * M * K * N, float(byts), "fp8"
     if fam == "mla":
         tk = min(TOPK, S)
         # KV dedup: gathered rows saturate at the latent cache, so KV traffic stops
@@ -719,6 +844,29 @@ def problem(op: str, phase: str, device=None) -> dict:
             f"rows are replicated M*{s['experts_per_tok']} and bucketed into experts by a "
             f"seeded multinomial (masked_m); expected_m is the per-expert slab capacity "
             f"and is sized to hold the largest bin.")
+    elif fam == "fusion":
+        expr = (f"residual += hidden ; h = RMSNorm(residual)*norm_weight ; "
+                f"(x_fp8,x_scale) = per_token_group_quant_fp8(h, {s['quant_group']}, ue8m0) ; "
+                f"out[M,{s['N']}] = x_fp8[M,{s['K']}] @ w_fp8[{s['N']},{s['K']}].T")
+        dims = {"K": s["K"], "N": s["N"], "group": s["quant_group"], "eps": s["rms_eps"]}
+        math_notes += [
+            "THIS TASK IS A REGION, NOT A LEAF. The reference is three stock kernels in "
+            "production order: sgl_kernel.fused_add_rmsnorm -> "
+            "sglang_per_token_group_quant_fp8(column_major_scales=True, "
+            "scale_tma_aligned=True, scale_ue8m0=True) -> deep_gemm.fp8_gemm_nt. That is "
+            "literally what deepgemm_w8a8_block_fp8_linear_with_fallback runs, so "
+            "BASELINE_CAVEAT's ~1.6x null line DOES NOT APPLY here: any speedup on this "
+            "task is a speedup over production.",
+            "run(inputs) MUST return the tuple (out, residual). Both are gated: the "
+            "updated residual feeds the next decoder layer, so a correct projection "
+            "computed from a wrong residual is a production bug and fails here.",
+            "fused_add_rmsnorm updates hidden AND residual IN PLACE and the harness "
+            "rebuilds both for every timed iteration, so an in-place candidate is safe "
+            "and is the intended implementation.",
+            "The fp8 activation and its packed scale are INTERNAL to the region. The byte "
+            "model deliberately excludes them, because a fully fused candidate never "
+            "spills them to HBM — that spill is the fusion opportunity.",
+        ]
     elif fam == "mla":
         expr = (f"sparse MLA: q[M,{NUM_HEADS},{D_QK}] attends the top-{TOPK} of "
                 f"kv[{s['S']},1,{D_QK}] -> out[M,{NUM_HEADS},{D_V}]")
