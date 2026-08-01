@@ -85,6 +85,10 @@
 
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 
+## preserve-stock-body-launch-only-live-routed-assignments
+
+- `glm52--moe_swiglu_quant_b300_decode--b300--20260802a` [win] moe_swiglu_quant_b300/decode — For masked expert-major kernels, preserve physical capacity in the ABI but size launch work from an independently proven live-token bound. Gate the optimization on the exact hardware/slab/semantic contract and keep the stock body and fallback authoritative.
+
 ## production-jit-router-gemm-small-m
 
 - `glm52--router_gemm_topk_decode--b200--20260801a` [win] router_gemm_topk/decode — For a launch-scale routing projection, use the production specialized kernel only inside its proven shape domain and retain an exact fallback. If paired CUPTI ratios are unstable, change only inner iterations once and keep the complete sweep, correctness, and conservative gate unchanged.

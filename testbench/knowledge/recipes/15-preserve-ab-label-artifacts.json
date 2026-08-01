@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "15-preserve-ab-label-artifacts",
+  "title": "Preserve each A/B label's evidence before rotation",
+  "objective": "Prove that starting the next A/B service cannot truncate, overwrite, or relink the previous label's archived log, hit counters, result row, or launch configuration.",
+  "preconditions": [
+    "A multi-label benchmark that restarts the service between labels",
+    "Per-label archive paths plus any shared current-service log path"
+  ],
+  "steps": [
+    "Resolve every shared log path with readlink before the next label starts",
+    "Write each service directly to a unique per-label archive and never truncate through a symlink",
+    "Snapshot hit counters, environment, commit and result row before stopping that label",
+    "Start the next label, then verify the previous archive size and checksum are unchanged",
+    "Reject the comparison if either label lacks its own complete startup, selection and request evidence"
+  ],
+  "acceptance": {
+    "pass": "Every label retains independently addressable logs, hit counters, environment and results whose checksums survive all later restarts.",
+    "invalid": "A shared path aliases a per-label archive during rotation, an earlier log becomes empty, or one side's selection evidence is missing."
+  },
+  "artifacts": [
+    "per-label service logs",
+    "pre/post-rotation sizes or checksums",
+    "per-label environment and hit files",
+    "A/B result rows"
+  ],
+  "stop_rule": "Do not promote an A/B result when later label startup destroyed the earlier label's audit trail.",
+  "origin_evidence": [
+    "A B300 two-label script symlinked logs/glm52_dgmk.log to serve_winners.log, then ': > logs/glm52_dgmk.log' followed the symlink and truncated the winners archive to zero when the SwiGLU label started."
+  ]
+}

@@ -9,6 +9,7 @@
 
 ## launch-overhead
 
+- `glm52--moe_swiglu_quant_b300_decode--b300--20260802a` [win] moe_swiglu_quant_b300/decode — For masked expert-major kernels, preserve physical capacity in the ABI but size launch work from an independently proven live-token bound. Gate the optimization on the exact hardware/slab/semantic contract and keep the stock body and fallback authoritative.
 - `glm52--router_gemm_topk_decode--b200--20260801a` [win] router_gemm_topk/decode — For a launch-scale routing projection, use the production specialized kernel only inside its proven shape domain and retain an exact fallback. If paired CUPTI ratios are unstable, change only inner iterations once and keep the complete sweep, correctness, and conservative gate unchanged.
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714b` [no-win] Routed Expert Gate+Up NVFP4/decode — For GLM-5.2 NVFP4 MoE decode on sm_100, enabling FlashInfer PDL may shift median latency by about 1-2%, but it is not stable enough to satisfy the conservative gate on the M=16/32 sweep. The main remaining headroom is likely reducing fixed TRT-LLM runner overhead or exposing a gate-up-only primitive instead of timing the fused MoE path.

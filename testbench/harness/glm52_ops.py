@@ -115,6 +115,18 @@ PEAKS = {
     "peak_flops_bf16": PEAK_FLOPS["bf16"],
     "source": "rewardbench (PR2) + testbench/harness/profile.py; opbench/mfu.py's 7.7e12 not used",
 }
+B300_PEAKS = {
+    "gpu": "NVIDIA B300 Blackwell Ultra SXM",
+    "hbm_bytes_per_s": 8.0e12,
+    "peak_flops_fp8": 4.5e15,
+    "peak_flops_bf16": 2.25e15,
+    "source": (
+        "conservative dense per-GPU campaign ceilings; NVIDIA DGX B300 reports "
+        "72 PFLOPS FP8 across 8 GPUs and NVIDIA GB300 NVL72 reports 576 TB/s HBM "
+        "across 72 GPUs. Scalar activation promotion is decided by paired speedup, "
+        "not tensor-core MFU."
+    ),
+}
 
 # ── operator tables ──
 GEMM_OPS = {
@@ -212,6 +224,31 @@ FUSION_OPS = {
         production_site="DeepEP masked W13 output -> SwiGLU -> packed-UE8M0 FP8 W2 input",
         backend="sglang.jit_kernel.dsv4.silu_and_mul_masked_post_quant",
     ),
+    # Do not fold this into the synthetic/B200 task above.  The production B300
+    # trace has a physically much larger DeepEP slab even though only M*topk rows
+    # are live.  Preserving T=8192 is exactly what exposes the stock kernel's
+    # 65,536-CTA launch and makes valid-CTA candidates measurable.
+    "moe_swiglu_quant_b300": dict(
+        kind="moe_swiglu_quant",
+        E=32,
+        intermediate=MOE_INTERMEDIATE_SIZE,
+        group=QUANT_GROUP,
+        topk=EXPERTS_PER_TOK,
+        expert_slab=8192,
+        sweep=(16,),
+        S=32768,
+        deployment="B300 TP8/DP8/EP8, DeepEP AUTO decode-low-latency",
+        required_compute_capability=(10, 3),
+        peaks=B300_PEAKS,
+        required_outputs=("down_input_fp8", "packed_ue8m0_scale"),
+        output_kind="masked_quant",
+        has_output_buffer=True,
+        production_site=(
+            "B300 DeepEP-LL masked W13 [32,8192,4096] -> SwiGLU -> "
+            "packed-UE8M0 FP8 W2 input"
+        ),
+        backend="sglang.jit_kernel.dsv4.silu_and_mul_masked_post_quant",
+    ),
     # B300 exposes this as two repeated kernels: router_gemm_kernel followed by
     # _router_triton_kernel.  Unlike the entries above, this is a still-open
     # epilogue/consumer fusion boundary rather than an already-fused leaf.
@@ -263,6 +300,7 @@ _LABEL = {
     "indexer_q_rope_quant": "DSA Indexer Q RoPE+Quant+Head-Gate Scale (fused region)",
     "indexer_k_norm_rope_store": "DSA Indexer K Norm+RoPE+Paged-Cache Store (fused region)",
     "moe_swiglu_quant": "Masked MoE SwiGLU+Packed-UE8M0 Quant (fused region)",
+    "moe_swiglu_quant_b300": "B300 Masked MoE SwiGLU+Packed-UE8M0 Quant (T=8192)",
     "router_gemm_topk": "MoE Router GEMM+Sigmoid/Correction/Top-K (fusion region)",
 }
 
@@ -353,6 +391,10 @@ def spec(op: str, phase: str) -> dict:
                  peak_dtype="bf16" if cfg["kind"] in (
                      "indexer_k_norm_rope_store", "moe_swiglu_quant",
                      "router_gemm_topk") else "fp8")
+        d.update(
+            sweep=list(cfg.get("sweep", d["sweep"])),
+            S=int(cfg.get("S", d["S"])),
+        )
         if cfg["kind"] == "norm_quant_gemm":
             d.update(rms_eps=RMS_EPS, quant_group=QUANT_GROUP)
     elif fam == "gemm":
@@ -518,27 +560,32 @@ def _build_indexer_k_norm_rope_store(cfg, phase, M, S, device):
     )
 
 
-def _masked_counts(M):
-    total_m = M * EXPERTS_PER_TOK
-    counts = [0] * N_EXPERT
+def _masked_counts(M, experts=N_EXPERT, topk=EXPERTS_PER_TOK):
+    total_m = M * topk
+    counts = [0] * experts
     for _ in range(total_m):
-        counts[random.randint(0, N_EXPERT - 1)] += 1
-    expected_m = _round128(max((total_m + N_EXPERT - 1) // N_EXPERT, max(counts)))
+        counts[random.randint(0, experts - 1)] += 1
+    expected_m = _round128(max((total_m + experts - 1) // experts, max(counts)))
     return counts, expected_m
 
 
 def _build_moe_swiglu_quant(cfg, M, device):
-    counts, expected_m = _masked_counts(M)
+    counts, expected_m = _masked_counts(M, cfg["E"], cfg["topk"])
+    expert_slab = int(cfg.get("expert_slab", expected_m))
+    if expert_slab < max(counts):
+        raise ValueError(
+            f"expert_slab={expert_slab} cannot hold max masked_m={max(counts)}"
+        )
     D = cfg["intermediate"]
     G = D // cfg["group"]
     gate_up = torch.randn(
-        cfg["E"], expected_m, 2 * D, dtype=torch.bfloat16, device=device)
+        cfg["E"], expert_slab, 2 * D, dtype=torch.bfloat16, device=device)
     down_input = torch.empty(
-        cfg["E"], expected_m, D, dtype=torch.float8_e4m3fn, device=device)
+        cfg["E"], expert_slab, D, dtype=torch.float8_e4m3fn, device=device)
     # This is the exact pre-transpose packed-UE8M0 ABI in DeepGemmRunner's
     # masked activation path.  The observable returned scale is its transpose.
     down_scale_storage = torch.empty(
-        cfg["E"], G // 4, expected_m, dtype=torch.int32, device=device)
+        cfg["E"], G // 4, expert_slab, dtype=torch.int32, device=device)
     return dict(
         **_fusion_common(cfg),
         gate_up=gate_up,
@@ -546,6 +593,8 @@ def _build_moe_swiglu_quant(cfg, M, device):
         down_scale_storage=down_scale_storage,
         masked_m=torch.tensor(counts, dtype=torch.int32, device=device),
         expected_m=expected_m,
+        expert_slab=expert_slab,
+        num_real_tokens=M,
         group_size=cfg["group"],
         topk=cfg["topk"],
         E=cfg["E"],
@@ -1125,7 +1174,7 @@ def cost(op: str, phase: str, M: int, S: int = DEFAULT_S):
 
 
 def reward(latency_ms: float, flops: float, bytes_hbm: float, compute_dtype: str,
-           attainable_bw: float | None = None) -> dict:
+           attainable_bw: float | None = None, peaks: dict | None = None) -> dict:
     """Bound-aware roofline utilisation (PR2). Collapses exactly to compute_util
     when compute-bound and bw_util when memory-bound. NOT clamped: a value > 1
     means the byte model undercounts real traffic, and callers should surface it
@@ -1136,23 +1185,25 @@ def reward(latency_ms: float, flops: float, bytes_hbm: float, compute_dtype: str
     ALONGSIDE the spec-peak reward — small transfers cannot reach spec HBM, so a
     memory-bound op near its attainable ceiling is at its real roof — and never
     changes the existing reward number."""
-    peak = PEAK_FLOPS[compute_dtype]
+    peaks = peaks or PEAKS
+    peak = float(peaks[f"peak_flops_{compute_dtype}"])
+    hbm_bytes_per_s = float(peaks["hbm_bytes_per_s"])
     lat_s = latency_ms * 1e-3
     ai = flops / bytes_hbm
-    ridge = peak / HBM_BYTES_PER_S
+    ridge = peak / hbm_bytes_per_s
     achieved_flops, achieved_bw = flops / lat_s, bytes_hbm / lat_s
-    ceiling = min(peak, ai * HBM_BYTES_PER_S)
+    ceiling = min(peak, ai * hbm_bytes_per_s)
     out = {
         "latency_ms": latency_ms, "tflops": achieved_flops / 1e12,
         "gbps": achieved_bw / 1e9, "arithmetic_intensity": ai, "ridge": ridge,
         "bound": "compute" if ai >= ridge else "memory",
-        "compute_util": achieved_flops / peak, "bw_util": achieved_bw / HBM_BYTES_PER_S,
+        "compute_util": achieved_flops / peak, "bw_util": achieved_bw / hbm_bytes_per_s,
         "reward": achieved_flops / ceiling if ceiling > 0 else 0.0,
         "compute_dtype": compute_dtype,
     }
     if attainable_bw and attainable_bw > 0:
         out["attainable_bw_gbps"] = attainable_bw / 1e9
-        out["attainable_frac_of_peak"] = attainable_bw / HBM_BYTES_PER_S
+        out["attainable_frac_of_peak"] = attainable_bw / hbm_bytes_per_s
         # honest memory-bound utilisation: achieved vs what a pure copy of this
         # footprint actually sustains, not vs the physically-unreachable spec peak.
         out["bw_util_attainable"] = achieved_bw / attainable_bw
@@ -1279,11 +1330,24 @@ def problem(op: str, phase: str, device=None) -> dict:
                     "packed UE8M0 scale for masked W2")
             dims.update(E=s["E"], intermediate=s["intermediate"], group=s["group"],
                         topk=s["topk"])
+            if "expert_slab" in s:
+                dims.update(
+                    physical_expert_slab=s["expert_slab"],
+                    live_rows="M*topk",
+                    stock_grid_x=s["expert_slab"] * s["topk"],
+                )
             math_notes += [
                 "Only masked_m[e] rows per expert are observable; padded slab rows are poison.",
                 "Packed UE8M0 bytes are part of the downstream DeepGEMM ABI and are gated, "
                 "not treated as an interchangeable float-scale representation.",
             ]
+            if "expert_slab" in s:
+                math_notes += [
+                    "B300 production keeps the physical expert slab T=8192 even at "
+                    "decode M=16. The task must not shrink it to expected_m=128.",
+                    "At M=16/topk=8 the stock wrapper launches T*topk=65,536 CTAs; "
+                    "only M*topk=128 routed assignments are live.",
+                ]
         elif fkind == "router_gemm_topk":
             expr = ("FP32 GLM router projection hidden[M,6144] @ weight[256,6144].T "
                     "-> sigmoid + correction bias + normalized top-8")
@@ -1332,7 +1396,14 @@ def problem(op: str, phase: str, device=None) -> dict:
         "label": s["label"],
         "family": fam,
         "model": "GLM-5.2",
-        "deployment": "B200 DP1/TP1/EP32",
+        "deployment": s.get("deployment", "B200 DP1/TP1/EP32"),
+        "hardware_contract": {
+            "required_compute_capability": (
+                list(s["required_compute_capability"])
+                if s.get("required_compute_capability") is not None
+                else None
+            ),
+        },
         "S": s["S"],
         "seed": s["seed"],
 
@@ -1468,7 +1539,7 @@ def problem(op: str, phase: str, device=None) -> dict:
             "reward": "bound-aware roofline utilisation: (flops/latency) / "
                       "min(peak_flops, ai*peak_bw); unclamped, and >1.0 is a hard invalid "
                       "measurement rather than a record",
-            "peaks": PEAKS,
+            "peaks": s.get("peaks", PEAKS),
         },
 
         "verdict": {

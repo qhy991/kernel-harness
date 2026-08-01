@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "18-isolate-reference-sidechannel",
+  "title": "Isolate the reference from optimization side channels",
+  "objective": "Prove that the benchmark denominator remains the stock implementation even when the production checkout discovers host-specific optimization env files.",
+  "preconditions": [
+    "Reference dispatch can load configuration from an environment file",
+    "The benchmark imports production code from a separate checkout"
+  ],
+  "steps": [
+    "Create a harness-owned reference env file that explicitly disables optimization",
+    "Point side-channel discovery at that file before importing production configuration",
+    "Clear candidate-specific allowlists and variants in the benchmark process",
+    "Record the reference policy and exact env path in the result",
+    "Verify the candidate still runs only through the explicit candidate entrypoint"
+  ],
+  "acceptance": {
+    "pass": "The reference is pinned to OPT0, no inaccessible fallback path is probed, and candidate selection cannot alter the denominator.",
+    "invalid": "A stale env file enables the candidate in both lanes, configuration discovery fails on a host-specific path, or the result cannot state which reference policy ran."
+  },
+  "artifacts": [
+    "harness-owned reference env file",
+    "reference policy in result.json",
+    "candidate path and hash",
+    "startup log"
+  ],
+  "stop_rule": "Do not use a speedup whose denominator may have inherited an optimization side channel or whose configuration discovery failed before launch.",
+  "origin_evidence": [
+    "The first B300 serving-native gate stopped before CUDA while probing an inaccessible /home/ubuntu optimization env path; pinning a harness-owned OPT0 side channel both removed the permission failure and protected the stock denominator."
+  ]
+}

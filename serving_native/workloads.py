@@ -1,9 +1,10 @@
-"""Fixed GLM-5.2/B200 serving workloads.
+"""Fixed GLM-5.2 Blackwell serving workloads.
 
 This suite intentionally does not reuse ``testbench/harness/glm52_ops.py``.
 That file is the frozen synthetic oracle.  The workloads below are tied to the
-verified B200 TP8/DP8/DeepEP deployment lane and name the production SGLang
-callable that the reference invokes.
+verified B200 TP8/DP8/DeepEP deployment lane, plus explicitly named B300 lanes,
+and name the production SGLang callable that the reference invokes.  Hardware
+contracts are never silently shared across physical expert-slab layouts.
 """
 
 from __future__ import annotations
@@ -23,6 +24,9 @@ class Workload:
     notes: str = ""
     kv_cache_dependency: str = "not-in-leaf-abi"
     context_contract: dict[str, Any] = field(default_factory=dict)
+    target_hardware: str = "NVIDIA B200 production lane"
+    required_compute_capability: tuple[int, int] | None = None
+    deployment_contract: dict[str, Any] = field(default_factory=dict)
 
     @property
     def distributed(self) -> bool:
@@ -251,6 +255,83 @@ for _decode_m in _DECODE_M_BUCKETS:
     _add_decode_bucket(_decode_m)
 
 
+def _add_b300_moe_decode_bucket(m: int) -> None:
+    """Add the traced B300 EP8 MoE region without rewriting the B200 lane."""
+
+    experts_per_rank = 32
+    topk = _COMMON["topk"]
+    moe = dict(
+        decode_m=m,
+        experts_per_rank=experts_per_rank,
+        # DeepEP exports 1024 dispatch tokens/rank; the local expert-major slab
+        # spans EP8 ranks, so production materializes T=1024*8=8192 rows.
+        expert_slab=8192,
+        expected_m=(m * topk + experts_per_rank - 1) // experts_per_rank,
+        valid_assignments=m * topk,
+        group_size=128,
+        topk=topk,
+    )
+    grouped_symbol = (
+        "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+        "grouped_gemm_nt_f8f8bf16_masked"
+    )
+    deployment = {
+        "topology": "TP8/DP8/EP8",
+        "deepep_mode": "AUTO decode -> low latency",
+        "max_dispatch_tokens_per_rank": 1024,
+        "kv_context": 32768,
+        "global_batch": m * 8,
+        "trace": (
+            "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/"
+            "nsys_s32768_decode_winners_20260730T182858Z/winners_r1.sqlite"
+        ),
+    }
+    for base, family, params, symbol, notes in (
+        (
+            "b300_moe_w13_grouped_decode",
+            "moe_grouped_masked",
+            dict(**moe, k=6144, n=4096),
+            grouped_symbol,
+            "Traced B300 W13 denominator with the physical T=8192 expert slab.",
+        ),
+        (
+            "b300_moe_swiglu_quant_decode",
+            "moe_swiglu_quant",
+            dict(**moe, gate_up=4096),
+            "sglang.srt.layers.moe.moe_runner.deep_gemm._varlen_deep_gemm_silu_mul_quant",
+            (
+                "Traced B300 SwiGLU+quant: stock grid is T*topk=65,536 while "
+                f"only M*topk={m * topk} assignments are live."
+            ),
+        ),
+        (
+            "b300_moe_w2_grouped_decode",
+            "moe_grouped_masked",
+            dict(**moe, k=2048, n=6144),
+            grouped_symbol,
+            "Traced B300 W2 denominator with the physical T=8192 expert slab.",
+        ),
+    ):
+        name = f"{base}_m{m}"
+        WORKLOADS[name] = Workload(
+            name,
+            family,
+            "decode",
+            1,
+            symbol,
+            params,
+            notes,
+            target_hardware="NVIDIA B300 SXM6 AC",
+            required_compute_capability=(10, 3),
+            deployment_contract=dict(deployment),
+        )
+
+
+# M=16 is the production CUDA-graph bucket observed in both B300 winner traces.
+# Add M=32 only after a trace pins that contract; do not extrapolate it here.
+_add_b300_moe_decode_bucket(16)
+
+
 def _add_four_gpu_lane() -> None:
     """Add a TP4/DP4/EP4 lane without changing the production TP8 lane."""
     world_size = 4
@@ -434,4 +515,11 @@ def as_dict(workload: Workload) -> dict[str, Any]:
         "notes": workload.notes,
         "kv_cache_dependency": workload.kv_cache_dependency,
         "context_contract": dict(workload.context_contract),
+        "target_hardware": workload.target_hardware,
+        "required_compute_capability": (
+            list(workload.required_compute_capability)
+            if workload.required_compute_capability is not None
+            else None
+        ),
+        "deployment_contract": dict(workload.deployment_contract),
     }

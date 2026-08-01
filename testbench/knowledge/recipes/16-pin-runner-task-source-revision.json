@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "16-pin-runner-task-source-revision",
+  "title": "Pin runner, task and source to one revision",
+  "objective": "Prove that the evaluator, source-of-truth operator definition and generated task used by one remote run are the matching versions under review.",
+  "preconditions": [
+    "A generated task whose execution behavior depends on shared harness code",
+    "A local edit and a separate remote execution worktree"
+  ],
+  "steps": [
+    "Record the commit and content hashes of the evaluator, operator source and task generator locally",
+    "Synchronize all three files to the isolated remote worktree before generating or running the task",
+    "Run the generator's --check mode and compare the remote hashes to the local hashes",
+    "Execute one fail-closed contract probe and inspect the result's hardware and cost-model fields",
+    "Reject all measurements made before a hash mismatch was corrected"
+  ],
+  "acceptance": {
+    "pass": "Local and remote hashes match, generated tasks are in sync, and a negative contract probe fails at the intended boundary with the intended exit code.",
+    "invalid": "The remote task definition is new but its evaluator is old, the result reports the wrong hardware/cost model, or --check is run against mixed source versions."
+  },
+  "artifacts": [
+    "local and remote file hashes",
+    "generator --check output",
+    "negative contract-probe output",
+    "remote commit/worktree status"
+  ],
+  "stop_rule": "Do not interpret correctness, timing or hardware-gate behavior from a mixed-revision remote worktree.",
+  "origin_evidence": [
+    "A Verda probe used the new B300 task and glm52_ops.py with an old evaluate_task.py, so it incorrectly ran on SM100 and reported the B200 cost model; after synchronizing the evaluator, the same probe failed closed with exit 3 as intended."
+  ]
+}

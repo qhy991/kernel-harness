@@ -4,13 +4,16 @@ Date: 2026-08-01
 
 ## Decision
 
-Eight phase-specific tasks were added without replacing the existing 28 tasks:
+Eight phase-specific tasks were added without replacing the existing 28 tasks.
+The later exact-contract audit added one more B300-only decode task rather than
+silently changing the B200-compatible task:
 
 | task pair | why it belongs in Kernel Harness | production denominator |
 |---|---|---|
 | `indexer_q_rope_quant_{decode,prefill}` | repeated DSA Q transform whose side-output scale must remain observable | `fused_q_indexer_rope_first_quant` |
 | `indexer_k_norm_rope_store_{decode,prefill}` | repeated K transform with a stateful paged-cache write | `fused_k_indexer_norm_rope_store` |
 | `moe_swiglu_quant_{decode,prefill}` | largest non-GEMM compute kernel in the short/decode-heavy trace | `silu_and_mul_masked_post_quant` |
+| `moe_swiglu_quant_b300_decode` | preserves the traced E=32, physical T=8192 slab and M=16 live work | the same fused stock callable at exact B300 ABI |
 | `router_gemm_topk_{decode,prefill}` | B300 still launches router GEMM and top-k as adjacent kernels | FP32 `linear` then `moe_fused_gate` |
 
 The first three production paths are already fused. They are tasks because there is
@@ -53,6 +56,24 @@ The full default-path category rollup also assigns 52.5% of GPU kernel time to
 NCCL plus DeepEP in its short/decode-heavy capture. Those kernels cannot be modeled
 honestly as a single-GPU elementwise fusion task.
 
+### Exact S=32768 critical-path accounting
+
+Across `winners_r1`, the query contains 28200 matched W13/activation/W2 triples:
+75 layers x 47 decode iterations x 8 GPUs. The median W13, activation and W2
+durations are 100.257 us, 42.305 us and 53.216 us. W13 overlaps the activation
+by only 0.640 us; PDL starts W2 0.544 us before the activation finishes. The
+median removable activation time is therefore 41.153 us inside a 194.722 us
+three-kernel region. A zero-cost activation would cap that region at 1.2680x;
+a 2.6 us candidate predicts 1.2469x.
+
+The second winners trace gives the same 42.305 us activation and 41.152 us
+removable time. Both OPT0 traces report 42.336 us activation and about 41.216 us
+removable time. This agreement is why valid-CTA SwiGLU is the highest-confidence
+single-kernel target: its leaf time is not hidden beneath W13/communication.
+
+The machine-readable ABI and all four trace summaries live in
+`serving_native/evidence/moe_swiglu_quant_b300/production-contract.json`.
+
 ## Production ABI preserved
 
 - Both DSA task pairs use an existing context length of S=65536. Incremental
@@ -65,6 +86,9 @@ honestly as a single-GPU elementwise fusion task.
 - The Q result includes both FP8 Q and the head-gate tensor after q-scale folding.
 - Masked MoE checks only valid expert rows and returns the production transposed
   packed-UE8M0 scale layout. Padding is poisoned and cannot become a hidden oracle.
+- The exact B300 task keeps input `[32,8192,4096]` and output
+  `[32,8192,2048]` while checking only 128 live routed rows. The older task uses
+  a compact synthetic/B200 slab and is deliberately retained under its old name.
 - Router correctness gates top-k IDs exactly and weights numerically. The parameter
   remains BF16 while the stock path uses its cached FP32 copy.
 

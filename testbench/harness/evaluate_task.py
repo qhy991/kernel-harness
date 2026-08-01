@@ -276,6 +276,7 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
     phase = meta["phase"]
     _validate(task_dir, meta, op, phase)
     op_meta = ops.spec(op, phase)
+    peaks = op_meta.get("peaks", ops.PEAKS)
     S = int(meta.get("S", op_meta["S"]))
     seed = int(meta.get("seed", op_meta["seed"]))
     min_speedup_gate = float(meta.get("performance_gate", {}).get("min_speedup", 1.0))
@@ -284,6 +285,15 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
         args.device = f"cuda:{gpu_lease.pick_idle_gpu(gpu_lease.device_index(args.device))}"
     device = torch.device(args.device)
     torch.cuda.set_device(device)
+    required_capability = op_meta.get("required_compute_capability")
+    if required_capability is not None:
+        actual_capability = tuple(torch.cuda.get_device_capability(device))
+        required_capability = tuple(required_capability)
+        if actual_capability != required_capability:
+            raise ContractError(
+                f"{op}/{phase} requires CUDA capability {required_capability}, "
+                f"but {args.device} reports {actual_capability}"
+            )
 
     cand_fn, cand_label, cand_path = candidate_loader.resolve(
         task_dir, op, phase, override=args.candidate)
@@ -299,10 +309,11 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
     print(f"     timing={TIMING_PROTOCOL} iters={args.iterations} warmup={args.warmup} "
           f"repeat={args.repeat}  S={S} seed={seed}  device={args.device}")
     print()
-    peak = ops.PEAK_FLOPS[op_meta["peak_dtype"]]
-    ridge = peak / ops.HBM_BYTES_PER_S
+    peak = float(peaks[f"peak_flops_{op_meta['peak_dtype']}"])
+    hbm_bytes_per_s = float(peaks["hbm_bytes_per_s"])
+    ridge = peak / hbm_bytes_per_s
     print(f"     roofline: {op_meta['peak_dtype']} peak {peak/1e15:.2f} PFLOP/s, HBM "
-          f"{ops.HBM_BYTES_PER_S/1e12:.1f} TB/s, ridge {ridge:.1f} FLOP/byte "
+          f"{hbm_bytes_per_s/1e12:.1f} TB/s, ridge {ridge:.1f} FLOP/byte "
           f"-> reward = utilisation of whichever resource binds")
     print()
     # reward IS the utilisation of the binding resource — bw_util when memory-bound,
@@ -454,8 +465,8 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
 
         # ── reward and physical plausibility ──
         flops, byts, dtype = ops.cost(op, phase, M, S)
-        cand_r = ops.reward(c_med, flops, byts, dtype)
-        ref_r = ops.reward(b_med, flops, byts, dtype)
+        cand_r = ops.reward(c_med, flops, byts, dtype, peaks=peaks)
+        ref_r = ops.reward(b_med, flops, byts, dtype, peaks=peaks)
         physical_violation = max(cand_r["reward"], ref_r["reward"]) > PHYSICAL_REWARD_LIMIT
         if physical_violation:
             measurement_invalid = True
@@ -658,7 +669,7 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
                       "git": result_store.candidate_git_state(cand_path),
                       "_abspath": cand_path},
         "environment": result_store.capture_environment(),
-        "cost_model": ops.PEAKS,
+        "cost_model": peaks,
         "per_shape": per_shape,
         "aggregate": aggregate,
         "verdict": {"correct": correct, "performance_ok": perf_ok,

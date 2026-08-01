@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Regenerate the 36 GLM-5.2 task directories from glm52_ops.
+"""Regenerate the GLM-5.2 task directories from glm52_ops.
 
 glm52_ops is the only place an operator is defined. This tool projects it onto
 the task tree, so a task directory holds nothing it could disagree with:
@@ -80,6 +80,9 @@ TASKS: list[tuple[str, str, str]] = [
     ("indexer_k_norm_rope_store_prefill", "indexer_k_norm_rope_store", "prefill"),
     ("moe_swiglu_quant_decode",        "moe_swiglu_quant",        "decode"),
     ("moe_swiglu_quant_prefill",       "moe_swiglu_quant",        "prefill"),
+    # Exact B300 decode contract: E=32 and physical DeepEP slab T=8192.  This is
+    # intentionally separate from the older synthetic/B200 task above.
+    ("moe_swiglu_quant_b300_decode",   "moe_swiglu_quant_b300",   "decode"),
     ("router_gemm_topk_decode",        "router_gemm_topk",        "decode"),
     ("router_gemm_topk_prefill",       "router_gemm_topk",        "prefill"),
 ]
@@ -112,7 +115,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${{BASH_SOURCE[0]}}")" && pwd)"
 TESTBENCH="$(cd "$HERE/../../.." && pwd)"
 REPO="$(cd "$TESTBENCH/.." && pwd)"
-PYTHON="${{REPO}}/.venv/bin/python"
+PYTHON="${{KERNEL_HARNESS_PYTHON:-${{REPO}}/.venv/bin/python}}"
 if [[ ! -x "$PYTHON" ]]; then
   PYTHON="$(command -v python3)"
 fi
@@ -374,7 +377,7 @@ def _task_json(dirname: str, op: str, phase: str) -> str:
                  f"contract."),
         "entrypoint": "candidate.py",
         "runner": "testbench/harness/evaluate_task.py",
-        "deployment": "B200-DP1-TP1-EP32",
+        "deployment": s.get("deployment", "B200-DP1-TP1-EP32"),
         "performance_gate": {
             "min_speedup": 1.0,
             "basis": "conservative",

@@ -83,6 +83,12 @@ def check_task(task: Path) -> list[str]:
         compile(src, "candidate.py", "exec")
     except SyntaxError as e:
         problems.append(f"candidate.py does not compile: {e}")
+    run_src = (task / "run.sh").read_text()
+    if "KERNEL_HARNESS_PYTHON" not in run_src:
+        problems.append(
+            "run.sh cannot select the target production Python via "
+            "KERNEL_HARNESS_PYTHON"
+        )
     return problems
 
 

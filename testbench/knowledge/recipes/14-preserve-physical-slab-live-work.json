@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "14-preserve-physical-slab-live-work",
+  "title": "Preserve physical capacity separately from live masked work",
+  "objective": "Build one kernel workload whose physical tensor capacity, launch geometry, and live masked rows match production instead of shrinking all dimensions to the useful work count.",
+  "preconditions": [
+    "A production trace or runtime ABI showing both physical capacity and live counts",
+    "A kernel whose wrapper launch depends on the physical dimension while the body masks invalid rows"
+  ],
+  "steps": [
+    "Record the physical tensor shape and stride independently from the mask sum or routed M",
+    "Reproduce the production wrapper's grid rule and calculate physical CTAs versus live CTAs",
+    "Allocate the full physical buffers in the harness, poison padding, and gate only the consumer-observable live rows and packed metadata",
+    "Expose live work as a separate input so a candidate can reduce launch geometry without changing the tensor ABI",
+    "Give hardware-specific layouts a new task name and capability gate rather than overwriting a smaller existing contract"
+  ],
+  "acceptance": {
+    "pass": "The harness reproduces production shape, stride, grid, mask, live-row count, output layout, and hardware gate as separate fields.",
+    "invalid": "The slab is rounded down to expected live M, padding is omitted, or one task silently aliases incompatible hardware contracts."
+  },
+  "artifacts": [
+    "production-contract.json",
+    "physical-versus-live launch calculation",
+    "hardware-specific generated task or serving-native workload",
+    "padding-poison correctness result"
+  ],
+  "stop_rule": "Do not optimize a valid-CTA or masked kernel against a compact surrogate whose launch count differs from production.",
+  "origin_evidence": [
+    "B300 MoE decode uses gateup [32,8192,4096] and launches 65536 CTAs at M=16/topk=8, while the previous compact harness allocated only an expected_m-sized slab and erased the dominant launch overhead."
+  ]
+}

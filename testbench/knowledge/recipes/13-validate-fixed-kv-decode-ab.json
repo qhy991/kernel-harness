@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "13-validate-fixed-kv-decode-ab",
+  "title": "Validate one fixed-KV decode A/B protocol",
+  "objective": "Prove that one baseline/candidate decode comparison times incremental work at the declared KV length instead of full prefill, queued multi-batch work, or an over-capacity no-op.",
+  "preconditions": [
+    "A serving benchmark client that reports cache-hit and TTFT/TPOT",
+    "A pinned global batch, per-DP running cap, KV length, output length, and server launch configuration"
+  ],
+  "steps": [
+    "Read the server-reported total token capacity and reject the run before timing if batch*(input+output) exceeds it",
+    "Use one deterministic request set for both labels; let the measured invocation build the exact per-request prefix that it will consume",
+    "Keep multi-batch disabled whenever TTFT or ITL is the metric, and prove global batch does not exceed the effective running cap",
+    "Require the result row to exist and gate its measured cache-hit rate against the declared target before accepting any latency",
+    "Verify server logs show only the intended uncached suffix before decode and retain the raw result plus service log"
+  ],
+  "acceptance": {
+    "pass": "Both labels produce complete rows with the same request identity and topology, cache-hit at or above the declared threshold, valid single-wave TTFT/ITL, and no capacity skip.",
+    "invalid": "A result is empty/skipped, cache-hit is missing or low, multi-batch makes TTFT/ITL undefined, or the timed request performs full prefill."
+  },
+  "artifacts": [
+    "server token-capacity record",
+    "baseline and candidate result rows with cache-hit",
+    "request-generation seed and command",
+    "service log excerpt covering suffix prefill and decode"
+  ],
+  "stop_rule": "Do not interpret latency or speedup until every protocol validity check passes for both labels.",
+  "origin_evidence": [
+    "A B300 attempt warmed a different invocation that was immediately flushed by one_batch_server; another used multi-batch even though SGLang documents TTFT/ITL as misleading in that mode; a third was correctly rejected because 4.225M requested tokens exceeded a 0.543M server capacity."
+  ]
+}

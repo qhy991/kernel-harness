@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_swiglu_quant_b300_decode--b300--20260802a",
+  "date": "2026-08-02",
+  "model": "glm52",
+  "task": "glm52/moe_swiglu_quant_b300_decode",
+  "op": "moe_swiglu_quant_b300",
+  "family": "fusion",
+  "phase": "decode",
+  "shapes": {
+    "experts": 32,
+    "physical_expert_slab": 8192,
+    "gate_up": 4096,
+    "topk": 8,
+    "M_sweep": [16]
+  },
+  "hardware": {
+    "gpu": "NVIDIA B300 SXM6 AC",
+    "sm": "sm_103"
+  },
+  "stack": {
+    "sglang_commit": "0d9f904b9",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "candidate_sha256": "6cb84460a415ed7aff3e32efc40ca29a7be80aa35cf6fc5f6a5f9150bb49f9c2"
+  },
+  "baseline_kernel": "sglang.jit_kernel.dsv4.silu_and_mul_masked_post_quant with a T*topk launch grid",
+  "bottleneck": {
+    "kind": "launch-overhead",
+    "evidence": "The production B300 tensor is [32,8192,4096] with only M*topk=128 live routed assignments, while the stock wrapper launches 65,536 CTAs. The prior 8-GPU trace measured the activation at 42.305 us median and about 41.153 us/layer on the W13-to-W2 critical path."
+  },
+  "approaches": [
+    {
+      "technique": "preserve-stock-body-launch-only-live-routed-assignments",
+      "summary": "Reuse the exact stock CUDA kernel body and packed-UE8M0 ABI, but launch num_real_tokens*topk CTAs under an exact B300 contract instead of physical_slab*topk.",
+      "outcome": "win",
+      "geomean_speedup": 2.8571,
+      "why": "The bounded grid eliminates tens of thousands of invalid mask-check CTAs without changing observable math; both seeds were byte-exact and the conservative paired speedup remained 2.8466x."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 2.8571,
+    "min_speedup_conservative": 2.8466,
+    "repeat": 10,
+    "integrate": "pass",
+    "shapes_won": 1,
+    "shapes_regressed": 0
+  },
+  "lesson": "For masked expert-major kernels, preserve physical capacity in the ABI but size launch work from an independently proven live-token bound. Gate the optimization on the exact hardware/slab/semantic contract and keep the stock body and fallback authoritative.",
+  "transfers_to": [
+    "masked MoE activation and quantization kernels with padded expert slabs",
+    "decode kernels whose physical capacity greatly exceeds live routed work",
+    "B300 TP8/DP8/EP8 fixed-KV serving"
+  ],
+  "caveats": [
+    "The valid-CTA bound requires a host-known M=16 or M=32 decode bucket and cannot be inferred from physical T.",
+    "The generated task is one-GPU leaf evidence; the separate fixed-KV 8-GPU service A/B supplies the end-to-end promotion evidence.",
+    "Two opposite service-start orders agree at about 1.173x TPOT, but each order contains only one request-level row and is not a high-N confidence interval."
+  ],
+  "agent": "codex"
+}

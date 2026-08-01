@@ -46,6 +46,8 @@ TASK  moe_swiglu_quant/prefill — Masked MoE SwiGLU+Packed-UE8M0 Quant (fused r
                down_scale_storage (8, 4, 1152)               int32
                masked_m           (8,)                       int32
                expected_m         1152
+               expert_slab        1152
+               num_real_tokens    1024
                group_size         128
                topk               8
                E                  8

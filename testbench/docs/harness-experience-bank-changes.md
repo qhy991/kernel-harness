@@ -82,7 +82,7 @@ This is a separate, complementary body of work that landed in the same tree:
 | Explicit paged-KV axes | DSA decode accepts one broadcast `--kv-context` or an exact ragged `--kv-contexts` vector; result JSON discloses selected-token and uncovered-region scope | `serving_native/{workloads,runner}.py` |
 | Context-profile gate | Trace-backed profiles separate decode KV lengths from incremental-prefill prefix/extend shapes; diagnostic examples cannot produce a production verdict | `serving_native/context_profiles/`, `context_matrix.py` |
 | Honest prefill boundary | Incremental prefill is explicitly region/E2E-only because `ForwardBatch` metadata selects different SGLang backends; decode or prefix=0 emulation is rejected | serving-native docs and recipes `01`, `05`, `06` |
-| One experience per file | The former campaign-wide workflow was split into 17 atomic experiments, each with one objective, acceptance states, artifacts, and stop rule | `testbench/knowledge/recipes/`, `testbench/bin/recipe.py` |
+| One experience per file | The former campaign-wide workflow is split into 26 atomic experiments, each with one objective, acceptance states, artifacts, and stop rule | `testbench/knowledge/recipes/`, `testbench/bin/recipe.py` |
 
 The sparse-attention context matrix still does not claim full decode: SGLang's
 full-context indexer scoring and top-k/page-table transform stay in the required

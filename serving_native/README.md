@@ -1,9 +1,9 @@
 # GLM-5.2 serving-native harness
 
 This is an isolated replacement-oriented suite for the verified B200
-TP8/DP8/DeepEP balanced deployment plus a separate four-GPU diagnostic lane.
-It leaves the frozen 24-task synthetic suite under `testbench/tasks/glm52/`
-unchanged.
+TP8/DP8/DeepEP balanced deployment, explicitly named B300 production lanes,
+and a separate four-GPU diagnostic lane. It coexists with the additive GLM-5.2
+task suite under `testbench/tasks/glm52/`.
 
 The important difference is the reference contract: every task calls the
 production SGLang or DeepEP symbol with the production dtype/layout. FP8 GEMMs
@@ -19,7 +19,9 @@ and W2 stages; and communication includes both DP AllGather and both DeepEP mode
 | prefill | `M=4096` per DP rank | 32768-token balanced chunk split across DP8 |
 | DeepEP buffer | max dispatch 128 per rank | current SGLang production default |
 | DeepEP-LL MoE | E=32, slab=1024, expected M=4/8 | EP8 packed receive layout at decode M=16/32 |
+| B300 DeepEP-LL MoE | E=32, physical slab=8192, live assignments=128 | traced B300 M16 contract; never substituted for the B200 slab |
 | topology | 8 ranks | official single-node B200 TP8/DP8/EP8 lane |
+| B300 topology | 8 ranks | B300 TP8/DP8/EP8 lane, capability `(10,3)` required |
 | diagnostic topology | 4 ranks | separate TP4/DP4/EP4 lane; not equivalent to TP8/EP8 |
 | model | hidden 6144, 256 experts, top-k 8 | GLM-5.2 FP8 |
 
@@ -44,6 +46,12 @@ serving_native/run.sh --describe dp_allgather_decode_m16
 # One-GPU production ABI
 serving_native/run.sh linear_indexer_wq_b_decode_m16 \
   --candidate serving_native/candidates/reference.py --execution-mode both
+
+# Exact B300 masked SwiGLU+quant candidate, eager and CUDA graph
+SGLANG_ROOT=/path/to/the/candidate-sglang-checkout \
+  serving_native/run.sh b300_moe_swiglu_quant_decode_m16 \
+  --candidate serving_native/candidates/moe_swiglu_valid_cta.py \
+  --execution-mode both
 
 # Fixed and ragged paged-KV decode probes
 serving_native/run.sh dsa_trtllm_decode_m16 --kv-context 32768
@@ -146,6 +154,16 @@ allowing a DeepEP `Config` dictionary to be tuned. A replacement collective or
 kernel may instead return its own tensor/tree. Correctness is checked before
 timing. The reference candidate is intentionally neutral and is useful for
 validating a target node.
+
+Masked SwiGLU candidates return the full production
+`(down_input_fp8, packed_ue8m0_scale)` ABI. The runner validates those full
+shapes and dtypes, then compares only `masked_m[e]` consumer-visible rows;
+padding is intentionally undefined and is never treated as a logical output.
+Packed int32 UE8M0 scales remain byte-exact.
+
+The runner pins the stock reference to `reference_glm52_opt.env`. This prevents
+a host-specific or stale SGLang side-channel file from enabling a candidate in
+the denominator, and avoids probing inaccessible production-only paths.
 
 Treat wins below 3% as noise unless the target deployment has established a
 tighter paired noise floor. A candidate is not serving-ready until the complete

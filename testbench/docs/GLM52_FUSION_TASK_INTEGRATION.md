@@ -8,7 +8,8 @@ The four original campaign tasks under
 `/home/qinhaiyan/glm52-fusion-goal-runs/worktrees/` were not present in the main
 `/home/qinhaiyan/Kernel-Harness` task registry. They are now additive tasks; the
 existing 24 leaf tasks remain intact. A later B300 nsys audit added eight more
-phase-specific fusion tasks, so the current suite contains 36 task directories.
+phase-specific fusion tasks, and an exact B300 physical-slab audit added one
+decode-only task, so the current suite contains 37 task directories.
 
 | task | phase | production seam | required outputs |
 |---|---|---|---|
@@ -89,6 +90,7 @@ and decode without removing or replacing any prior task:
 | `indexer_q_rope_quant` | Q RoPE + FP8 quant + head-gate scale | existing KV S=65536; returns Q and scaled head gate |
 | `indexer_k_norm_rope_store` | K LayerNorm + RoPE + cache quant/store | existing KV S=65536; writes assigned page-size-64 cache rows |
 | `moe_swiglu_quant` | masked SwiGLU + W2-input quant | returns masked FP8 activations and packed UE8M0 scales |
+| `moe_swiglu_quant_b300` | the same fused callable at E=32/T=8192/M=16 | preserves 65536 stock CTAs versus 128 live assignments |
 | `router_gemm_topk` | router GEMM + sigmoid/correction/top-k | returns weights and exact top-k IDs |
 
 The first three are already fused in production and are included so an optimizer

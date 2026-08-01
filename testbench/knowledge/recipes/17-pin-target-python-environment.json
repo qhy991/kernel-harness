@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "17-pin-target-python-environment",
+  "title": "Pin the target production Python environment",
+  "objective": "Prove that a remote task runner uses the intended production virtual environment before importing CUDA, Torch or SGLang.",
+  "preconditions": [
+    "The harness checkout and production Python environment are separate paths",
+    "The task requires packages that may be absent from the host system Python"
+  ],
+  "steps": [
+    "Resolve an absolute Python executable and record its version and package versions",
+    "Pass that executable through KERNEL_HARNESS_PYTHON to the generated task entrypoint",
+    "Confirm the run record reports the expected Python, Torch, CUDA and GPU capability",
+    "Run the same task entrypoint without the override only as a negative infrastructure probe when safe",
+    "Reject every timing produced by a different interpreter or dependency stack"
+  ],
+  "acceptance": {
+    "pass": "The task entrypoint, supervisor and evaluator all use the pinned executable and the result environment matches the target stack.",
+    "invalid": "The entrypoint falls back to command -v python3, imports fail before the contract gate, or the result environment differs from the pinned production stack."
+  },
+  "artifacts": [
+    "absolute Python executable path",
+    "Python, Torch and CUDA versions",
+    "generated run.sh bytes",
+    "result environment block"
+  ],
+  "stop_rule": "Do not interpret a missing-package or ABI import failure as a kernel failure, and do not substitute another interpreter silently.",
+  "origin_evidence": [
+    "The B300 generated MoE task initially selected system python3, which had no torch; making generated run.sh honor KERNEL_HARNESS_PYTHON allowed the unchanged task and candidate to reach and pass the GPU gate."
+  ]
+}

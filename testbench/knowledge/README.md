@@ -16,7 +16,7 @@ testbench/knowledge/
 ```
 
 `entries/` answers “what happened in one completed run?”; `recipes/` answers “what
-single bounded experiment can the next agent attempt?”. The SGLang/B200 catalog is
+single bounded experiment can the next agent attempt?”. The SGLang/Blackwell catalog is
 `recipes/index.json`; every referenced JSON has one objective, acceptance states,
 artifacts, and one stop rule. `testbench/bin/brief.py` recommends individual IDs
 before ranking prior results. Run `recipe.py show <id>`, finish and persist that one

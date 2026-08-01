@@ -46,6 +46,8 @@ TASK  moe_swiglu_quant/decode — Masked MoE SwiGLU+Packed-UE8M0 Quant (fused re
                down_scale_storage (8, 4, 128)                int32
                masked_m           (8,)                       int32
                expected_m         128
+               expert_slab        128
+               num_real_tokens    16
                group_size         128
                topk               8
                E                  8

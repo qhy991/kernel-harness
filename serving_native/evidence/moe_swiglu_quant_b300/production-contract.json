@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "status": "pinned",
+  "observed_date": "2026-08-01",
+  "operator": "moe_swiglu_quant_b300/decode",
+  "boundary": "masked W13 BF16 output -> fused SwiGLU -> FP8 W2 input with packed UE8M0 scales",
+  "source": {
+    "repository": "/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK",
+    "commit": "fc4b5d22f2dbf5e82e6a5012cda9765de272daa6",
+    "branch": "experiment/review-new-ops-nsys",
+    "stock_callable": "sglang.jit_kernel.dsv4.silu_and_mul_masked_post_quant",
+    "wrapper": "sglang.srt.layers.moe.moe_runner.deep_gemm._varlen_deep_gemm_silu_mul_quant"
+  },
+  "hardware": {
+    "host": "B300-M2",
+    "gpu": "NVIDIA B300 SXM6 AC",
+    "gpu_count": 8,
+    "cuda_compute_capability": [10, 3],
+    "cuda_runtime": "13.0",
+    "topology": "TP8/DP8/EP8"
+  },
+  "serving_workload": {
+    "model": "/mnt/b300-shared/models/GLM-5.2-FP8",
+    "kv_context_tokens": 32768,
+    "global_batch": 128,
+    "local_decode_m": 16,
+    "decode_output_tokens_in_trace": 48,
+    "deepep_mode": "auto (decode resolves to low latency)",
+    "max_dispatch_tokens_per_rank": 1024,
+    "cuda_graph_bucket": 16,
+    "page_size": 64,
+    "kv_cache_dtype": "fp8_e4m3"
+  },
+  "call_path": [
+    "DeepEPBuffer.low_latency_dispatch",
+    "pre_permute_deepep_ll_to_deep_gemm",
+    "DeepGemmRunnerCore._run_masked_gemm (W13)",
+    "grouped_gemm_nt_f8f8bf16_masked",
+    "_varlen_deep_gemm_silu_mul_quant",
+    "silu_and_mul_masked_post_quant",
+    "DeepGemmRunnerCore._run_masked_gemm (W2)",
+    "grouped_gemm_nt_f8f8bf16_masked",
+    "DeepEPBuffer.low_latency_combine"
+  ],
+  "tensor_abi": {
+    "gateup_output": {
+      "shape": [32, 8192, 4096],
+      "stride": [33554432, 4096, 1],
+      "dtype": "bfloat16",
+      "contiguous": true
+    },
+    "masked_m": {
+      "shape": [32],
+      "dtype": "int32",
+      "sum": 128,
+      "device_resident": true
+    },
+    "down_input": {
+      "shape": [32, 8192, 2048],
+      "stride": [16777216, 2048, 1],
+      "dtype": "float8_e4m3fn"
+    },
+    "scale_storage_physical": {
+      "shape": [32, 4, 8192],
+      "stride": [32768, 8192, 1],
+      "dtype": "int32",
+      "packing": "four little-endian UE8M0 exponent bytes per int32"
+    },
+    "scale_returned_view": {
+      "shape": [32, 8192, 4],
+      "stride": [32768, 1, 8192],
+      "dtype": "int32"
+    },
+    "group_size": 128,
+    "topk": 8,
+    "swiglu_limit": null,
+    "swizzle": false,
+    "gemm1_alpha": null,
+    "gemm1_clamp_limit": null
+  },
+  "physical_vs_live_rows": {
+    "physical_expert_slab": 8192,
+    "physical_rows_across_experts": 262144,
+    "live_routed_assignments": 128,
+    "stock_grid_x": 65536,
+    "candidate_grid_x": 128,
+    "block_x": 256,
+    "stock_grid_rule": "physical_expert_slab * topk",
+    "candidate_grid_rule": "local_decode_m * topk"
+  },
+  "trace_evidence": {
+    "directory": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_s32768_decode_winners_20260730T182858Z",
+    "captures": [
+      {
+        "name": "winners_r1",
+        "sqlite": "winners_r1.sqlite",
+        "gpu_window_seconds": [94.339129, 96.149233],
+        "pairs": 28200,
+        "activation_median_us": 42.305,
+        "w13_median_us": 100.257,
+        "w2_median_us": 53.216,
+        "w13_activation_overlap_median_us": 0.64,
+        "activation_to_w2_gap_median_us": -0.544,
+        "activation_removable_median_us": 41.153,
+        "w13_activation_w2_region_median_us": 194.722,
+        "zero_cost_region_ceiling": 1.26798,
+        "predicted_2_6us_candidate_region_speedup": 1.24687
+      },
+      {
+        "name": "winners_r2",
+        "sqlite": "winners_r2.sqlite",
+        "activation_median_us": 42.305,
+        "activation_removable_median_us": 41.152,
+        "w13_activation_w2_region_median_us": 193.633,
+        "predicted_2_6us_candidate_region_speedup": 1.24859
+      },
+      {
+        "name": "opt0_r1",
+        "sqlite": "opt0_r1.sqlite",
+        "gpu_window_seconds": [91.115165, 93.049599],
+        "activation_median_us": 42.336,
+        "activation_removable_median_us": 41.216,
+        "w13_activation_w2_region_median_us": 208.386,
+        "predicted_2_6us_candidate_region_speedup": 1.22746
+      },
+      {
+        "name": "opt0_r2",
+        "sqlite": "opt0_r2.sqlite",
+        "activation_median_us": 42.336,
+        "activation_removable_median_us": 41.216,
+        "w13_activation_w2_region_median_us": 208.9135,
+        "predicted_2_6us_candidate_region_speedup": 1.22676
+      }
+    ],
+    "layer_count": 75,
+    "decode_iterations_per_trace": 47,
+    "interpretation": "The activation is almost entirely on the W13-to-W2 critical path; PDL starts W2 only about 0.5 us before activation completion."
+  },
+  "dispatch_and_fallback": {
+    "production_default": "stock callable",
+    "candidate_default": "disabled",
+    "candidate_must_require": [
+      "compute capability (10,3)",
+      "shape [32,8192,4096] and production stride",
+      "BF16 contiguous input and int32[32] mask",
+      "group_size=128 and topk=8",
+      "local decode bucket M=16",
+      "explicit operation allowlist and explicit variant"
+    ],
+    "fallback": "Any mismatch executes the unchanged stock callable."
+  },
+  "harness_mapping": {
+    "generated_task": "testbench/tasks/glm52/moe_swiglu_quant_b300_decode",
+    "serving_native_region": [
+      "b300_moe_w13_grouped_decode_m16",
+      "b300_moe_swiglu_quant_decode_m16",
+      "b300_moe_w2_grouped_decode_m16"
+    ],
+    "required_compute_capability": [10, 3],
+    "validation": "serving_native/evidence/moe_swiglu_quant_b300/validation-20260802.json"
+  }
+}

@@ -67,8 +67,16 @@ class Runtime:
         import torch
 
         # A stale side-channel glm52_opt.env must not turn the reference into
-        # another candidate.  Apply it once (matching worker startup), then pin
-        # this isolated benchmark process to the production OPT0 path.
+        # another candidate.  Point discovery at the harness-owned OPT0 file
+        # before importing config: production checkouts may have an inaccessible
+        # host-specific default path, and probing it must not block a leaf gate.
+        reference_env = HERE / "reference_glm52_opt.env"
+        if not reference_env.is_file():
+            raise RuntimeError(f"missing serving-native reference env: {reference_env}")
+        os.environ["SGLANG_GLM52_ENV_FILE"] = str(reference_env)
+
+        # Apply it once (matching worker startup), then pin this isolated
+        # benchmark process to the production OPT0 path.
         from sglang.srt.layers.glm52_opt.config import ensure_glm52_env
 
         ensure_glm52_env()
@@ -93,6 +101,14 @@ class Runtime:
             raise RuntimeError("serving-native workloads require CUDA")
         torch.cuda.set_device(self.local_rank)
         self.device = torch.device("cuda", self.local_rank)
+        if workload.required_compute_capability is not None:
+            actual_capability = tuple(torch.cuda.get_device_capability(self.device))
+            if actual_capability != workload.required_compute_capability:
+                raise RuntimeError(
+                    f"{workload.name} requires CUDA capability "
+                    f"{workload.required_compute_capability}, but cuda:{self.local_rank} "
+                    f"reports {actual_capability}"
+                )
 
         if workload.distributed:
             self._init_distributed()
@@ -205,7 +221,7 @@ class Runtime:
         weight_scale = transform_scale_ue8m0(weight_scale_blocks, mn=n)
         del x_bf16, weight_bf16, weight_scale_blocks
         if x_scale.dtype != self.torch.int32 or weight_scale.dtype != self.torch.int32:
-            raise RuntimeError("B200 production task requires packed int32 UE8M0 scales")
+            raise RuntimeError("production task requires packed int32 UE8M0 scales")
         return {
             "x_fp8": x_fp8,
             "weight_fp8": weight_fp8,
@@ -326,6 +342,7 @@ class Runtime:
                 generator=self._generator(5),
             ),
             "masked_m": masked_m,
+            "masked_m_counts": tuple(int(value) for value in masked_m.cpu().tolist()),
             "group_size": p["group_size"],
             "topk": p["topk"],
         }
@@ -720,11 +737,55 @@ def _iter_pairs(value: Any, prefix: str = "output"):
         yield prefix, value
 
 
-def _compare(reference: TaskResult, candidate: TaskResult) -> None:
+def _masked_swiglu_observable(value: Any, inputs: dict[str, Any]):
+    """Return only consumer-visible rows while validating the full raw ABI."""
     import torch
 
-    ref_items = list(_iter_pairs(reference))
-    cand_items = list(_iter_pairs(candidate))
+    if not isinstance(value, (tuple, list)) or len(value) != 2:
+        raise AssertionError(
+            "MoE SwiGLU candidate must return (down_input_fp8, packed_ue8m0_scale)"
+        )
+    values, scales = value
+    if not torch.is_tensor(values) or not torch.is_tensor(scales):
+        raise AssertionError("both MoE SwiGLU outputs must be tensors")
+    experts, slab, gate_up = inputs["gateup_output"].shape
+    hidden = gate_up // 2
+    packed_groups = hidden // inputs["group_size"] // 4
+    if tuple(values.shape) != (experts, slab, hidden):
+        raise AssertionError(
+            f"down_input shape {tuple(values.shape)} != {(experts, slab, hidden)}"
+        )
+    if values.dtype != torch.float8_e4m3fn:
+        raise AssertionError(f"down_input dtype {values.dtype} != float8_e4m3fn")
+    if tuple(scales.shape) != (experts, slab, packed_groups):
+        raise AssertionError(
+            "packed scale shape "
+            f"{tuple(scales.shape)} != {(experts, slab, packed_groups)}"
+        )
+    if scales.dtype != torch.int32:
+        raise AssertionError(f"packed scale dtype {scales.dtype} != int32")
+    counts = inputs["masked_m_counts"]
+    return (
+        [values[expert, :count] for expert, count in enumerate(counts)],
+        [scales[expert, :count] for expert, count in enumerate(counts)],
+    )
+
+
+def _compare(
+    reference: TaskResult,
+    candidate: TaskResult,
+    runtime: Runtime,
+    inputs: dict[str, Any],
+) -> None:
+    import torch
+
+    reference_value = reference.observed
+    candidate_value = candidate.observed
+    if runtime.workload.family == "moe_swiglu_quant":
+        reference_value = _masked_swiglu_observable(reference_value, inputs)
+        candidate_value = _masked_swiglu_observable(candidate_value, inputs)
+    ref_items = list(_iter_pairs(reference_value))
+    cand_items = list(_iter_pairs(candidate_value))
     if len(ref_items) != len(cand_items):
         raise AssertionError(f"output structure differs: {len(ref_items)} != {len(cand_items)}")
     for (ref_name, ref_value), (cand_name, cand_value) in zip(ref_items, cand_items):
@@ -1014,7 +1075,7 @@ def run_task(args: argparse.Namespace) -> int:
                 runtime.prepare_inputs(inputs)
                 candidate_once = _candidate_result(candidate_module, inputs, runtime)
                 runtime.torch.cuda.synchronize(runtime.device)
-                _compare(reference_snapshot, candidate_once)
+                _compare(reference_snapshot, candidate_once, runtime, inputs)
             except Exception as exc:
                 pre_correct = False
                 correctness_error = f"{type(exc).__name__}: {exc}"[:500]
@@ -1048,7 +1109,12 @@ def run_task(args: argparse.Namespace) -> int:
                             runtime.barrier()
                             graph_candidate_once = candidate_fn()
                             runtime.torch.cuda.synchronize(runtime.device)
-                            _compare(graph_reference_snapshot, graph_candidate_once)
+                            _compare(
+                                graph_reference_snapshot,
+                                graph_candidate_once,
+                                runtime,
+                                inputs,
+                            )
                             graph_output_checked = True
                     else:
                         reference_fn, candidate_fn = eager_reference, eager_candidate
@@ -1080,7 +1146,7 @@ def run_task(args: argparse.Namespace) -> int:
                 runtime.prepare_inputs(post_inputs)
                 post_candidate = _candidate_result(candidate_module, post_inputs, runtime)
                 runtime.torch.cuda.synchronize(runtime.device)
-                _compare(post_snapshot, post_candidate)
+                _compare(post_snapshot, post_candidate, runtime, post_inputs)
                 if "graph" in modes:
                     post_reference_call = lambda: runtime.reference(post_inputs)  # noqa: E731
                     post_candidate_call = lambda: _candidate_result(  # noqa: E731
@@ -1099,7 +1165,12 @@ def run_task(args: argparse.Namespace) -> int:
                     runtime.barrier()
                     graph_post_candidate_once = post_graph_candidate()
                     runtime.torch.cuda.synchronize(runtime.device)
-                    _compare(graph_post_snapshot, graph_post_candidate_once)
+                    _compare(
+                        graph_post_snapshot,
+                        graph_post_candidate_once,
+                        runtime,
+                        post_inputs,
+                    )
                     graph_post_checked = True
             except Exception as exc:
                 post_correct = False

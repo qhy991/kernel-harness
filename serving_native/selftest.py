@@ -22,6 +22,8 @@ def main() -> int:
     assert {workload.world_size for workload in WORKLOADS.values()} == {1, 4, 8}
     assert all(workload.params for workload in WORKLOADS.values())
     assert all(workload.source_symbol for workload in WORKLOADS.values())
+    reference_env = HERE / "reference_glm52_opt.env"
+    assert reference_env.read_text().splitlines()[-1] == "SGLANG_GLM52_OPT=0"
 
     names = set(WORKLOADS)
     assert "linear_indexer_wq_b_decode_m16" in names
@@ -30,6 +32,9 @@ def main() -> int:
     assert "dsa_trtllm_decode_m32" in names
     assert "moe_w13_grouped_decode_m16" in names
     assert "moe_w2_grouped_decode_m32" in names
+    assert "b300_moe_w13_grouped_decode_m16" in names
+    assert "b300_moe_swiglu_quant_decode_m16" in names
+    assert "b300_moe_w2_grouped_decode_m16" in names
     assert "deepep_normal_dispatch_prefill" in names
     assert "deepep_ll_combine_decode_m16" in names
     assert "deepep_ll_combine_decode_m32" in names
@@ -41,6 +46,28 @@ def main() -> int:
     assert "ep4_deepep_normal_dispatch_prefill" in names
     assert not any("index_k_proj" in name for name in names)
     assert not any("moe_gate" in name or "moe_up" in name for name in names)
+
+    b300_swiglu = WORKLOADS["b300_moe_swiglu_quant_decode_m16"]
+    assert b300_swiglu.target_hardware == "NVIDIA B300 SXM6 AC"
+    assert b300_swiglu.required_compute_capability == (10, 3)
+    assert b300_swiglu.params["experts_per_rank"] == 32
+    assert b300_swiglu.params["expert_slab"] == 8192
+    assert b300_swiglu.params["valid_assignments"] == 128
+    assert b300_swiglu.deployment_contract["kv_context"] == 32768
+
+    valid_cta_candidate = (
+        Path(__file__).resolve().parent / "candidates" / "moe_swiglu_valid_cta.py"
+    )
+    assert valid_cta_candidate.is_file()
+    compile(valid_cta_candidate.read_text(), str(valid_cta_candidate), "exec")
+    harness_candidate = (
+        Path(__file__).resolve().parent
+        / "evidence"
+        / "moe_swiglu_quant_b300"
+        / "harness_candidate.py"
+    )
+    assert harness_candidate.is_file()
+    compile(harness_candidate.read_text(), str(harness_candidate), "exec")
 
     dsa_m16 = WORKLOADS["dsa_trtllm_decode_m16"]
     assert dsa_m16.kv_cache_dependency == "direct-paged-kv"

@@ -19,7 +19,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TESTBENCH="$(cd "$HERE/../../.." && pwd)"
 REPO="$(cd "$TESTBENCH/.." && pwd)"
-PYTHON="${REPO}/.venv/bin/python"
+PYTHON="${KERNEL_HARNESS_PYTHON:-${REPO}/.venv/bin/python}"
 if [[ ! -x "$PYTHON" ]]; then
   PYTHON="$(command -v python3)"
 fi
