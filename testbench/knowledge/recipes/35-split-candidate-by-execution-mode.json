@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "35-split-candidate-by-execution-mode",
+  "title": "Split one kernel candidate by eager versus graph execution",
+  "objective": "Promote a candidate that consistently wins CUDA graph replay while protecting eager and tail calls that miss or regress the same conservative gate.",
+  "preconditions": [
+    "Reference and candidate are correct under independent eager and graph runs",
+    "The production runtime exposes a fail-closed graph-capture predicate and stock fallback"
+  ],
+  "steps": [
+    "Measure adjacent paired eager and graph lanes separately for one exact production ABI",
+    "If graph passes and eager does not, make the production spec graph-only and decline before any replacement work on eager calls",
+    "Enumerate every production-captured graph bucket and gate each one independently on an unseen seed",
+    "Verify startup logs show one capture-time hit per layer/bucket and graph replay does not re-enter Python dispatch",
+    "Repeat the fixed-KV end-to-end workload and require no regression against the prior production candidate"
+  ],
+  "acceptance": {
+    "pass": "All selected graph buckets pass, eager executes stock, capture hits are auditable, and fixed-KV end-to-end latency is unchanged or better.",
+    "no_win": "Graph benefit disappears in containing/end-to-end replay; leave the candidate disabled.",
+    "invalid": "A graph-only win is exposed to eager calls, one steady bucket is generalized to tails, or fallback launches candidate work before declining."
+  },
+  "artifacts": [
+    "eager and graph paired results",
+    "per-bucket graph sweep",
+    "capture hit log and fixed-KV serving replay"
+  ],
+  "stop_rule": "Do not require one implementation to win both modes when production can select safely by mode, but never use graph-only evidence without stock eager fallback and a full bucket audit.",
+  "origin_evidence": [
+    "B300 alignment=16 gave W13/W2 M16 graph p10 1.0619/1.0753 but eager p10 1.0263/0.9474. Graph-only dispatch then passed all 12 W13/W2 M=1/2/4/8/12/16 gates and repeated fixed-KV TPOT at 28.109 ms versus the prior 28.097 ms."
+  ]
+}

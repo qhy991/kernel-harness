@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "38-baseline-production-execution-mode",
+  "title": "Baseline the reference in the production execution mode",
+  "objective": "Avoid optimizing an eager launch regime when production executes the same boundary inside a CUDA graph or another materially different mode.",
+  "preconditions": [
+    "The serving trace identifies the actual execution mode",
+    "The reference callable can be replayed with production shapes and topology"
+  ],
+  "steps": [
+    "Measure the unmodified reference separately in eager and production execution modes",
+    "Validate production-mode output against eager before and after timing on all ranks",
+    "Cross-check the production-mode duration scale against nsys kernel durations from the real server",
+    "Use eager-only counters and configuration probes as diagnostics, not promotion gates, when their latency scale diverges",
+    "Choose the next optimization from the production containing-region critical path"
+  ],
+  "acceptance": {
+    "pass": "The production-mode reference is correct, stable and consistent with the real serving trace; candidate gates use that mode.",
+    "no_win": "The suspected leaf is already small in production mode; redirect effort to launch skew, overlap, or an adjacent region.",
+    "invalid": "An eager-only latency or counter improvement is presented as a CUDA-graph serving win."
+  },
+  "artifacts": [
+    "eager reference result",
+    "production-mode reference result",
+    "nsys duration cross-check"
+  ],
+  "stop_rule": "Do not tune an eager parameter sweep for graph serving after the production-mode baseline shows a different latency regime.",
+  "origin_evidence": [
+    "On 8xB300, DeepEP dispatch measured about 0.284-0.288 ms eager but 0.0295 ms in correct CUDA-graph replay; production nsys reported a 12.7 us mean dispatch kernel. The next target therefore became rare cross-rank arrival skew, not more eager QP tuning."
+  ]
+}

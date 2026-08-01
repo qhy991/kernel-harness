@@ -33,13 +33,19 @@
       "Only masked_m[e] rows per expert are observable; padded slab rows are poison.",
       "Packed UE8M0 bytes are part of the downstream DeepGEMM ABI and are gated, not treated as an interchangeable float-scale representation.",
       "B300 production keeps the physical expert slab T=8192 even at decode M=16. The task must not shrink it to expected_m=128.",
-      "At M=16/topk=8 the stock wrapper launches T*topk=65,536 CTAs; only M*topk=128 routed assignments are live."
+      "For every audited decode bucket the stock wrapper launches T*topk=65,536 CTAs; only M*topk routed assignments are live."
     ]
   },
   "workload": {
     "axis": "M",
     "sweep": [
-      16
+      1,
+      2,
+      4,
+      8,
+      12,
+      16,
+      32
     ],
     "rule": "every shape must pass correctness; at least one shape must win and none may regress"
   },
@@ -55,7 +61,7 @@
     "inputs_call": "glm52_ops.build_inputs('moe_swiglu_quant_b300', 'decode', M, S, device, seed)",
     "frozen": "the very same dict feeds the reference \u2014 do NOT re-quantize, re-seed, or rebuild any tensor inside run(), or you measure a different problem than the one the gate checked",
     "tensors": {
-      "at_M": 16,
+      "at_M": 1,
       "read_from": "a real build_inputs() call",
       "items": [
         {
@@ -113,7 +119,7 @@
         },
         {
           "name": "num_real_tokens",
-          "value": 16
+          "value": 1
         },
         {
           "name": "group_size",

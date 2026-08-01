@@ -18,10 +18,10 @@ TASK  moe_swiglu_quant_b300/decode — B300 Masked MoE SwiGLU+Packed-UE8M0 Quant
          NOTE representation.
          NOTE B300 production keeps the physical expert slab T=8192 even at
          NOTE decode M=16. The task must not shrink it to expected_m=128.
-         NOTE At M=16/topk=8 the stock wrapper launches T*topk=65,536 CTAs; only
-         NOTE M*topk=128 routed assignments are live.
+         NOTE For every audited decode bucket the stock wrapper launches
+         NOTE T*topk=65,536 CTAs; only M*topk routed assignments are live.
 
-  WORKLOAD   M in [16]   (every shape must pass correctness; at least one shape must win and none may regress)
+  WORKLOAD   M in [1, 2, 4, 8, 12, 16, 32]   (every shape must pass correctness; at least one shape must win and none may regress)
 
   BASELINE   sglang.jit_kernel.dsv4.silu_and_mul_masked_post_quant
              glm52_ops.reference('moe_swiglu_quant_b300', 'decode', inputs)
@@ -42,7 +42,7 @@ TASK  moe_swiglu_quant_b300/decode — B300 Masked MoE SwiGLU+Packed-UE8M0 Quant
              the very same dict feeds the reference — do NOT re-quantize, re-
              seed, or rebuild any tensor inside run(), or you measure a
              different problem than the one the gate checked
-             tensors at M=16 (read from a real build_inputs() call):
+             tensors at M=1 (read from a real build_inputs() call):
                fusion_kind        'moe_swiglu_quant'
                required_outputs   ('down_input_fp8', 'packed_ue8m0_scale')
                gate_up            (32, 8192, 4096)           bfloat16
@@ -51,7 +51,7 @@ TASK  moe_swiglu_quant_b300/decode — B300 Masked MoE SwiGLU+Packed-UE8M0 Quant
                masked_m           (32,)                      int32
                expected_m         128
                expert_slab        8192
-               num_real_tokens    16
+               num_real_tokens    1
                group_size         128
                topk               8
                E                  32

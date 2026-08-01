@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "31-probe-vendor-counter-abi",
+  "title": "Probe one installed vendor counter ABI before profiling",
+  "objective": "Discover the exact storage shape and dtype accepted by one installed binary profiling counter when Python documentation and vendor assertions disagree.",
+  "preconditions": [
+    "The profiling argument is optional and runs outside the formal timing lane",
+    "A minimal correct reference call is available on the target multi-rank installation"
+  ],
+  "steps": [
+    "Record the installed package version, Python signature and documented counter shape",
+    "Pass the documented zero-initialized tensor once and retain the full binary assertion on failure",
+    "Change only the asserted dimension or extent and repeat until the smallest accepted per-process storage is identified",
+    "Reset the counter, run a known number of calls, and all-gather per-process vectors into one explicit global matrix",
+    "Record raw units and unnamed axes unless the installed API itself defines their meaning"
+  ],
+  "acceptance": {
+    "pass": "Every rank accepts the same dtype/shape, nonzero counters are gathered without entering timed samples, and raw coordinates are preserved.",
+    "no_win": "The binary exposes no usable counter argument; use nsys or another supported mechanism.",
+    "invalid": "The documented shape is silently trusted after a binary assertion, or raw counters are converted to time without a specified conversion."
+  },
+  "artifacts": [
+    "installed version and Python signature",
+    "failed assertion sequence",
+    "accepted per-rank shape and gathered matrix"
+  ],
+  "stop_rule": "Do not infer profiling ABI or units from a different upstream revision; the installed binary is the execution contract.",
+  "origin_evidence": [
+    "The installed DeepEP 1.2.1 Python text described an int64[world,world] wait tensor, but the B300 vendor binary first asserted dim==1 and then size(0)==world. One int64[world] vector per process was accepted and the Harness all-gathered the resulting 8x8 matrix."
+  ]
+}

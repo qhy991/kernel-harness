@@ -235,7 +235,10 @@ FUSION_OPS = {
         group=QUANT_GROUP,
         topk=EXPERTS_PER_TOK,
         expert_slab=8192,
-        sweep=(16,),
+        # The paired B300 trace observes steady-state M16 plus one DP0 tail
+        # iteration that contracts to M1.  The intervening values are the
+        # server's real CUDA-graph buckets and share the identical physical ABI.
+        sweep=(1, 2, 4, 8, 12, 16, 32),
         S=32768,
         deployment="B300 TP8/DP8/EP8, DeepEP AUTO decode-low-latency",
         required_compute_capability=(10, 3),
@@ -1345,8 +1348,8 @@ def problem(op: str, phase: str, device=None) -> dict:
                 math_notes += [
                     "B300 production keeps the physical expert slab T=8192 even at "
                     "decode M=16. The task must not shrink it to expected_m=128.",
-                    "At M=16/topk=8 the stock wrapper launches T*topk=65,536 CTAs; "
-                    "only M*topk=128 routed assignments are live.",
+                    "For every audited decode bucket the stock wrapper launches "
+                    "T*topk=65,536 CTAs; only M*topk routed assignments are live.",
                 ]
         elif fkind == "router_gemm_topk":
             expr = ("FP32 GLM router projection hidden[M,6144] @ weight[256,6144].T "

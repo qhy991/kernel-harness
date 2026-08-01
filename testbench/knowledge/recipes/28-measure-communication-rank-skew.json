@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "28-measure-communication-rank-skew",
+  "title": "Measure one communication stage by rank-max and skew",
+  "objective": "Decide whether a distributed dispatch, combine or collective is limited by its own device duration or by cross-rank arrival imbalance, without double-counting overlapping kernel time.",
+  "preconditions": [
+    "A multi-rank trace with rank identity and a repeated communication-stage signature",
+    "An iteration or containing-region key that can match the same logical stage across ranks"
+  ],
+  "steps": [
+    "Match one logical communication occurrence across every participating rank",
+    "For each occurrence record earliest and latest start, each rank duration, latest finish and the enclosing region boundaries",
+    "Report start skew, duration spread and rank-max completion using p50, p90 and p99 rather than a sum of rank durations",
+    "Compare the communication rank-max completion with adjacent compute start times to distinguish network time from upstream arrival skew",
+    "Create a distributed rank-max Harness task at the exact world size, payload shape and capacity before changing protocol or configuration"
+  ],
+  "acceptance": {
+    "pass": "Every sample contains all expected ranks, rank-max latency and start-skew distributions are reported, and the proposed target is attributed to either communication duration or arrival imbalance.",
+    "no_win": "The stage has high summed time but low rank-max critical-path contribution; deprioritize it.",
+    "invalid": "Rank durations are summed as serial time, persistent waits are treated as useful work, or unmatched rank samples are silently retained."
+  },
+  "artifacts": [
+    "cross-rank occurrence matching table",
+    "start-skew, duration-spread and rank-max quantiles",
+    "adjacent compute/communication containing-region timeline"
+  ],
+  "stop_rule": "Do not optimize a distributed kernel from aggregate GPU-time share alone; first prove its rank-max or arrival-skew contribution to the request critical path.",
+  "origin_evidence": [
+    "In the paired B300 fixed-KV decode trace, DeepEP accounted for 17.07% of summed kernel time and low-latency dispatch had start skew p50=4.784 us and p99=280.974 us; NCCL was only 0.134% in the exact window but had duration CV 0.426 and max/min 5.70, demonstrating why share and rank imbalance answer different questions."
+  ]
+}

@@ -4,7 +4,7 @@
 #   ./run.sh --describe          # what is this problem? (generated from glm52_ops)
 #   ./run.sh --describe --json   # ...the same thing, machine-readable (== problem.json)
 #   ./run.sh                 # full sweep; defaults warmup=8, repeat=10
-#   ./run.sh --M 16         # one shape
+#   ./run.sh --M 1         # one shape
 #   ./run.sh --repeat 1      # fast probe. CANNOT gate a win.
 #
 # To test a kernel that is NOT this directory's candidate.py — the usual case, since

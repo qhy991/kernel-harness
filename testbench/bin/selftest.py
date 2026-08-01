@@ -183,6 +183,25 @@ def check_harness_utilities() -> list[str]:
                 "atomic recipe catalog failed validation: "
                 f"{recipe_check.stderr or recipe_check.stdout}"
             )
+        for analyzer_name in (
+            "analyze_deepep_graph_arrival.py",
+            "analyze_decode_graph_replay_host_trace.py",
+        ):
+            analyzer_check = subprocess.run(
+                [
+                    sys.executable,
+                    str(root / "testbench" / "bin" / analyzer_name),
+                    "--self-test",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            if analyzer_check.returncode != 0:
+                problems.append(
+                    f"{analyzer_name} self-test failed: "
+                    f"{analyzer_check.stderr or analyzer_check.stdout}"
+                )
         try:
             catalog = json.loads(
                 (root / "testbench" / "knowledge" / "recipes" / "index.json").read_text()

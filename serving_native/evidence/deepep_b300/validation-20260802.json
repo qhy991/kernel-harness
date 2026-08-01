@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "status": "graph-native-baseline-complete-arrival-tail-no-go-eager-config-no-go-zero-copy-no-go",
+  "observed_date": "2026-08-02",
+  "hardware": "B300-M2 / NVIDIA B300 SXM6 AC / 8 GPUs",
+  "contract": {
+    "topology": "TP8/DP8/EP8",
+    "kv_context_tokens": 32768,
+    "global_batch": 128,
+    "local_decode_m": 16,
+    "mode": "DeepEP low_latency",
+    "max_dispatch_tokens_per_rank": 1024,
+    "experts": 256,
+    "topk": 8
+  },
+  "rank_max_reference": {
+    "dispatch": {
+      "median_ms": 0.287648,
+      "rank_median_max_over_min": 1.041028,
+      "raw_result": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/b300_deepep_ll_dispatch_rank_duration_20260802g/result.json",
+      "sha256": "11e623e929baf6c98d14447056ccbd0d8eb75a53fe12c946928d1ccb33d11d60"
+    },
+    "combine": {
+      "median_ms": 0.043648,
+      "rank_median_max_over_min": 1.145203,
+      "raw_result": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/b300_deepep_ll_combine_rank_duration_20260802h/result.json",
+      "sha256": "f13411873b93a4e656352cafe165f5fa8ec862f66c05ba1d00b5214a613433a1"
+    },
+    "interpretation": "Dispatch dominates the isolated communication pair; local CUDA-event rank durations do not measure cross-rank arrival skew."
+  },
+  "wait_counter_diagnostic": {
+    "vendor_version": "deep_ep 1.2.1+9af0e0d",
+    "vendor_storage_shape_per_rank": [8],
+    "global_shape_after_all_gather": [8, 8],
+    "unit": "raw cumulative vendor unit; no time conversion is claimed",
+    "abi_provenance": "The installed vendor Python file documents int64[world,world], but its binary asserts one contiguous int64[world] vector per process. Official DeepEP commit 9af0e0d does not contain this statistics API, so the wheel label is not sufficient source provenance.",
+    "dispatch": {
+      "calls": 30,
+      "median_ms": 0.284096,
+      "hottest_column": 5,
+      "column_sums": [4687140, 4573371, 4186247, 4738917, 5109069, 83856241, 21187995, 20506408],
+      "sha256": "3dfcd5a3d7169ec6eba4780ba4ae997c948dfcc4ea1b9bf9404466ec549c5680"
+    },
+    "combine": {
+      "calls": 30,
+      "median_ms": 0.044032,
+      "hottest_column": 7,
+      "column_sums": [72788007, 71223739, 93723715, 94370547, 110893420, 133909996, 127653020, 177655548],
+      "sha256": "5cbf465594f09e66ee00ad3387bbd9954611f9f24f11dd54e146814c308b4c83"
+    },
+    "rotation_probe": {
+      "cuda_visible_devices": "1,2,3,4,5,6,7,0",
+      "dispatch_median_ms": 0.284480,
+      "hottest_column_after_rotation": 2,
+      "sha256": "0c3516f09f403a665a2badd5d83f8a58c1c420ef4afdecc08a8e0643299518a2",
+      "interpretation": "The hot coordinate moved without a latency change and did not follow a single logical or physical GPU index; normalize by exact route load before calling it a topology fault."
+    }
+  },
+  "route_normalized_followup": {
+    "fixed_route_matrices_identical": true,
+    "expert_assignment_column_sums": [143, 124, 114, 137, 133, 126, 114, 133],
+    "unique_token_route_column_sums": [90, 86, 81, 85, 88, 94, 77, 81],
+    "runs": [
+      {
+        "label": "identity-a",
+        "cuda_visible_devices": "0,1,2,3,4,5,6,7",
+        "median_ms": 0.283680,
+        "p95_ms": 0.301536,
+        "total_raw_wait": 36277394,
+        "hottest_column": 7,
+        "wait_per_expert_assignment": [1114.7, 1075.7, 1371.7, 1235.1, 1342.7, 2704.2, 4910.0, 5421.6],
+        "pearson_wait_vs_expert_assignments": -0.1734,
+        "pearson_wait_vs_unique_routes": -0.4743,
+        "raw_result": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/b300_deepep_ll_dispatch_route_normalized_20260802x/result.json",
+        "sha256": "3ae388d4363a3d5b2e6f9ebec58fb67a2b5439b29bcff716788bc7f3e199acfe"
+      },
+      {
+        "label": "rotate-one",
+        "cuda_visible_devices": "1,2,3,4,5,6,7,0",
+        "median_ms": 0.286144,
+        "p95_ms": 0.293088,
+        "total_raw_wait": 26488344,
+        "hottest_column": 7,
+        "wait_per_expert_assignment": [1092.2, 1077.4, 1352.7, 1301.5, 1449.1, 1415.0, 2721.1, 3476.4],
+        "pearson_wait_vs_expert_assignments": -0.0208,
+        "pearson_wait_vs_unique_routes": -0.5345,
+        "raw_result": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/b300_deepep_ll_dispatch_route_normalized_rotated_20260802y/result.json",
+        "sha256": "7d2de6b3bb24d2fda6aa06cbb8cb063073a895d2ae12950e41c78d9cd5f5d7fc"
+      },
+      {
+        "label": "identity-b",
+        "cuda_visible_devices": "0,1,2,3,4,5,6,7",
+        "median_ms": 0.287680,
+        "p95_ms": 0.353696,
+        "total_raw_wait": 27304845,
+        "hottest_column": 7,
+        "wait_per_expert_assignment": [1118.5, 1076.8, 1235.1, 1002.9, 1152.1, 1751.1, 2507.2, 4428.2],
+        "pearson_wait_vs_expert_assignments": 0.0350,
+        "pearson_wait_vs_unique_routes": -0.3821,
+        "raw_result": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/b300_deepep_ll_dispatch_route_normalized_repeat_20260802z/result.json",
+        "sha256": "019fd0c5f70c3a2d9322e4e687ee1c8bafc42b9ea2b0258c25e50ac7a448931f"
+      }
+    ],
+    "identity_repeat_column_pearson": 0.9329,
+    "rotation_column_pearson": 0.9527,
+    "decision": "Route volume does not explain the wait shape, and rotating physical devices does not move the stable logical columns 6-7. Absolute counter totals vary by about 25%, so they are diagnostic only. Do not remap GPUs or balance routes from this signal; inspect logical-rank arrival order in the production CUDA graph."
+  },
+  "graph_native_reference": {
+    "reason": "Production decode replays CUDA graphs; eager DeepEP timing is not a serving latency proxy.",
+    "dispatch": {
+      "median_ms": 0.029504,
+      "p95_ms": 0.030080,
+      "max_ms": 0.033216,
+      "rank_median_max_over_min": 1.097517,
+      "all_rank_eager_graph_multiset_correctness": true,
+      "raw_result": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/b300_deepep_ll_dispatch_graph_consensus_20260802ae/result.json",
+      "sha256": "e80386ddbdb89d95d7c12ab88e973a43e36e0f53269df13400fdd430d9f61174"
+    },
+    "combine": {
+      "median_ms": 0.029872,
+      "p95_ms": 0.030560,
+      "max_ms": 0.031296,
+      "rank_median_max_over_min": 1.076433,
+      "all_rank_eager_graph_correctness": true,
+      "raw_result": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/b300_deepep_ll_combine_graph_reference_20260802af/result.json",
+      "sha256": "31f225c1fd328bd9a910e5846cc2b9abb7873702a84189a87c28b45d91c0dfd0"
+    },
+    "production_nsys_cross_check": {
+      "dispatch_mean_kernel_us": 12.6683,
+      "combine_mean_kernel_us": 21.5977,
+      "dispatch_start_skew_p50_us": 4.784,
+      "dispatch_start_skew_p99_us": 280.974,
+      "interpretation": "Graph-native leaf duration matches the production-kernel scale. The remaining high-value DeepEP question is rare cross-rank arrival skew in the containing graph, not eager QP tuning."
+    },
+    "harness_fixes": [
+      "Remove recv_count.tolist() from the captured callable and expose a fixed graph-safe receive prefix.",
+      "Compare valid dispatch rows as exact per-expert quantized byte multisets because receive order is nondeterministic.",
+      "Require pre- and post-timing eager-versus-graph correctness on every rank.",
+      "Aggregate distributed lane failures and fail reference-only graph runs closed."
+    ]
+  },
+  "production_graph_arrival_followup": {
+    "evidence": "serving_native/evidence/deepep_b300/nsys-graph-arrival-20260802.json",
+    "profiled_observation": "Across three fixed-KV nsys traces, first-layer DeepEP dispatch inherited the skew already present at the first kernel on its stream (Pearson 0.9998-1.0000), while the post-latest-arrival tail stayed below 16.8 us at p99.",
+    "unprofiled_cross_check": {
+      "cuda_graph_replay_host_call_p50_us": 23.8085,
+      "cuda_graph_replay_host_call_p99_us": 39.40097,
+      "cross_rank_call_start_skew_p50_us": 64.248,
+      "cross_rank_call_start_skew_p99_us": 78.992,
+      "graph_index_mod4_p50_us": [65.723, 67.9345, 63.6205, 62.8185],
+      "nsys_api_duration_p50_us_range": [4426.627, 4549.474],
+      "fixed_kv_tpot_ms": 28.247917,
+      "maximum_observed_start_skew_as_tpot_pct": 0.28045,
+      "raw_analysis_sha256": "d64ca40fcfb30237a9e7778bbe6181d4ccb68d970544b2539ddfed3dbe5734f9"
+    },
+    "decision": "NO-GO for per-token barriers, rank pinning, GPU remapping, or DeepEP changes based on the nsys millisecond tail. Nsight inflated cudaGraphLaunch by about 188x and created the every-fourth-replay tail; the remaining unprofiled headroom is below 0.3% of TPOT before intervention cost."
+  },
+  "qp40_probe": {
+    "baseline_effective_qps_per_rank": 32,
+    "candidate_qps_per_rank": 40,
+    "dispatch_ms": {"baseline": 0.284096, "candidate": 0.294624, "change_pct": 3.706},
+    "combine_ms": {"baseline": 0.044032, "candidate": 0.041984, "change_pct": -4.651},
+    "dispatch_plus_combine_ms": {"baseline": 0.328128, "candidate": 0.336608, "change_pct": 2.584},
+    "dispatch_sha256": "1570168fe435b7fd22be1626b4c0e33593467b058e0ba0d4aaa2736720272b6a",
+    "combine_sha256": "32fc2bc8abee315d370c1867bc47dacb5aaa0a7ab7ecaf2733c134900954f002",
+    "decision": "NO-GO; lower raw wait counters did not translate into lower dominant-stage or combined latency. Stop QP48/QP64."
+  },
+  "w2_registered_buffer_zero_copy": {
+    "decision": "NO-GO and reverted",
+    "reasons": [
+      "The vendor combine ABI requires a contiguous BF16 [E,T,N] tensor while its registered buffer exposes padded stride N=6240 for logical N=6144.",
+      "Relaxing DeepGEMM output-layout checks made the eager path numerically correct but the formal eager paired p10 was 0.952008 and therefore regressed.",
+      "The unchanged reference graph replay was stable; the experimental padded-output graph path produced an illegal-memory-access failure, so layout compatibility cannot be inferred from eager correctness."
+    ],
+    "initial_abi_failure_sha256": "c226850c87da705a4253b7963001ecd82bfe332eb22a9bb3cd947ceb8b99af7e",
+    "vendor_contiguity_failure_sha256": "bb1f19afc60153959b2b92d5239aadddc49d3d30fe1d22928e7ddce931c8b039",
+    "eager_formal_sha256": "216ea59ca9c62ac847580cc07d5cf4de886b3e786164314b6e7753f3921d5855",
+    "reference_graph_sha256": "04994db3edbae303596eea9fb65fa4eecf6330cd6bc965d91d9d859dfccce280",
+    "source_cleanup": "third_party/DeepGEMM-GLM52/csrc/utils/layout.hpp restored to stock before subsequent serving tests"
+  },
+  "next_required": "Return to high-share compute and fusion boundaries in the candidate production trace. Do not continue eager QP, route remap, padded zero-copy, rank pinning, per-token barrier, or graph-entry scheduling sweeps without a new lightweight production signal."
+}

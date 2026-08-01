@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "sglang-blackwell-atomic-recipes-v2",
   "title": "Atomic SGLang/Blackwell kernel experiments",
-  "date": "2026-08-01",
+  "date": "2026-08-02",
   "rule": "Run, record, and terminate one recipe at a time. The catalog is an index, not a bundled workflow.",
   "recipes": [
     {"order": 0, "id": "00-pin-production-contract", "file": "00-pin-production-contract.json", "category": "protocol", "tags": ["all", "production-abi"]},
@@ -24,12 +24,27 @@
     {"order": 16, "id": "16-pin-runner-task-source-revision", "file": "16-pin-runner-task-source-revision.json", "category": "protocol", "tags": ["all", "remote", "provenance", "fail-closed"]},
     {"order": 17, "id": "17-pin-target-python-environment", "file": "17-pin-target-python-environment.json", "category": "protocol", "tags": ["all", "remote", "python", "environment"]},
     {"order": 18, "id": "18-isolate-reference-sidechannel", "file": "18-isolate-reference-sidechannel.json", "category": "protocol", "tags": ["all", "reference", "environment", "fail-closed"]},
+    {"order": 19, "id": "19-arm-profiler-after-kv-warmup", "file": "19-arm-profiler-after-kv-warmup.json", "category": "protocol", "tags": ["decode", "kv-cache", "nsys", "timing"]},
     {"order": 20, "id": "20-fuse-scale-packing", "file": "20-fuse-scale-packing.json", "category": "technique", "tags": ["fp8", "gemm", "decode"]},
     {"order": 21, "id": "21-tma-split-k-small-m", "file": "21-tma-split-k-small-m.json", "category": "technique", "tags": ["indexer", "gemm", "decode"]},
     {"order": 22, "id": "22-bounded-compiled-dimension", "file": "22-bounded-compiled-dimension.json", "category": "technique", "tags": ["gemm", "decode", "configuration"]},
     {"order": 23, "id": "23-stop-roofline-bound-moe-retuning", "file": "23-stop-roofline-bound-moe-retuning.json", "category": "negative-result", "tags": ["moe", "roofline", "no-go"]},
     {"order": 24, "id": "24-reject-device-segment-only-win", "file": "24-reject-device-segment-only-win.json", "category": "negative-result", "tags": ["all", "boundary", "cuda-graph"]},
     {"order": 25, "id": "25-stabilize-launch-scale-cupti", "file": "25-stabilize-launch-scale-cupti.json", "category": "protocol", "tags": ["all", "timing", "cupti", "stability"]},
-    {"order": 30, "id": "30-supervise-long-running-experiment", "file": "30-supervise-long-running-experiment.json", "category": "operations", "tags": ["all", "timeout", "cleanup"]}
+    {"order": 26, "id": "26-reap-profiled-child-session", "file": "26-reap-profiled-child-session.json", "category": "operations", "tags": ["all", "nsys", "remote", "cleanup"]},
+    {"order": 27, "id": "27-audit-all-cuda-graph-buckets", "file": "27-audit-all-cuda-graph-buckets.json", "category": "protocol", "tags": ["decode", "cuda-graph", "tail-batch", "dispatch"]},
+    {"order": 28, "id": "28-measure-communication-rank-skew", "file": "28-measure-communication-rank-skew.json", "category": "protocol", "tags": ["communication", "multi-rank", "nsys", "critical-path"]},
+    {"order": 29, "id": "29-reject-padded-zero-copy-before-graph", "file": "29-reject-padded-zero-copy-before-graph.json", "category": "negative-result", "tags": ["moe", "deepep", "zero-copy", "cuda-graph"]},
+    {"order": 30, "id": "30-supervise-long-running-experiment", "file": "30-supervise-long-running-experiment.json", "category": "operations", "tags": ["all", "timeout", "cleanup"]},
+    {"order": 31, "id": "31-probe-vendor-counter-abi", "file": "31-probe-vendor-counter-abi.json", "category": "protocol", "tags": ["communication", "deepep", "abi", "profiling"]},
+    {"order": 32, "id": "32-preserve-known-good-nvshmem-env", "file": "32-preserve-known-good-nvshmem-env.json", "category": "operations", "tags": ["communication", "deepep", "nvshmem", "environment"]},
+    {"order": 33, "id": "33-normalize-wait-by-route-load", "file": "33-normalize-wait-by-route-load.json", "category": "protocol", "tags": ["communication", "deepep", "routing", "multi-rank"]},
+    {"order": 34, "id": "34-gate-communication-config-on-latency", "file": "34-gate-communication-config-on-latency.json", "category": "negative-result", "tags": ["communication", "deepep", "configuration", "critical-path"]},
+    {"order": 35, "id": "35-split-candidate-by-execution-mode", "file": "35-split-candidate-by-execution-mode.json", "category": "promotion", "tags": ["moe", "cuda-graph", "dispatch", "serving"]},
+    {"order": 36, "id": "36-keep-observation-graph-safe", "file": "36-keep-observation-graph-safe.json", "category": "protocol", "tags": ["cuda-graph", "correctness", "fail-closed"]},
+    {"order": 37, "id": "37-consensus-distributed-verdict", "file": "37-consensus-distributed-verdict.json", "category": "protocol", "tags": ["communication", "multi-rank", "correctness", "fail-closed"]},
+    {"order": 38, "id": "38-baseline-production-execution-mode", "file": "38-baseline-production-execution-mode.json", "category": "protocol", "tags": ["cuda-graph", "timing", "nsys", "serving"]},
+    {"order": 39, "id": "39-separate-collective-wait-from-critical-tail", "file": "39-separate-collective-wait-from-critical-tail.json", "category": "protocol", "tags": ["communication", "multi-rank", "nsys", "critical-path"]},
+    {"order": 40, "id": "40-reproduce-profiler-tail-without-profiler", "file": "40-reproduce-profiler-tail-without-profiler.json", "category": "protocol", "tags": ["cuda-graph", "nsys", "timing", "serving"]}
   ]
 }

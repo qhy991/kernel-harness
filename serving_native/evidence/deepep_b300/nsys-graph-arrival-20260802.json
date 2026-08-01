@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "status": "nsys-millisecond-entry-skew-rejected-as-profiler-artifact",
+  "observed_date": "2026-08-02",
+  "production_contract": {
+    "hardware": "B300-M2 / 8 x NVIDIA B300 SXM6 AC",
+    "topology": "TP8/DP8/EP8",
+    "kv_context_tokens_per_request": 32768,
+    "global_decode_batch": 128,
+    "local_decode_m": 16,
+    "real_weights": "/mnt/b300-shared/models/GLM-5.2-FP8",
+    "cuda_graph_buckets": [1, 2, 4, 8, 12, 16],
+    "moe_layers": 75,
+    "deepep_dispatch_phases_per_layer": 2
+  },
+  "analyzers": {
+    "profiled_graph_arrival": {
+      "path": "testbench/bin/analyze_deepep_graph_arrival.py",
+      "sha256": "3b3472ee8b980de89d1503c8968f7062790257b1c4181a3a34c889dacc0a045c"
+    },
+    "unprofiled_host_replay": {
+      "path": "testbench/bin/analyze_decode_graph_replay_host_trace.py",
+      "sha256": "77f7fb48df2ce0e0a33fb36b27dee251fcfcd3841af46c5cb59d417c9cce16d6"
+    },
+    "alignment_guards": [
+      "Associate dispatch kernels with cudaGraphLaunch windows per process.",
+      "Retain only graph replays with exactly 75 layers x 2 dispatch phases on every rank.",
+      "Discover the first dispatch stream independently for every replay; production dispatches use more than one stream.",
+      "Exclude the first retained replay from steady attribution while preserving it in the artifact."
+    ]
+  },
+  "profiled_traces": [
+    {
+      "label": "stock",
+      "sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_moe_swiglu_stock_paired_20260802a/stock.sqlite",
+      "sqlite_sha256": "a6cad11c7fd147afdeca635cd1459dc6c892d7a17c39fcfdb6ff5843994f682e",
+      "decode_bounds_ns": [1824241739, 3601753753],
+      "complete_graph_replays": 46,
+      "analysis": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_moe_swiglu_stock_paired_20260802a/deepep_graph_arrival-v3.json",
+      "analysis_sha256": "c974e3d6608ba5c564845a64d65a1cd7db34faea18081bf18555be00745c7980",
+      "cuda_graph_api_duration_p50_us": 4426.627,
+      "first_dispatch_stream_kernel_start_skew_us": {"p50": 264.306, "p99": 2435.33924, "max": 2529.985},
+      "layer0_dispatch_start_skew_us": {"p50": 258.863, "p99": 2443.92892, "max": 2538.532},
+      "entry_vs_dispatch_pearson": 0.999796,
+      "entry_vs_dispatch_latest_rank_matches": "44/45",
+      "layer0_phase0_tail_after_latest_arrival_p99_us": 16.71168,
+      "layer0_phase1_completion_skew_p99_us": 8.45364,
+      "later_layer_start_skew_p99_us": 19.07794,
+      "hottest_graph_index_mod4": 0,
+      "hottest_residue_dispatch_skew_p50_us": 1971.251
+    },
+    {
+      "label": "valid-cta",
+      "sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_moe_swiglu_valid_cta_20260802c/swiglu.sqlite",
+      "sqlite_sha256": "8f2aa114711245ec178d27f2a5a3f07683a521bbf6fbfe672523f829201d6468",
+      "decode_bounds_ns": [1824241739, 3601753753],
+      "complete_graph_replays": 40,
+      "analysis": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_moe_swiglu_valid_cta_20260802c/deepep_graph_arrival-v3.json",
+      "analysis_sha256": "d900494165fde6a20402a6665d13d25f740b1f3d0d86e4f166f8488353241920",
+      "cuda_graph_api_duration_p50_us": 4549.474,
+      "first_dispatch_stream_kernel_start_skew_us": {"p50": 364.744, "p99": 2400.90156, "max": 2580.732},
+      "layer0_dispatch_start_skew_us": {"p50": 367.207, "p99": 2400.00336, "max": 2584.029},
+      "entry_vs_dispatch_pearson": 0.999984,
+      "entry_vs_dispatch_latest_rank_matches": "39/39",
+      "layer0_phase0_tail_after_latest_arrival_p99_us": 16.20068,
+      "layer0_phase1_completion_skew_p99_us": 8.4299,
+      "later_layer_start_skew_p99_us": 8.47329,
+      "hottest_graph_index_mod4": 1,
+      "hottest_residue_dispatch_skew_p50_us": 1390.7555
+    },
+    {
+      "label": "graph-buckets",
+      "sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_moe_swiglu_graph_buckets_20260802d/candidate.sqlite",
+      "sqlite_sha256": "d93c192018a5763510ade6d9efcf33ccf940e23409d77d85dcff090c45b174ff",
+      "decode_bounds_ns": [1412848894, 2958990492],
+      "complete_graph_replays": 46,
+      "analysis": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_moe_swiglu_graph_buckets_20260802d/deepep_graph_arrival-v3.json",
+      "analysis_sha256": "d5f0b9612dcab39d2384db5496249cbe0c577e8fecceb3eba7545254823e3bd6",
+      "cuda_graph_api_duration_p50_us": 4473.2285,
+      "first_dispatch_stream_kernel_start_skew_us": {"p50": 197.957, "p99": 4148.6342, "max": 4598.862},
+      "layer0_dispatch_start_skew_us": {"p50": 193.244, "p99": 4147.57932, "max": 4598.413},
+      "entry_vs_dispatch_pearson": 0.999998,
+      "entry_vs_dispatch_latest_rank_matches": "45/45",
+      "layer0_phase0_tail_after_latest_arrival_p99_us": 15.43168,
+      "layer0_phase1_completion_skew_p99_us": 6.86148,
+      "later_layer_start_skew_p99_us": 8.64733,
+      "hottest_graph_index_mod4": 0,
+      "hottest_residue_dispatch_skew_p50_us": 3081.7
+    }
+  ],
+  "profiled_interpretation": {
+    "first_dispatch_stream_kernel": "per_token_group_quant_8bit_v2_kernel",
+    "immediate_pre_dispatch_kernel": "PyTorch direct-copy elementwise kernel",
+    "late_rank_is_not_stable": {
+      "stock": {"dominant_latest_dispatch_rank": 7, "count": "28/45"},
+      "valid_cta": {"dominant_latest_dispatch_rank": 5, "count": "28/39"},
+      "graph_buckets": {"dominant_latest_dispatch_rank": 7, "count": "35/45"}
+    },
+    "conclusion": "The first dispatch inherits an offset already present at the first kernel on its CUDA stream. The intervening quant/attention/router sequence does not create the skew, and neither one physical nor one logical rank remains late across traces. The post-arrival collective tail is only about 15-17 us at p99."
+  },
+  "unprofiled_cross_check": {
+    "directory": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_host_b300_20260802ag",
+    "sglang_base_commit": "e445ebfb455b9ad6f002372efc9182b5e754eccf",
+    "instrumentation": "Opt-in time.perf_counter_ns immediately around asynchronous backend.replay; no CUDA synchronize, no per-sample file write, armed after exact KV warmup.",
+    "contract": {
+      "deepep_mode": "low_latency",
+      "chunked_prefill_tokens": 8192,
+      "max_prefill_tokens": 8192,
+      "mem_fraction_static": 0.78,
+      "output_tokens": 48,
+      "cache_hit_rate": 0.998
+    },
+    "samples_per_rank": 40,
+    "steady_samples_excluding_first": 39,
+    "call_start_skew_us": {"p50": 64.248, "p99": 78.992, "max": 79.22},
+    "host_replay_call_duration_us": {"p50": 23.8085, "p99": 39.40097, "max": 42.082},
+    "graph_index_mod4_call_start_skew_p50_us": {"0": 65.723, "1": 67.9345, "2": 63.6205, "3": 62.8185},
+    "analysis": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_host_b300_20260802ag/replay_trace_analysis.json",
+    "analysis_sha256": "d64ca40fcfb30237a9e7778bbe6181d4ccb68d970544b2539ddfed3dbe5734f9",
+    "fixed_kv_result": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_host_b300_20260802ag/decode_candidate_bs128.jsonl",
+    "fixed_kv_result_sha256": "818ca12ee8ac7e302e9f5ae44e0692ec2897b911c0bae75ae8cf79868f591eac",
+    "tpot_ms": 28.247917,
+    "nsys_to_unprofiled_host_call_p50_ratio": 187.8837,
+    "maximum_observed_host_start_skew_as_tpot_pct": 0.28045
+  },
+  "decision": {
+    "verdict": "NO-GO for rank pinning, per-token barrier, GPU remap, or DeepEP kernel tuning from the profiled millisecond tail",
+    "reason": "The every-fourth-replay multi-millisecond tail disappears without nsys, while cudaGraphLaunch host duration falls from about 4.5 ms to 23.8 us. The remaining unprofiled 64-79 us rank-start skew has a less-than-0.3% optimistic TPOT ceiling before barrier cost and is below the current end-to-end noise floor.",
+    "next_target": "Return to high-share compute/fusion boundaries in the candidate production trace; do not spend another run on graph-entry scheduling unless a lightweight production trace shows a larger tail."
+  }
+}

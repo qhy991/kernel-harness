@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "26-reap-profiled-child-session",
+  "title": "Reap a profiler-spawned child session by owned port",
+  "objective": "Guarantee that stopping an nsys experiment releases only its own serving process tree even when Nsight moves the instrumented server into a child process group.",
+  "preconditions": [
+    "The experiment owns a unique test port that was proven free before launch",
+    "The runner can record profiler and listening-server process identities"
+  ],
+  "steps": [
+    "Record the nsys PID/process group at launch and resolve the listener PID after readiness",
+    "Record the listener's process group and verify its command line contains both sglang and the owned test port",
+    "Install EXIT, INT and TERM traps that first remove the unique trigger and terminate the recorded profiler group",
+    "Terminate the verified listener process group separately when it survives profiler shutdown; escalate only that recorded group after a bounded grace period",
+    "Restore the pre-experiment environment and require the owned port, GPU compute-process list and trigger path to be clean"
+  ],
+  "acceptance": {
+    "pass": "The owned port is closed, no experiment GPU process remains, the original environment is restored, and unrelated service ports/processes are unchanged.",
+    "invalid": "Killing only the nsys group leaves a child-session server alive, cleanup uses a broad process-name kill, ownership checks fail, or the environment is not restored."
+  },
+  "artifacts": [
+    "nsys PID/process group",
+    "listener PID/process group and validated command line",
+    "post-cleanup port and nvidia-smi checks",
+    "pre/post environment checksum"
+  ],
+  "stop_rule": "Never use pkill or a machine-wide service kill to compensate for a missing profiler process-tree relationship; resolve and validate the experiment-owned listener instead.",
+  "origin_evidence": [
+    "On B300, terminating the recorded nsys process group left the port-30002 SGLang server and all eight GPU workers alive because nsys-launcher placed the target in a new child session; terminating the validated port listener's process group cleaned only the experiment."
+  ]
+}

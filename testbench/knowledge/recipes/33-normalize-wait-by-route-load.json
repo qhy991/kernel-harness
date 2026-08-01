@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "33-normalize-wait-by-route-load",
+  "title": "Normalize one DeepEP wait matrix by exact route load",
+  "objective": "Determine whether a hot wait-counter coordinate is explained by expert routing volume before labeling a GPU or link as slow.",
+  "preconditions": [
+    "The same diagnostic input can expose both the vendor wait vector and exact top-k expert assignments",
+    "Logical rank, visible-device token, GPU UUID and PCI identity are recorded"
+  ],
+  "steps": [
+    "Collect the raw per-rank wait vector after formal timing and all-gather it into a matrix",
+    "Build an expert-assignment matrix and a unique-token route matrix from the exact diagnostic top-k input",
+    "Report raw column sums plus wait per assignment and wait per unique-token route without inventing time units",
+    "Repeat once with a cyclic CUDA-visible-device mapping while preserving logical inputs",
+    "Classify the hotspot only if its normalized coordinate follows logical route load, physical identity, or neither"
+  ],
+  "acceptance": {
+    "pass": "Raw and normalized matrices, device mapping and rotation result identify whether routing or physical placement explains the hotspot.",
+    "no_win": "Normalized wait is balanced and rank-max latency is unchanged; deprioritize topology remapping.",
+    "invalid": "A hot raw column is called a slow link without route matrices, or logical and physical ranks are conflated."
+  },
+  "artifacts": [
+    "raw wait matrix",
+    "assignment and unique-token route matrices",
+    "wait-per-route summaries and rank-device map"
+  ],
+  "stop_rule": "Do not optimize or quarantine a rank from raw cumulative wait counters before normalizing by the work routed to that coordinate.",
+  "origin_evidence": [
+    "Three B300 dispatch repeats used identical route matrices. Wait-versus-assignment correlation stayed between -0.1734 and 0.0350, columns 6-7 remained hot after a one-GPU physical rotation, and total raw wait varied by about 25% while median latency stayed 0.2837-0.2877 ms. This rejected route volume and fixed physical identity, and redirected the next test to logical-rank arrival order."
+  ]
+}

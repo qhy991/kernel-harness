@@ -1,10 +1,12 @@
 {
   "schema_version": 1,
-  "status": "leaf-and-serving-win",
+  "status": "leaf-serving-containing-region-win",
   "observed_date": "2026-08-02",
   "hardware": "B300-M2 / NVIDIA B300 SXM6 AC / 8 GPUs",
   "candidate": {
     "variant": "cuda_valid_cta",
+    "kernel_commit": "f17d164fa7a4aee42c98064a1bea418308daf918",
+    "evidence_commit": "6437d6691d5c3875328ff4463d6749653285f65f",
     "generated_task_bridge": "serving_native/evidence/moe_swiglu_quant_b300/harness_candidate.py",
     "generated_task_bridge_sha256": "6cb84460a415ed7aff3e32efc40ca29a7be80aa35cf6fc5f6a5f9150bb49f9c2",
     "default_enabled": false
@@ -26,6 +28,26 @@
     "terminal_state": "COMPLETE_WIN",
     "raw_result": "/mnt/b300-shared/home/qinhaiyan/wwxq/Kernel-Harness-moe-swiglu-b300-test/runs/glm52/moe_swiglu_quant_b300_decode/20260801T163402Z-ffd477/result.json",
     "raw_result_sha256": "c8c50aa41f844793a2e58ff698cbe905c7609fe64b5819c457940ded8a1c3b5a"
+  },
+  "expanded_graph_bucket_gate": {
+    "task": "testbench/tasks/glm52/moe_swiglu_quant_b300_decode",
+    "buckets": [1, 2, 4, 8, 12, 16, 32],
+    "run_id": "20260801T182130Z-855918",
+    "timing": "CUDA-event cold-L2, adjacent balanced R/C and C/R, 30 iterations per sample",
+    "warmup": 8,
+    "repeat": 10,
+    "candidate_us_range": [16.0, 16.176],
+    "reference_us_range": [44.784, 46.112],
+    "geomean_speedup": 2.8357,
+    "minimum_conservative_speedup": 2.7704,
+    "shapes_won": 7,
+    "shapes_regressed": 0,
+    "initial_calc_diff": 0.0,
+    "post_seed_calc_diff": 0.0,
+    "packed_ue8m0_byte_exact": true,
+    "terminal_state": "COMPLETE_WIN",
+    "raw_result": "/mnt/b300-shared/home/qinhaiyan/wwxq/Kernel-Harness-moe-swiglu-b300-test/runs/glm52/moe_swiglu_quant_b300_decode/20260801T182130Z-855918/result.json",
+    "raw_result_sha256": "124e5aad1b8d9836197652e77e2220a6a5effcc7e1d14a97888f819630dc75a6"
   },
   "serving_native_gate": {
     "workload": "b300_moe_swiglu_quant_decode_m16",
@@ -51,6 +73,44 @@
     "terminal_state": "EAGER_GRAPH_LEAF_WIN",
     "raw_result": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_b300_harness_20260802b/serving_native_result.json",
     "raw_result_sha256": "6b77ad10a6297ae04e70143a8608b134b02ad314f06d405dcb994af234a8ea3d"
+  },
+  "paired_nsys_containing_region_gate": {
+    "contract": {
+      "kv_context_tokens": 32768,
+      "global_batch": 128,
+      "local_decode_m": 16,
+      "output_tokens": 48,
+      "cache_hit_rate": 0.998,
+      "topology": "TP8/DP8/EP8",
+      "profiler_armed_after_exact_kv_warmup": true
+    },
+    "stock_sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_moe_swiglu_stock_paired_20260802a/stock.sqlite",
+    "candidate_sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_moe_swiglu_graph_buckets_20260802d/candidate.sqlite",
+    "triples_per_trace": 28200,
+    "activation_median_us": {
+      "stock": 42.304,
+      "candidate": 3.008,
+      "speedup": 14.0638
+    },
+    "removable_activation_median_us": {
+      "stock": 41.152,
+      "candidate": 1.76
+    },
+    "region_median_us": {
+      "stock": 194.849,
+      "candidate": 133.152,
+      "speedup": 1.4634,
+      "reduction_pct": 31.664
+    },
+    "candidate_activation_grid_counts": {
+      "128": 28200,
+      "65536": 0
+    },
+    "candidate_per_rank_activation_calls": 3525,
+    "analysis": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_moe_swiglu_graph_buckets_paired_20260802d/containing_region.json",
+    "analysis_sha256": "73efb4dae6639d5822b74bf78283dc6eb8c5c685887657d00fb615e045a16a46",
+    "bottleneck_analysis": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_moe_swiglu_graph_buckets_paired_20260802d/decode_bottlenecks.json",
+    "bottleneck_analysis_sha256": "976212ccffe4bca9763d2aead7a29f928343b54803bc56513366ff55826d2bf6"
   },
   "fixed_kv_serving_ab": {
     "contract": {
@@ -89,6 +149,22 @@
       "speedup": 1.1726,
       "tpot_reduction_pct": 14.7161
     },
+    "production_config_confirmation": {
+      "order": "winners-then-swiglu",
+      "deepep_mode": "low_latency",
+      "chunked_prefill_size": 8192,
+      "max_prefill_tokens": 8192,
+      "mem_fraction_static": 0.78,
+      "cuda_graph_max_bs": 16,
+      "baseline_tpot_ms": 32.717,
+      "candidate_tpot_ms": 28.097,
+      "speedup": 1.1644,
+      "tpot_reduction_pct": 14.1205,
+      "candidate_selections_per_bucket_per_rank": 8,
+      "baseline_candidate_selections": 0,
+      "raw_directory": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_graph_buckets_prod_ll_20260802e",
+      "summary_sha256": "4023e8d9a9a7714c747ea1641209b1831f37f7ef2d6b8a745dcf23ccefb48fda"
+    },
     "interpretation": "Both service-start orders agree, but each order has one request-level sample; retain the raw rows and do not represent this as a high-N confidence interval."
   },
   "invalid_infrastructure_attempts": [
@@ -107,5 +183,5 @@
       "sha256": "b0ed6d0f34c51913040e6f3ab8992377bd9699956d747877b85f0a633b0a561f"
     }
   ],
-  "next_required": "Capture and compare the containing W13-activation-W2 region under 8-GPU nsys; keep production selection default-off until review."
+  "next_required": "Use the route-normalized DeepEP wait diagnostic to distinguish routing load from physical topology; MoE graph-only alignment and zero-copy closeout are recorded in their dedicated 20260802 evidence files."
 }

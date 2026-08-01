@@ -35,6 +35,10 @@ class Workload:
 
 _COMMON = dict(hidden=6144, experts=256, topk=8)
 _DECODE_M_BUCKETS = (16, 32)
+# Exact full-graph capture list from the fixed-KV B300 server with
+# ``--cuda-graph-max-bs-decode 16``.  M16 is the steady global-BS128 bucket;
+# the smaller buckets are real tail/padding captures, not synthetic shapes.
+_B300_CAPTURED_DECODE_M_BUCKETS = (1, 2, 4, 8, 12, 16)
 
 
 WORKLOADS: dict[str, Workload] = {
@@ -327,9 +331,143 @@ def _add_b300_moe_decode_bucket(m: int) -> None:
         )
 
 
-# M=16 is the production CUDA-graph bucket observed in both B300 winner traces.
-# Add M=32 only after a trace pins that contract; do not extrapolate it here.
-_add_b300_moe_decode_bucket(16)
+# The paired trace observes steady M16 plus an M1 tail, while the same production
+# server captures every bucket below.  Keep each callable independently runnable:
+# alignment/kernel policy is accepted per M and must not inherit M16's verdict.
+for _decode_m in _B300_CAPTURED_DECODE_M_BUCKETS:
+    _add_b300_moe_decode_bucket(_decode_m)
+
+
+def _add_b300_deepep_decode_bucket(m: int) -> None:
+    """Add the exact B300 DeepEP-LL capacity seen around the MoE region."""
+
+    params = dict(
+        local_tokens=m,
+        # This is the production buffer contract, not the M-sized live payload.
+        # Keeping 1024 here is important for allocation, signaling and overlap.
+        max_dispatch_tokens=1024,
+        hidden=_COMMON["hidden"],
+        experts=_COMMON["experts"],
+        topk=_COMMON["topk"],
+    )
+    deployment = {
+        "topology": "TP8/DP8/EP8",
+        "deepep_mode": "low_latency",
+        "max_dispatch_tokens_per_rank": 1024,
+        "kv_context": 32768,
+        "global_batch": m * 8,
+        "decode_window_kernel_time_share_pct": 17.07,
+        "dispatch_start_skew_p50_us": 4.784,
+        "dispatch_start_skew_p99_us": 280.974,
+        "trace": (
+            "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/"
+            "nsys_moe_swiglu_paired_20260802a/decode_bottlenecks.json"
+        ),
+    }
+    for base, family, symbol, notes in (
+        (
+            "b300_deepep_ll_dispatch_decode",
+            "deepep_ll_dispatch",
+            "deep_ep.Buffer.low_latency_dispatch",
+            (
+                "B300 production-capacity low-latency dispatch; measure rank-max "
+                "latency and preserve the 1024-token/rank buffer contract."
+            ),
+        ),
+        (
+            "b300_deepep_ll_combine_decode",
+            "deepep_ll_combine",
+            "deep_ep.Buffer.low_latency_combine",
+            (
+                "B300 production-capacity low-latency combine using a handle "
+                "created by the exact matching dispatch path."
+            ),
+        ),
+    ):
+        name = f"{base}_m{m}"
+        WORKLOADS[name] = Workload(
+            name,
+            family,
+            "decode",
+            8,
+            symbol,
+            dict(params),
+            notes,
+            kv_cache_dependency="indirect-through-active-shape-and-overlap",
+            context_contract={
+                "coverage": "fixed-kv-decode-communication-leaf",
+                "kv_context": 32768,
+                "local_decode_m": m,
+                "not_covered": [
+                    "scheduler arrival skew",
+                    "attention and GEMM overlap",
+                    "incremental-prefill normal-mode traffic",
+                ],
+            },
+            target_hardware="NVIDIA B300 SXM6 AC",
+            required_compute_capability=(10, 3),
+            deployment_contract=dict(deployment),
+        )
+
+
+# M16 is the balanced steady-state bucket behind the paired rank-skew evidence.
+# Add asymmetric/tail or incremental-prefill lanes only after their rank-local
+# token vectors are captured; a symmetric M1 torchrun would not reproduce them.
+_add_b300_deepep_decode_bucket(16)
+
+
+WORKLOADS["b300_moe_w2_deepep_ll_combine_decode_m16"] = Workload(
+    "b300_moe_w2_deepep_ll_combine_decode_m16",
+    "moe_w2_deepep_ll_combine",
+    "decode",
+    8,
+    (
+        "sglang.srt.layers.deep_gemm_wrapper.entrypoint."
+        "grouped_gemm_nt_f8f8bf16_masked -> "
+        "deep_ep.Buffer.low_latency_combine"
+    ),
+    dict(
+        local_tokens=16,
+        max_dispatch_tokens=1024,
+        hidden=_COMMON["hidden"],
+        experts=_COMMON["experts"],
+        experts_per_rank=32,
+        expert_slab=8192,
+        expected_m=4,
+        topk=_COMMON["topk"],
+        k=2048,
+        n=6144,
+    ),
+    (
+        "B300 W2-to-DeepEP-LL containing region. The candidate may write W2 "
+        "directly into DeepEP's registered next-combine buffer and request "
+        "zero-copy combine; every other semantic remains the stock path."
+    ),
+    kv_cache_dependency="indirect-through-active-shape-and-overlap",
+    context_contract={
+        "coverage": "fixed-kv-decode-w2-combine-region",
+        "kv_context": 32768,
+        "local_decode_m": 16,
+        "not_covered": [
+            "incremental-prefill normal-mode combine",
+            "scheduler arrival skew before W2",
+        ],
+    },
+    target_hardware="NVIDIA B300 SXM6 AC",
+    required_compute_capability=(10, 3),
+    deployment_contract={
+        "topology": "TP8/DP8/EP8",
+        "deepep_mode": "low_latency",
+        "max_dispatch_tokens_per_rank": 1024,
+        "kv_context": 32768,
+        "global_batch": 128,
+        "trace": (
+            "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/"
+            "nsys_moe_swiglu_graph_buckets_paired_20260802d/"
+            "decode_bottlenecks.json"
+        ),
+    },
+)
 
 
 def _add_four_gpu_lane() -> None:

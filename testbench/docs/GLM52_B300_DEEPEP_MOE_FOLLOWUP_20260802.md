@@ -1,0 +1,274 @@
+# GLM-5.2 B300 DeepEP and MoE follow-up
+
+Date: 2026-08-02
+
+## Decisions
+
+1. Keep DeepGEMM alignment 16 for W13 and W2 in every audited decode CUDA-graph
+   bucket M=1/2/4/8/12/16.
+2. Make that policy graph-only. Eager W13 misses the conservative gate and eager W2
+   regresses, so eager and unsupported calls retain stock alignment 128.
+3. Reject the 40-QP DeepEP configuration. It improves combine and lowers raw waits,
+   but worsens the dominant dispatch stage and dispatch+combine total.
+4. Reject and revert W2 direct-to-DeepEP registered-buffer zero-copy. The padded
+   layout is not accepted by the stock ABIs, formal eager timing regresses, and the
+   experimental graph path is unsafe.
+5. Do not name a slow link or GPU from raw DeepEP wait columns. Route-normalized
+   repeats preserve the logical wait shape across a physical-device rotation while
+   absolute counter totals vary by roughly 25%.
+6. Treat eager DeepEP as a diagnostic lane only. Correct graph-native dispatch and
+   combine are both about 30 us; eager QP tuning is not a production graph gate.
+7. Reject graph-entry scheduling changes based on the nsys millisecond tail. An
+   unprofiled fixed-KV replay reduces host graph-launch duration by about 188x and
+   does not reproduce the every-fourth-replay tail; its remaining optimistic TPOT
+   ceiling is below 0.3%.
+
+The production SGLang selection change is commit
+`e445ebfb455b9ad6f002372efc9182b5e754eccf` on
+`opt/glm52-moe-swiglu-b300-winners`.
+
+## Fixed production contract
+
+All decisions target the same serving lane:
+
+| axis | value |
+|---|---:|
+| host | B300-M2, 8 x NVIDIA B300 SXM6 AC |
+| topology | TP8 / DP8 / EP8 |
+| KV cache per request | 32768 tokens |
+| global decode batch | 128 |
+| steady local decode M | 16 |
+| CUDA-graph capture buckets | 1, 2, 4, 8, 12, 16 |
+| DeepEP mode | low latency |
+| max dispatch tokens/rank | 1024 |
+| local experts / physical slab | 32 / 8192 |
+| top-k | 8 |
+
+The W13/W2 leaf callables do not consume KV tensors directly. KV still matters to
+their end-to-end share and overlap, so the final check uses the real fixed-KV server
+rather than predicting TPOT from one GPU.
+
+## MoE alignment: graph win, eager no-go
+
+The exact physical-slab M16 formal gate produced opposite mode decisions:
+
+| op | mode | reference | alignment 16 | median speedup | paired p10 | decision |
+|---|---|---:|---:|---:|---:|---|
+| W13 | eager | 156.144 us | 150.496 us | 1.0347x | 1.0263x | no-go |
+| W13 | graph | 139.904 us | 130.336 us | 1.0722x | 1.0619x | pass |
+| W2 | eager | 125.680 us | 130.864 us | 0.9663x | 0.9474x | regression |
+| W2 | graph | 79.568 us | 73.200 us | 1.0971x | 1.0753x | pass |
+
+This is why the implementation does not remove alignment 16 from W2: its graph
+result is stronger than W13 even though its eager result is worse. The correct
+boundary is execution mode, not operator name.
+
+Raw formal results:
+
+- `bench_results/b300_moe_w13_alignment16_formal_m16_20260802t/result.json`
+  (`83700c3a06314dd48b06b037b9177c78debbfc4ffd58170de72a7389fb6d41b1`)
+- `bench_results/b300_moe_w2_alignment16_formal_m16_20260802u/result.json`
+  (`c83fcc508c21136eb6883712e7366b84fa1e3e27e750c214e2176d7b7c80865f`)
+
+### Every captured graph bucket
+
+The serving-native registry now exposes each real capture bucket as an independent
+task. Twelve out of twelve W13/W2 graph runs passed initial, graph, post-timing
+unseen-seed and graph unseen-seed correctness.
+
+| op | M | reference us | candidate us | median speedup | paired p10 |
+|---|---:|---:|---:|---:|---:|
+| W13 | 1 | 43.888 | 40.448 | 1.0921x | 1.0586x |
+| W13 | 2 | 58.208 | 52.368 | 1.0997x | 1.0808x |
+| W13 | 4 | 82.800 | 77.632 | 1.0663x | 1.0608x |
+| W13 | 8 | 119.536 | 111.904 | 1.0686x | 1.0617x |
+| W13 | 12 | 131.312 | 120.608 | 1.0867x | 1.0647x |
+| W13 | 16 | 139.552 | 130.080 | 1.0716x | 1.0549x |
+| W2 | 1 | 24.448 | 22.912 | 1.0912x | 1.0559x |
+| W2 | 2 | 33.728 | 32.240 | 1.0686x | 1.0316x |
+| W2 | 4 | 49.120 | 44.704 | 1.0899x | 1.0706x |
+| W2 | 8 | 68.624 | 62.496 | 1.1093x | 1.0702x |
+| W2 | 12 | 73.680 | 65.872 | 1.1106x | 1.0936x |
+| W2 | 16 | 80.272 | 71.904 | 1.0991x | 1.0877x |
+
+W13 geomean is 1.0808x with minimum p10 1.0549x. W2 geomean is 1.0947x
+with minimum p10 1.0316x. Raw results and per-file hashes are recorded in
+`serving_native/evidence/moe_alignment_b300/validation-20260802.json`.
+
+### Fixed-KV serving non-regression
+
+The new graph-only source was started with the real weights and the previous exact
+production settings: low-latency DeepEP, chunked prefill=max prefill tokens=8192,
+mem fraction 0.78, graph max BS=16, S=32768, global BS=128 and output=240.
+
+Three TPOT samples were 28.1088, 28.0763 and 28.1471 ms. Median was 28.1088 ms
+with stdev 0.0355 ms and cache hit 0.998 in every sample. The historical candidate
+under the same contract was 28.097 ms, a difference of only 0.0418%.
+
+Startup hit records contain W13 and W2 for every M=1/2/4/8/12/16 bucket, 75 layers
+per bucket. Replay does not re-enter Python dispatch. Raw directory:
+`bench_results/moe_graph_only_prod_ll_20260802v`.
+
+## DeepEP rank-max baseline and diagnostics
+
+The exact eight-rank reference measures:
+
+| stage | rank-max median | rank-median max/min |
+|---|---:|---:|
+| dispatch | 0.287648 ms | 1.0410 |
+| combine | 0.043648 ms | 1.1452 |
+
+Dispatch dominates the isolated pair. These are local CUDA-event durations gathered
+by rank maximum; they do not provide a shared clock for cross-rank start skew.
+
+The installed `deep_ep 1.2.1+9af0e0d` wait-stat ABI differs from its Python text.
+The binary requires one contiguous `int64[8]` vector per process, not an `int64[8,8]`
+tensor on each process. The Harness keeps formal timing first, resets counters in a
+separate diagnostic lane, then all-gathers the vectors into a global 8x8 matrix.
+Counter units and column direction are left unnamed because this installed API does
+not define either. The official source at commit `9af0e0d` does not contain the
+statistics arguments at all, so the vendor version suffix cannot substitute for
+source provenance.
+
+For 30 calls, dispatch's hottest raw column is 5 and combine's is 7. A cyclic
+`CUDA_VISIBLE_DEVICES=1,2,3,4,5,6,7,0` probe moves dispatch's hot column to 2 while
+median latency stays 0.284096 versus 0.284480 ms. The coordinate follows neither a
+fixed logical rank nor physical GPU 5, so it is not evidence of one defective link.
+
+The runner also gathers two exact route-load matrices after formal timing:
+
+- expert assignments, counting all top-k assignments;
+- unique token routes, counting one token once per destination rank.
+
+Three 15-call route-normalized runs used identical matrices. Expert-assignment
+column totals were `[143,124,114,137,133,126,114,133]`; unique-token route totals
+were `[90,86,81,85,88,94,77,81]`.
+
+| mapping | dispatch median | total raw wait | hottest column | corr(wait, assignments) |
+|---|---:|---:|---:|---:|
+| identity A | 0.283680 ms | 36,277,394 | 7 | -0.1734 |
+| rotate one | 0.286144 ms | 26,488,344 | 7 | -0.0208 |
+| identity B | 0.287680 ms | 27,304,845 | 7 | 0.0350 |
+
+The column shape is repeatable (identity A/B Pearson 0.9329) and survives physical
+rotation (Pearson 0.9527), but it is not positively correlated with either route
+metric. Columns 6-7 stay hot even though their route counts are not highest. This
+rejects both route volume and a fixed physical GPU as the explanation. The raw
+counter magnitude is too variable for an optimization gate; the stable shape is
+consistent with logical-rank arrival/order effects and must be checked against the
+production graph timeline.
+
+## Graph-native DeepEP baseline and Harness correction
+
+The first graph probe exposed two Harness defects rather than a kernel defect:
+
+- `recv_count.tolist()` copied CUDA data to the CPU from inside capture;
+- a failed reference-only graph lane could still return exit 0.
+
+The corrected runner exposes a fixed graph-safe receive prefix, compares valid rows
+as exact per-expert quantized-byte multisets (receive order is nondeterministic),
+checks eager-versus-graph output before and after timing on every rank, and aggregates
+all rank verdicts. Both production-capacity graph references then passed:
+
+| stage | graph rank-max median | p95 | max | rank-median max/min |
+|---|---:|---:|---:|---:|
+| dispatch | 0.029504 ms | 0.030080 ms | 0.033216 ms | 1.0975 |
+| combine | 0.029872 ms | 0.030560 ms | 0.031296 ms | 1.0764 |
+
+The production nsys capture independently reports mean device-kernel duration
+12.668 us for dispatch and 21.598 us for combine, the same scale as the graph-native
+leaf results. By contrast, the 0.28 ms eager dispatch includes a different launch/
+arrival regime and must not drive a production graph optimization.
+
+The nsys dispatch duration p50 is roughly 12-14 us per device, so the containing
+graph still needed a cross-rank arrival audit before the apparent wait could be
+called removable communication work.
+
+## Production graph arrival: nsys tail is a no-go
+
+`testbench/bin/analyze_deepep_graph_arrival.py` now associates each rank's dispatch
+kernels with complete `cudaGraphLaunch` windows, rejects partial boundary replays,
+discovers the actual dispatch stream per replay, and aligns all 75 layers x two
+dispatch phases. Production uses more than one dispatch stream, so assuming one
+fixed stream per rank is invalid.
+
+Three independent fixed-KV traces give the same causal boundary:
+
+| trace | complete graphs | first dispatch-stream kernel skew p50 / p99 / max | dispatch skew p50 / p99 / max | correlation |
+|---|---:|---:|---:|---:|
+| stock | 46 | 264 / 2,435 / 2,530 us | 259 / 2,444 / 2,539 us | 0.999796 |
+| valid-CTA | 40 | 365 / 2,401 / 2,581 us | 367 / 2,400 / 2,584 us | 0.999984 |
+| all graph buckets | 46 | 198 / 4,149 / 4,599 us | 193 / 4,148 / 4,598 us | 0.999998 |
+
+The latest rank at the first stream kernel and dispatch matches in 44/45, 39/39
+and 45/45 steady replays. Thus the quant/attention/router/top-k sequence between
+those boundaries carries an existing offset; it does not create the communication
+skew. The dominant late rank also changes across traces, so this is not evidence
+for a bad fixed GPU or link.
+
+The first dispatch phase's p99 tail after the latest rank arrives is only
+15.43-16.71 us. Its second phase completes within 6.86-8.45 us p99 across ranks,
+and later-layer dispatch start skew is 8.47-19.08 us p99. Summed DeepEP duration
+therefore mostly counts resident waiting; it is not the removable critical tail.
+
+The profiled tail is periodic. In the final candidate trace, graph indices modulo
+four have first-dispatch-skew medians 3,081.7, 182.5, 173.8 and 168.5 us. But nsys
+also inflates `cudaGraphLaunch` host calls to 4.43-4.55 ms median, so a profiler-free
+cross-check was required before changing production scheduling.
+
+The opt-in trace records `time.perf_counter_ns` immediately around asynchronous
+`backend.replay`, writes nothing until 40 samples are complete, and does not
+synchronize CUDA. It was armed after the exact 32K KV warmup under real weights,
+global BS=128, local M=16, eight B300s and DeepEP low-latency:
+
+| unprofiled metric, first sample excluded | result |
+|---|---:|
+| host replay call p50 / p99 / max | 23.81 / 39.40 / 42.08 us |
+| cross-rank call-start skew p50 / p99 / max | 64.25 / 78.99 / 79.22 us |
+| modulo-four skew p50 | 65.72 / 67.93 / 63.62 / 62.82 us |
+| fixed-KV TPOT / cache hit | 28.2479 ms / 0.998 |
+
+The every-fourth multi-millisecond tail disappears and the API is about 188x
+shorter without nsys. Even erasing the largest observed 79.22 us start skew would
+save at most 0.2805% of TPOT before paying for a barrier or affinity intervention.
+This closes rank pinning, GPU remapping, per-token barriers and DeepEP kernel tuning
+from this signal as no-go paths. Raw provenance is in
+`serving_native/evidence/deepep_b300/nsys-graph-arrival-20260802.json`.
+
+## QP40 is a no-go
+
+AUTO with 256 experts and EP8 resolves the reference to 32 QPs/rank. Raising it to
+40 produced:
+
+| metric | 32 QP | 40 QP | change |
+|---|---:|---:|---:|
+| dispatch | 0.284096 ms | 0.294624 ms | +3.71% worse |
+| combine | 0.044032 ms | 0.041984 ms | -4.65% better |
+| dispatch + combine | 0.328128 ms | 0.336608 ms | +2.58% worse |
+
+Raw dispatch wait/call decreased, but the dominant absolute latency regressed. The
+QP48/QP64 sweep was therefore stopped rather than optimizing a diagnostic counter.
+
+## W2 to registered DeepEP buffer is a no-go
+
+The DeepEP combine buffer has logical output N=6144 but padded stride 6240. Stock
+DeepGEMM requires row-major contiguous output and stock vendor combine asserts a
+contiguous BF16 three-dimensional tensor. Relaxing the DeepGEMM check made an eager
+prototype numerically correct, but formal paired eager p10 was 0.9520. The
+experimental graph path then hit an illegal memory access while the unchanged
+reference graph was stable.
+
+The DeepGEMM layout patch was restored before the graph-only serving replay. The
+zero-copy candidate remains evidence only and is not a production option.
+
+## Next execution order
+
+1. Re-rank the final candidate nsys trace by non-waiting compute and repeated
+   adjacent launch sequences; split the broad `deepgemm_other` category into exact
+   symbols and production boundaries.
+2. For the largest unfused boundary, measure deletion/fusion ceiling and add one
+   containing-region Harness task before editing a kernel.
+3. Gate any change on eager and graph correctness, all captured M buckets, and the
+   same 32K-KV/global-BS-128 end-to-end lane.
+4. Do not resume eager QP, route remap, padded zero-copy, rank pinning, per-token
+   barrier or graph-entry scheduling sweeps without a new production mechanism.

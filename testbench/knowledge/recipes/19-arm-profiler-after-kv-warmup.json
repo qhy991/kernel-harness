@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "19-arm-profiler-after-kv-warmup",
+  "title": "Arm a decode profiler only after exact KV warmup",
+  "objective": "Prove that an nsys decode capture begins after the measured invocation has built its exact per-request KV prefixes, so cold prefill kernels cannot be mistaken for fixed-KV decode work.",
+  "preconditions": [
+    "A benchmark client whose fixed-KV request performs an explicit cache-warm phase before its measured request",
+    "A profiler gate that can be armed from the client process after cache warmup"
+  ],
+  "steps": [
+    "Keep the profiler trigger absent through server startup, graph capture and cache construction",
+    "Generate one deterministic request set and let the same invocation build every per-request prefix it will consume",
+    "Hook the successful return of that invocation's cache-warm function and atomically create a unique trigger file there",
+    "Wait a bounded arm delay before sending the measured request so every rank can enter the capture range",
+    "Require the measured result to meet the cache-hit target and verify the trace starts with local decode shapes rather than long chunked-prefill work"
+  ],
+  "acceptance": {
+    "pass": "The warmup-complete marker precedes every profiler-start marker, the measured row meets the fixed-KV cache-hit gate, and sampled operator counts/shapes correspond to decode.",
+    "invalid": "Profiler start precedes cache completion, the trace is dominated by uncached chunked prefill, the warmup hook is not called, or cache-hit is below target."
+  },
+  "artifacts": [
+    "unique trigger path and arm timestamp",
+    "warmup-complete and per-rank profiler-start markers",
+    "fixed-KV result row",
+    "kernel shape/count audit from the exported trace"
+  ],
+  "stop_rule": "Do not compare decode kernels from a trace whose profiler was armed before the exact measured prefixes were resident.",
+  "origin_evidence": [
+    "A B300 nsys attempt armed its trigger immediately before one_batch_server; that client first issued 128 cold 32K prefix requests, so the 30-second capture contained chunked prefill instead of the intended local-M16 decode."
+  ]
+}

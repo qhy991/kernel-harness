@@ -95,6 +95,7 @@ class Runtime:
         self._deepep_buffer_facade = None
         self._normal_dispatch_config = None
         self._normal_combine_config = None
+        self._deepep_wait_recv_cost_stats = None
         self._input_seed_offset = 0
 
         if not torch.cuda.is_available():
@@ -157,13 +158,25 @@ class Runtime:
 
     def close(self) -> None:
         if self.workload.distributed and self.torch.distributed.is_initialized():
-            self.torch.distributed.barrier(group=self.device_group)
             try:
-                from sglang.srt.distributed.parallel_state import destroy_model_parallel
+                # A failed DeepEP/CUDA initialization can poison the context.
+                # Cleanup must still tear down process groups instead of letting
+                # a secondary barrier exception mask the original failure.
+                try:
+                    self.torch.distributed.barrier(group=self.device_group)
+                except Exception:
+                    pass
+                from sglang.srt.distributed.parallel_state import (
+                    destroy_model_parallel,
+                )
 
-                destroy_model_parallel()
+                try:
+                    destroy_model_parallel()
+                except Exception:
+                    pass
             finally:
-                self.torch.distributed.destroy_process_group()
+                if self.torch.distributed.is_initialized():
+                    self.torch.distributed.destroy_process_group()
 
     def _generator(self, offset: int = 0):
         generator = self.torch.Generator(device=self.device)
@@ -182,6 +195,8 @@ class Runtime:
             return self._build_moe_grouped_masked()
         if family == "moe_swiglu_quant":
             return self._build_moe_swiglu_quant()
+        if family == "moe_w2_deepep_ll_combine":
+            return self._build_moe_w2_deepep_ll_combine()
         if family == "dsa_trtllm":
             return self._build_dsa_trtllm()
         if family == "allgather":
@@ -347,6 +362,119 @@ class Runtime:
             "topk": p["topk"],
         }
 
+    def _build_moe_w2_deepep_ll_combine(self) -> dict[str, Any]:
+        """Build the exact W2 output -> registered DeepEP combine boundary."""
+
+        import deep_gemm
+
+        p = self.workload.params
+        self._init_deepep_buffer(p)
+
+        x_bf16 = self.torch.randn(
+            (p["local_tokens"], p["hidden"]),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(9),
+        )
+        scores = self.torch.randn(
+            (p["local_tokens"], p["experts"]),
+            device=self.device,
+            dtype=self.torch.float32,
+            generator=self._generator(10),
+        )
+        topk_idx = scores.topk(p["topk"], dim=-1, sorted=False).indices.to(
+            self.torch.int64
+        )
+        topk_weights = self.torch.softmax(
+            scores.gather(1, topk_idx), dim=-1, dtype=self.torch.float32
+        )
+        dispatch_inputs = {
+            "x_bf16": x_bf16,
+            "topk_idx": topk_idx,
+            "topk_weights": topk_weights,
+        }
+        dispatched = self._run_deepep_ll_dispatch(dispatch_inputs)
+        masked_m = dispatched.observed[2]
+
+        experts, slab, k, n = (
+            p["experts_per_rank"],
+            p["expert_slab"],
+            p["k"],
+            p["n"],
+        )
+        activations_bf16 = self.torch.randn(
+            (experts, slab, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(11),
+        )
+        weights_bf16 = self.torch.randn(
+            (experts, n, k),
+            device=self.device,
+            dtype=self.torch.bfloat16,
+            generator=self._generator(12),
+        ) * (k**-0.5)
+        activation_pairs = [
+            deep_gemm.utils.math.per_token_cast_to_fp8(
+                activations_bf16[expert], use_ue8m0=True
+            )
+            for expert in range(experts)
+        ]
+        weight_pairs = [
+            deep_gemm.utils.math.per_block_cast_to_fp8(
+                weights_bf16[expert], use_ue8m0=True
+            )
+            for expert in range(experts)
+        ]
+        activation_fp8 = self.torch.stack([pair[0] for pair in activation_pairs])
+        activation_scale = self.torch.stack([pair[1] for pair in activation_pairs])
+        weight_fp8 = self.torch.stack([pair[0] for pair in weight_pairs])
+        weight_scale = self.torch.stack([pair[1] for pair in weight_pairs])
+        activation_scale = deep_gemm.transform_sf_into_required_layout(
+            activation_scale,
+            mn=slab,
+            k=k,
+            recipe=(1, 128, 128),
+            num_groups=experts,
+            is_sfa=True,
+        )
+        weight_scale = deep_gemm.transform_sf_into_required_layout(
+            weight_scale,
+            mn=n,
+            k=k,
+            recipe=(1, 128, 128),
+            num_groups=experts,
+            is_sfa=False,
+        )
+        del activations_bf16, weights_bf16, activation_pairs, weight_pairs
+        if activation_scale.dtype != self.torch.int32 or weight_scale.dtype != self.torch.int32:
+            raise RuntimeError("W2-combine task requires packed int32 UE8M0 scales")
+        return {
+            "activation_fp8": activation_fp8,
+            "activation_scale": activation_scale,
+            "weight_fp8": weight_fp8,
+            "weight_scale": weight_scale,
+            "out": self.torch.empty(
+                (experts, slab, n), device=self.device, dtype=self.torch.bfloat16
+            ),
+            # DeepEP 1.2.1 validates x.is_contiguous() before branching on
+            # zero_copy, even though the registered buffer it exposes has a
+            # padded leading dimension.  Keep an independent NaN placeholder
+            # for that metadata-only argument.  If DeepEP reads or copies it,
+            # correctness must fail instead of inheriting reference W2 data.
+            "zero_copy_placeholder": self.torch.full(
+                (experts, slab, n),
+                float("nan"),
+                device=self.device,
+                dtype=self.torch.bfloat16,
+            ),
+            "masked_m": masked_m,
+            "expected_m": p["expected_m"],
+            "topk_idx": topk_idx,
+            "topk_weights": topk_weights,
+            "handle": dispatched.state["handle"],
+        }
+
     def _build_dsa_trtllm(self) -> dict[str, Any]:
         p = self.workload.params
         batch, heads, head_dim = p["batch"], p["heads"], p["head_dim"]
@@ -462,6 +590,14 @@ class Runtime:
         max_tokens = params.get("max_dispatch_tokens", params["local_tokens"])
         self.deep_ep = deep_ep
         self._deepep_buffer_facade = DeepEPBuffer
+        deepep_config_path = os.environ.get("SGLANG_DEEPEP_CONFIG", "").strip()
+        if deepep_config_path:
+            config_path = Path(deepep_config_path).expanduser().resolve()
+            if not config_path.is_file():
+                raise RuntimeError(f"DeepEP config does not exist: {config_path}")
+            from sglang.srt.runtime_context import get_flags
+
+            get_flags().moe.deepep_config = str(config_path)
         deepep_config = DeepEPConfig.get_instance()
         self._normal_dispatch_config = (
             deepep_config.normal_dispatch_config
@@ -599,6 +735,8 @@ class Runtime:
                     topk=inputs["topk"],
                 )
             )
+        if family == "moe_w2_deepep_ll_combine":
+            return self.run_moe_w2_deepep_ll_combine(inputs, zero_copy=False)
         if family == "dsa_trtllm":
             import flashinfer.decode
 
@@ -642,10 +780,114 @@ class Runtime:
                 handle=inputs["handle"],
                 async_finish=True,
                 return_recv_hook=False,
+                combine_wait_recv_cost_stats=self._deepep_wait_recv_cost_stats,
             )
             event.current_stream_wait()
             return TaskResult(combined)
         raise NotImplementedError(family)
+
+    def run_moe_w2_deepep_ll_combine(
+        self, inputs: dict[str, Any], *, zero_copy: bool
+    ) -> TaskResult:
+        """Run W2 plus DeepEP combine, optionally sharing the registered output."""
+
+        from sglang.srt.layers.deep_gemm_wrapper.entrypoint import (
+            grouped_gemm_nt_f8f8bf16_masked,
+        )
+
+        if zero_copy:
+            out = self.deep_ep_buffer.get_next_low_latency_combine_buffer(
+                inputs["handle"]
+            )
+            expected = inputs["out"]
+            row_stride = int(out.stride(-2)) if out.ndim >= 2 else -1
+            group_stride = int(out.stride(0)) if out.ndim == 3 else -1
+            if (
+                out.shape != expected.shape
+                or out.dtype != expected.dtype
+                or out.ndim != 3
+                or int(out.stride(-1)) != 1
+                or row_stride < int(out.shape[-1])
+                or group_stride != int(out.shape[-2]) * row_stride
+            ):
+                raise RuntimeError(
+                    "DeepEP registered combine buffer does not match W2 output ABI: "
+                    f"shape={tuple(out.shape)} dtype={out.dtype} stride={out.stride()}"
+                )
+        else:
+            out = inputs["out"]
+
+        if zero_copy:
+            deep_gemm = self._load_padded_output_deep_gemm()
+            deep_gemm.m_grouped_fp8_fp4_gemm_nt_masked(
+                inputs["activation_fp8"],
+                inputs["activation_scale"],
+                inputs["weight_fp8"],
+                inputs["weight_scale"],
+                out,
+                inputs["masked_m"],
+                inputs["expected_m"],
+                None,
+                None,
+                None,
+                "nk",
+                False,
+            )
+        else:
+            grouped_gemm_nt_f8f8bf16_masked(
+                (inputs["activation_fp8"], inputs["activation_scale"]),
+                (inputs["weight_fp8"], inputs["weight_scale"]),
+                out,
+                inputs["masked_m"],
+                inputs["expected_m"],
+            )
+        combined, event, _ = self.deep_ep_buffer.low_latency_combine(
+            # In zero-copy mode the registered buffer is the data source; x is
+            # retained only to satisfy DeepEP 1.2.1's unconditional contiguous
+            # shape/dtype validation.  The NaN placeholder makes this
+            # assumption fail closed if the implementation ever consumes x.
+            x=inputs["zero_copy_placeholder"] if zero_copy else out,
+            topk_idx=inputs["topk_idx"],
+            topk_weights=inputs["topk_weights"],
+            handle=inputs["handle"],
+            zero_copy=zero_copy,
+            async_finish=True,
+            return_recv_hook=False,
+            combine_wait_recv_cost_stats=self._deepep_wait_recv_cost_stats,
+        )
+        event.current_stream_wait()
+        return TaskResult(combined)
+
+    def _load_padded_output_deep_gemm(self) -> Any:
+        """Load the explicitly supplied stride-aware DeepGEMM experiment."""
+
+        cached = getattr(self, "_padded_output_deep_gemm", None)
+        if cached is not None:
+            return cached
+
+        so_raw = os.environ.get("KERNEL_HARNESS_PADDED_DEEP_GEMM_SO", "").strip()
+        package_raw = os.environ.get(
+            "KERNEL_HARNESS_PADDED_DEEP_GEMM_PACKAGE", ""
+        ).strip()
+        if not so_raw or not package_raw:
+            raise RuntimeError(
+                "zero-copy W2 requires KERNEL_HARNESS_PADDED_DEEP_GEMM_SO and "
+                "KERNEL_HARNESS_PADDED_DEEP_GEMM_PACKAGE"
+            )
+        so_path = Path(so_raw).expanduser().resolve()
+        package_path = Path(package_raw).expanduser().resolve()
+        if not so_path.is_file() or not package_path.is_dir():
+            raise RuntimeError(
+                "stride-aware DeepGEMM artifact is missing: "
+                f"so={so_path} package={package_path}"
+            )
+
+        import tvm_ffi
+
+        module = tvm_ffi.load_module(str(so_path))
+        module.init(str(package_path), os.environ.get("CUDA_HOME", "/usr/local/cuda"))
+        self._padded_output_deep_gemm = module
+        return module
 
     def _run_deepep_normal_dispatch(self, inputs: dict[str, Any], config: Any) -> TaskResult:
         self._deepep_buffer_facade.set_dispatch_mode_as_normal()
@@ -690,6 +932,7 @@ class Runtime:
             inputs["topk_idx"],
             p["max_dispatch_tokens"],
             p["experts"],
+            dispatch_wait_recv_cost_stats=self._deepep_wait_recv_cost_stats,
             use_fp8=True,
             async_finish=True,
             return_recv_hook=False,
@@ -699,27 +942,174 @@ class Runtime:
         event.current_stream_wait()
         values = recv_x[0] if isinstance(recv_x, tuple) else recv_x
         scales = recv_x[1] if isinstance(recv_x, tuple) else None
-        valid_values = []
-        valid_scales = []
-        for expert_idx, count in enumerate(recv_count.tolist()):
-            valid_values.append(values[expert_idx, :count])
-            if scales is not None:
-                valid_scales.append(scales[expert_idx, :count])
-        observed = (valid_values, valid_scales, recv_count)
+        # Keep this observation path CUDA-graph safe: recv_count.tolist() would
+        # introduce a device-to-host copy during capture.  The fixed prefix is
+        # a tight upper bound for any one local expert because every rank owns
+        # only local_tokens input rows.  Correctness masks it by recv_count
+        # outside capture, while timing pays only for view construction.
+        max_observed_tokens = min(
+            int(values.shape[1]),
+            self.workload.params["local_tokens"] * self.world_size,
+        )
+        observed_values = values[:, :max_observed_tokens]
+        observed_scales = (
+            scales[:, :max_observed_tokens] if scales is not None else None
+        )
+        observed = (observed_values, observed_scales, recv_count)
         return TaskResult(observed, {"handle": handle, "recv_x": recv_x})
+
+    def profile_deepep_wait_recv(
+        self, *, warmup: int, repeat: int, seed_offset: int
+    ) -> dict[str, Any]:
+        """Collect DeepEP's cumulative wait matrix after formal timing.
+
+        The stats tensor is never attached during a formal timing lane.  A fresh
+        input/handle is built here, instrumented warmups are discarded, and the
+        cumulative counter is then reset immediately before the measured calls.
+        """
+
+        if self.workload.family not in {"deepep_ll_dispatch", "deepep_ll_combine"}:
+            raise RuntimeError(
+                "--deepep-wait-stats supports low-latency DeepEP dispatch/combine only"
+            )
+        if not self.workload.distributed:
+            raise RuntimeError("DeepEP wait-recv statistics require distributed ranks")
+
+        diagnostic_inputs = self.build_inputs(seed_offset=seed_offset)
+        route_assignments, unique_token_routes = self._deepep_route_matrices(
+            diagnostic_inputs
+        )
+        # DeepEP 1.2.1 documents a global [num_ranks, num_ranks] tensor, while
+        # the installed vendor C++ ABI requires one contiguous [num_ranks]
+        # vector per process. Gather those local vectors into the documented
+        # global matrix only after collection.
+        stats = self.torch.zeros(
+            self.world_size,
+            device=self.device,
+            dtype=self.torch.int64,
+        )
+        self._deepep_wait_recv_cost_stats = stats
+        try:
+            for _ in range(max(2, warmup)):
+                self.prepare_inputs(diagnostic_inputs)
+                self.barrier()
+                self.reference(diagnostic_inputs)
+                self.torch.cuda.synchronize(self.device)
+            stats.zero_()
+            self.torch.cuda.synchronize(self.device)
+            self.barrier()
+            for _ in range(repeat):
+                self.prepare_inputs(diagnostic_inputs)
+                self.barrier()
+                self.reference(diagnostic_inputs)
+                self.torch.cuda.synchronize(self.device)
+        finally:
+            self._deepep_wait_recv_cost_stats = None
+
+        flattened = stats.contiguous().view(-1)
+        gathered = self.torch.empty(
+            self.world_size * flattened.numel(),
+            device=self.device,
+            dtype=self.torch.int64,
+        )
+        self.torch.distributed.all_gather_into_tensor(
+            gathered, flattened, group=self.device_group
+        )
+        matrix = gathered.view(self.world_size, self.world_size).cpu().tolist()
+        return _summarize_deepep_wait_recv_matrix(
+            matrix,
+            repeat,
+            route_assignment_matrix=route_assignments,
+            unique_token_route_matrix=unique_token_routes,
+        )
+
+    def _deepep_route_matrices(
+        self, inputs: dict[str, Any]
+    ) -> tuple[list[list[int]], list[list[int]]]:
+        """Gather fixed per-call routing load for wait-counter normalization."""
+
+        topk_idx = inputs["topk_idx"]
+        experts_per_rank = self.workload.params["experts"] // self.world_size
+        destination = self.torch.div(
+            topk_idx, experts_per_rank, rounding_mode="floor"
+        )
+        valid = topk_idx.ge(0)
+        assignment_counts = self.torch.bincount(
+            destination[valid], minlength=self.world_size
+        ).to(self.torch.int64)
+        unique_counts = self.torch.stack(
+            [
+                destination.eq(rank).any(dim=-1).sum()
+                for rank in range(self.world_size)
+            ]
+        ).to(self.torch.int64)
+        local = self.torch.stack((assignment_counts, unique_counts)).view(-1)
+        gathered = self.torch.empty(
+            self.world_size * local.numel(),
+            device=self.device,
+            dtype=self.torch.int64,
+        )
+        self.torch.distributed.all_gather_into_tensor(
+            gathered, local, group=self.device_group
+        )
+        routed = gathered.view(self.world_size, 2, self.world_size).cpu().tolist()
+        return (
+            [rank_matrices[0] for rank_matrices in routed],
+            [rank_matrices[1] for rank_matrices in routed],
+        )
 
     def barrier(self) -> None:
         if self.workload.distributed:
             self.torch.distributed.barrier(group=self.device_group)
 
-    def rank_max(self, latency_ms: float) -> float:
+    def rank_latencies(self, latency_ms: float) -> tuple[float, list[float]]:
+        """Return the serving-critical maximum and retain every rank sample."""
+
         if not self.workload.distributed:
-            return latency_ms
+            return latency_ms, [latency_ms]
         value = self.torch.tensor([latency_ms], device=self.device, dtype=self.torch.float64)
-        self.torch.distributed.all_reduce(
-            value, op=self.torch.distributed.ReduceOp.MAX, group=self.device_group
+        gathered = self.torch.empty(
+            self.world_size, device=self.device, dtype=self.torch.float64
         )
-        return float(value.item())
+        self.torch.distributed.all_gather_into_tensor(
+            gathered, value, group=self.device_group
+        )
+        per_rank = [float(item) for item in gathered.cpu().tolist()]
+        return max(per_rank), per_rank
+
+    def gather_objects(self, value: Any) -> list[Any]:
+        """Gather diagnostic/control-plane objects in logical-rank order."""
+
+        if not self.workload.distributed:
+            return [value]
+        gathered: list[Any] = [None for _ in range(self.world_size)]
+        self.torch.distributed.all_gather_object(
+            gathered, value, group=self.device_group
+        )
+        return gathered
+
+    def rank_device_map(self) -> list[dict[str, Any]]:
+        """Record the logical-rank to physical-device identity outside timing."""
+
+        properties = self.torch.cuda.get_device_properties(self.device)
+        visible = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+        visible_tokens = [item.strip() for item in visible.split(",") if item.strip()]
+        local = {
+            "rank": self.rank,
+            "local_rank": self.local_rank,
+            "cuda_visible_devices": visible or None,
+            "visible_device_token": (
+                visible_tokens[self.local_rank]
+                if self.local_rank < len(visible_tokens)
+                else None
+            ),
+            "name": properties.name,
+            "uuid": str(getattr(properties, "uuid", "")) or None,
+            "pci_domain_id": int(getattr(properties, "pci_domain_id", -1)),
+            "pci_bus_id": int(getattr(properties, "pci_bus_id", -1)),
+            "pci_device_id": int(getattr(properties, "pci_device_id", -1)),
+        }
+        return self.gather_objects(local)
 
 
 def _iter_pairs(value: Any, prefix: str = "output"):
@@ -771,6 +1161,68 @@ def _masked_swiglu_observable(value: Any, inputs: dict[str, Any]):
     )
 
 
+def _masked_deepep_dispatch_observable(value: Any):
+    """Canonicalize unordered valid DeepEP rows outside the timed call."""
+    import torch
+
+    if not isinstance(value, (tuple, list)) or len(value) != 3:
+        raise AssertionError(
+            "DeepEP dispatch must return (received values, scales, counts)"
+        )
+    values, scales, counts = value
+    if not torch.is_tensor(values) or not torch.is_tensor(counts):
+        raise AssertionError("DeepEP dispatch values/counts must be tensors")
+    if scales is not None and not torch.is_tensor(scales):
+        raise AssertionError("DeepEP dispatch scales must be a tensor or None")
+    if counts.ndim != 1 or values.shape[0] != counts.numel():
+        raise AssertionError(
+            "DeepEP dispatch expert dimension does not match received counts"
+        )
+    count_values = tuple(int(count) for count in counts.cpu().tolist())
+    if any(count < 0 or count > values.shape[1] for count in count_values):
+        raise AssertionError(
+            "DeepEP dispatch received count exceeds the graph-safe observed prefix"
+        )
+
+    # Low-latency receives may legally complete in a different row order on
+    # successive launches.  Compare an exact multiset of quantized value/scale
+    # bytes per expert; positional allclose would reject a correct dispatch.
+    expert_rows: list[list[tuple[bytes, bytes]]] = []
+    for expert, count in enumerate(count_values):
+        rows = []
+        for row in range(count):
+            value_bytes = (
+                values[expert, row]
+                .detach()
+                .contiguous()
+                .view(torch.uint8)
+                .cpu()
+                .numpy()
+                .tobytes()
+            )
+            scale_bytes = (
+                scales[expert, row]
+                .detach()
+                .contiguous()
+                .view(torch.uint8)
+                .cpu()
+                .numpy()
+                .tobytes()
+                if scales is not None
+                else b""
+            )
+            rows.append((value_bytes, scale_bytes))
+        expert_rows.append(sorted(rows))
+    return {
+        "counts": counts,
+        "value_dtype": str(values.dtype),
+        "value_tail_shape": tuple(values.shape[2:]),
+        "scale_dtype": str(scales.dtype) if scales is not None else None,
+        "scale_tail_shape": tuple(scales.shape[2:]) if scales is not None else None,
+        "expert_row_multisets": expert_rows,
+    }
+
+
 def _compare(
     reference: TaskResult,
     candidate: TaskResult,
@@ -784,6 +1236,9 @@ def _compare(
     if runtime.workload.family == "moe_swiglu_quant":
         reference_value = _masked_swiglu_observable(reference_value, inputs)
         candidate_value = _masked_swiglu_observable(candidate_value, inputs)
+    elif runtime.workload.family == "deepep_ll_dispatch":
+        reference_value = _masked_deepep_dispatch_observable(reference_value)
+        candidate_value = _masked_deepep_dispatch_observable(candidate_value)
     ref_items = list(_iter_pairs(reference_value))
     cand_items = list(_iter_pairs(candidate_value))
     if len(ref_items) != len(cand_items):
@@ -829,7 +1284,7 @@ def _measure(
     fn: Callable[[], TaskResult],
     warmup: int,
     repeat: int,
-) -> list[float]:
+) -> tuple[list[float], list[list[float]]]:
     torch = runtime.torch
     for _ in range(warmup):
         runtime.prepare_inputs(inputs)
@@ -837,6 +1292,7 @@ def _measure(
         fn()
         torch.cuda.synchronize(runtime.device)
     values: list[float] = []
+    rank_samples: list[list[float]] = []
     # The campaign repeatedly observed the first recorded event sample at 3--5x
     # steady state even after warmup. Keep it out of the estimator.
     runtime.prepare_inputs(inputs)
@@ -852,8 +1308,10 @@ def _measure(
         fn()
         end.record()
         end.synchronize()
-        values.append(runtime.rank_max(float(start.elapsed_time(end))))
-    return values
+        rank_max, per_rank = runtime.rank_latencies(float(start.elapsed_time(end)))
+        values.append(rank_max)
+        rank_samples.append(per_rank)
+    return values, rank_samples
 
 
 def _measure_paired(
@@ -863,11 +1321,11 @@ def _measure_paired(
     candidate_fn: Callable[[], TaskResult],
     warmup: int,
     repeat: int,
-) -> tuple[list[float], list[float]]:
+) -> tuple[list[float], list[float], list[list[float]], list[list[float]]]:
     """Interleave A/B samples to reduce clock, cache, and temperature drift."""
     torch = runtime.torch
 
-    def one(fn: Callable[[], TaskResult]) -> float:
+    def one(fn: Callable[[], TaskResult]) -> tuple[float, list[float]]:
         runtime.prepare_inputs(inputs)
         runtime.barrier()
         start = torch.cuda.Event(enable_timing=True)
@@ -876,7 +1334,7 @@ def _measure_paired(
         fn()
         end.record()
         end.synchronize()
-        return runtime.rank_max(float(start.elapsed_time(end)))
+        return runtime.rank_latencies(float(start.elapsed_time(end)))
 
     for index in range(warmup):
         pair = (
@@ -892,18 +1350,29 @@ def _measure_paired(
 
     reference_values: list[float] = []
     candidate_values: list[float] = []
+    reference_rank_samples: list[list[float]] = []
+    candidate_rank_samples: list[list[float]] = []
     # Unrecorded first pair: discard the repeatable first-sample spike without
     # changing the requested count or unbalancing the retained R/C,C/R order.
     one(reference_fn)
     one(candidate_fn)
     for index in range(repeat):
         if index % 2 == 0:
-            reference_values.append(one(reference_fn))
-            candidate_values.append(one(candidate_fn))
+            reference_max, reference_ranks = one(reference_fn)
+            candidate_max, candidate_ranks = one(candidate_fn)
         else:
-            candidate_values.append(one(candidate_fn))
-            reference_values.append(one(reference_fn))
-    return reference_values, candidate_values
+            candidate_max, candidate_ranks = one(candidate_fn)
+            reference_max, reference_ranks = one(reference_fn)
+        reference_values.append(reference_max)
+        candidate_values.append(candidate_max)
+        reference_rank_samples.append(reference_ranks)
+        candidate_rank_samples.append(candidate_ranks)
+    return (
+        reference_values,
+        candidate_values,
+        reference_rank_samples,
+        candidate_rank_samples,
+    )
 
 
 def _summary(values: list[float]) -> dict[str, float]:
@@ -915,6 +1384,147 @@ def _summary(values: list[float]) -> dict[str, float]:
         "p95_ms": ordered[p95_index],
         "max_ms": max(values),
     }
+
+
+def _rank_sample_summary(samples: list[list[float]]) -> dict[str, Any]:
+    """Summarize local CUDA-event duration imbalance without calling it start skew."""
+
+    if not samples:
+        return {}
+    rank_count = len(samples[0])
+    if rank_count == 0 or any(len(sample) != rank_count for sample in samples):
+        raise RuntimeError("rank latency samples have inconsistent widths")
+    per_rank_medians = [
+        statistics.median(sample[rank] for sample in samples)
+        for rank in range(rank_count)
+    ]
+    spreads = [max(sample) - min(sample) for sample in samples]
+    mean_median = statistics.fmean(per_rank_medians)
+    slowest_rank = max(range(rank_count), key=per_rank_medians.__getitem__)
+    fastest_rank = min(range(rank_count), key=per_rank_medians.__getitem__)
+    return {
+        "sample_count": len(samples),
+        "rank_count": rank_count,
+        "per_rank_median_ms": per_rank_medians,
+        "rank_median_cv": (
+            statistics.pstdev(per_rank_medians) / mean_median
+            if mean_median > 0 and rank_count > 1
+            else 0.0
+        ),
+        "slowest_rank": slowest_rank,
+        "fastest_rank": fastest_rank,
+        "max_over_min_rank_median": (
+            per_rank_medians[slowest_rank] / per_rank_medians[fastest_rank]
+            if per_rank_medians[fastest_rank] > 0
+            else None
+        ),
+        "median_within_sample_spread_ms": statistics.median(spreads),
+        "max_within_sample_spread_ms": max(spreads),
+        "interpretation": (
+            "local CUDA-event durations only; cross-rank launch/start skew requires "
+            "a shared-clock profiler trace"
+        ),
+    }
+
+
+def _summarize_deepep_wait_recv_matrix(
+    matrix: list[list[int]],
+    call_count: int,
+    *,
+    route_assignment_matrix: Optional[list[list[int]]] = None,
+    unique_token_route_matrix: Optional[list[list[int]]] = None,
+) -> dict[str, Any]:
+    """Preserve raw DeepEP counters and surface the hottest matrix cells."""
+
+    if call_count < 1:
+        raise ValueError("DeepEP wait-recv call count must be positive")
+    rank_count = len(matrix)
+    if rank_count == 0:
+        raise ValueError("DeepEP wait-recv matrix must not be empty")
+    if any(len(row) != rank_count for row in matrix):
+        raise ValueError("DeepEP wait-recv matrix must be square")
+
+    cells = []
+    row_sums = [0 for _ in range(rank_count)]
+    column_sums = [0 for _ in range(rank_count)]
+    for row in range(rank_count):
+        for column in range(rank_count):
+            value = int(matrix[row][column])
+            if value < 0:
+                raise ValueError("DeepEP cumulative wait counters must be non-negative")
+            row_sums[row] += value
+            column_sums[column] += value
+            if value:
+                cells.append(
+                    {
+                        "row": row,
+                        "column": column,
+                        "value": value,
+                        "value_per_call": value / call_count,
+                    }
+                )
+    cells.sort(key=lambda item: item["value"], reverse=True)
+    summary = {
+        "status": "DIAGNOSTIC_ONLY_NOT_IN_TIMED_LANE",
+        "call_count": call_count,
+        "dtype": "int64",
+        "global_matrix_shape": [rank_count, rank_count],
+        "vendor_storage_shape_per_rank": [rank_count],
+        "counter_unit": (
+            "raw cumulative DeepEP API unit; the installed Python API does not "
+            "specify a conversion to time"
+        ),
+        "matrix_axes": (
+            "rows are process ranks gathered by the harness; columns preserve "
+            "the vendor vector index, whose communication direction is not "
+            "named by the installed Python API"
+        ),
+        "row_sums": row_sums,
+        "column_sums": column_sums,
+        "matrix": matrix,
+        "nonzero_cell_count": len(cells),
+        "hottest_cells": cells[:16],
+    }
+    if route_assignment_matrix is not None or unique_token_route_matrix is not None:
+        if route_assignment_matrix is None or unique_token_route_matrix is None:
+            raise ValueError("both DeepEP routing matrices must be supplied together")
+        if any(
+            len(route_matrix) != rank_count
+            or any(len(row) != rank_count for row in route_matrix)
+            for route_matrix in (route_assignment_matrix, unique_token_route_matrix)
+        ):
+            raise ValueError("DeepEP routing matrices must match the wait matrix")
+        assignment_columns = [
+            sum(int(route_assignment_matrix[row][column]) for row in range(rank_count))
+            for column in range(rank_count)
+        ]
+        unique_columns = [
+            sum(int(unique_token_route_matrix[row][column]) for row in range(rank_count))
+            for column in range(rank_count)
+        ]
+        summary["routing_load_per_call"] = {
+            "expert_assignment_matrix": route_assignment_matrix,
+            "expert_assignment_column_sums": assignment_columns,
+            "unique_token_route_matrix": unique_token_route_matrix,
+            "unique_token_route_column_sums": unique_columns,
+            "wait_counter_per_expert_assignment_by_column": [
+                (
+                    column_sums[column] / call_count / assignment_columns[column]
+                    if assignment_columns[column]
+                    else None
+                )
+                for column in range(rank_count)
+            ],
+            "wait_counter_per_unique_token_route_by_column": [
+                (
+                    column_sums[column] / call_count / unique_columns[column]
+                    if unique_columns[column]
+                    else None
+                )
+                for column in range(rank_count)
+            ],
+        }
+    return summary
 
 
 def _capture_graph(
@@ -976,13 +1586,17 @@ def _measure_lane(
     telemetry_before = (
         result_store.capture_gpu_telemetry() if runtime.rank == 0 else None)
     if candidate_fn is None:
-        reference_values = _measure(
+        reference_values, reference_rank_samples = _measure(
             runtime, inputs, reference_fn, warmup=warmup, repeat=repeat)
         telemetry_after = (
             result_store.capture_gpu_telemetry() if runtime.rank == 0 else None)
         return {
             "reference": _summary(reference_values),
             "reference_samples_ms": reference_values,
+            "reference_rank_samples_ms": reference_rank_samples,
+            "reference_rank_duration_summary": _rank_sample_summary(
+                reference_rank_samples
+            ),
             "candidate": None,
             "timing_attempts": 1,
             "gpu_telemetry_before": telemetry_before,
@@ -992,15 +1606,27 @@ def _measure_lane(
     attempts = []
     effective_repeat = repeat
     while True:
-        reference_values, candidate_values = _measure_paired(
-            runtime, inputs, reference_fn, candidate_fn,
-            warmup=warmup, repeat=effective_repeat)
+        (
+            reference_values,
+            candidate_values,
+            reference_rank_samples,
+            candidate_rank_samples,
+        ) = _measure_paired(
+            runtime,
+            inputs,
+            reference_fn,
+            candidate_fn,
+            warmup=warmup,
+            repeat=effective_repeat,
+        )
         paired = paired_stats.summarize_pairs(candidate_values, reference_values)
         attempts.append({
             "repeat": effective_repeat,
             "timing_spread": paired["timing_spread"],
             "timing_unstable": paired["timing_unstable"],
             "pairs": _timing_pairs(reference_values, candidate_values),
+            "reference_rank_samples_ms": reference_rank_samples,
+            "candidate_rank_samples_ms": candidate_rank_samples,
         })
         if paired["timing_unstable"] and len(attempts) == 1:
             effective_repeat = repeat * 3
@@ -1025,7 +1651,13 @@ def _measure_lane(
     })
     return {
         "reference": _summary(reference_values),
+        "reference_rank_duration_summary": _rank_sample_summary(
+            reference_rank_samples
+        ),
         "candidate": candidate_summary,
+        "candidate_rank_duration_summary": _rank_sample_summary(
+            candidate_rank_samples
+        ),
         "timing_pairs": _timing_pairs(reference_values, candidate_values),
         "timing_attempts": attempts,
         "gpu_telemetry_before": telemetry_before,
@@ -1056,6 +1688,49 @@ def _resolve_workload(name: str, args: argparse.Namespace) -> Workload:
     return workload
 
 
+def _terminal_verdict(
+    *,
+    wait_recv_error: Optional[str],
+    candidate_present: bool,
+    pre_correct: bool,
+    post_correct: bool,
+    protocol_probe_reasons: list[str],
+    lane_errors: dict[str, str],
+    unstable_modes: list[str],
+    leaf_gate_ok: bool,
+) -> tuple[int, str]:
+    """Resolve a run status without allowing reference failures to pass."""
+    if wait_recv_error is not None:
+        return 1, "DIAGNOSTIC_FAILED"
+    if lane_errors:
+        return 1, "EXECUTION_MODE_UNAVAILABLE"
+    if not candidate_present:
+        return 0, "REFERENCE_MEASUREMENT"
+    if not pre_correct or not post_correct:
+        return 2, "INCORRECT"
+    if protocol_probe_reasons:
+        return 1, "PROBE_ONLY_NO_VERDICT"
+    if unstable_modes:
+        return 1, "UNSTABLE_NO_VERDICT"
+    if leaf_gate_ok:
+        return 0, "EAGER_GRAPH_LEAF_WIN"
+    return 1, "NO_LEAF_WIN_WITH_EVIDENCE"
+
+
+def _consensus_stage_error(
+    runtime: Runtime, stage: str, local_error: Optional[str]
+) -> Optional[str]:
+    """Make a distributed validation failure visible and identical on all ranks."""
+
+    outcomes = runtime.gather_objects({"rank": runtime.rank, "error": local_error})
+    errors = [
+        f"rank{outcome['rank']}={outcome['error']}"
+        for outcome in outcomes
+        if outcome["error"] is not None
+    ]
+    return f"{stage}: {'; '.join(errors)}" if errors else None
+
+
 def run_task(args: argparse.Namespace) -> int:
     workload = _resolve_workload(args.task, args)
     candidate_module = _load_candidate(args.candidate)
@@ -1071,18 +1746,24 @@ def run_task(args: argparse.Namespace) -> int:
         pre_correct = True
         correctness_error = None
         if candidate_module is not None:
+            local_pre_error = None
             try:
                 runtime.prepare_inputs(inputs)
                 candidate_once = _candidate_result(candidate_module, inputs, runtime)
                 runtime.torch.cuda.synchronize(runtime.device)
                 _compare(reference_snapshot, candidate_once, runtime, inputs)
             except Exception as exc:
-                pre_correct = False
-                correctness_error = f"{type(exc).__name__}: {exc}"[:500]
+                local_pre_error = f"{type(exc).__name__}: {exc}"[:500]
+            correctness_error = _consensus_stage_error(
+                runtime, "pre-timing correctness", local_pre_error
+            )
+            pre_correct = correctness_error is None
 
         modes = (["eager", "graph"] if args.execution_mode == "both"
                  else [args.execution_mode])
         lanes: dict[str, Any] = {}
+        graph_reference_pre_checked = False
+        graph_reference_post_checked = False
         graph_output_checked = False
         graph_post_checked = False
         if pre_correct:
@@ -1099,6 +1780,26 @@ def run_task(args: argparse.Namespace) -> int:
                         runtime.barrier()
                         graph_reference_once = reference_fn()
                         runtime.torch.cuda.synchronize(runtime.device)
+                        local_graph_reference_error = None
+                        try:
+                            _compare(
+                                reference_snapshot,
+                                graph_reference_once,
+                                runtime,
+                                inputs,
+                            )
+                        except Exception as exc:
+                            local_graph_reference_error = (
+                                f"{type(exc).__name__}: {exc}"[:500]
+                            )
+                        graph_reference_error = _consensus_stage_error(
+                            runtime,
+                            "graph reference pre-timing correctness",
+                            local_graph_reference_error,
+                        )
+                        if graph_reference_error is not None:
+                            raise AssertionError(graph_reference_error)
+                        graph_reference_pre_checked = True
                         graph_reference_snapshot = TaskResult(
                             _clone_observed(graph_reference_once.observed))
                         candidate_fn = (
@@ -1109,18 +1810,56 @@ def run_task(args: argparse.Namespace) -> int:
                             runtime.barrier()
                             graph_candidate_once = candidate_fn()
                             runtime.torch.cuda.synchronize(runtime.device)
-                            _compare(
-                                graph_reference_snapshot,
-                                graph_candidate_once,
+                            local_graph_candidate_error = None
+                            try:
+                                _compare(
+                                    graph_reference_snapshot,
+                                    graph_candidate_once,
+                                    runtime,
+                                    inputs,
+                                )
+                            except Exception as exc:
+                                local_graph_candidate_error = (
+                                    f"{type(exc).__name__}: {exc}"[:500]
+                                )
+                            graph_candidate_error = _consensus_stage_error(
                                 runtime,
-                                inputs,
+                                "graph candidate pre-timing correctness",
+                                local_graph_candidate_error,
                             )
+                            if graph_candidate_error is not None:
+                                raise AssertionError(graph_candidate_error)
                             graph_output_checked = True
                     else:
                         reference_fn, candidate_fn = eager_reference, eager_candidate
                     lane = _measure_lane(
                         runtime, inputs, reference_fn, candidate_fn,
                         warmup=args.warmup, repeat=args.repeat)
+                    if mode == "graph":
+                        runtime.prepare_inputs(inputs)
+                        runtime.barrier()
+                        graph_reference_after = reference_fn()
+                        runtime.torch.cuda.synchronize(runtime.device)
+                        local_graph_post_error = None
+                        try:
+                            _compare(
+                                reference_snapshot,
+                                graph_reference_after,
+                                runtime,
+                                inputs,
+                            )
+                        except Exception as exc:
+                            local_graph_post_error = (
+                                f"{type(exc).__name__}: {exc}"[:500]
+                            )
+                        graph_post_error = _consensus_stage_error(
+                            runtime,
+                            "graph reference post-timing correctness",
+                            local_graph_post_error,
+                        )
+                        if graph_post_error is not None:
+                            raise AssertionError(graph_post_error)
+                        graph_reference_post_checked = True
                     if lane.get("candidate") is not None:
                         lane["candidate"]["path"] = str(
                             Path(args.candidate).expanduser().resolve())
@@ -1134,6 +1873,7 @@ def run_task(args: argparse.Namespace) -> int:
 
         post_seed_offset = 0x5EED
         post_correct = pre_correct
+        post_seed_checked = False
         post_error = None
         if candidate_module is not None and pre_correct:
             try:
@@ -1172,9 +1912,22 @@ def run_task(args: argparse.Namespace) -> int:
                         post_inputs,
                     )
                     graph_post_checked = True
+                post_seed_checked = True
             except Exception as exc:
                 post_correct = False
                 post_error = f"{type(exc).__name__}: {exc}"[:500]
+
+        wait_recv_diagnostic = None
+        wait_recv_error = None
+        if args.deepep_wait_stats:
+            try:
+                wait_recv_diagnostic = runtime.profile_deepep_wait_recv(
+                    warmup=args.warmup,
+                    repeat=args.repeat,
+                    seed_offset=0xD33E,
+                )
+            except Exception as exc:
+                wait_recv_error = f"{type(exc).__name__}: {exc}"[:500]
 
         lane_errors = {mode: lane["error"] for mode, lane in lanes.items()
                        if lane.get("error")}
@@ -1182,6 +1935,65 @@ def run_task(args: argparse.Namespace) -> int:
             mode for mode, lane in lanes.items()
             if (lane.get("candidate") or {}).get("timing_unstable")
         ]
+        rank_outcomes = runtime.gather_objects(
+            {
+                "rank": runtime.rank,
+                "lane_errors": lane_errors,
+                "unstable_modes": unstable_modes,
+                "pre_correct": pre_correct,
+                "post_correct": post_correct,
+                "post_seed_checked": post_seed_checked,
+                "correctness_error": correctness_error or post_error,
+                "wait_recv_error": wait_recv_error,
+                "graph_reference_pre_timing": graph_reference_pre_checked,
+                "graph_reference_post_timing": graph_reference_post_checked,
+                "graph_outputs_checked": graph_output_checked,
+                "graph_different_seed_checked": graph_post_checked,
+            }
+        )
+        lane_errors = {
+            f"rank{outcome['rank']}.{mode}": error
+            for outcome in rank_outcomes
+            for mode, error in outcome["lane_errors"].items()
+        }
+        unstable_modes = sorted(
+            {
+                mode
+                for outcome in rank_outcomes
+                for mode in outcome["unstable_modes"]
+            }
+        )
+        pre_correct = all(outcome["pre_correct"] for outcome in rank_outcomes)
+        post_correct = all(outcome["post_correct"] for outcome in rank_outcomes)
+        post_seed_checked = all(
+            outcome["post_seed_checked"] for outcome in rank_outcomes
+        )
+        graph_reference_pre_checked = all(
+            outcome["graph_reference_pre_timing"] for outcome in rank_outcomes
+        )
+        graph_reference_post_checked = all(
+            outcome["graph_reference_post_timing"] for outcome in rank_outcomes
+        )
+        graph_output_checked = all(
+            outcome["graph_outputs_checked"] for outcome in rank_outcomes
+        )
+        graph_post_checked = all(
+            outcome["graph_different_seed_checked"] for outcome in rank_outcomes
+        )
+        rank_correctness_errors = {
+            str(outcome["rank"]): outcome["correctness_error"]
+            for outcome in rank_outcomes
+            if outcome["correctness_error"] is not None
+        }
+        rank_wait_errors = {
+            str(outcome["rank"]): outcome["wait_recv_error"]
+            for outcome in rank_outcomes
+            if outcome["wait_recv_error"] is not None
+        }
+        if rank_wait_errors:
+            wait_recv_error = "; ".join(
+                f"rank{rank}={error}" for rank, error in rank_wait_errors.items()
+            )[:500]
         protocol_probe_reasons = []
         if set(modes) != {"eager", "graph"}:
             protocol_probe_reasons.append(
@@ -1192,7 +2004,8 @@ def run_task(args: argparse.Namespace) -> int:
             protocol_probe_reasons.append("warmup below 8")
         gate_eligible = bool(
             candidate_module is not None and pre_correct and post_correct and
-            not lane_errors and not unstable_modes and not protocol_probe_reasons)
+            not lane_errors and not unstable_modes and not protocol_probe_reasons and
+            wait_recv_error is None)
         leaf_gate_ok = bool(
             gate_eligible and all(
                 (lanes[mode].get("candidate") or {}).get("passes_3pct_paired_gate")
@@ -1200,20 +2013,16 @@ def run_task(args: argparse.Namespace) -> int:
             )
         )
 
-        if candidate_module is None:
-            exit_code, terminal_state = 0, "REFERENCE_MEASUREMENT"
-        elif not pre_correct or not post_correct:
-            exit_code, terminal_state = 2, "INCORRECT"
-        elif protocol_probe_reasons:
-            exit_code, terminal_state = 1, "PROBE_ONLY_NO_VERDICT"
-        elif lane_errors:
-            exit_code, terminal_state = 1, "EXECUTION_MODE_UNAVAILABLE"
-        elif unstable_modes:
-            exit_code, terminal_state = 1, "UNSTABLE_NO_VERDICT"
-        elif leaf_gate_ok:
-            exit_code, terminal_state = 0, "EAGER_GRAPH_LEAF_WIN"
-        else:
-            exit_code, terminal_state = 1, "NO_LEAF_WIN_WITH_EVIDENCE"
+        exit_code, terminal_state = _terminal_verdict(
+            wait_recv_error=wait_recv_error,
+            candidate_present=candidate_module is not None,
+            pre_correct=pre_correct,
+            post_correct=post_correct,
+            protocol_probe_reasons=protocol_probe_reasons,
+            lane_errors=lane_errors,
+            unstable_modes=unstable_modes,
+            leaf_gate_ok=leaf_gate_ok,
+        )
 
         primary_lane = lanes.get(modes[0], {})
         context_lengths = workload.params.get("context_lengths")
@@ -1243,6 +2052,7 @@ def run_task(args: argparse.Namespace) -> int:
                      "remain context-conditioned"
             ),
         }
+        rank_device_map = runtime.rank_device_map()
 
         result: dict[str, Any] = {
             "schema_version": 2,
@@ -1253,8 +2063,17 @@ def run_task(args: argparse.Namespace) -> int:
             "candidate": primary_lane.get("candidate"),
             "reference_policy": "SGLANG_GLM52_OPT=0 production path",
             "execution_mode": args.execution_mode,
+            "rank_device_map": rank_device_map,
             "kv_context_coverage": kv_context_coverage,
             "lanes": lanes,
+            "deepep_wait_recv_diagnostic": (
+                {
+                    "error": wait_recv_error,
+                    "status": "FAILED",
+                }
+                if wait_recv_error is not None
+                else wait_recv_diagnostic
+            ),
             "timing_contract": (
                 "adjacent order-balanced paired R/C,C/R; first pair discarded; "
                 "maximum CUDA-event latency across ranks; unstable spread >1.25x "
@@ -1272,11 +2091,22 @@ def run_task(args: argparse.Namespace) -> int:
             },
             "correctness": {
                 "pre_timing": pre_correct,
-                "post_timing_different_seed": post_correct,
+                "post_timing_different_seed": post_seed_checked,
+                "graph_reference_pre_timing": graph_reference_pre_checked,
+                "graph_reference_post_timing": graph_reference_post_checked,
                 "graph_outputs_checked": graph_output_checked,
                 "graph_different_seed_checked": graph_post_checked,
-                "error": correctness_error or post_error,
+                "error": (
+                    "; ".join(
+                        f"rank{rank}={error}"
+                        for rank, error in rank_correctness_errors.items()
+                    )[:500]
+                    if rank_correctness_errors
+                    else None
+                ),
+                "rank_errors": rank_correctness_errors,
             },
+            "distributed_rank_outcomes": rank_outcomes,
             "verdict": {
                 "leaf_gate_ok": leaf_gate_ok,
                 "exit_code": exit_code,
@@ -1324,6 +2154,14 @@ def parse_args() -> argparse.Namespace:
         "--execution-mode", choices=("eager", "graph", "both"), default="eager",
         help="candidate exit 0 requires both eager and CUDA-graph leaf lanes")
     parser.add_argument("--output")
+    parser.add_argument(
+        "--deepep-wait-stats",
+        action="store_true",
+        help=(
+            "after formal timing, collect reference-only cumulative DeepEP "
+            "low-latency wait-recv matrices"
+        ),
+    )
     context_group = parser.add_mutually_exclusive_group()
     context_group.add_argument(
         "--kv-context",
@@ -1346,6 +2184,17 @@ def parse_args() -> argparse.Namespace:
         parser.error("--kv-context must be a positive integer")
     if (args.kv_context is not None or args.kv_contexts is not None) and args.list:
         parser.error("KV context overrides require --task or --describe")
+    if args.deepep_wait_stats:
+        if args.task is None:
+            parser.error("--deepep-wait-stats requires --task")
+        if get_workload(args.task).family not in {
+            "deepep_ll_dispatch",
+            "deepep_ll_combine",
+        }:
+            parser.error(
+                "--deepep-wait-stats supports low-latency DeepEP "
+                "dispatch/combine tasks only"
+            )
     target = args.task or args.describe
     if target and (args.kv_context is not None or args.kv_contexts is not None):
         try:

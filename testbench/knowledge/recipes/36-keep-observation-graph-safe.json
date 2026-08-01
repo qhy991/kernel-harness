@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "36-keep-observation-graph-safe",
+  "title": "Keep correctness observation outside a captured callable",
+  "objective": "Measure the production CUDA-graph leaf without introducing CPU copies, synchronization, dynamic shapes, or extra reductions solely for the harness.",
+  "preconditions": [
+    "The production callable can return or expose fixed-shape device tensors",
+    "Dynamic valid lengths or masks can be inspected after graph replay"
+  ],
+  "steps": [
+    "Audit the captured callable for tolist, item, cpu, numpy, host callbacks, data-dependent slicing and hidden synchronization",
+    "Return a fixed-shape view that tightly bounds every consumer-visible row without adding device work",
+    "After replay and outside timing, apply the dynamic valid counts and canonicalize any semantically unordered rows",
+    "Compare eager versus graph before timing and again after repeated replay",
+    "Fail the graph lane if either comparison or capture fails; never replace it with an eager number"
+  ],
+  "acceptance": {
+    "pass": "Capture and replay complete without host operations, and pre/post graph outputs match eager under the consumer's true ordering semantics.",
+    "no_win": "The callable is not graph-safe under the production ABI; record the unavailable lane and keep the candidate disabled.",
+    "invalid": "The harness adds work to the timed graph, copies device data to the host during capture, or validates only the first replay."
+  },
+  "artifacts": [
+    "capture audit",
+    "pre- and post-replay correctness records",
+    "graph timing result"
+  ],
+  "stop_rule": "Do not report a graph latency until the exact captured callable is free of harness-only host operations and survives correctness after repeated replay.",
+  "origin_evidence": [
+    "The B300 DeepEP dispatch graph initially failed because the Harness called recv_count.tolist() inside capture. Replacing it with a fixed receive prefix and performing exact per-expert row-multiset validation outside timing produced correct all-rank graph replay."
+  ]
+}

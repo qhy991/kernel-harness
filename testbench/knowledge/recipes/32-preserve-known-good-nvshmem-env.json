@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "32-preserve-known-good-nvshmem-env",
+  "title": "Preserve one known-good NVSHMEM fabric environment",
+  "objective": "Prevent an inherited workaround from invalidating a DeepEP communication experiment before any target kernel executes.",
+  "preconditions": [
+    "A previously successful launch environment exists on the same node and fabric",
+    "The experiment changes a kernel, payload or DeepEP config rather than the fabric itself"
+  ],
+  "steps": [
+    "Diff the proposed environment against the last successful launch before starting ranks",
+    "Remove unrequested NVSHMEM transport or VMM overrides and launch the unchanged reference first",
+    "Treat Buffer construction or synchronization failure as infrastructure evidence, not a candidate performance result",
+    "Change one fabric variable only when that variable is the explicit experiment and retain a rollback command",
+    "After failure, restore the known-good environment and prove the reference initializes before continuing"
+  ],
+  "acceptance": {
+    "pass": "The unchanged reference initializes all ranks under the known-good environment and the candidate comparison reaches its timed region.",
+    "no_win": "The fabric override is itself the target and does not improve a valid rank-max measurement.",
+    "invalid": "A Buffer initialization failure is attributed to the kernel candidate or mixed into latency statistics."
+  },
+  "artifacts": [
+    "environment diff",
+    "failed initialization log",
+    "known-good reference relaunch log"
+  ],
+  "stop_rule": "Do not carry NVSHMEM_DISABLE_CUDA_VMM or another host workaround into a different MNNVL fabric without an explicit compatibility test.",
+  "origin_evidence": [
+    "For the B300 DeepEP lane, adding NVSHMEM_DISABLE_CUDA_VMM=1 caused Buffer synchronization to fail with invalid argument before any measured kernel. Removing the override and restoring the prior environment initialized the same eight-rank reference successfully."
+  ]
+}

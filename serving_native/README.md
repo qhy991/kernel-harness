@@ -16,10 +16,12 @@ and W2 stages; and communication includes both DP AllGather and both DeepEP mode
 | Phase | Fixed local shape | Reason |
 |---|---:|---|
 | decode | `M=16` and `M=32` on every DP rank | observed production CUDA-graph buckets; DP8 does not divide M |
+| B300 fixed-KV decode graph | `M=1/2/4/8/12/16` per DP rank | exact buckets captured with graph max BS=16; M16 is steady global BS128 and smaller M are tail/padding buckets |
 | prefill | `M=4096` per DP rank | 32768-token balanced chunk split across DP8 |
 | DeepEP buffer | max dispatch 128 per rank | current SGLang production default |
 | DeepEP-LL MoE | E=32, slab=1024, expected M=4/8 | EP8 packed receive layout at decode M=16/32 |
 | B300 DeepEP-LL MoE | E=32, physical slab=8192, live assignments=128 | traced B300 M16 contract; never substituted for the B200 slab |
+| B300 DeepEP-LL communication | local M=16, max dispatch 1024 per rank | exact fixed-32K-KV trace capacity; rank-max timing |
 | topology | 8 ranks | official single-node B200 TP8/DP8/EP8 lane |
 | B300 topology | 8 ranks | B300 TP8/DP8/EP8 lane, capability `(10,3)` required |
 | diagnostic topology | 4 ranks | separate TP4/DP4/EP4 lane; not equivalent to TP8/EP8 |
@@ -53,6 +55,12 @@ SGLANG_ROOT=/path/to/the/candidate-sglang-checkout \
   --candidate serving_native/candidates/moe_swiglu_valid_cta.py \
   --execution-mode both
 
+# Exact B300 physical-slab W13/W2 graph bucket; every captured M has its own task
+SGLANG_ROOT=/path/to/the/candidate-sglang-checkout \
+  serving_native/run.sh b300_moe_w13_grouped_decode_m12 \
+  --candidate serving_native/candidates/moe_grouped_alignment16.py \
+  --execution-mode graph
+
 # Fixed and ragged paged-KV decode probes
 serving_native/run.sh dsa_trtllm_decode_m16 --kv-context 32768
 serving_native/run.sh dsa_trtllm_decode_m16 \
@@ -72,6 +80,54 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
   serving_native/run.sh deepep_normal_dispatch_prefill \
   --candidate serving_native/candidates/deepep_config.py
+
+# Eight-GPU B300 DeepEP low-latency denominator at the traced capacity
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  serving_native/run.sh b300_deepep_ll_dispatch_decode_m16
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  serving_native/run.sh b300_deepep_ll_combine_decode_m16
+
+# Production decode uses CUDA graphs: measure the reference graph itself, not
+# only the eager diagnostic path.
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  serving_native/run.sh b300_deepep_ll_dispatch_decode_m16 \
+  --execution-mode graph --warmup 8 --repeat 30
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  serving_native/run.sh b300_deepep_ll_combine_decode_m16 \
+  --execution-mode graph --warmup 8 --repeat 30
+
+# Diagnose the communication pairs behind latency tails. Formal timing is
+# completed first; cumulative wait-recv counters are collected afterward.
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  serving_native/run.sh b300_deepep_ll_dispatch_decode_m16 \
+  --warmup 8 --repeat 30 --deepep-wait-stats
+
+# Attribute a production nsys dispatch tail without double-counting collective
+# waiting. Decode bounds are the post-KV-warmup CUDA window in nanoseconds.
+python3 testbench/bin/analyze_deepep_graph_arrival.py \
+  --sqlite /path/to/trace.sqlite \
+  --decode-start-ns 1412848894 --decode-end-ns 2958990492 \
+  --world-size 8 --layers 75 --dispatches-per-layer 2 --period 4 \
+  --output /path/to/deepep_graph_arrival.json
+
+# Cross-check graph-launch timing from opt-in, unprofiled SGLang worker traces.
+python3 testbench/bin/analyze_decode_graph_replay_host_trace.py \
+  --trace-dir /path/to/replay_trace --world-size 8 --period 4 \
+  --output /path/to/replay_trace_analysis.json
+
+# B300 AUTO-mode QP sweep. With 256 experts and EP8, num_sms=24 creates
+# max(24, 256/8)=32 QPs/rank; larger files explicitly test more QPs.
+SGLANG_DEEPEP_CONFIG=serving_native/deepep_configs/b300_ep8_num_sms40.json \
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  serving_native/run.sh b300_deepep_ll_dispatch_decode_m16 \
+  --warmup 8 --repeat 30 --deepep-wait-stats
+
+# Historical NO-GO reproducer: padded registered-buffer output regressed eager
+# and failed graph safety. It is not a production candidate.
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  serving_native/run.sh b300_moe_w2_deepep_ll_combine_decode_m16 \
+  --candidate serving_native/candidates/moe_w2_deepep_zero_copy.py \
+  --execution-mode both
 
 # Four-GPU SGLang AllReduce, independently at M16 and M32
 CUDA_VISIBLE_DEVICES=0,1,2,3 \
@@ -97,6 +153,42 @@ ranks. The target environment must provide the
 same `deep_ep` package as the SGLang image; the lightweight Kernel-Harness venv
 may not contain it. Point `KERNEL_HARNESS_PYTHON` at that environment when
 needed.
+
+DeepEP dispatch observation is capture-safe: the timed callable exposes a fixed
+receive prefix and never calls `recv_count.tolist()` inside a graph. Correctness is
+checked outside timing as an exact per-expert multiset of quantized value/scale rows,
+because receive completion may legally reorder rows. Reference graph outputs are
+checked against eager before and after timing on every rank. Distributed lane errors
+are gathered so a failure on any rank makes the whole run fail closed.
+
+Distributed result records retain every rank's local CUDA-event duration and
+summarize per-rank medians. They also record the visible-device token, GPU UUID,
+and PCI identity for every logical rank so rank-remapping experiments remain
+auditable. These durations identify persistent work imbalance,
+but they do not measure cross-rank launch/start skew because CUDA events do not
+share a clock. For DeepEP low-latency dispatch/combine, `--deepep-wait-stats`
+runs a separate reference-only diagnostic phase after formal timing, resets the
+installed DeepEP cumulative wait counters, and records every observer rank's raw
+matrix. DeepEP 1.2.1 documents `int64[world_size, world_size]`, while this vendor
+build's C++ ABI requires one `int64[world_size]` vector on each process; the
+runner all-gathers those vectors and restores the global matrix in JSON.
+The installed Python API does not specify the counter-to-time conversion or name
+the column direction, so the harness preserves raw coordinates rather than
+inventing units or semantics. It also gathers the exact expert-assignment and
+unique-token routing matrices used by the diagnostic input and reports wait
+counters normalized by both loads; a hot column is not labeled a slow link until
+load imbalance has been excluded.
+
+For nsys SQLite, the graph-arrival analyzer partitions each process by its own
+`cudaGraphLaunch` windows, retains only complete `layers x dispatch phases`
+replays, and discovers the dispatch stream for every replay. It reports both
+cross-rank start skew and `max(completion) - max(start)`, the communication tail
+remaining after the latest rank arrives. Summed persistent-kernel duration is not
+used as removable work. Because nsys can perturb graph submission, a scheduling
+change additionally requires the opt-in unprofiled host trace to reproduce the
+same periodic tail. The B300 campaign did not: nsys inflated replay calls from
+23.8 us to roughly 4.5 ms and introduced an every-fourth multi-millisecond tail,
+so rank pinning, GPU remapping and per-token barriers are recorded as no-go.
 
 `run.sh` supervises the complete launch/torchrun process group with a 30-minute
 wall timeout and SIGTERM→SIGKILL cleanup. Set

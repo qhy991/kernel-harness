@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import os
 import sys
 from pathlib import Path
@@ -14,6 +15,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from serving_native.context_matrix import validate_profile
+from serving_native.runner import (
+    _rank_sample_summary,
+    _summarize_deepep_wait_recv_matrix,
+    _terminal_verdict,
+)
 from serving_native.workloads import WORKLOADS, with_kv_contexts
 
 
@@ -25,6 +31,64 @@ def main() -> int:
     reference_env = HERE / "reference_glm52_opt.env"
     assert reference_env.read_text().splitlines()[-1] == "SGLANG_GLM52_OPT=0"
 
+    rank_summary = _rank_sample_summary([[1.0, 2.0], [3.0, 4.0]])
+    assert rank_summary["per_rank_median_ms"] == [2.0, 3.0]
+    assert rank_summary["slowest_rank"] == 1
+    assert rank_summary["fastest_rank"] == 0
+    assert rank_summary["median_within_sample_spread_ms"] == 1.0
+
+    wait_summary = _summarize_deepep_wait_recv_matrix(
+        [[0, 5], [1, 0]],
+        call_count=2,
+        route_assignment_matrix=[[2, 1], [1, 2]],
+        unique_token_route_matrix=[[1, 1], [1, 1]],
+    )
+    assert wait_summary["row_sums"] == [5, 1]
+    assert wait_summary["column_sums"] == [1, 5]
+    assert wait_summary["hottest_cells"][0] == {
+        "row": 0,
+        "column": 1,
+        "value": 5,
+        "value_per_call": 2.5,
+    }
+    assert wait_summary["routing_load_per_call"][
+        "wait_counter_per_expert_assignment_by_column"
+    ] == [1 / 6, 5 / 6]
+
+    assert _terminal_verdict(
+        wait_recv_error=None,
+        candidate_present=False,
+        pre_correct=True,
+        post_correct=True,
+        protocol_probe_reasons=["reference lane"],
+        lane_errors={},
+        unstable_modes=[],
+        leaf_gate_ok=False,
+    ) == (0, "REFERENCE_MEASUREMENT")
+    assert _terminal_verdict(
+        wait_recv_error=None,
+        candidate_present=False,
+        pre_correct=True,
+        post_correct=True,
+        protocol_probe_reasons=["reference lane"],
+        lane_errors={"graph": "capture failed"},
+        unstable_modes=[],
+        leaf_gate_ok=False,
+    ) == (1, "EXECUTION_MODE_UNAVAILABLE")
+
+    deepep_configs = sorted((HERE / "deepep_configs").glob("b300_ep8_num_sms*.json"))
+    assert [path.stem.rsplit("num_sms", 1)[1] for path in deepep_configs] == [
+        "24",
+        "40",
+        "48",
+        "64",
+    ]
+    for path in deepep_configs:
+        config = json.loads(path.read_text())
+        expected_sms = int(path.stem.rsplit("num_sms", 1)[1])
+        assert config["normal_dispatch"]["num_sms"] == expected_sms
+        assert config["normal_combine"]["num_sms"] == expected_sms
+
     names = set(WORKLOADS)
     assert "linear_indexer_wq_b_decode_m16" in names
     assert "linear_indexer_wq_b_decode_m32" in names
@@ -32,9 +96,13 @@ def main() -> int:
     assert "dsa_trtllm_decode_m32" in names
     assert "moe_w13_grouped_decode_m16" in names
     assert "moe_w2_grouped_decode_m32" in names
-    assert "b300_moe_w13_grouped_decode_m16" in names
-    assert "b300_moe_swiglu_quant_decode_m16" in names
-    assert "b300_moe_w2_grouped_decode_m16" in names
+    for m in (1, 2, 4, 8, 12, 16):
+        assert f"b300_moe_w13_grouped_decode_m{m}" in names
+        assert f"b300_moe_swiglu_quant_decode_m{m}" in names
+        assert f"b300_moe_w2_grouped_decode_m{m}" in names
+    assert "b300_deepep_ll_dispatch_decode_m16" in names
+    assert "b300_deepep_ll_combine_decode_m16" in names
+    assert "b300_moe_w2_deepep_ll_combine_decode_m16" in names
     assert "deepep_normal_dispatch_prefill" in names
     assert "deepep_ll_combine_decode_m16" in names
     assert "deepep_ll_combine_decode_m32" in names
@@ -55,6 +123,19 @@ def main() -> int:
     assert b300_swiglu.params["valid_assignments"] == 128
     assert b300_swiglu.deployment_contract["kv_context"] == 32768
 
+    b300_dispatch = WORKLOADS["b300_deepep_ll_dispatch_decode_m16"]
+    assert b300_dispatch.world_size == 8
+    assert b300_dispatch.required_compute_capability == (10, 3)
+    assert b300_dispatch.params["local_tokens"] == 16
+    assert b300_dispatch.params["max_dispatch_tokens"] == 1024
+    assert b300_dispatch.deployment_contract["kv_context"] == 32768
+
+    b300_w2_combine = WORKLOADS["b300_moe_w2_deepep_ll_combine_decode_m16"]
+    assert b300_w2_combine.world_size == 8
+    assert b300_w2_combine.family == "moe_w2_deepep_ll_combine"
+    assert b300_w2_combine.params["expert_slab"] == 8192
+    assert b300_w2_combine.params["max_dispatch_tokens"] == 1024
+
     valid_cta_candidate = (
         Path(__file__).resolve().parent / "candidates" / "moe_swiglu_valid_cta.py"
     )
@@ -68,6 +149,115 @@ def main() -> int:
     )
     assert harness_candidate.is_file()
     compile(harness_candidate.read_text(), str(harness_candidate), "exec")
+    alignment_candidate = HERE / "candidates" / "moe_grouped_alignment16.py"
+    assert alignment_candidate.is_file()
+    compile(alignment_candidate.read_text(), str(alignment_candidate), "exec")
+
+    alignment_evidence = json.loads(
+        (HERE / "evidence" / "moe_alignment_b300" / "validation-20260802.json")
+        .read_text()
+    )
+    assert alignment_evidence["status"] == (
+        "graph-only-leaf-win-serving-no-regression"
+    )
+    assert alignment_evidence["contract"]["kv_context_tokens"] == 32768
+    assert alignment_evidence["contract"]["global_batch"] == 128
+    assert alignment_evidence["contract"]["captured_local_m_buckets"] == [
+        1,
+        2,
+        4,
+        8,
+        12,
+        16,
+    ]
+    for op in ("w13", "w2"):
+        mode_gate = alignment_evidence["m16_execution_mode_gate"][op]
+        assert mode_gate["eager"]["passes_3pct_gate"] is False
+        assert mode_gate["graph"]["passes_3pct_gate"] is True
+    alignment_rows = alignment_evidence["graph_bucket_sweep"]["rows"]
+    assert {(row["op"], row["m"]) for row in alignment_rows} == {
+        (op, m) for op in ("w13", "w2") for m in (1, 2, 4, 8, 12, 16)
+    }
+    assert all(row["paired_p10_speedup"] >= 1.03 for row in alignment_rows)
+    assert alignment_evidence["graph_bucket_sweep"][
+        "all_unseen_seed_checks_passed"
+    ] is True
+    serving_check = alignment_evidence["fixed_kv_serving_non_regression"]
+    assert serving_check["samples"] >= 3
+    assert serving_check["cache_hit_rate"] >= 0.99
+
+    deepep_evidence = json.loads(
+        (HERE / "evidence" / "deepep_b300" / "validation-20260802.json")
+        .read_text()
+    )
+    assert deepep_evidence["status"] == (
+        "graph-native-baseline-complete-arrival-tail-no-go-"
+        "eager-config-no-go-zero-copy-no-go"
+    )
+    assert deepep_evidence["contract"]["kv_context_tokens"] == 32768
+    assert deepep_evidence["contract"]["global_batch"] == 128
+    assert deepep_evidence["wait_counter_diagnostic"][
+        "global_shape_after_all_gather"
+    ] == [8, 8]
+    route_followup = deepep_evidence["route_normalized_followup"]
+    assert route_followup["fixed_route_matrices_identical"] is True
+    assert len(route_followup["runs"]) == 3
+    assert {run["hottest_column"] for run in route_followup["runs"]} == {7}
+    assert all(
+        abs(run["pearson_wait_vs_expert_assignments"]) < 0.2
+        for run in route_followup["runs"]
+    )
+    graph_reference = deepep_evidence["graph_native_reference"]
+    assert graph_reference["dispatch"][
+        "all_rank_eager_graph_multiset_correctness"
+    ] is True
+    assert graph_reference["combine"]["all_rank_eager_graph_correctness"] is True
+    assert graph_reference["dispatch"]["median_ms"] < 0.04
+    assert graph_reference["combine"]["median_ms"] < 0.04
+    arrival_followup = deepep_evidence["production_graph_arrival_followup"]
+    assert arrival_followup["unprofiled_cross_check"][
+        "maximum_observed_start_skew_as_tpot_pct"
+    ] < 0.5
+    assert arrival_followup["decision"].startswith("NO-GO")
+    qp_probe = deepep_evidence["qp40_probe"]
+    assert qp_probe["dispatch_plus_combine_ms"]["candidate"] > qp_probe[
+        "dispatch_plus_combine_ms"
+    ]["baseline"]
+    assert qp_probe["decision"].startswith("NO-GO")
+    assert deepep_evidence["w2_registered_buffer_zero_copy"]["decision"] == (
+        "NO-GO and reverted"
+    )
+
+    graph_arrival_evidence = json.loads(
+        (
+            HERE
+            / "evidence"
+            / "deepep_b300"
+            / "nsys-graph-arrival-20260802.json"
+        ).read_text()
+    )
+    assert graph_arrival_evidence["status"] == (
+        "nsys-millisecond-entry-skew-rejected-as-profiler-artifact"
+    )
+    profiled_traces = graph_arrival_evidence["profiled_traces"]
+    assert len(profiled_traces) == 3
+    assert all(
+        trace["entry_vs_dispatch_pearson"] > 0.999
+        for trace in profiled_traces
+    )
+    assert all(
+        trace["layer0_phase0_tail_after_latest_arrival_p99_us"] < 20
+        for trace in profiled_traces
+    )
+    unprofiled = graph_arrival_evidence["unprofiled_cross_check"]
+    assert unprofiled["contract"]["deepep_mode"] == "low_latency"
+    assert unprofiled["host_replay_call_duration_us"]["p99"] < 50
+    assert all(
+        skew < 100
+        for skew in unprofiled["graph_index_mod4_call_start_skew_p50_us"].values()
+    )
+    assert unprofiled["nsys_to_unprofiled_host_call_p50_ratio"] > 100
+    assert unprofiled["maximum_observed_host_start_skew_as_tpot_pct"] < 0.5
 
     dsa_m16 = WORKLOADS["dsa_trtllm_decode_m16"]
     assert dsa_m16.kv_cache_dependency == "direct-paged-kv"
@@ -115,8 +305,12 @@ def main() -> int:
     for workload in WORKLOADS.values():
         if workload.family in ("moe_grouped_masked", "moe_swiglu_quant"):
             m = workload.params["decode_m"]
-            assert m in decode_ms
-            assert workload.params["expected_m"] == m // 4
+            if workload.required_compute_capability == (10, 3):
+                assert m in {1, 2, 4, 8, 12, 16}
+                assert workload.params["expected_m"] == (m * 8 + 31) // 32
+            else:
+                assert m in decode_ms
+                assert workload.params["expected_m"] == m // 4
             assert workload.params["valid_assignments"] == m * 8
 
     sglang_root = Path(os.environ.get("SGLANG_ROOT", "/home/qinhaiyan/sglang"))

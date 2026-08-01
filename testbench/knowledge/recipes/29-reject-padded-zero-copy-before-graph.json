@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "29-reject-padded-zero-copy-before-graph",
+  "title": "Gate one padded-output zero-copy boundary under CUDA graph",
+  "objective": "Decide whether one producer can write directly into a communication buffer whose logical shape matches but physical stride is padded, without accepting eager correctness as graph safety.",
+  "preconditions": [
+    "The exact producer output ABI and the consumer's registered-buffer shape, stride, dtype and contiguity assertions are recorded",
+    "An unchanged reference graph replay is known to be stable"
+  ],
+  "steps": [
+    "Run the unmodified producer and consumer first and retain the exact ABI rejection or copy boundary",
+    "If the producer is extended to accept the padded leading dimension, check every group/base-stride relation and compare all consumer-visible rows on an unseen seed",
+    "Measure adjacent paired eager latency and reject the candidate if conservative speedup misses the gate",
+    "Capture and replay the complete producer-to-consumer graph on fresh inputs; compare against the stable reference graph",
+    "Revert the layout extension immediately on an illegal access, graph mismatch or eager regression"
+  ],
+  "acceptance": {
+    "pass": "Eager and graph correctness pass, conservative paired latency improves, and the downstream consumer accepts the buffer without an intermediate copy.",
+    "no_win": "The layout is correct but the containing boundary is neutral or slower; retain the copy.",
+    "invalid": "Only eager correctness is checked, a padded tensor is mislabeled contiguous, or the reference graph also fails."
+  },
+  "artifacts": [
+    "producer and registered-buffer shape/stride table",
+    "eager paired result",
+    "candidate and reference graph replay logs"
+  ],
+  "stop_rule": "Do not ship a relaxed output-layout check after eager success alone; graph replay is a separate mandatory safety gate.",
+  "origin_evidence": [
+    "On B300, direct W2 output into the DeepEP combine buffer required logical N=6144 with physical stride 6240. The patched eager path became correct but formal p10 was 0.9520, and the candidate graph path hit an illegal memory access while the stock graph remained stable; the layout patch was reverted."
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "40-reproduce-profiler-tail-without-profiler",
+  "title": "Reproduce a profiler tail with lightweight production timing",
+  "objective": "Distinguish a real CUDA-graph scheduling tail from profiler-induced graph-submission overhead before changing production scheduling.",
+  "preconditions": [
+    "A profiled trace shows a periodic or millisecond graph-entry tail",
+    "All workers run on one host with a shared monotonic clock"
+  ],
+  "steps": [
+    "Arm collection only after the exact KV-cache warmup and immediately before the measured request",
+    "Read the host monotonic clock immediately before and after asynchronous graph replay without synchronizing CUDA",
+    "Buffer samples in memory and write once after collection so per-sample logging cannot create the tail",
+    "Align ordinals and graph shape contracts across every rank, discarding a one-time first sample separately",
+    "Compare unprofiled call duration, cross-rank start skew and the suspected periodic residue with the profiler trace"
+  ],
+  "acceptance": {
+    "pass": "The tail and periodic class reproduce without the profiler and are large enough to justify a scheduling experiment.",
+    "no_win": "The unprofiled API is small and the periodic tail disappears; close the scheduling path as profiler perturbation.",
+    "invalid": "Rank ordinals or graph contracts differ, collection begins before KV warmup, or timing adds device synchronization/per-sample I/O."
+  },
+  "artifacts": [
+    "one buffered host replay trace per rank",
+    "cross-rank ordinal alignment",
+    "profiled versus unprofiled duration and periodicity comparison"
+  ],
+  "stop_rule": "Do not add barriers, affinity policy or rank remapping for a tail that exists only while the profiler inflates cudaGraphLaunch.",
+  "origin_evidence": [
+    "On 8xB300, nsys reported 4.43-4.55 ms median cudaGraphLaunch calls and an every-fourth replay with up to 4.6 ms dispatch-entry skew. The same 32K-KV/global-BS128 request without nsys measured 23.81 us replay calls, 64.25 us rank-start skew and no modulo-four tail; the profiled API was about 188x slower."
+  ]
+}

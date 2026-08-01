@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "39-separate-collective-wait-from-critical-tail",
+  "title": "Separate collective waiting from its post-arrival critical tail",
+  "objective": "Avoid treating the summed duration of a persistent or polling communication kernel as removable communication work.",
+  "preconditions": [
+    "The profiler has synchronized timestamps for every participating device",
+    "The same collective phases can be aligned by graph replay, layer and phase across ranks"
+  ],
+  "steps": [
+    "Partition events by complete CUDA-graph replay and reject partial boundary replays instead of shifting ordinals",
+    "For each aligned phase, measure cross-rank start skew and completion skew",
+    "Compute max(completion) minus max(start) as the tail remaining after the latest rank arrives",
+    "Compare first-layer phases with later layers to see whether the collective synchronizes subsequent work",
+    "Use the post-arrival tail, not summed resident duration, as the upper bound for a communication-kernel optimization"
+  ],
+  "acceptance": {
+    "pass": "A material post-arrival tail remains on the containing-region critical path and justifies communication-kernel work.",
+    "no_win": "Start skew dominates and the post-arrival tail is small; redirect the experiment to the producer or scheduling boundary.",
+    "invalid": "Cross-rank events are not phase-aligned, the window contains partial replays, or device clocks are not comparable."
+  },
+  "artifacts": [
+    "per-phase cross-rank start and completion skew",
+    "latest-arrival-to-completion tail distribution",
+    "complete-replay alignment guard"
+  ],
+  "stop_rule": "Do not claim that reducing a collective's summed CUDA duration will reduce serving latency when most of that duration is time spent waiting for a late rank.",
+  "origin_evidence": [
+    "Across three 8xB300 fixed-KV traces, first DeepEP dispatch start skew reached 2.5-4.6 ms, but its latest-arrival-to-completion p99 stayed at 15.4-16.7 us and the following phase completion-skew p99 stayed below 8.5 us."
+  ]
+}

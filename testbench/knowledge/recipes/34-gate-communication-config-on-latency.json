@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "34-gate-communication-config-on-latency",
+  "title": "Gate one communication config on absolute critical-path latency",
+  "objective": "Evaluate one DeepEP QP/SMS configuration using dispatch, combine and their weighted containing boundary rather than a raw wait-counter decrease.",
+  "preconditions": [
+    "Reference and candidate use the same world size, payload, route seed and buffer capacity",
+    "Dispatch and combine can be timed independently by rank maximum"
+  ],
+  "steps": [
+    "Record reference dispatch and combine rank-max medians and tails",
+    "Change one QP/SMS configuration and repeat the same timing protocol",
+    "Compare the dominant stage and the sum or measured containing boundary in absolute milliseconds",
+    "Use wait counters only as a diagnostic explanation after the latency verdict",
+    "Stop the wider sweep when the first larger setting regresses the dominant boundary without a compensating total win"
+  ],
+  "acceptance": {
+    "pass": "The candidate lowers conservative rank-max latency for the measured containing boundary with correctness preserved.",
+    "no_win": "A substage or wait counter improves but dispatch plus combine is neutral or slower; keep the reference config.",
+    "invalid": "The candidate is promoted solely because cumulative waits, QP occupancy or one non-dominant substage decreases."
+  },
+  "artifacts": [
+    "reference and candidate rank-max latency tables",
+    "weighted or directly measured boundary comparison",
+    "diagnostic wait counters"
+  ],
+  "stop_rule": "Do not continue a monotonic QP sweep after the first larger setting worsens the dominant stage and total boundary.",
+  "origin_evidence": [
+    "On B300, increasing effective QPs/rank from 32 to 40 reduced dispatch wait/call and improved combine by 4.65%, but dispatch regressed 0.284096 to 0.294624 ms; dispatch+combine worsened 2.58%, so QP48/QP64 were stopped."
+  ]
+}

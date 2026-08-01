@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "37-consensus-distributed-verdict",
+  "title": "Require one fail-closed verdict across every rank",
+  "objective": "Prevent rank zero from reporting success when correctness, graph capture, timing stability, or diagnostics fail on another participating rank.",
+  "preconditions": [
+    "Every rank reaches explicit control-plane checkpoints outside timed regions",
+    "Logical rank identity is recorded"
+  ],
+  "steps": [
+    "Convert each local validation exception into a bounded diagnostic string instead of exiting immediately",
+    "All-gather the checkpoint outcome before any rank enters the next collective or timed stage",
+    "If any rank failed, make every rank take the same failure path and include rank-qualified errors in rank-zero JSON",
+    "Gather final lane errors, instability flags and correctness status before resolving the terminal state",
+    "Make a failed reference-only lane nonzero just like a failed candidate lane"
+  ],
+  "acceptance": {
+    "pass": "All ranks return the same terminal state, rank zero preserves per-rank outcomes, and one-rank fault injection fails the whole run.",
+    "no_win": "The distributed task cannot reach a safe consensus checkpoint; mark the run invalid rather than trusting rank zero.",
+    "invalid": "Rank zero emits success while torchrun later fails another rank, or ranks diverge into mismatched collectives."
+  },
+  "artifacts": [
+    "per-rank outcome list",
+    "rank-qualified lane errors",
+    "process-group exit status"
+  ],
+  "stop_rule": "Never promote a multi-rank result from rank-zero JSON alone unless every participating rank contributed to the same fail-closed verdict.",
+  "origin_evidence": [
+    "A B300 DeepEP graph probe printed a successful rank-zero result while torchrun failed rank 2 afterward. Stage consensus plus final all-rank aggregation removed that ambiguity and the subsequent 8-rank dispatch/combine graph references passed coherently."
+  ]
+}

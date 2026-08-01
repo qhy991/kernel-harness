@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "27-audit-all-cuda-graph-buckets",
+  "title": "Audit every production CUDA-graph bucket and tail",
+  "objective": "Prevent a kernel win at the steady decode batch from silently falling back or regressing when the scheduler replays a smaller CUDA-graph bucket for a partial or tail batch.",
+  "preconditions": [
+    "A production trace or server log that identifies the captured CUDA-graph bucket set",
+    "A candidate whose launch bound depends on the host-known local token count"
+  ],
+  "steps": [
+    "Extract candidate selection records and kernel grid dimensions per rank and decode iteration",
+    "Separate steady-state iterations from final or partial batches and map every observed launch to its local-M bucket",
+    "Add each captured bucket to the candidate allowlist without broadening any other hardware, shape, stride or semantic guard",
+    "Run the full physical-ABI Harness sweep with correctness, poisoned outputs, a different post-timing seed and paired timing for every bucket",
+    "Repeat the production trace and require every candidate launch grid to equal local_M times topk, including tail iterations"
+  ],
+  "acceptance": {
+    "pass": "Every captured bucket selects the candidate on every applicable rank, passes the full Harness gate, and the repeated trace contains no physical-slab-sized fallback grid.",
+    "no_win": "All buckets remain correct but at least one bucket is neutral; keep that bucket on the stock path.",
+    "invalid": "The bucket set is inferred without runtime evidence, a tail iteration is omitted, or the repeated trace cannot map grid dimensions back to local M."
+  },
+  "artifacts": [
+    "per-rank selection log grouped by local-M bucket",
+    "full multi-bucket Harness result",
+    "before/after trace grid histogram with tail-iteration attribution"
+  ],
+  "stop_rule": "Do not promote a steady-bucket-only result as a CUDA-graph decode win when partial or tail buckets can take a different dispatch path.",
+  "origin_evidence": [
+    "In a fixed-KV B300 global-BS128 trace, 28,125 activation launches used the M16 candidate grid while 75 DP0 launches in the final iteration fell back to the 65,536-CTA stock grid; this was consistent with an unaudited small/tail batch, and the server's captured bucket set included M1."
+  ]
+}

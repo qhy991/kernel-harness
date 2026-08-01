@@ -27,7 +27,8 @@
     "decode_output_tokens_in_trace": 48,
     "deepep_mode": "auto (decode resolves to low latency)",
     "max_dispatch_tokens_per_rank": 1024,
-    "cuda_graph_bucket": 16,
+    "steady_cuda_graph_bucket": 16,
+    "captured_cuda_graph_buckets": [1, 2, 4, 8, 12, 16, 32],
     "page_size": 64,
     "kv_cache_dtype": "fp8_e4m3"
   },
@@ -83,10 +84,11 @@
     "physical_rows_across_experts": 262144,
     "live_routed_assignments": 128,
     "stock_grid_x": 65536,
-    "candidate_grid_x": 128,
+    "candidate_grid_x_at_m16": 128,
     "block_x": 256,
     "stock_grid_rule": "physical_expert_slab * topk",
-    "candidate_grid_rule": "local_decode_m * topk"
+    "candidate_grid_rule": "audited local_decode_m * topk",
+    "audited_candidate_grids": [8, 16, 32, 64, 96, 128, 256]
   },
   "trace_evidence": {
     "directory": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_s32768_decode_winners_20260730T182858Z",
@@ -136,6 +138,20 @@
     "decode_iterations_per_trace": 47,
     "interpretation": "The activation is almost entirely on the W13-to-W2 critical path; PDL starts W2 only about 0.5 us before activation completion."
   },
+  "paired_candidate_validation": {
+    "stock_sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_moe_swiglu_stock_paired_20260802a/stock.sqlite",
+    "candidate_sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_moe_swiglu_graph_buckets_20260802d/candidate.sqlite",
+    "matched_triples": 28200,
+    "stock_activation_median_us": 42.304,
+    "candidate_activation_median_us": 3.008,
+    "stock_region_median_us": 194.849,
+    "candidate_region_median_us": 133.152,
+    "region_speedup": 1.4634,
+    "region_reduction_pct": 31.664,
+    "candidate_activation_grid_counts": {"128": 28200, "65536": 0},
+    "candidate_calls_per_rank": 3525,
+    "interpretation": "This replay exercised steady M16 only; smaller buckets are separately gated by startup selection, CUDA-graph capture and the full physical-ABI Harness sweep."
+  },
   "dispatch_and_fallback": {
     "production_default": "stock callable",
     "candidate_default": "disabled",
@@ -144,7 +160,7 @@
       "shape [32,8192,4096] and production stride",
       "BF16 contiguous input and int32[32] mask",
       "group_size=128 and topk=8",
-      "local decode bucket M=16",
+      "host-known local decode bucket in {1,2,4,8,12,16,32}",
       "explicit operation allowlist and explicit variant"
     ],
     "fallback": "Any mismatch executes the unchanged stock callable."
@@ -152,6 +168,21 @@
   "harness_mapping": {
     "generated_task": "testbench/tasks/glm52/moe_swiglu_quant_b300_decode",
     "serving_native_region": [
+      "b300_moe_w13_grouped_decode_m1",
+      "b300_moe_swiglu_quant_decode_m1",
+      "b300_moe_w2_grouped_decode_m1",
+      "b300_moe_w13_grouped_decode_m2",
+      "b300_moe_swiglu_quant_decode_m2",
+      "b300_moe_w2_grouped_decode_m2",
+      "b300_moe_w13_grouped_decode_m4",
+      "b300_moe_swiglu_quant_decode_m4",
+      "b300_moe_w2_grouped_decode_m4",
+      "b300_moe_w13_grouped_decode_m8",
+      "b300_moe_swiglu_quant_decode_m8",
+      "b300_moe_w2_grouped_decode_m8",
+      "b300_moe_w13_grouped_decode_m12",
+      "b300_moe_swiglu_quant_decode_m12",
+      "b300_moe_w2_grouped_decode_m12",
       "b300_moe_w13_grouped_decode_m16",
       "b300_moe_swiglu_quant_decode_m16",
       "b300_moe_w2_grouped_decode_m16"
