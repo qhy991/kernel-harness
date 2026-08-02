@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "date": "2026-08-02",
+  "host": "B300-M2",
+  "gpu": "NVIDIA B300 SXM6 AC",
+  "capability": "10.3",
+  "workload": {
+    "captured_m": 16,
+    "num_token_non_padded": 16,
+    "experts": 256,
+    "topk": 8
+  },
+  "trace": {
+    "directory": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_ids_nsys_micro_20260802ar",
+    "cuda_graph_trace": "node",
+    "stock_graph_id": 2,
+    "candidate_graph_id": 5,
+    "replays_per_graph": 18,
+    "interleaved_launch_order": "SFSFSFSFSFSFSFFSSFFSSFFSSFFSSFFSSFFS"
+  },
+  "stock": {
+    "nodes": [
+      {"name": "router_topk", "mean_us": 2.526, "min_us": 2.400, "max_us": 2.848},
+      {"name": "mask_topk_ids", "mean_us": 1.004, "min_us": 0.960, "max_us": 1.248},
+      {"name": "int32_to_int64_copy", "mean_us": 1.604, "min_us": 1.504, "max_us": 1.664}
+    ],
+    "boundary_span_us": {"min": 4.896, "p50": 5.152, "p90": 5.248, "max": 5.248}
+  },
+  "candidate": {
+    "nodes": [
+      {"name": "router_topk_masked_int64_store", "mean_us": 2.729, "min_us": 2.592, "max_us": 2.944}
+    ],
+    "boundary_span_us": {"min": 2.592, "p50": 2.752, "p90": 2.880, "max": 2.944}
+  },
+  "paired_speedup": {
+    "min": 1.700,
+    "p10": 1.8038164251,
+    "p50": 1.8953488372,
+    "p90": 1.9458145137,
+    "max": 2.000
+  },
+  "projection": {
+    "saved_us_per_sparse_layer_at_p50": 2.400,
+    "sparse_layers": 75,
+    "saved_us_per_token": 180.0,
+    "fraction_of_27_7ms_tpot_pct": 0.65
+  },
+  "correctness": {
+    "topk_weights_exact": true,
+    "masked_topk_ids_exact": true,
+    "candidate_ids_dtype": "torch.int64"
+  },
+  "decision": "DEVICE_BOUNDARY_WIN_E2E_PENDING",
+  "guard": "The 180 us value is a node-level projection, not an end-to-end claim. Promotion requires the unchanged 8-rank 32K-KV/global-BS-128 serving A/B."
+}

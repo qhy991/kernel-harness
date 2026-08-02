@@ -285,6 +285,26 @@ FUSION_OPS = {
         production_site="GLM MoE fused router -> CUDA-graph padded-row ID mask",
         backend="sglang.jit_kernel.moe_fused_gate -> sglang.jit_kernel.dsv4.mask_topk_ids",
     ),
+    # Exact producer-to-communication ABI: DeepEP LL immediately casts the
+    # masked int32 router IDs to int64 before dispatch. A candidate may write
+    # the final masked int64 tensor directly from the router store.
+    "router_topk_deepep_ids_b300": dict(
+        kind="router_topk_deepep_ids",
+        experts=ROUTER_EXPERTS,
+        topk=ROUTER_TOPK,
+        sweep=(1, 2, 4, 8, 12, 16),
+        S=32768,
+        deployment="B300 TP8/DP8/EP8, DeepEP fixed-KV decode CUDA graph",
+        required_compute_capability=(10, 3),
+        peaks=B300_PEAKS,
+        required_outputs=("topk_weights", "masked_topk_ids_int64"),
+        output_kind="fusion_tuple",
+        has_output_buffer=False,
+        production_site=("GLM MoE fused router -> padded-ID mask -> "
+                         "DeepEP int64-ID conversion"),
+        backend=("sglang.jit_kernel.moe_fused_gate -> mask_topk_ids -> "
+                 "Tensor.to(torch.int64)"),
+    ),
 }
 
 ALL_OPS = (list(GEMM_OPS) + list(BMM_OPS) + list(MOE_OPS) + list(MLA_OPS)
@@ -325,6 +345,7 @@ _LABEL = {
     "moe_swiglu_quant_b300": "B300 Masked MoE SwiGLU+Packed-UE8M0 Quant (T=8192)",
     "router_gemm_topk": "MoE Router GEMM+Sigmoid/Correction/Top-K (fusion region)",
     "router_topk_pad_mask_b300": "B300 MoE Router Top-K+Padded-ID Mask (fusion region)",
+    "router_topk_deepep_ids_b300": "B300 Router Top-K+Mask+DeepEP Int64 IDs (fusion region)",
 }
 
 
@@ -413,7 +434,8 @@ def spec(op: str, phase: str) -> dict:
                  output_arity=len(cfg["required_outputs"]),
                  peak_dtype="bf16" if cfg["kind"] in (
                      "indexer_k_norm_rope_store", "moe_swiglu_quant",
-                     "router_gemm_topk", "router_topk_pad_mask") else "fp8")
+                     "router_gemm_topk", "router_topk_pad_mask",
+                     "router_topk_deepep_ids") else "fp8")
         d.update(
             sweep=list(cfg.get("sweep", d["sweep"])),
             S=int(cfg.get("S", d["S"])),
@@ -472,7 +494,7 @@ def _build_fusion(op, phase, M, S, device):
         return _build_moe_swiglu_quant(cfg, M, device)
     if kind == "router_gemm_topk":
         return _build_router_gemm_topk(cfg, M, device)
-    if kind == "router_topk_pad_mask":
+    if kind in ("router_topk_pad_mask", "router_topk_deepep_ids"):
         return _build_router_topk_pad_mask(cfg, M, device)
     raise KeyError(f"unknown fusion kind {kind!r} for {op!r}")
 
@@ -871,6 +893,17 @@ def _reference_fusion(op: str, inputs: dict):
             apply_routed_scaling_factor_on_output=False)
         mask_topk_ids(topk_ids, inputs["num_token_non_padded"])
         return topk_weights, topk_ids
+    if kind == "router_topk_deepep_ids":
+        from sglang.jit_kernel.dsv4 import mask_topk_ids
+        from sglang.jit_kernel.moe_fused_gate import moe_fused_gate
+
+        topk_weights, topk_ids = moe_fused_gate(
+            inputs["router_logits"], inputs["correction_bias"], inputs["topk"],
+            scoring_func="sigmoid", renormalize=inputs["renormalize"],
+            routed_scaling_factor=inputs["routed_scaling_factor"],
+            apply_routed_scaling_factor_on_output=False)
+        mask_topk_ids(topk_ids, inputs["num_token_non_padded"])
+        return topk_weights, topk_ids.to(torch.int64)
     raise KeyError(f"unknown fusion kind {kind!r}")
 
 
@@ -1216,6 +1249,12 @@ def cost(op: str, phase: str, M: int, S: int = DEFAULT_S):
             # the second read/write of the M*topk ID tensor.
             byts = M * E * F32_B + E * F32_B + M * topk * (F32_B + F32_B)
             return float(M * E * 16), float(byts), "bf16"
+        if kind == "router_topk_deepep_ids":
+            E, topk = cfg["experts"], cfg["topk"]
+            # Reference additionally reads int32 IDs and writes int64 IDs.
+            byts = (M * E * F32_B + E * F32_B
+                    + M * topk * (F32_B + F32_B + 8))
+            return float(M * E * 16), float(byts), "bf16"
         raise KeyError(f"unknown fusion kind {kind!r}")
     if fam == "mla":
         tk = min(TOPK, S)
@@ -1432,6 +1471,18 @@ def problem(op: str, phase: str, device=None) -> dict:
                 "A candidate that changes padded weights is outside this contract.",
                 "The sweep is the real B300 decode CUDA-graph bucket set. M>1 uses "
                 "num_token_non_padded=M-1 to exercise the sentinel store.",
+            ]
+        elif fkind == "router_topk_deepep_ids":
+            expr = ("sigmoid + correction bias + normalized top-8 over logits[M,256] "
+                    "-> mask padded IDs -> convert IDs from int32 to DeepEP int64 ABI")
+            dims.update(experts=s["experts"], topk=s["topk"], context_len=s["S"])
+            math_notes += [
+                "The reference is the exact three-kernel production boundary: router, "
+                "mask_topk_ids, then topk_ids.to(torch.int64) in DeepEP dispatch_a.",
+                "Weights remain FP32 and byte-exact. IDs must be int64, preserve every "
+                "valid expert ID, and contain -1 in every padded row.",
+                "This task crosses a compute-to-communication ABI boundary; returning "
+                "int32 IDs is incorrect even when their values match.",
             ]
         else:
             raise KeyError(f"unknown fusion kind {fkind!r}")

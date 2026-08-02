@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "46-fuse-producer-to-communication-abi",
+  "title": "Make a producer emit the communication consumer ABI directly",
+  "objective": "Delete one serialized dtype or layout conversion immediately before a communication backend by making its upstream producer write the exact consumer ABI.",
+  "preconditions": [
+    "A complete steady CUDA Graph trace repeatedly places a small conversion directly before a communication launch",
+    "Source inspection proves that the communication backend consumes the converted tensor and fixes its dtype, layout, sentinel, and lifetime contract",
+    "The producer owns the converted tensor's allocation and final store"
+  ],
+  "steps": [
+    "Isolate complete steady graph replays and record the producer, conversion, and communication-node multiplicity",
+    "Trace the conversion to source and write down the exact communication ABI, including dtype, shape, layout, padding sentinel, aliasing, and all observers",
+    "Add a guarded producer variant that writes that ABI directly while leaving the stock path authoritative",
+    "Require byte-exact producer values and communication-ready metadata over every captured graph bucket, including padded rows",
+    "Use node-level nsys to prove that the conversion node disappears and that the surviving producer grows by less than the deleted conversion span",
+    "Run the unchanged downstream communication backend and the fixed-KV distributed serving gate before promotion"
+  ],
+  "acceptance": {
+    "pass": "The conversion disappears one-for-one, all ABI bytes and sentinels match, downstream communication remains unchanged, every graph bucket is non-regressing, and the containing serving lane passes.",
+    "no_win": "The producer grows by the deleted conversion cost or the fixed-KV serving result is neutral/regressed; retain the candidate as evidence but keep it default-off.",
+    "invalid": "Adjacency was treated as dependency without source proof, communication wait time was counted as removable conversion time, or any dtype/layout/padding observer was omitted."
+  },
+  "artifacts": [
+    "steady-graph producer/conversion/communication node counts",
+    "source anchors for producer store, conversion, and consumer ABI",
+    "all-bucket byte-exact Harness result",
+    "paired stock/candidate node-level nsys result",
+    "fixed-KV multi-rank serving A/B result"
+  ],
+  "stop_rule": "Stop at one producer-to-consumer ABI conversion; do not expand the experiment into communication-kernel tuning or an unrelated megakernel.",
+  "origin_evidence": [
+    "In the GLM-5.2 B300 decode graph, each of 75 sparse layers ran router top-k, padded-ID mask, an int32-to-int64 copy, then DeepEP dispatch. Source showed both DeepEP modes immediately call topk_ids.to(torch.int64) and consume long IDs. Direct masked int64 stores removed two nodes: the M16 nsys boundary fell from 5.152 us to 2.752 us p50, saving 2.400 us/layer; the formal S=32768 Harness sweep won 6/6 buckets with 1.2706x minimum conservative speedup."
+  ]
+}

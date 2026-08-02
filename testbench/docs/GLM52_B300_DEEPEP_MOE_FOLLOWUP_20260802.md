@@ -393,23 +393,117 @@ a clean production containing trace and the identical 32K-KV/global-BS-128
 unprofiled A/B resolve it. Evidence is under
 `serving_native/evidence/router_pad_mask_b300/`.
 
+## Follow dependencies upward from communication
+
+The graph audit now reconstructs repeated reported-stream neighborhoods around
+communication and ranks their producer/consumer boundaries. It deliberately does
+not call these CUDA Graph dependency edges: the nsys SQLite export has no edge
+table, and several neighbor gaps are negative because persistent kernels,
+programmatic-dependent launch, or profiler timestamp semantics allow overlap.
+The analyzer therefore supplies candidates; source inspection supplies the tensor
+dependency and ABI proof.
+
+The representative stock replay is graphId 2 with 3,041 nodes, three reported
+streams and 47 complete replays. Source and the 75-layer multiplicity agree on the
+MoE path:
+
+`router projection -> split-K reduce -> router top-k -> padded-ID mask -> int64 copy -> DeepEP dispatch -> W13 -> SwiGLU+quant -> W2 -> DeepEP combine -> shared/routed BF16 add -> next-layer add+RMSNorm -> group quant -> DeepGEMM`
+
+This separates three different optimization classes:
+
+1. A small serialized ABI adapter immediately before communication can be folded
+   into its producer. This is a normal guarded kernel fusion.
+2. Work after a communication output can be fused with the first source-proven
+   compute consumer, but not with raw resident-wait duration.
+3. A reduction feeding or following GEMM needs a GEMM-prologue, cooperative or
+   persistent megakernel design; ordinary pointwise epilogues cannot preserve its
+   semantics.
+
+`testbench/bin/analyze_cuda_graph_fusion_boundaries.py` persists these distinctions,
+including negative gaps and explicit `dependency_proven_by_trace=false`. The raw
+report and guards are under
+`serving_native/evidence/graph_fusion_boundaries_b300/`.
+
+## Router, mask and DeepEP int64-ID fusion
+
+The first source-proven communication-adjacent candidate follows the chain upward
+from DeepEP dispatch. Both DeepEP normal and low-latency `dispatch_a` execute
+`topk_ids.to(torch.int64)`, and the backend consumes `const long *`. At local M=16
+that conversion is a one-block copy of 128 IDs. The new guarded router mode writes
+the final masked int64 ABI directly, deleting both the mask and conversion nodes.
+It only selects for the same strict router-mask domain plus an actual DeepEP A2A
+backend; stock int32 behavior remains the default everywhere else.
+
+The complete B300 Harness task uses S=32768 and all captured M buckets:
+
+| M | median paired speedup | conservative p10 | result |
+|---:|---:|---:|---|
+| 1 | 1.2987x | 1.2706x | win |
+| 2 | 1.2948x | 1.2828x | win |
+| 4 | 1.3210x | 1.3001x | win |
+| 8 | 1.3078x | 1.2953x | win |
+| 12 | 1.3058x | 1.2946x | win |
+| 16 | 1.3129x | 1.2844x | win |
+
+All six buckets have byte-exact weights and masked int64 IDs, unseen-seed
+post-timing correctness, zero regressions, 1.3068x geomean and 1.2706x minimum
+conservative speedup.
+
+The stronger mechanism result comes from a node-traced M16 micrograph with 18
+interleaved replays per arm:
+
+| graph-only metric | stock | fused | change |
+|---|---:|---:|---:|
+| nodes | router + mask + int64 copy | router int64 store | -2 nodes |
+| router mean | 2.526 us | 2.729 us | +0.203 us |
+| exact boundary p50 | 5.152 us | 2.752 us | 1.895x |
+| exact boundary p90 | 5.248 us | 2.880 us | lower |
+| 75-layer projection | 386.4 us | 206.4 us | -180.0 us/token |
+
+Paired speedup is 1.700x at minimum, 1.804x at p10 and 1.895x at p50. The
+surviving producer does grow, so the saving is calculated from the complete
+boundary rather than deleted kernel time alone. This is about 0.65% of a 27.7 ms
+TPOT, but remains a device-boundary projection rather than a serving claim. The
+real eight-rank A/B is pending because the B300s are occupied by an existing
+service; the opt-in remains default-off. Evidence is under
+`serving_native/evidence/router_deepep_ids_b300/`, and atomic recipe 46 preserves
+this producer-to-communication-ABI technique separately.
+
+## Next megakernel surfaces
+
+The dependency audit changes the next-task ranking:
+
+| boundary | observed multiplicity/share | required design | decision |
+|---|---|---|---|
+| shared/routed BF16 add -> next add+RMSNorm -> quant | 74 complete inter-layer contexts; add about 156.0 us/replay and following fused norm about 313.0 us/replay | three-input add+RMSNorm(+quant), preserving the stored BF16 `shared+routed` round | highest next source task |
+| per-token group quant -> dynamic DeepGEMM | 231 contexts; quant producer about 396.9 us/replay | DeepGEMM prologue or persistent producer/consumer with exact packed UE8M0 scale ABI | high ceiling, backend work |
+| DeepGEMM -> fused add+RMSNorm | 78 contexts; normalization consumer about 352.1 us/replay | cooperative/two-phase megakernel because RMSNorm reduces a complete row and writes residual | investigate after three-input seam |
+| dispatch -> W13 and W2 -> combine | 75 contexts; dominant region time | overlap/backend scheduling, not a monolithic kernel across distributed synchronization | do not count resident wait as fusion headroom |
+
+For the highest next source task, algebraic reassociation is not bit-exact. Current
+production first stores `bf16(shared + routed)`, then adds residual and normalizes.
+A candidate must explicitly reproduce that intermediate round inside the fused
+kernel. Existing recipe 43 already supplies this correctness guard; it should be
+run independently from recipe 46.
+
 ## Next execution order
 
-1. Finish the queued router padded-ID mask production nsys and five-run unprofiled
-   A/B only after all eight B300s are exclusively available. Require 75 mask nodes
-   per replay to disappear and exactly eight selection logs before timing.
-2. Treat both shared-expert and router-mask fusions as experimental device winners;
-   do not add either to the default winner stack until its own unprofiled serving
-   lane resolves a gain.
-3. Mine the remaining `quant -> dynamic DeepGEMM` families by exact K/N/M and
-   consumer role. Prefer a boundary repeated more than once per sparse layer whose
-   deletion ceiling exceeds 0.5% TPOT after overlap.
-4. Evaluate `o_proj -> fused_add_rmsnorm` only through a containing-region design;
-   its 3,662 occurrences/rank are high-value, but a GEMM epilogue must preserve the
-   residual tensor and normalization semantics.
-5. Gate every new candidate on exact production fallback, proven 8-rank selection,
+1. Run the router-to-DeepEP int64-ID production nsys and five-run unprofiled A/B
+   only after all eight B300s are exclusively available. Require 75 mask nodes and
+   75 int64-copy nodes per replay to disappear, with exactly eight selection logs.
+2. Add and prototype the three-input `shared+routed+residual -> RMSNorm(+quant)`
+   region, preserving the intermediate BF16 round and all next-layer side outputs.
+3. Split the 231 `quant -> dynamic DeepGEMM` pairs by exact K/N/M and consumer role;
+   prototype only the family whose source-proven deletion ceiling remains largest.
+4. Treat shared-expert, router-mask and router-DeepEP-ID fusions as experimental
+   device winners; do not add them to the default stack without their own serving
+   result.
+5. Evaluate `GEMM -> fused_add_rmsnorm` only through a containing cooperative or
+   two-phase region; a conventional epilogue cannot preserve residual and reduction
+   semantics.
+6. Gate every new candidate on exact production fallback, proven 8-rank selection,
    byte/semantic correctness, all graph buckets, paired post-KV nsys, and the same
    32K-KV/global-BS-128 unprofiled lane.
-6. Do not resume router M>4, eager QP, route remap, padded zero-copy, rank pinning,
+7. Do not resume router M>4, eager QP, route remap, padded zero-copy, rank pinning,
    per-token barrier or graph-entry scheduling sweeps without a new production
    mechanism.

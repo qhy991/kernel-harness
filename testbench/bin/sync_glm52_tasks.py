@@ -86,6 +86,7 @@ TASKS: list[tuple[str, str, str]] = [
     ("router_gemm_topk_decode",        "router_gemm_topk",        "decode"),
     ("router_gemm_topk_prefill",       "router_gemm_topk",        "prefill"),
     ("router_topk_pad_mask_b300_decode", "router_topk_pad_mask_b300", "decode"),
+    ("router_topk_deepep_ids_b300_decode", "router_topk_deepep_ids_b300", "decode"),
 ]
 
 # Files from the superseded stacks. Each was a second definition of the same
@@ -246,6 +247,26 @@ def run(inputs: dict):
     )
     mask_topk_ids(topk_ids, inputs["num_token_non_padded"])
     return topk_weights, topk_ids
+''',
+    "fusion_router_topk_deepep_ids": '''import torch
+
+from sglang.jit_kernel.dsv4 import mask_topk_ids
+from sglang.jit_kernel.moe_fused_gate import moe_fused_gate
+
+
+def run(inputs: dict):
+    # Exact producer-to-DeepEP ABI: int32 router -> mask -> int64 copy.
+    topk_weights, topk_ids = moe_fused_gate(
+        inputs["router_logits"],
+        inputs["correction_bias"],
+        inputs["topk"],
+        scoring_func="sigmoid",
+        renormalize=inputs["renormalize"],
+        routed_scaling_factor=inputs["routed_scaling_factor"],
+        apply_routed_scaling_factor_on_output=False,
+    )
+    mask_topk_ids(topk_ids, inputs["num_token_non_padded"])
+    return topk_weights, topk_ids.to(torch.int64)
 ''',
     "gemm": '''import deep_gemm
 
