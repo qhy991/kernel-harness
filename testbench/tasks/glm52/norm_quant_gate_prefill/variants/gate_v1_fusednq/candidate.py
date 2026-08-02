@@ -63,7 +63,7 @@ def _ceil_align(x: int, a: int) -> int:
 def _alloc_quant_outputs(M: int, K: int, device):
     """Byte-for-byte the buffers sglang's own wrapper allocates.
 
-    Mirrors sglang.srt.layers.quantization.fp8_kernel.
+    Mirrors sglang.kernels.ops.quantization.fp8_kernel.
     create_per_token_group_quant_fp8_output_scale(column_major_scales=True,
     scale_tma_aligned=True, scale_ue8m0=True): an int32 (aligned_k//4, aligned_mn)
     buffer viewed transposed, i.e. logical (M, K//512) with stride (1, aligned_mn).

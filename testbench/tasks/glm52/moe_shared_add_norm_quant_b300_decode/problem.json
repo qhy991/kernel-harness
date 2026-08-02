@@ -16,7 +16,7 @@
   "S": 32768,
   "seed": 0,
   "math": {
-    "expression": "combined_bf16 = bf16(shared + routed) ; residual = combined_bf16 + residual ; normed_bf16 = RMSNorm(residual)*weight ; (x_fp8,scale) = packed-UE8M0 group quant(normed_bf16)",
+    "expression": "combined_bf16 = bf16(shared + routed_scale*routed) ; residual = combined_bf16 + residual ; normed_bf16 = RMSNorm(residual)*weight ; (x_fp8,scale) = packed-UE8M0 group quant(normed_bf16)",
     "dims": {
       "production_site": "DeepEP combine/shared expert join -> next-layer input RMSNorm -> FP8 projection ABI",
       "hidden": 6144,
@@ -26,8 +26,8 @@
     "notes": [
       "THIS TASK IS A PRODUCTION REGION, NOT AN ISOLATED LEAF. Its reference is the exact SGLang call sequence/ABI at the named site.",
       "run(inputs) MUST return exactly (normed_bf16, residual, x_fp8, packed_ue8m0_scale); every logical output is gated.",
-      "The reference is the exact three-kernel inter-layer boundary seen 74 times per steady graph replay: shared/routed BF16 add, next-layer fused add+RMSNorm, then group quant.",
-      "The BF16 result of shared+routed is an observable intermediate round. Computing shared+(routed+residual) or carrying the first sum in FP32 is incorrect even when real-number algebra is equivalent.",
+      "The reference is the exact three-kernel inter-layer boundary seen 74 times per steady graph replay: scaled shared/routed BF16 add, next-layer fused add+RMSNorm, then group quant.",
+      "The BF16 result of shared+routed_scale*routed is an observable intermediate round. Computing shared+(routed+residual) or carrying the first sum in FP32 is incorrect even when real-number algebra is equivalent.",
       "Normalized BF16 is mandatory because the GLM-5.2 DSA indexer consumes it; FP8 codes and packed UE8M0 scale bytes are separately gated.",
       "This task models the compute seam after communication, not DeepEP resident wait or the communication kernel itself."
     ]
@@ -87,6 +87,10 @@
             6144
           ],
           "dtype": "bfloat16"
+        },
+        {
+          "name": "routed_scale",
+          "value": 2.5
         },
         {
           "name": "residual",

@@ -475,13 +475,13 @@ The dependency audit changes the next-task ranking:
 
 | boundary | observed multiplicity/share | required design | decision |
 |---|---|---|---|
-| shared/routed BF16 add -> next add+RMSNorm -> quant | 74 complete inter-layer contexts; add about 156.0 us/replay and following fused norm about 313.0 us/replay | three-input add+RMSNorm(+quant), preserving the stored BF16 `shared+routed` round | device-region win; production wiring/E2E pending |
+| scaled shared/routed BF16 add -> next add+RMSNorm -> quant | 74 complete inter-layer contexts | three-input add+RMSNorm(+quant), preserving routed scale 2.5 and the stored BF16 round | device-region win; fixed-KV E2E neutral; keep default-off |
 | per-token group quant -> dynamic DeepGEMM | 231 contexts; quant producer about 396.9 us/replay | DeepGEMM prologue or persistent producer/consumer with exact packed UE8M0 scale ABI | high ceiling, backend work |
 | DeepGEMM -> fused add+RMSNorm | 78 contexts; normalization consumer about 352.1 us/replay | cooperative/two-phase megakernel because RMSNorm reduces a complete row and writes residual | investigate after three-input seam |
 | dispatch -> W13 and W2 -> combine | 75 contexts; dominant region time | overlap/backend scheduling, not a monolithic kernel across distributed synchronization | do not count resident wait as fusion headroom |
 
 For the highest next source task, algebraic reassociation is not bit-exact. Current
-production first stores `bf16(shared + routed)`, then adds residual and normalizes.
+production first stores `bf16(shared + 2.5*routed)`, then adds residual and normalizes.
 A candidate must explicitly reproduce that intermediate round inside the fused
 kernel. Existing recipe 43 already supplies this correctness guard; it should be
 run independently from recipe 46.
@@ -492,7 +492,7 @@ The highest-ranked source task is now implemented as the additive Harness task
 `moe_shared_add_norm_quant_b300_decode` and an exact sm100 CUDA candidate. Its
 contract is deliberately wider than a normal RMSNorm benchmark:
 
-`combined = bf16(shared + routed) -> residual += combined -> normed_bf16 -> FP8 + packed UE8M0 scale`
+`combined = bf16(shared + 2.5*routed) -> residual += combined -> normed_bf16 -> FP8 + packed UE8M0 scale`
 
 All four outputs are observable. The normalized BF16 feeds the GLM-5.2 DSA
 indexer, and the scale is a byte-packed downstream ABI; neither may be dropped or
@@ -500,25 +500,26 @@ validated through a lossy float conversion. The formal S=32768 B300 gate reports
 
 | M | candidate | stock | paired speedup | conservative p10 | result |
 |---:|---:|---:|---:|---:|---|
-| 1 | 11.072 us | 11.056 us | 0.9986x | 0.9790x | neutral |
-| 2 | 11.136 us | 11.408 us | 1.0301x | 1.0192x | win |
-| 4 | 11.184 us | 11.488 us | 1.0256x | 1.0137x | win |
-| 8 | 11.040 us | 11.488 us | 1.0420x | 1.0198x | win |
-| 12 | 10.960 us | 11.520 us | 1.0479x | 1.0346x | win |
-| 16 | 10.976 us | 11.552 us | 1.0525x | 1.0448x | win |
+| 1 | 26.752 us | 64.832 us | 2.4244x | 2.4045x | win |
+| 2 | 26.832 us | 65.248 us | 2.4333x | 2.4202x | win |
+| 4 | 26.224 us | 63.664 us | 2.4268x | 2.4071x | win |
+| 8 | 26.368 us | 64.176 us | 2.4378x | 2.4187x | win |
+| 12 | 26.384 us | 64.416 us | 2.4446x | 2.4198x | win |
+| 16 | 26.512 us | 64.608 us | 2.4371x | 2.4072x | win |
 
-The run is `OFFICIAL`, exact on the timed and unseen seeds, 5 wins / 1 neutral /
-0 regressions, with 1.0326x geomean. Rows-per-block 1 is the measured B300
-choice; rows 2 regressed at M=16 and rows 4 were unstable under the concurrently
-running service.
+The corrected run `20260802T085016Z-8f09be` is `OFFICIAL`, exact on timed and
+unseen seeds, and wins all six buckets with 2.4340x geomean. It supersedes
+`20260802T062316Z-f3dfe8`: that earlier experiment omitted the production routed
+coefficient 2.5 from both candidate and reference, so its 1.0326x result is invalid.
 
-The matching node-level nsys trace contains 200 steady replays per graph. Stock
-has three nodes (`add_`, fused add+RMSNorm, quant) with a 5.120 us p50 graph span;
-the candidate has one node with a 4.480 us p50 span. This removes two launches and
-0.640 us/layer. The stock node durations overlap, so the graph span—not their
-sum—is the valid deletion ceiling. Over 75 sparse layers the device projection is
-48 us/token, about 0.17% of 27.7 ms TPOT; production significance therefore still
-requires the fixed 32K-KV/global-BS-128 eight-rank A/B.
+The paired production nsys traces contain 47 steady replays on all eight ranks.
+Exactly 74 three-node contexts become 74 one-node contexts, reducing graph nodes
+from 3,041 to 2,893 (`-148 = 74x2`). The source-proven boundary falls from 7.008 us
+to 6.656 us p50, saving 0.352 us/layer; rank-median full-graph p50 falls by
+49.155 us. Stock kernel durations overlap, so the boundary span—not their sum—is
+the valid deletion ceiling. The candidate nsys long tail is isolated to
+`replay_index % 4 == 1`; a 40-sample unprofiled host-launch trace has no periodic
+millisecond tail (22.602 us p50, 24.565 us p90).
 
 Source inspection also fixes the integration constraint. With DeepEP enabled,
 sparse-layer inputs and outputs use `SCATTERED` mode and the target decoder's
@@ -526,32 +527,41 @@ postprocess is trivial, so shared/routed may be carried separately to the next
 layer. Generic `post_residual_addition` cannot be reused unchanged: it computes
 `hidden + (residual + extra)` and changes BF16 rounding. The production path must
 select only for that exact trivial boundary, fall back by first materializing
-`bf16(shared+routed)`, and pass normalized BF16 as the third prequantized tuple
-element to both the FP8 projection and NVIDIA DSA indexer.
+`bf16(shared+2.5*routed)`, and pass normalized BF16 as the third prequantized tuple
+element to the FP8 projection while explicitly selecting that BF16 element for
+the parallel NVIDIA DSA indexer. Launch-only preflight proves selection on 8/8
+ranks before timing.
+
+The final unprofiled fixed-KV serving A/B is neutral. Stock mean/median ITL is
+27.706/27.694 ms; fused is 27.754/27.667 ms. The +0.027 ms median delta matches
+the nsys projection `74x0.352 us = 26.048 us`, but one 28.142 ms fused sample
+raises its mean and stdev. The candidate therefore stays opt-in/default-off.
 
 Evidence is under
-`serving_native/evidence/moe_shared_add_norm_quant_b300/`. Atomic recipe 47 stores
-the packed-metadata comparator lesson separately from the fusion technique.
+`serving_native/evidence/moe_shared_add_norm_quant_b300/`. Recipes 47, 49 and 50
+store packed-metadata comparison, scalar dependency tracing and multi-consumer
+ABI splitting as separate atomic experiments.
 
 ## Next execution order
 
 1. Run the router-to-DeepEP int64-ID production nsys and five-run unprofiled A/B
    only after all eight B300s are exclusively available. Require 75 mask nodes and
    75 int64-copy nodes per replay to disappear, with exactly eight selection logs.
-2. Wire the proven three-input `shared+routed+residual -> RMSNorm(+quant)` region
-   behind a fail-closed, default-off SCATTERED/DeepEP/DSA guard; prove selection and
-   exact fallback before the eight-rank serving gate.
-3. Split the 231 `quant -> dynamic DeepGEMM` pairs by exact K/N/M and consumer role;
+2. Keep the completed post-MoE megakernel default-off: it is a 1.0529x production
+   graph-boundary win but only a neutral +0.10% median fixed-KV serving result.
+3. Start the source-proven `q_a RMSNorm -> group quant -> q_b projection` boundary,
+   preserving its BF16 DSA side consumer and strided H=1536 input contract.
+4. Split the 231 `quant -> dynamic DeepGEMM` pairs by exact K/N/M and consumer role;
    prototype only the family whose source-proven deletion ceiling remains largest.
-4. Treat shared-expert, router-mask and router-DeepEP-ID fusions as experimental
+5. Treat shared-expert, router-mask and router-DeepEP-ID fusions as experimental
    device winners; do not add them to the default stack without their own serving
    result.
-5. Evaluate `GEMM -> fused_add_rmsnorm` only through a containing cooperative or
+6. Evaluate `GEMM -> fused_add_rmsnorm` only through a containing cooperative or
    two-phase region; a conventional epilogue cannot preserve residual and reduction
    semantics.
-6. Gate every new candidate on exact production fallback, proven 8-rank selection,
+7. Gate every new candidate on exact production fallback, proven 8-rank selection,
    byte/semantic correctness, all graph buckets, paired post-KV nsys, and the same
    32K-KV/global-BS-128 unprofiled lane.
-7. Do not resume router M>4, eager QP, route remap, padded zero-copy, rank pinning,
+8. Do not resume router M>4, eager QP, route remap, padded zero-copy, rank pinning,
    per-token barrier or graph-entry scheduling sweeps without a new production
    mechanism.

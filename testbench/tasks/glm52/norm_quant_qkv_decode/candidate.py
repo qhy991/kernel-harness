@@ -37,7 +37,7 @@ from __future__ import annotations
 
 import deep_gemm
 from sgl_kernel import fused_add_rmsnorm
-from sglang.srt.layers.quantization.fp8_kernel import sglang_per_token_group_quant_fp8
+from sglang.kernels.ops.quantization.fp8_kernel import sglang_per_token_group_quant_fp8
 
 
 def run(inputs: dict):

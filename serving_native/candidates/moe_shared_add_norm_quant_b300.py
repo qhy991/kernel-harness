@@ -15,7 +15,7 @@ import torch
 from torch.utils.cpp_extension import load
 
 
-_SOURCE_SHA256 = "a26c74601eff7759aed113e27f2d7911c2cbf5522a551995597ff12cd01d9da0"
+_SOURCE_SHA256 = "a52981e5e7d8fae97111f4fffb7630f994dcbcaf626bc43919dfccb71165b367"
 _root = os.environ.get("SGLANG_ROOT")
 if not _root:
     raise RuntimeError("SGLANG_ROOT must name the source checkout for this candidate")
@@ -36,7 +36,7 @@ _build_root = Path(
 ) / "moe_shared_add_norm_quant_b300"
 _build_root.mkdir(parents=True, exist_ok=True)
 _ext = load(
-    name="kh_moe_shared_add_norm_quant_b300_a26c7460",
+    name="kh_moe_shared_add_norm_quant_b300_a52981e5",
     sources=[str(_source)],
     extra_cuda_cflags=[
         "-O3",
@@ -73,6 +73,7 @@ def run(inputs: dict):
     _ext.infini_fused_shared_add_rmsnorm_quant_ue8m0(
         inputs["shared"],
         inputs["routed"],
+        inputs["routed_scale"],
         inputs["residual"],
         inputs["norm_weight"],
         normed,

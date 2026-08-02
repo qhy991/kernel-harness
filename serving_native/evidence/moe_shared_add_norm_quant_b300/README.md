@@ -1,48 +1,75 @@
-# Post-MoE three-input add + next RMSNorm + quant megakernel
+# Post-MoE scaled add + next RMSNorm + quant megakernel
 
 This evidence follows the source-proven GLM-5.2 decode dependency upward from
 the DeepEP combine output:
 
-`shared expert + routed expert -> residual add -> RMSNorm -> FP8 group quant`
+`shared expert + 2.5*routed expert -> residual add -> RMSNorm -> FP8 group quant`
 
-The stock path first materializes `bf16(shared + routed)`.  The candidate keeps
-that intermediate BF16 rounding inside one CUDA kernel before adding the residual;
-reassociating the three values in FP32 is not equivalent.  It returns every
-observable downstream value: normalized BF16 for the DSA indexer, updated BF16
-residual, FP8 activation, and the packed column-major UE8M0 scale.
+The selected DeepGEMM MoE backend does not fold `routed_scaling_factor=2.5` into
+top-k weights. Production therefore first materializes
+`bf16(shared + 2.5*routed)`. The candidate reproduces that FMA and observable
+BF16 round before adding the residual, and returns normalized BF16, updated BF16
+residual, FP8 activation and packed column-major UE8M0 scale.
 
-The formal B300 Harness gate used the production decode context marker `S=32768`
-and all local CUDA Graph buckets `M=1/2/4/8/12/16`.  Every output is exact,
-including packed metadata bytes and a different post-timing seed.  Five shapes
-win, none regress, one is neutral, and the geomean speedup is 1.0326x.  The
-complete result is `OFFICIAL` under `audit_result.py`.
+The first Harness result (`20260802T062316Z-f3dfe8`) omitted the routed coefficient
+from both candidate and reference. Its reported 1.0326x result is semantically
+invalid and superseded. The corrected `S=32768`, `M=1/2/4/8/12/16` run is
+`20260802T085016Z-8f09be`; `audit_result.py` reports `OFFICIAL`. All four outputs
+are exact on timed and unseen seeds, all six buckets win, geomean speedup is
+2.4340x and minimum conservative speedup is 2.4045x.
 
-An adversarial review changed one low packed byte and separately compacted the
-M=1 column-major scale view. The byte mutation and wrong stride were both
-rejected. This also exposed why layout validation must run on the live candidate:
-cloning a degenerate transposed reference tensor may compact its stride.
+Production integration exposed a second dependency branch. The FP8 projection
+consumes `(fp8, packed_scale)`, while the parallel DSA indexer consumes exact
+normalized BF16. The marked aggregate is now split at that branch instead of
+being forwarded to both consumers. A launch-only 8xB300 preflight captured all
+graph buckets and recorded exactly eight post-MoE selection logs.
 
-The process-local node trace removes host-dispatch ambiguity.  At M=16 the stock
-CUDA Graph has three nodes and a 5.120 us p50 device span; the candidate has one
-node and a 4.480 us p50 span.  The 0.640 us/layer saving agrees in direction and
-scale with the Harness's 0.544 us median function saving.  Kernel durations in
-the stock graph overlap in the trace, so their sum is diagnostic only and is not
-used as the removable-time claim.
+The paired production nsys traces use real weights, TP8/DP8/EP8, DeepEP
+low-latency, KV=32768, global BS=128/local M=16 and cache hit 0.998. There are 74
+complete inter-layer contexts per replay:
 
-This is a region/device win, not an end-to-end result.  A 75-layer projection is
-48 us/token (about 0.17% of a 27.7 ms TPOT). Production wiring now preserves the
-split shared/routed values across the trivial SCATTERED layer boundary and
-landed default-off in SGLang commit `f81935b09`. Unsupported topology, dtype,
-phase, graph mode, consumer ABI, or build state materializes the exact stock
-BF16 add before continuing. The candidate remains default-off until the
-unchanged 8-rank, 32K-KV, global-BS-128/output-240 serving A/B passes.
+| steady graph metric | stock | fused | change |
+|---|---:|---:|---:|
+| nodes/replay | 3,041 | 2,893 | -148 = 74x2 |
+| boundary p50 | 7.008 us | 6.656 us | -0.352 us/layer, 1.0529x |
+| boundary p90 | 7.328 us | 6.944 us | lower |
+| rank-median full-graph p50 | 26.102 ms | 26.053 ms | -49.155 us, 1.00189x |
+
+The three stock target kernels have p50 durations 2.080 us (scaled BF16 add),
+4.224 us (add+RMSNorm) and 1.792 us (quant). Their durations overlap, so the valid
+removable-time claim is the 7.008 us first-start-to-last-end span, not their sum.
+The fused kernel has p50 6.656 us and p90 6.944 us over 27,824 samples.
+
+The candidate nsys trace contains an every-fourth-replay tail isolated to
+`replay_index % 4 == 1`. The unprofiled 40-sample graph-launch trace does not
+reproduce a millisecond periodic tail: excluding the first call, host submission
+is 22.602 us p50, 24.565 us p90 and 35.757 us p99. This rejects the nsys periodic
+tail as a production optimization target; it does not replace device timing.
+
+The final unprofiled five-run serving A/B is neutral:
+
+| label | mean ITL | median ITL | stdev | min | max |
+|---|---:|---:|---:|---:|---:|
+| stock | 27.706 ms | 27.694 ms | 0.056 ms | 27.647 ms | 27.780 ms |
+| fused | 27.754 ms | 27.667 ms | 0.218 ms | 27.631 ms | 28.142 ms |
+
+The median delta is +0.027 ms (+0.10%, 1.0010x), almost exactly the nsys boundary
+projection of `74x0.352 us = 26.048 us`, but the mean regresses because of one
+slow serving sample. This is a proven device-region win and an end-to-end neutral
+result. The candidate remains opt-in/default-off.
 
 Files:
 
-- `harness-summary-20260802.json`: audited six-bucket formal result summary.
-- `nsys-graph-comparison-20260802.json`: steady CUDA Graph node evidence.
+- `harness-summary-20260802.json`: corrected audited six-bucket summary.
+- `harness-result-scaled-20260802.json`: raw corrected Harness result copy.
+- `nsys-production-paired-scaled-20260802.json`: reusable paired graph comparison.
+- `fusion-boundaries-production-{stock,fused}-20260802.json`: dependency-miner reports.
+- `unprofiled-replay-trace-fused-20260802.json`: profiler-tail control.
+- `e2e-fixed-kv-summary-20260802.{json,md}`: final five-run serving result.
 
-Raw result and profiler artifacts remain on B300-M2 at:
+Raw artifacts remain on B300-M2 at:
 
-- `/mnt/b300-shared/home/qinhaiyan/wwxq/Kernel-Harness-moe-swiglu-b300-test/runs/glm52/moe_shared_add_norm_quant_b300_decode/20260802T062316Z-f3dfe8/result.json`
-- `/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_shared_add_norm_quant_nsys_20260802/`
+- `/mnt/b300-shared/home/qinhaiyan/wwxq/Kernel-Harness-moe-swiglu-b300-test/runs/glm52/moe_shared_add_norm_quant_b300_decode/20260802T085016Z-8f09be/`
+- `/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/shared_add_norm_quant_b300_n5_s32768_final_20260802T0940Z/`
+- `/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_post_moe_scaled_{stock,fused}_20260802T10{20,30}Z/`
+- `/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_post_moe_scaled_fused_20260802T1050Z/`

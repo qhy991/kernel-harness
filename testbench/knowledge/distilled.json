@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 14,
+  "generated_from_entries": 15,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -290,6 +290,25 @@
       "recurring": false
     },
     {
+      "class": "kernel-count::unscaled-three-input-megakernel",
+      "bottleneck": "kernel-count",
+      "technique": "unscaled-three-input-megakernel",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_shared_add_norm_quant_b300"
+      ],
+      "outcomes": [
+        "incorrect"
+      ],
+      "whys": [
+        "The production DeepGEMM backend does not fold GLM-5.2's routed_scaling_factor=2.5 into top-k weights, so omitting that scalar changed every downstream observable even though the candidate and the first surrogate reference agreed."
+      ],
+      "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "kernel-count::sgl-kernel-fused-swiglu-quant",
       "bottleneck": "kernel-count",
       "technique": "sgl-kernel-fused-swiglu-quant",
@@ -458,6 +477,16 @@
         "Routed Expert Gate+Up NVFP4"
       ],
       "median_geomean": 1.0171
+    },
+    {
+      "class": "kernel-count::scaled-three-input-register-staged-megakernel",
+      "bottleneck": "kernel-count",
+      "technique": "scaled-three-input-register-staged-megakernel",
+      "count": 1,
+      "ops": [
+        "moe_shared_add_norm_quant_b300"
+      ],
+      "median_geomean": 2.434
     },
     {
       "class": "kernel-count::harness-integrate-fp8-compare-fix",

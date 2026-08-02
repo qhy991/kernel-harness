@@ -13,35 +13,39 @@ Every proposed fusion still requires source-level tensor-flow proof.
 
 Source inspection confirms this repeated 75-layer MoE chain:
 
-`router projection -> split-K reduce -> router top-k -> padded-ID mask -> int64 copy -> DeepEP dispatch -> W13 -> SwiGLU+quant -> W2 -> DeepEP combine -> shared/routed BF16 add -> next-layer add+RMSNorm -> group quant -> DeepGEMM`
+`router projection -> split-K reduce -> router top-k -> padded-ID mask -> int64 copy -> DeepEP dispatch -> W13 -> SwiGLU+quant -> W2 -> DeepEP combine -> scaled shared/routed BF16 add -> next-layer add+RMSNorm -> group quant -> DeepGEMM`
 
 The first implemented source-proven opportunity is the router producer-to-DeepEP
 ID ABI fusion. It landed in SGLang as `a33044fd7`; its paired one-node CUDA Graph
 boundary saves 0.848 us/layer at p50. The next source-proven opportunity is now
 also implemented: the post-MoE split output crosses only a trivial SCATTERED
 layer seam and is consumed by a three-input add+RMSNorm+quant megakernel. The
-Harness task landed as `fae1e9c` and the default-off SGLang integration as
-`f81935b09`.
+original `fae1e9c`/`f81935b09` implementation omitted the live routed coefficient
+and is superseded by the corrected scaled contract and production evidence below.
 
 The current dependency-chain ranking is:
 
-1. `shared/routed add -> next-layer add+RMSNorm -> quant`: implemented. The
-   exact M=16 CUDA Graph span falls from 5.120 to 4.480 us (12.5%, 0.640
-   us/layer). It remains a device-region result until the unchanged 8-rank
-   fixed-32K-KV/global-BS-128 serving A/B passes.
-2. `per_token_group_quant -> dynamic DeepGEMM`: 390 of 411 quant nodes in the
+1. `scaled shared/routed add -> next-layer add+RMSNorm -> quant`: closed. In the
+   production 8-rank trace, 74 three-node contexts become 74 one-node contexts,
+   deleting 148 graph nodes. Boundary p50 falls from 7.008 to 6.656 us
+   (1.0529x, 0.352 us/layer); fixed-32K-KV/global-BS-128 serving is neutral at
+   +0.10% median with a regressed mean, so the candidate remains default-off.
+2. `q_a RMSNorm -> per-token quant -> q_b projection`: 79 normalization-to-quant
+   contexts with an exact BF16 DSA side consumer. This is the next bounded
+   producer/consumer task; its strided H=1536 activation ABI must be preserved.
+3. `per_token_group_quant -> dynamic DeepGEMM`: 390 of 411 quant nodes in the
    representative replay belong to the three dominant DeepGEMM consumer
    classes. Their quant-producer p50 totals are about 934.6 us/replay. A naive
    GEMM prologue is not acceptable because each N tile would redundantly
    quantize the same activation row. This requires a persistent producer /
    consumer schedule, cluster-visible staging, or another design that proves
    each activation group is quantized once.
-3. `W2 -> DeepEP combine`: high compute/communication adjacency, but the tested
+4. `W2 -> DeepEP combine`: high compute/communication adjacency, but the tested
    padded registered-buffer zero-copy path is closed. Its logical N is 6144
    while the physical stride is 6240; eager p10 regressed to 0.9520 and CUDA
    Graph replay hit an illegal access. Reopening it requires a new backend ABI
    or epilogue mechanism, not another relaxed-contiguity patch.
-4. `DeepGEMM -> row reduction`: conventional epilogue fusion is insufficient
+5. `DeepGEMM -> row reduction`: conventional epilogue fusion is insufficient
    for RMSNorm because the norm needs a row-wide reduction and the residual
    write remains observable. Consider only a bounded two-phase design with a
    measured containing-region ceiling; do not expand it into a whole-layer
@@ -64,8 +68,9 @@ Earlier high-value candidates retained for historical context were:
 
 - `shared/routed add -> next-layer add+RMSNorm -> quant`: 74 complete inter-layer
   contexts; ordinary reassociation is invalid because the existing BF16
-  intermediate round is observable. The implemented three-input kernel
-  reproduces `(bf16(shared + routed) + residual)` before normalization.
+   intermediate round is observable. The serving audit additionally proved
+   that this backend leaves `routed_scaling_factor=2.5` for the add site. The
+   corrected kernel reproduces `(bf16(shared + 2.5*routed) + residual)`.
 - `per_token_group_quant -> dynamic DeepGEMM`: 231 contexts/replay and about
   396.9 us/replay in the quant producer. Eliminating it requires a DeepGEMM
   prologue or persistent producer/consumer design that preserves packed UE8M0

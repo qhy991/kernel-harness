@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "50-split-multi-consumer-activation-by-abi",
+  "title": "Split one multi-consumer activation by ABI",
+  "objective": "Carry a fused producer result through a branch without forcing every downstream consumer to accept the same representation.",
+  "preconditions": [
+    "One activation has two or more source-proven downstream consumers",
+    "The consumers require different representations such as prequantized FP8 and exact BF16",
+    "The fused producer can emit every required representation without reconstructing a lossy value"
+  ],
+  "steps": [
+    "Enumerate every branch consumer before changing the producer return type",
+    "Write the exact dtype, layout, aliasing and lifetime ABI required by each consumer",
+    "Carry a tagged aggregate only to the branch point, then explicitly select the matching representation for each consumer",
+    "Leave unmarked aggregates and unsupported branches on the unchanged path",
+    "Test the selector independently, then require full CUDA Graph capture and one successful selection record per rank before timing"
+  ],
+  "acceptance": {
+    "pass": "Every branch receives its native ABI, no consumer reconstructs BF16 from FP8, unsupported inputs remain unchanged, and the complete serving graph captures on all ranks.",
+    "invalid": "A tuple or custom carrier is forwarded indiscriminately, one side consumer is missing from the Harness contract, or graph capture is replaced by an isolated operator test."
+  },
+  "artifacts": [
+    "multi-consumer source dependency map",
+    "unit test for marked and unmarked selector behavior",
+    "all-rank CUDA Graph launch and selection evidence"
+  ],
+  "stop_rule": "Split only at the first proven branch; do not redesign downstream modules that already accept their native tensor ABI.",
+  "origin_evidence": [
+    "The GLM-5.2 inter-layer megakernel returned (fp8, packed_scale, normalized_bf16). q_b_proj correctly consumed the first two values, but the parallel DSA wk_weights_proj required the third BF16 tensor and failed when given the tuple. Selecting the tagged BF16 value at the attention branch fixed capture, after which the candidate selected on all 8 B300 ranks."
+  ]
+}

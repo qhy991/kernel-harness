@@ -132,7 +132,7 @@ exec "$PYTHON" "$TESTBENCH/bin/supervise.py" --timeout "$TIMEOUT_SECONDS" -- \
 _BODY = {
     "fusion_norm_quant_gemm": '''import deep_gemm
 from sgl_kernel import fused_add_rmsnorm
-from sglang.srt.layers.quantization.fp8_kernel import sglang_per_token_group_quant_fp8
+from sglang.kernels.ops.quantization.fp8_kernel import sglang_per_token_group_quant_fp8
 
 
 def run(inputs: dict):
@@ -270,16 +270,16 @@ def run(inputs: dict):
     return topk_weights, topk_ids.to(torch.int64)
 ''',
     "fusion_moe_shared_add_norm_quant": '''from sgl_kernel import fused_add_rmsnorm
-from sglang.srt.layers.quantization.fp8_kernel import (
+from sglang.kernels.ops.quantization.fp8_kernel import (
     sglang_per_token_group_quant_fp8,
 )
 
 
 def run(inputs: dict):
-    # Exact production denominator; preserve the stored BF16 shared+routed sum.
+    # Preserve routed scaling and the stored BF16 shared+routed sum.
     shared = inputs["shared"]
     residual = inputs["residual"]
-    shared.add_(inputs["routed"])
+    shared.add_(inputs["routed"], alpha=inputs["routed_scale"])
     fused_add_rmsnorm(shared, residual, inputs["norm_weight"], inputs["eps"])
     x_fp8, x_scale = sglang_per_token_group_quant_fp8(
         shared,

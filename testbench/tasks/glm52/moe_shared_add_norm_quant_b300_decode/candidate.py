@@ -14,6 +14,7 @@ Tensors at M=1:
 
     shared           (1, 6144)                torch.bfloat16
     routed           (1, 6144)                torch.bfloat16
+    routed_scale     2.5
     residual         (1, 6144)                torch.bfloat16
     norm_weight      (6144,)                  torch.bfloat16
     _shared0         (1, 6144)                torch.bfloat16
@@ -32,16 +33,16 @@ Baseline to beat: the call below, timed CUPTI cold-L2 on these same inputs.
 from __future__ import annotations
 
 from sgl_kernel import fused_add_rmsnorm
-from sglang.srt.layers.quantization.fp8_kernel import (
+from sglang.kernels.ops.quantization.fp8_kernel import (
     sglang_per_token_group_quant_fp8,
 )
 
 
 def run(inputs: dict):
-    # Exact production denominator; preserve the stored BF16 shared+routed sum.
+    # Preserve routed scaling and the stored BF16 shared/routed sum.
     shared = inputs["shared"]
     residual = inputs["residual"]
-    shared.add_(inputs["routed"])
+    shared.add_(inputs["routed"], alpha=inputs["routed_scale"])
     fused_add_rmsnorm(shared, residual, inputs["norm_weight"], inputs["eps"])
     x_fp8, x_scale = sglang_per_token_group_quant_fp8(
         shared,

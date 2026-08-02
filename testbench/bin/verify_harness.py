@@ -28,6 +28,7 @@ PY_FILES = [
     "testbench/bin/kwiki_bridge.py",
     "testbench/bin/recipe.py",
     "testbench/bin/analyze_cuda_graph_fusion_boundaries.py",
+    "testbench/bin/compare_cuda_graph_fusion.py",
     "testbench/bin/sync_glm52_tasks.py",
     "testbench/bin/supervise.py",
     "testbench/bin/verify_harness.py",

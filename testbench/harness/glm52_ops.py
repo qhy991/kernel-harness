@@ -306,14 +306,15 @@ FUSION_OPS = {
                  "Tensor.to(torch.int64)"),
     ),
     # Source-proven inter-layer chain after DeepEP combine. Production first
-    # rounds shared+routed through a BF16 in-place add, then the next layer runs
-    # fused residual-add+RMSNorm and packed-UE8M0 group quant. A megakernel must
-    # retain that first observable BF16 round while emitting every next consumer
-    # ABI, including normalized BF16 for the DSA indexer.
+    # rounds shared+routed*2.5 through a BF16 in-place add, then the next layer
+    # runs fused residual-add+RMSNorm and packed-UE8M0 group quant. A megakernel
+    # must retain that routed scaling and first observable BF16 round while
+    # emitting every next consumer ABI, including normalized BF16 for DSA.
     "moe_shared_add_norm_quant_b300": dict(
         kind="moe_shared_add_norm_quant",
         hidden=HIDDEN_SIZE,
         group=QUANT_GROUP,
+        routed_scale=2.5,
         sweep=(1, 2, 4, 8, 12, 16),
         S=32768,
         deployment="B300 TP8/DP8/EP8, fixed-KV decode inter-layer MoE boundary",
@@ -540,6 +541,7 @@ def _build_moe_shared_add_norm_quant(cfg, M, device):
         **_fusion_common(cfg),
         shared=shared,
         routed=routed,
+        routed_scale=cfg["routed_scale"],
         residual=residual,
         norm_weight=norm_weight,
         eps=RMS_EPS,
@@ -956,7 +958,7 @@ def _reference_fusion(op: str, inputs: dict):
         return topk_weights, topk_ids.to(torch.int64)
     if kind == "moe_shared_add_norm_quant":
         from sgl_kernel import fused_add_rmsnorm
-        from sglang.srt.layers.quantization.fp8_kernel import (
+        from sglang.kernels.ops.quantization.fp8_kernel import (
             sglang_per_token_group_quant_fp8,
         )
 
@@ -964,7 +966,7 @@ def _reference_fusion(op: str, inputs: dict):
         residual = inputs["residual"]
         # The first BF16 store/reload is observable and must not be algebraically
         # reassociated with the residual add inside a candidate megakernel.
-        shared.add_(inputs["routed"])
+        shared.add_(inputs["routed"], alpha=inputs["routed_scale"])
         fused_add_rmsnorm(
             shared, residual, inputs["norm_weight"], inputs["eps"]
         )
@@ -982,7 +984,7 @@ def _reference_fusion(op: str, inputs: dict):
 def _reference_norm_quant_gemm(inputs: dict):
     """Run the three stock kernels in the same order and ABI as production."""
     from sgl_kernel import fused_add_rmsnorm
-    from sglang.srt.layers.quantization.fp8_kernel import (
+    from sglang.kernels.ops.quantization.fp8_kernel import (
         sglang_per_token_group_quant_fp8)
 
     hidden, residual = inputs["hidden"], inputs["residual"]
@@ -1639,16 +1641,16 @@ def problem(op: str, phase: str, device=None) -> dict:
                 "int32 IDs is incorrect even when their values match.",
             ]
         elif fkind == "moe_shared_add_norm_quant":
-            expr = ("combined_bf16 = bf16(shared + routed) ; "
+            expr = ("combined_bf16 = bf16(shared + routed_scale*routed) ; "
                     "residual = combined_bf16 + residual ; "
                     "normed_bf16 = RMSNorm(residual)*weight ; "
                     "(x_fp8,scale) = packed-UE8M0 group quant(normed_bf16)")
             dims.update(hidden=s["hidden"], group=s["group"], context_len=s["S"])
             math_notes += [
                 "The reference is the exact three-kernel inter-layer boundary seen "
-                "74 times per steady graph replay: shared/routed BF16 add, next-layer "
+                "74 times per steady graph replay: scaled shared/routed BF16 add, next-layer "
                 "fused add+RMSNorm, then group quant.",
-                "The BF16 result of shared+routed is an observable intermediate round. "
+                "The BF16 result of shared+routed_scale*routed is an observable intermediate round. "
                 "Computing shared+(routed+residual) or carrying the first sum in FP32 "
                 "is incorrect even when real-number algebra is equivalent.",
                 "Normalized BF16 is mandatory because the GLM-5.2 DSA indexer consumes "

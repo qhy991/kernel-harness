@@ -11,7 +11,7 @@
   ],
   "steps": [
     "Measure the stock boundary by graph span rather than summing overlapping kernel durations, and record its per-layer multiplicity",
-    "Trace every producer value, alias, mutation, storage-dtype round, downstream output and fallback through source",
+    "Trace every producer value, scalar coefficient, alias, mutation, storage-dtype round, downstream output and fallback through source",
     "Carry the split producer values only behind an opt-in admission check that proves phase, device, shape, dtype, topology, compiler and consumer ABI",
     "Make the fused kernel reproduce the original operation order, including every observable intermediate dtype round, and return every downstream-visible output",
     "On any unsupported condition, materialize the exact stock operation before entering unchanged generic code",
@@ -31,6 +31,6 @@
   ],
   "stop_rule": "Stop at one proven trivial seam and one consumer chain; do not grow the experiment into a whole-layer megakernel or communication-backend rewrite.",
   "origin_evidence": [
-    "For GLM-5.2 on B300, the split shared/routed MoE result could cross only the trivial SCATTERED seam into the next residual-add, RMSNorm and FP8 quantizer. Preserving the BF16 shared+routed round and all four outputs reduced the M=16 CUDA Graph span from 5.120 to 4.480 us (12.5%); Harness commit fae1e9c and default-off SGLang commit f81935b09 retain the fixed-32K-KV serving gate."
+    "For GLM-5.2 on B300, the split shared/routed MoE result crossed only the trivial SCATTERED seam into the next residual-add, RMSNorm and FP8 quantizer. After preserving routed_scaling_factor=2.5, its BF16 round and the FP8/BF16 consumer split, 74 three-node contexts became 74 one-node contexts: production boundary p50 fell from 7.008 to 6.656 us. Fixed-32K-KV/global-BS-128 serving improved only 0.10% at the median and regressed at the mean, so the result remained a default-off region win."
   ]
 }

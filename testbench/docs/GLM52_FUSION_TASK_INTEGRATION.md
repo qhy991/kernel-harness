@@ -95,7 +95,7 @@ and decode without removing or replacing any prior task:
 | `router_gemm_topk` | router GEMM + sigmoid/correction/top-k | returns weights and exact top-k IDs |
 | `router_topk_pad_mask_b300` | router top-k + CUDA-graph padded-row mask | returns weights and masked int32 IDs for all six decode buckets |
 | `router_topk_deepep_ids_b300` | router top-k + padded-row mask + DeepEP ID conversion | returns weights and masked int64 IDs in the communication ABI |
-| `moe_shared_add_norm_quant_b300` | shared+routed BF16 add + next residual RMSNorm + group quant | preserves the intermediate BF16 sum and returns normalized BF16, residual, FP8 values, and packed UE8M0 scales |
+| `moe_shared_add_norm_quant_b300` | shared+2.5*routed BF16 add + next residual RMSNorm + group quant | preserves routed scaling and the intermediate BF16 sum, and returns normalized BF16, residual, FP8 values, and packed UE8M0 scales |
 
 The Q/K-indexer and masked-SwiGLU regions are already fused in production and are
 included so an optimizer must beat the fused denominator rather than a decomposed

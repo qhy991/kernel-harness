@@ -109,6 +109,10 @@
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714c` [win] Routed Expert Gate+Up NVFP4/decode — For fixed-shape GLM-5.2 NVFP4 MoE decode harness tasks, do not pass small CUDA scalar tensors through .item() in solution.py. If values are fixed by task.json/definition axes, use Python constants or shape-derived Python ints so the timed call contains the real FlashInfer work instead of device-host synchronization. Validate each FlashInfer routing knob with repeat-3 because several correct API choices differ mostly by noise.
 
+## scaled-three-input-register-staged-megakernel
+
+- `glm52--moe_shared_add_norm_quant_b300_decode--b300--20260802a` [win] moe_shared_add_norm_quant_b300/decode — Trace scalar and metadata dependencies as carefully as tensor edges before defining a fusion oracle, and split a shared activation by consumer ABI when one branch needs BF16 while another accepts prequantized input. A strong isolated region win is not enough to enable a serving optimization: paired graph profiling must show that the boundary occupies enough of the end-to-end critical path.
+
 ## separate-nvfp4-task-contract
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714b` [no-win] Routed Expert Gate+Up NVFP4/decode — For GLM-5.2 NVFP4 MoE decode on sm_100, enabling FlashInfer PDL may shift median latency by about 1-2%, but it is not stable enough to satisfy the conservative gate on the M=16/32 sweep. The main remaining headroom is likely reducing fixed TRT-LLM runner overhead or exposing a gate-up-only primitive instead of timing the fused MoE path.
@@ -129,3 +133,7 @@
 ## two-iteration-cupti-gate
 
 - `glm52--router_gemm_topk_decode--b200--20260801a` [win] router_gemm_topk/decode — For a launch-scale routing projection, use the production specialized kernel only inside its proven shape domain and retain an exact fallback. If paired CUPTI ratios are unstable, change only inner iterations once and keep the complete sweep, correctness, and conservative gate unchanged.
+
+## unscaled-three-input-megakernel
+
+- `glm52--moe_shared_add_norm_quant_b300_decode--b300--20260802a` [win] moe_shared_add_norm_quant_b300/decode — Trace scalar and metadata dependencies as carefully as tensor edges before defining a fusion oracle, and split a shared activation by consumer ABI when one branch needs BF16 while another accepts prequantized input. A strong isolated region win is not enough to enable a serving optimization: paired graph profiling must show that the boundary occupies enough of the end-to-end critical path.

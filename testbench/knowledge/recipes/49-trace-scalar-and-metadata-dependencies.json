@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "49-trace-scalar-and-metadata-dependencies",
+  "title": "Trace scalar and metadata dependencies before fusion",
+  "objective": "Prevent a fast but semantically different fusion by including non-tensor coefficients and metadata in the source-level dependency contract.",
+  "preconditions": [
+    "A proposed fusion replaces two or more production operations",
+    "The trace identifies tensor producers and consumers but does not encode every launch argument",
+    "The unchanged source path is available for inspection"
+  ],
+  "steps": [
+    "Start at the final consumer and trace every tensor, scalar, enum, layout flag, mask, stride and phase-dependent branch back to its producer",
+    "Record where each coefficient is applied and whether a backend has already folded it into an upstream result",
+    "Put every unresolved value into the Harness input contract instead of copying a convenient constant into the reference",
+    "Generate adversarial inputs for coefficients whose default value would hide the dependency, especially values other than zero or one",
+    "Require the fused output and exact fallback to match the stock operation order before accepting any timing result"
+  ],
+  "acceptance": {
+    "pass": "Every non-tensor dependency has source provenance, is represented in the test contract, and both candidate and fallback match production semantics.",
+    "invalid": "A benchmark omits a coefficient or metadata value, assumes it was fused upstream without checking the selected backend, or reports speedup for a different expression."
+  },
+  "artifacts": [
+    "source-level argument and metadata map",
+    "Harness problem fields for each live dependency",
+    "adversarial correctness result with non-identity coefficients"
+  ],
+  "stop_rule": "Audit only the selected fusion boundary; do not expand the experiment into unrelated backend configuration tuning.",
+  "origin_evidence": [
+    "In the GLM-5.2 B300 post-MoE path, DeepGEMM reported should_fuse_routed_scaling_factor_in_topk=False, so production executed shared.add_(routed, alpha=2.5). The first candidate and Harness reference omitted 2.5 and produced an invalid 1.0326x result. Adding routed_scale to the contract superseded that result and restored exact production semantics."
+  ]
+}

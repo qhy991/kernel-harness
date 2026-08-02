@@ -4,6 +4,7 @@
 
 ## kernel-count
 
+- `glm52--moe_shared_add_norm_quant_b300_decode--b300--20260802a` [win] moe_shared_add_norm_quant_b300/decode — Trace scalar and metadata dependencies as carefully as tensor edges before defining a fusion oracle, and split a shared activation by consumer ABI when one branch needs BF16 while another accepts prequantized input. A strong isolated region win is not enough to enable a serving optimization: paired graph profiling must show that the boundary occupies enough of the end-to-end critical path.
 - `glm52--routed_swiglu_prefill--b200--20260715a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — Contiguous SwiGLU+FP8 GLM prefill wins that write quantized payloads into provided out buffers ARE real sglang drop-ins at the dsv4/sgl_kernel launch site. If integrate fails on Float8, fix the harness compare path before abandoning the solution.
 - `glm52--routed_swiglu_prefill--b200--20260714a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — For GLM-style contiguous SwiGLU+FP8 tasks where DSV4 rejects the raw row-major packed scale buffer, keep the proven two-stage fallback math but write quantization directly into the provided output tensor. The high-level sglang_per_token_group_quant_fp8 helper may hide an extra allocation and copy that costs about half the runtime on B200 for this sweep.
 

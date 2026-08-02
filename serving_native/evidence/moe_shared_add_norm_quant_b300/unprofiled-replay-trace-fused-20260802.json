@@ -1,0 +1,1042 @@
+{
+  "schema_version": 1,
+  "kind": "sglang_decode_cuda_graph_replay_host_trace_analysis",
+  "source": {
+    "trace_dir": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_post_moe_scaled_fused_20260802T1050Z/replay_trace",
+    "trace_files": [
+      "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_post_moe_scaled_fused_20260802T1050Z/replay_trace/decode-graph-replay-tp-rank-000-pid-2060325.json",
+      "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_post_moe_scaled_fused_20260802T1050Z/replay_trace/decode-graph-replay-tp-rank-001-pid-2060327.json",
+      "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_post_moe_scaled_fused_20260802T1050Z/replay_trace/decode-graph-replay-tp-rank-002-pid-2060329.json",
+      "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_post_moe_scaled_fused_20260802T1050Z/replay_trace/decode-graph-replay-tp-rank-003-pid-2060331.json",
+      "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_post_moe_scaled_fused_20260802T1050Z/replay_trace/decode-graph-replay-tp-rank-004-pid-2060333.json",
+      "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_post_moe_scaled_fused_20260802T1050Z/replay_trace/decode-graph-replay-tp-rank-005-pid-2060335.json",
+      "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_post_moe_scaled_fused_20260802T1050Z/replay_trace/decode-graph-replay-tp-rank-006-pid-2060337.json",
+      "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/decode_graph_replay_post_moe_scaled_fused_20260802T1050Z/replay_trace/decode-graph-replay-tp-rank-007-pid-2060339.json"
+    ]
+  },
+  "contract": {
+    "world_size": 8,
+    "samples_per_rank": 40,
+    "clock": "time.perf_counter_ns; same-host monotonic; no device synchronization",
+    "periodic_diagnostic_modulus": 4,
+    "sample_contracts_identical_across_ranks": true
+  },
+  "metrics": {
+    "steady_excluding_first": {
+      "call_start_skew": {
+        "samples": 39,
+        "mean_us": 73.053385,
+        "p50_us": 71.29,
+        "p90_us": 83.6862,
+        "p95_us": 89.4438,
+        "p99_us": 116.36528,
+        "max_us": 123.583
+      },
+      "call_end_skew": {
+        "samples": 39,
+        "mean_us": 74.248359,
+        "p50_us": 72.145,
+        "p90_us": 85.5144,
+        "p95_us": 91.1502,
+        "p99_us": 118.44004,
+        "max_us": 125.087
+      },
+      "rank_call_duration": {
+        "samples": 312,
+        "mean_us": 23.303782,
+        "p50_us": 22.6015,
+        "p90_us": 24.565,
+        "p95_us": 28.34165,
+        "p99_us": 35.757,
+        "max_us": 38.484
+      },
+      "latest_call_start_rank_counts": {
+        "7": 39
+      }
+    },
+    "steady_periodic_ordinal": {
+      "modulus": 4,
+      "residues": {
+        "0": {
+          "samples": 9,
+          "call_start_skew": {
+            "samples": 9,
+            "mean_us": 70.481667,
+            "p50_us": 69.512,
+            "p90_us": 80.7998,
+            "p95_us": 81.0514,
+            "p99_us": 81.25268,
+            "max_us": 81.303
+          },
+          "call_end_skew": {
+            "samples": 9,
+            "mean_us": 71.526778,
+            "p50_us": 71.15,
+            "p90_us": 82.1314,
+            "p95_us": 82.6462,
+            "p99_us": 83.05804,
+            "max_us": 83.161
+          },
+          "latest_call_start_rank_counts": {
+            "7": 9
+          }
+        },
+        "1": {
+          "samples": 10,
+          "call_start_skew": {
+            "samples": 10,
+            "mean_us": 74.3165,
+            "p50_us": 71.845,
+            "p90_us": 89.4438,
+            "p95_us": 97.0164,
+            "p99_us": 103.07448,
+            "max_us": 104.589
+          },
+          "call_end_skew": {
+            "samples": 10,
+            "mean_us": 75.5574,
+            "p50_us": 73.071,
+            "p90_us": 91.1502,
+            "p95_us": 99.3726,
+            "p99_us": 105.95052,
+            "max_us": 107.595
+          },
+          "latest_call_start_rank_counts": {
+            "7": 10
+          }
+        },
+        "2": {
+          "samples": 10,
+          "call_start_skew": {
+            "samples": 10,
+            "mean_us": 71.9838,
+            "p50_us": 71.067,
+            "p90_us": 83.3596,
+            "p95_us": 84.8293,
+            "p99_us": 86.00506,
+            "max_us": 86.299
+          },
+          "call_end_skew": {
+            "samples": 10,
+            "mean_us": 72.997,
+            "p50_us": 71.549,
+            "p90_us": 85.2142,
+            "p95_us": 86.5651,
+            "p99_us": 87.64582,
+            "max_us": 87.916
+          },
+          "latest_call_start_rank_counts": {
+            "7": 10
+          }
+        },
+        "3": {
+          "samples": 10,
+          "call_start_skew": {
+            "samples": 10,
+            "mean_us": 75.1744,
+            "p50_us": 70.181,
+            "p90_us": 84.6571,
+            "p95_us": 104.12005,
+            "p99_us": 119.69041,
+            "max_us": 123.583
+          },
+          "call_end_skew": {
+            "samples": 10,
+            "mean_us": 76.6401,
+            "p50_us": 71.901,
+            "p90_us": 85.757,
+            "p95_us": 105.422,
+            "p99_us": 121.154,
+            "max_us": 125.087
+          },
+          "latest_call_start_rank_counts": {
+            "7": 10
+          }
+        }
+      }
+    }
+  },
+  "per_sample": [
+    {
+      "ordinal": 0,
+      "call_start_skew_us": 381.451,
+      "call_end_skew_us": 366.393,
+      "latest_call_start_rank": 1,
+      "rank_call_duration_us": [
+        1973.204,
+        1946.997,
+        1951.381,
+        1961.281,
+        1962.055,
+        1979.791,
+        1948.067,
+        2023.214
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 1,
+      "call_start_skew_us": 104.589,
+      "call_end_skew_us": 107.595,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        35.312,
+        34.719,
+        34.515,
+        34.225,
+        37.863,
+        38.484,
+        35.812,
+        37.725
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 2,
+      "call_start_skew_us": 70.282,
+      "call_end_skew_us": 69.876,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        28.817,
+        25.55,
+        27.666,
+        29.625,
+        23.019,
+        26.781,
+        27.812,
+        25.144
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 3,
+      "call_start_skew_us": 62.847,
+      "call_end_skew_us": 63.263,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        25.407,
+        25.194,
+        23.643,
+        23.364,
+        22.51,
+        26.259,
+        23.923,
+        24.339
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 4,
+      "call_start_skew_us": 64.81,
+      "call_end_skew_us": 64.723,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        24.268,
+        24.77,
+        23.046,
+        23.792,
+        22.909,
+        24.054,
+        23.444,
+        24.578
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 5,
+      "call_start_skew_us": 75.486,
+      "call_end_skew_us": 74.858,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        24.448,
+        24.638,
+        23.633,
+        22.848,
+        22.71,
+        22.397,
+        22.049,
+        24.01
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 6,
+      "call_start_skew_us": 61.932,
+      "call_end_skew_us": 63.393,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.535,
+        24.982,
+        23.11,
+        23.137,
+        22.375,
+        22.98,
+        22.273,
+        23.734
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 7,
+      "call_start_skew_us": 65.146,
+      "call_end_skew_us": 65.649,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        28.88,
+        28.28,
+        27.429,
+        22.724,
+        22.09,
+        29.017,
+        27.967,
+        22.593
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 8,
+      "call_start_skew_us": 61.571,
+      "call_end_skew_us": 61.813,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.937,
+        21.61,
+        22.375,
+        22.388,
+        22.322,
+        22.401,
+        21.867,
+        22.564
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 9,
+      "call_start_skew_us": 87.761,
+      "call_end_skew_us": 89.323,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.158,
+        21.721,
+        22.929,
+        22.478,
+        22.58,
+        21.712,
+        21.598,
+        23.16
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 10,
+      "call_start_skew_us": 86.299,
+      "call_end_skew_us": 87.916,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.547,
+        21.912,
+        23.225,
+        22.425,
+        23.176,
+        22.58,
+        21.418,
+        23.035
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 11,
+      "call_start_skew_us": 80.332,
+      "call_end_skew_us": 81.387,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.272,
+        22.373,
+        22.612,
+        22.408,
+        22.478,
+        22.123,
+        21.956,
+        23.428
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 12,
+      "call_start_skew_us": 81.303,
+      "call_end_skew_us": 83.161,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.475,
+        21.791,
+        22.311,
+        22.968,
+        22.438,
+        22.482,
+        21.548,
+        23.406
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 13,
+      "call_start_skew_us": 71.867,
+      "call_end_skew_us": 73.132,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.786,
+        21.774,
+        23.126,
+        22.39,
+        22.026,
+        22.337,
+        21.793,
+        23.039
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 14,
+      "call_start_skew_us": 58.156,
+      "call_end_skew_us": 59.392,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.792,
+        22.432,
+        22.649,
+        22.621,
+        22.302,
+        22.272,
+        21.798,
+        23.034
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 15,
+      "call_start_skew_us": 69.072,
+      "call_end_skew_us": 70.787,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.384,
+        22.05,
+        22.932,
+        22.921,
+        22.356,
+        22.49,
+        21.596,
+        23.765
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 16,
+      "call_start_skew_us": 64.258,
+      "call_end_skew_us": 64.899,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.14,
+        22.419,
+        22.761,
+        22.483,
+        22.044,
+        22.338,
+        21.78,
+        22.685
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 17,
+      "call_start_skew_us": 75.983,
+      "call_end_skew_us": 76.949,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.34,
+        24.065,
+        22.759,
+        22.548,
+        21.818,
+        21.892,
+        22.149,
+        23.115
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 18,
+      "call_start_skew_us": 72.349,
+      "call_end_skew_us": 73.446,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.577,
+        22.197,
+        22.622,
+        24.359,
+        21.933,
+        22.106,
+        21.784,
+        22.881
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 19,
+      "call_start_skew_us": 73.547,
+      "call_end_skew_us": 76.833,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.795,
+        22.389,
+        22.358,
+        22.512,
+        21.953,
+        22.086,
+        22.03,
+        25.316
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 20,
+      "call_start_skew_us": 69.512,
+      "call_end_skew_us": 71.15,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.899,
+        21.905,
+        23.082,
+        22.392,
+        22.37,
+        24.067,
+        22.158,
+        23.543
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 21,
+      "call_start_skew_us": 69.664,
+      "call_end_skew_us": 70.962,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.427,
+        22.553,
+        23.247,
+        23.209,
+        22.491,
+        22.407,
+        22.441,
+        23.739
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 22,
+      "call_start_skew_us": 71.852,
+      "call_end_skew_us": 73.222,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.223,
+        21.991,
+        22.698,
+        22.985,
+        22.207,
+        22.768,
+        21.942,
+        23.312
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 23,
+      "call_start_skew_us": 65.184,
+      "call_end_skew_us": 67.229,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.375,
+        22.53,
+        22.897,
+        22.485,
+        22.551,
+        22.306,
+        21.384,
+        23.429
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 24,
+      "call_start_skew_us": 80.674,
+      "call_end_skew_us": 81.874,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        30.787,
+        21.975,
+        22.308,
+        22.494,
+        22.629,
+        22.271,
+        21.899,
+        23.175
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 25,
+      "call_start_skew_us": 71.609,
+      "call_end_skew_us": 72.105,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.889,
+        21.977,
+        23.495,
+        22.913,
+        22.714,
+        21.785,
+        21.932,
+        22.473
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 26,
+      "call_start_skew_us": 65.835,
+      "call_end_skew_us": 66.339,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.382,
+        22.043,
+        23.12,
+        22.335,
+        22.537,
+        22.142,
+        22.147,
+        22.651
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 27,
+      "call_start_skew_us": 71.29,
+      "call_end_skew_us": 73.015,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.553,
+        22.1,
+        23.17,
+        22.181,
+        22.246,
+        22.74,
+        21.86,
+        23.585
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 28,
+      "call_start_skew_us": 73.722,
+      "call_end_skew_us": 75.133,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.546,
+        22.097,
+        22.893,
+        22.444,
+        22.111,
+        22.456,
+        21.784,
+        23.195
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 29,
+      "call_start_skew_us": 58.505,
+      "call_end_skew_us": 59.994,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.114,
+        22.126,
+        22.215,
+        22.634,
+        21.682,
+        22.202,
+        22.012,
+        23.171
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 30,
+      "call_start_skew_us": 83.033,
+      "call_end_skew_us": 84.914,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.965,
+        21.889,
+        22.296,
+        22.679,
+        22.574,
+        22.619,
+        21.285,
+        23.77
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 31,
+      "call_start_skew_us": 62.58,
+      "call_end_skew_us": 63.551,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.873,
+        21.979,
+        23.091,
+        22.893,
+        22.32,
+        22.118,
+        21.527,
+        22.982
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 32,
+      "call_start_skew_us": 71.193,
+      "call_end_skew_us": 72.145,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.126,
+        21.681,
+        22.328,
+        23.226,
+        22.345,
+        22.411,
+        21.84,
+        22.792
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 33,
+      "call_start_skew_us": 71.823,
+      "call_end_skew_us": 73.01,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.432,
+        22.512,
+        22.371,
+        22.518,
+        21.892,
+        22.61,
+        21.997,
+        23.079
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 34,
+      "call_start_skew_us": 81.283,
+      "call_end_skew_us": 82.96,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.619,
+        22.679,
+        22.693,
+        23.024,
+        22.37,
+        21.862,
+        21.561,
+        23.238
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 35,
+      "call_start_skew_us": 123.583,
+      "call_end_skew_us": 125.087,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.434,
+        21.97,
+        22.286,
+        22.839,
+        22.665,
+        22.414,
+        21.942,
+        23.446
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 36,
+      "call_start_skew_us": 67.293,
+      "call_end_skew_us": 68.843,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        23.226,
+        22.283,
+        22.049,
+        22.747,
+        22.024,
+        22.181,
+        22.157,
+        23.707
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 37,
+      "call_start_skew_us": 55.878,
+      "call_end_skew_us": 57.646,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.736,
+        22.276,
+        22.324,
+        22.573,
+        22.482,
+        22.182,
+        21.627,
+        23.411
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 38,
+      "call_start_skew_us": 68.817,
+      "call_end_skew_us": 68.512,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.903,
+        22.298,
+        23.06,
+        22.362,
+        22.889,
+        22.092,
+        21.873,
+        22.584
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    },
+    {
+      "ordinal": 39,
+      "call_start_skew_us": 78.163,
+      "call_end_skew_us": 79.6,
+      "latest_call_start_rank": 7,
+      "rank_call_duration_us": [
+        22.717,
+        21.914,
+        28.417,
+        28.996,
+        22.199,
+        30.3,
+        21.796,
+        23.636
+      ],
+      "contract": {
+        "graph_key_size": 16,
+        "raw_bs": 16,
+        "padded_bs": 16,
+        "forward_mode": "DECODE"
+      }
+    }
+  ],
+  "interpretation_guard": "This measures asynchronous host cudaGraphLaunch submission without device synchronization. A small unprofiled call duration and absence of the nsys-only periodic tail reject profiler-induced API time as a production optimization target; they do not measure graph device latency."
+}

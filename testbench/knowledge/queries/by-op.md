@@ -29,6 +29,10 @@
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--sparse_mla_decode--b200--20260714a` [win] Sparse MLA Decode/decode — For FlashInfer TRT-LLM FP8 sparse MLA decode on Blackwell, preserve device tensor scale inputs when the wrapper supports them; converting scalar scale tensors to Python floats can silently select a slower static-scale path. Do not shrink sparse_mla_top_k unless the block-table shape and production semantics also change.
 
+## moe_shared_add_norm_quant_b300
+
+- `glm52--moe_shared_add_norm_quant_b300_decode--b300--20260802a` [win] moe_shared_add_norm_quant_b300/decode — Trace scalar and metadata dependencies as carefully as tensor edges before defining a fusion oracle, and split a shared activation by consumer ABI when one branch needs BF16 while another accepts prequantized input. A strong isolated region win is not enough to enable a serving optimization: paired graph profiling must show that the boundary occupies enough of the end-to-end critical path.
+
 ## moe_swiglu_quant_b300
 
 - `glm52--moe_swiglu_quant_b300_decode--b300--20260802a` [win] moe_swiglu_quant_b300/decode — For masked expert-major kernels, preserve physical capacity in the ABI but size launch work from an independently proven live-token bound. Gate the optimization on the exact hardware/slab/semantic contract and keep the stock body and fallback authoritative.
