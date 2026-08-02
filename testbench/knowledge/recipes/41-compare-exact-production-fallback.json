@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "41-compare-exact-production-fallback",
+  "title": "Compare a dispatch candidate with the exact production fallback",
+  "objective": "Prevent a fast specialized kernel from winning only because the Harness proxy is slower than the fallback selected by the real serving code.",
+  "preconditions": [
+    "Production dispatch selects between a specialized kernel and a fallback by shape or hardware",
+    "The Harness reference is not demonstrably the same callable, dtype path and execution mode as that fallback"
+  ],
+  "steps": [
+    "Read the production dispatch branch and record the exact fallback callable, input dtypes, output dtype and shape threshold",
+    "Benchmark candidate and exact fallback in both eager and the production CUDA-graph mode for every bucket around the threshold",
+    "Measure the complete consumer region as well as the projection or leaf kernel",
+    "Require semantic output checks that matter downstream, such as exact top-k IDs",
+    "Change the threshold only where the conservative paired region result beats the exact fallback"
+  ],
+  "acceptance": {
+    "pass": "The candidate conservatively beats the exact production fallback for every newly claimed bucket and preserves downstream semantics.",
+    "no_win": "The proxy win reverses or becomes neutral against the exact fallback; retain the production threshold.",
+    "invalid": "The fallback callable, dtype, graph mode or downstream consumer differs from production."
+  },
+  "artifacts": [
+    "production dispatch source and threshold",
+    "per-bucket eager and graph paired distributions",
+    "complete-region timing and downstream correctness"
+  ],
+  "stop_rule": "Do not expand a production threshold from a candidate-versus-generic-oracle result.",
+  "origin_evidence": [
+    "On B300 the router JIT looked 2.66x faster than the Harness FP32 F.linear proxy at M16, but the exact linear_bf16_fp32 fallback made the projection+top-k region 0.8898x at p50 and 0.8231x at p10. The existing M<=4 production threshold was correct."
+  ]
+}

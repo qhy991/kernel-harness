@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "43-preserve-intermediate-round-in-fusion",
+  "title": "Preserve an observable intermediate dtype round in a fusion",
+  "objective": "Fuse a producer with quantization without changing the quantized codes caused by the producer's original storage dtype.",
+  "preconditions": [
+    "The unfused producer writes a lower-precision tensor before a quantizer reloads it",
+    "The fused kernel otherwise keeps producer values in higher precision through absmax or packing"
+  ],
+  "steps": [
+    "Write the exact unfused numerical boundary as producer compute -> storage dtype -> quantizer compute dtype",
+    "In the fused kernel explicitly cast through the original storage dtype before absmax, scale selection and packing",
+    "Compare quantized bytes and scale bytes, not only dequantized floating-point tolerance",
+    "Sweep every serving graph bucket and adversarial values near rounding and quantization boundaries",
+    "Keep the rounding behavior behind a compiled or explicit semantic flag so paths without the intermediate round remain unchanged"
+  ],
+  "acceptance": {
+    "pass": "Quantized codes and scales are byte-exact for every claimed shape and semantic mode.",
+    "no_win": "The exact round removes the timing benefit; close the fusion or narrow its domain rather than weakening correctness.",
+    "invalid": "Only dequantized tolerance was checked, padding bytes were confused with logical scales, or a serving bucket was omitted."
+  },
+  "artifacts": [
+    "byte-exact FP8-code comparison",
+    "byte-exact scale comparison",
+    "shape and semantic-mode sweep"
+  ],
+  "stop_rule": "Do not promote a fusion that bypasses a production-visible BF16/FP16 round even when ordinary allclose passes.",
+  "origin_evidence": [
+    "The initial shared-expert SwiGLU+quant fusion differed in 58-1392 FP8 elements because it kept FP32 SwiGLU values. Casting FP32 -> BF16 -> FP32 inside the fused kernel made FP8 codes and packed UE8M0 scales exact for M=1,2,4,8,12,16 while retaining the leaf win."
+  ]
+}

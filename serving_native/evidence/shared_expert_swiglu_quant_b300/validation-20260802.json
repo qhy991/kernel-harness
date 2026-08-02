@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "date": "2026-08-02",
+  "target": "GLM-5.2 shared-expert contiguous SwiGLU -> packed-UE8M0 FP8 quant",
+  "hardware": {
+    "gpu": "NVIDIA B300 SXM6 AC",
+    "count": 8,
+    "sm": "sm_103"
+  },
+  "serving_contract": {
+    "model": "/mnt/b300-shared/models/GLM-5.2-FP8",
+    "kv_cache_tokens": 32768,
+    "global_batch_size": 128,
+    "local_m": 16,
+    "output_tokens": 240,
+    "cache_hit_rate": 0.998,
+    "cuda_graph_buckets": [1, 2, 4, 8, 12, 16],
+    "other_optimizations": "identical proven winner stack in both labels"
+  },
+  "candidate_contract": {
+    "default_enabled": false,
+    "environment_gate": "SGLANG_GLM52_SHARED_EXPERT_SWIGLU_QUANT=1",
+    "required_weight_dtype": "torch.float8_e4m3fn or uint8 storage view",
+    "intermediate_round": "FP32 SwiGLU result is rounded through BF16 before absmax and FP8 packing",
+    "scale_layout": "column-major TMA-aligned packed UE8M0",
+    "selection_gate": "exactly one selection log per rank; 8/8 required before timing"
+  },
+  "correctness": {
+    "status": "pass",
+    "m_sweep": [1, 2, 4, 8, 12, 16],
+    "fp8_codes": "byte-exact",
+    "packed_scales": "exact",
+    "test": "test/registered/jit/deepseek_v4/test_silu_and_mul_contig_post_quant.py",
+    "test_result": "Ran 1 unittest with six subtests on B300; OK"
+  },
+  "nsys": {
+    "status": "device-win",
+    "stock_pairs": 28200,
+    "fused_calls": 28200,
+    "stock_pairs_in_fused_trace": 0,
+    "per_device_calls": 3525,
+    "stock_pair_median_us": 4.0,
+    "fused_kernel_median_us": 1.824,
+    "median_speedup": 2.1929824561403506,
+    "median_saved_us_per_layer": 2.176,
+    "projected_saved_us_per_75_layers": 163.2,
+    "rank_median_graph_span_stock_us": 26255.565,
+    "rank_median_graph_span_fused_us": 26031.587,
+    "rank_median_graph_saved_us": 223.978,
+    "warning": "Do not use the 1.789 ms rank-max apparent saving: independent nsys traces had different profiler-induced cross-rank start tails."
+  },
+  "serving_ab": {
+    "status": "no-resolved-win",
+    "runs_per_label": 5,
+    "stock_median_itl_ms": 27.686666666666667,
+    "fused_median_itl_ms": 27.697916666666664,
+    "median_speedup": 0.9995938322057999,
+    "median_delta_ms": -0.01125,
+    "stock_stdev_ms": 0.08342411721638493,
+    "fused_stdev_ms": 0.27107559677452825,
+    "fused_outlier_ms": 28.285,
+    "selection_counts": {
+      "stock": 0,
+      "fused": 8
+    }
+  },
+  "verdict": {
+    "status": "device-win-serving-no-promotion",
+    "keep_default_off": true,
+    "reason": "The fused boundary is exact and measurably faster in production nsys, but five unprofiled fixed-KV serving runs do not resolve a TPOT benefit above system noise."
+  },
+  "artifacts": {
+    "nsys_comparison": "nsys-comparison-20260802.json",
+    "stock_trace_hashes": "nsys-stock-SHA256SUMS",
+    "fused_trace_hashes": "nsys-fused-SHA256SUMS",
+    "serving_summary": "tpot-summary-20260802.json",
+    "stock_rows": "decode-stock-20260802.jsonl",
+    "fused_rows": "decode-fused-20260802.jsonl",
+    "remote_stock_trace": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_shared_expert_stock_20260802aj",
+    "remote_fused_trace": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_shared_expert_fused_20260802al",
+    "remote_serving_ab": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/shared_expert_swiglu_quant_b300_20260802am"
+  }
+}

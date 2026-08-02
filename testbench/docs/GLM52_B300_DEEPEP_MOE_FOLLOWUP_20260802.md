@@ -261,14 +261,95 @@ reference graph was stable.
 The DeepGEMM layout patch was restored before the graph-only serving replay. The
 zero-copy candidate remains evidence only and is not a production option.
 
+## Router threshold expansion is a Harness-proxy false positive
+
+The registered `glm52/router_gemm_topk_decode` candidate looked compelling against
+its generic Harness reference at M16, but production does not use that reference.
+Its real fallback is `sglang.jit_kernel.dsv4.linear_bf16_fp32` (BF16 x BF16 with
+FP32 output), and upstream deliberately uses the JIT projection only through M=4
+on SM100/SM103.
+
+An exact production comparison swept M=1/2/4/8/12/16, both eager and CUDA graph,
+and included the top-k consumer. Top-k IDs were exact for every bucket. The graph
+projection+top-k paired results were:
+
+| local M | p50 speedup | p10 speedup | decision |
+|---:|---:|---:|---|
+| 1 | 1.1691x | 1.0430x | candidate wins |
+| 2 | 1.1361x | 1.0298x | candidate wins |
+| 4 | 1.2061x | 1.1192x | candidate wins; already selected in production |
+| 8 | 1.0399x | 0.9701x | conservative regression |
+| 12 | 0.9926x | 0.9249x | regression |
+| 16 | 0.8898x | 0.8231x | clear regression |
+
+Therefore the M<=4 production threshold remains unchanged. This also identifies a
+Harness realism defect: a candidate-versus-generic-oracle result must not tune a
+production dispatch threshold. The exact evidence is under
+`serving_native/evidence/router_gemm_b300/`, and atomic recipe 41 preserves the
+procedure separately.
+
+## Shared-expert SwiGLU + packed-UE8M0 quant fusion
+
+The final stock trace contains one repeated sparse-layer boundary on every rank:
+
+`shared W13 -> act_and_mul(BF16 write) -> per-token FP8 quant -> shared W2`
+
+The first fused prototype computed the correct mathematical SwiGLU but bypassed the
+observable BF16 intermediate write. That changed 58-1392 FP8 codes depending on M.
+The corrected kernel explicitly performs FP32 -> BF16 -> FP32 before absmax, scale
+selection and packing. A registered unittest now requires byte-exact FP8 codes and
+packed UE8M0 scales for M=1/2/4/8/12/16.
+
+The first request-level A/B was invalid even though it looked neutral: the opt-in
+guard accepted `uint8`, while the real GLM-5.2 shared-expert down weight is native
+`float8_e4m3fn` (`[6144,2048]`, scale `[48,16]`). Nsys still contained all 28,200
+old activation+quant pairs. The guard now accepts the exact native FP8 dtype, emits
+one bounded selection record per rank, and both runners require stock=0/8 and
+candidate=8/8 before timing.
+
+After that correction, paired post-KV nsys gives an unambiguous device result:
+
+| metric | stock | fused | change |
+|---|---:|---:|---:|
+| calls, all ranks | 28,200 pairs | 28,200 fused | one-for-one |
+| calls/rank | 3,525 | 3,525 | exact |
+| old pairs remaining in fused | n/a | 0 | pass |
+| boundary median | 4.000 us | 1.824 us | 2.193x, -2.176 us/layer |
+| 75-layer projection | 300.0 us | 136.8 us | -163.2 us/token |
+| rank-median full graph span | 26.256 ms | 26.032 ms | -0.224 ms |
+
+The apparent rank-max graph saving is 1.789 ms, but it is not credible: independent
+traces had profiler-induced start-skew medians of about 2.181 ms and 0.331 ms. This
+is the same nsys periodic-tail failure class closed earlier. Rank-median span is
+supporting evidence; the exact boundary distribution is the mechanism evidence.
+
+The unprofiled serving gate used real weights, eight B300s, S=32K, global BS=128,
+local M=16, 99.8% KV hit, output=240, and five independent cache rebuilds per label:
+
+| label | n | median ITL | mean | stdev | min-max |
+|---|---:|---:|---:|---:|---:|
+| stock | 5 | 27.687 ms | 27.707 ms | 0.083 ms | 27.650-27.852 |
+| fused | 5 | 27.698 ms | 27.802 ms | 0.271 ms | 27.653-28.285 |
+
+Thus this is a **device-side winner but not a serving promotion**. The implementation
+remains default-off. Its evidence is under
+`serving_native/evidence/shared_expert_swiglu_quant_b300/`. Recipes 42, 43 and 44
+separately preserve selection proof, intermediate-round correctness and sub-noise
+nsys diagnosis.
+
 ## Next execution order
 
-1. Re-rank the final candidate nsys trace by non-waiting compute and repeated
-   adjacent launch sequences; split the broad `deepgemm_other` category into exact
-   symbols and production boundaries.
-2. For the largest unfused boundary, measure deletion/fusion ceiling and add one
-   containing-region Harness task before editing a kernel.
-3. Gate any change on eager and graph correctness, all captured M buckets, and the
-   same 32K-KV/global-BS-128 end-to-end lane.
-4. Do not resume eager QP, route remap, padded zero-copy, rank pinning, per-token
-   barrier or graph-entry scheduling sweeps without a new production mechanism.
+1. Treat the shared-expert fusion as an experimental device winner only; do not add
+   it to the default winner stack until an unprofiled serving lane resolves a gain.
+2. Mine the remaining `quant -> dynamic DeepGEMM` families by exact K/N/M and
+   consumer role. Prefer a boundary repeated more than once per sparse layer whose
+   deletion ceiling exceeds 0.5% TPOT after overlap.
+3. Evaluate `o_proj -> fused_add_rmsnorm` only through a containing-region design;
+   its 3,662 occurrences/rank are high-value, but a GEMM epilogue must preserve the
+   residual tensor and normalization semantics.
+4. Gate every new candidate on exact production fallback, proven 8-rank selection,
+   byte/semantic correctness, all graph buckets, paired post-KV nsys, and the same
+   32K-KV/global-BS-128 unprofiled lane.
+5. Do not resume router M>4, eager QP, route remap, padded zero-copy, rank pinning,
+   per-token barrier or graph-entry scheduling sweeps without a new production
+   mechanism.

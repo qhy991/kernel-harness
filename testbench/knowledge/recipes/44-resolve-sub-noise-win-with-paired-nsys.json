@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "44-resolve-sub-noise-win-with-paired-nsys",
+  "title": "Resolve a sub-noise serving result with paired post-KV nsys",
+  "objective": "Determine whether an end-to-end-neutral fusion is a real device-side win hidden by serving noise or an ineffective candidate.",
+  "preconditions": [
+    "The candidate's projected per-token saving is comparable to request-level TPOT variance",
+    "Candidate selection and fixed-KV serving identity can be proven"
+  ],
+  "steps": [
+    "Capture separate stock and candidate traces only after the identical KV cache warmup",
+    "Verify equal workload, graph bucket, distributed selection, old/new call-count conservation and no fallback calls",
+    "Compare the old multi-kernel boundary span with the fused kernel distribution over all layers, ranks and decode replays",
+    "Group graph node kernels by correlation ID and compare rank-median device spans",
+    "Treat independent-trace rank-max or cross-rank windows as advisory when profiler-induced start tails differ",
+    "Keep end-to-end promotion gated on an unprofiled fixed-KV A/B even if the device boundary wins"
+  ],
+  "acceptance": {
+    "pass": "The intended calls are replaced one-for-one, the boundary and rank-median graph span improve, and the evidence is labeled device-side until serving passes.",
+    "no_win": "The new kernel is absent, call counts differ without explanation, the boundary does not improve, or the unprofiled serving gate regresses.",
+    "invalid": "Profiling starts before KV warmup, stock and candidate graph contracts differ, or a profiler-only rank-max tail is claimed as production speedup."
+  },
+  "artifacts": [
+    "stock and candidate nsys report hashes",
+    "old/new call counts per device",
+    "boundary latency distributions",
+    "correlation-ID graph-span distributions",
+    "separate unprofiled serving A/B"
+  ],
+  "stop_rule": "A device-side nsys win may justify keeping an experiment, but it must not enable the production default without an unprofiled serving win.",
+  "origin_evidence": [
+    "On 8xB300 the exact shared-expert boundary fell from 4.000 to 1.824 us over 28,200 calls (2.193x), and rank-median graph span fell about 0.224 ms. Five unprofiled 32K-KV/GBS128 rows remained neutral at 27.687 versus 27.698 ms, so the candidate stayed default-off."
+  ]
+}

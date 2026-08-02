@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "42-prove-opt-in-selection-before-timing",
+  "title": "Prove an opt-in path is selected before timing it",
+  "objective": "Reject silent fallback A/B results before they are interpreted as candidate performance.",
+  "preconditions": [
+    "A candidate is guarded by dtype, shape, hardware, environment or execution-mode predicates",
+    "The fallback is valid enough that a missed guard would not crash"
+  ],
+  "steps": [
+    "Emit one bounded selection record per worker containing the decisive dtype/shape/semantic contract",
+    "For the stock label require zero candidate selections",
+    "For the candidate label require the expected selection count on every rank and every captured bucket before the first timed request",
+    "Fail closed on missing, duplicate or mixed-rank selection records",
+    "Confirm the replacement structurally in a trace by checking old and new kernel call counts when the expected gain is below serving noise"
+  ],
+  "acceptance": {
+    "pass": "Stock has zero selections, candidate has the exact distributed selection count, and trace call counts show the intended replacement.",
+    "no_win": "Not applicable; this recipe validates experiment identity rather than speed.",
+    "invalid": "Any rank silently falls back, a bucket is unobserved, or the trace still contains the old boundary at the claimed shape."
+  },
+  "artifacts": [
+    "per-rank selection records",
+    "stock and candidate selection-count assertions",
+    "old-versus-new kernel call-count audit"
+  ],
+  "stop_rule": "Discard all timing rows from a label whose candidate selection was not proven before timing.",
+  "origin_evidence": [
+    "The first B300 shared-expert fusion A/B reported 27.646 versus 27.640 ms, but nsys showed all 28,200 old activation+quant pairs remained because the guard accepted uint8 while the real weight was float8_e4m3fn. After an 8/8 selection gate and dtype fix, the new kernel replaced the old pairs one-for-one."
+  ]
+}

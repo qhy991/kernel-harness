@@ -1,0 +1,312 @@
+{
+  "comparison": {
+    "fused_median_us": 1.824,
+    "graph_cross_rank_window_us_fused_median_us": 26340.909,
+    "graph_cross_rank_window_us_median_saved_us": 1788.046000000002,
+    "graph_cross_rank_window_us_stock_median_us": 28128.955,
+    "graph_rank_max_device_span_us_fused_median_us": 26335.258,
+    "graph_rank_max_device_span_us_median_saved_us": 1789.1809999999969,
+    "graph_rank_max_device_span_us_stock_median_us": 28124.439,
+    "graph_rank_median_device_span_us_fused_median_us": 26031.587,
+    "graph_rank_median_device_span_us_median_saved_us": 223.97799999999916,
+    "graph_rank_median_device_span_us_stock_median_us": 26255.565,
+    "mean_saved_us_per_layer": 2.167096241134752,
+    "mean_speedup": 2.1849834152658363,
+    "median_saved_us_per_layer": 2.176,
+    "median_speedup": 2.1929824561403506,
+    "projected_mean_saved_us_per_75_sparse_layers": 162.5322180851064,
+    "projected_median_saved_us_per_75_sparse_layers": 163.20000000000002,
+    "stock_pair_median_us": 4.0
+  },
+  "fused": {
+    "contract": {
+      "decode_grids": {
+        "activation": 8,
+        "fused": 16,
+        "quant": 16
+      },
+      "fused_kernel": "silu_mul_quant_contig_kernel",
+      "stock_sequence": [
+        "act_and_mul_kernel",
+        "per_token_group_quant_8bit_v2_kernel"
+      ]
+    },
+    "fused": {
+      "duration_us": {
+        "count": 28200,
+        "max": 2.4,
+        "mean": 1.828798794326241,
+        "median": 1.824,
+        "min": 1.568,
+        "p10": 1.696,
+        "p90": 1.952,
+        "stdev": 0.10430311636596835
+      }
+    },
+    "fused_calls_per_device": {
+      "0": 3525,
+      "1": 3525,
+      "2": 3525,
+      "3": 3525,
+      "4": 3525,
+      "5": 3525,
+      "6": 3525,
+      "7": 3525
+    },
+    "graph_replay": {
+      "cross_rank_window_us": {
+        "count": 47,
+        "max": 29849.67,
+        "mean": 27168.092872340425,
+        "median": 26340.909,
+        "min": 26018.679,
+        "p10": 26144.2794,
+        "p90": 29644.4194,
+        "stdev": 1451.7101926918867
+      },
+      "end_skew_us": {
+        "count": 47,
+        "max": 11.337,
+        "mean": 5.932914893617021,
+        "median": 5.943,
+        "min": 3.015,
+        "p10": 4.0436,
+        "p90": 8.3916,
+        "stdev": 1.7591468414484848
+      },
+      "interpretation_guard": "Independent nsys traces can have different profiler-induced cross-rank start tails. Treat rank-median device span as supporting evidence and do not promote from rank-max/cross-rank windows without an unprofiled gate.",
+      "kernel_count_per_rank_replay": {
+        "count": 376,
+        "max": 2966.0,
+        "mean": 2966.0,
+        "median": 2966.0,
+        "min": 2966.0,
+        "p10": 2966.0,
+        "p90": 2966.0,
+        "stdev": 0.0
+      },
+      "rank_max_device_span_us": {
+        "count": 47,
+        "max": 29843.086,
+        "mean": 27164.7299787234,
+        "median": 26335.258,
+        "min": 26014.615,
+        "p10": 26140.9398,
+        "p90": 29639.9234,
+        "stdev": 1451.4732304004829
+      },
+      "rank_median_device_span_us": {
+        "count": 47,
+        "max": 29555.754,
+        "mean": 26430.655585106382,
+        "median": 26031.587,
+        "min": 25549.5525,
+        "p10": 25860.1154,
+        "p90": 28239.973899999997,
+        "stdev": 1101.2236923900978
+      },
+      "replays_per_device": {
+        "0": 47,
+        "1": 47,
+        "2": 47,
+        "3": 47,
+        "4": 47,
+        "5": 47,
+        "6": 47,
+        "7": 47
+      },
+      "start_skew_us": {
+        "count": 47,
+        "max": 3907.0,
+        "mean": 1243.0364255319148,
+        "median": 331.296,
+        "min": 264.717,
+        "p10": 294.5488,
+        "p90": 3820.052,
+        "stdev": 1470.6098407109562
+      }
+    },
+    "sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_shared_expert_fused_20260802al/candidate.sqlite",
+    "stock_pair": {
+      "activation_us": null,
+      "overlap_us": null,
+      "pair_span_us": null,
+      "pair_sum_us": null,
+      "quant_us": null
+    },
+    "stock_pairs_per_device": {
+      "0": 0,
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0
+    }
+  },
+  "schema_version": 1,
+  "stock": {
+    "contract": {
+      "decode_grids": {
+        "activation": 8,
+        "fused": 16,
+        "quant": 16
+      },
+      "fused_kernel": "silu_mul_quant_contig_kernel",
+      "stock_sequence": [
+        "act_and_mul_kernel",
+        "per_token_group_quant_8bit_v2_kernel"
+      ]
+    },
+    "fused": {
+      "duration_us": null
+    },
+    "fused_calls_per_device": {
+      "0": 0,
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0
+    },
+    "graph_replay": {
+      "cross_rank_window_us": {
+        "count": 47,
+        "max": 29878.13,
+        "mean": 27935.696191489358,
+        "median": 28128.955,
+        "min": 25947.908,
+        "p10": 26301.8108,
+        "p90": 28975.0546,
+        "stdev": 1038.11316834769
+      },
+      "end_skew_us": {
+        "count": 47,
+        "max": 8.844,
+        "mean": 5.6022127659574465,
+        "median": 5.634,
+        "min": 2.788,
+        "p10": 3.8091999999999997,
+        "p90": 7.6158,
+        "stdev": 1.4705659923000296
+      },
+      "interpretation_guard": "Independent nsys traces can have different profiler-induced cross-rank start tails. Treat rank-median device span as supporting evidence and do not promote from rank-max/cross-rank windows without an unprofiled gate.",
+      "kernel_count_per_rank_replay": {
+        "count": 376,
+        "max": 3041.0,
+        "mean": 3041.0,
+        "median": 3041.0,
+        "min": 3041.0,
+        "p10": 3041.0,
+        "p90": 3041.0,
+        "stdev": 0.0
+      },
+      "rank_max_device_span_us": {
+        "count": 47,
+        "max": 29873.901,
+        "mean": 27932.756531914893,
+        "median": 28124.439,
+        "min": 25945.193,
+        "p10": 26296.479,
+        "p90": 28971.9926,
+        "stdev": 1038.52322897892
+      },
+      "rank_median_device_span_us": {
+        "count": 47,
+        "max": 28718.061,
+        "mean": 26433.068723404256,
+        "median": 26255.565,
+        "min": 25907.917,
+        "p10": 26024.9786,
+        "p90": 27070.1872,
+        "stdev": 527.4485286389788
+      },
+      "replays_per_device": {
+        "0": 47,
+        "1": 47,
+        "2": 47,
+        "3": 47,
+        "4": 47,
+        "5": 47,
+        "6": 47,
+        "7": 47
+      },
+      "start_skew_us": {
+        "count": 47,
+        "max": 4210.357,
+        "mean": 2026.4847021276596,
+        "median": 2180.989,
+        "min": 260.38,
+        "p10": 340.01560000000006,
+        "p90": 3159.9262,
+        "stdev": 1062.643806765594
+      }
+    },
+    "sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_shared_expert_stock_20260802aj/candidate.sqlite",
+    "stock_pair": {
+      "activation_us": {
+        "count": 28200,
+        "max": 3.264,
+        "mean": 2.680949716312057,
+        "median": 2.688,
+        "min": 2.304,
+        "p10": 2.528,
+        "p90": 2.816,
+        "stdev": 0.116087964125542
+      },
+      "overlap_us": {
+        "count": 28200,
+        "max": 0.736,
+        "mean": 0.5031432624113475,
+        "median": 0.48,
+        "min": 0.0,
+        "p10": 0.416,
+        "p90": 0.608,
+        "stdev": 0.08666457496518216
+      },
+      "pair_span_us": {
+        "count": 28200,
+        "max": 11.841,
+        "mean": 3.9958950354609932,
+        "median": 4.0,
+        "min": 3.36,
+        "p10": 3.808,
+        "p90": 4.16,
+        "stdev": 0.22338847863464423
+      },
+      "pair_sum_us": {
+        "count": 28200,
+        "max": 12.32,
+        "mean": 4.499008794326241,
+        "median": 4.48,
+        "min": 3.776,
+        "p10": 4.256,
+        "p90": 4.736,
+        "stdev": 0.24853719171854463
+      },
+      "quant_us": {
+        "count": 28200,
+        "max": 9.344,
+        "mean": 1.8180590780141845,
+        "median": 1.824,
+        "min": 1.312,
+        "p10": 1.696,
+        "p90": 1.952,
+        "stdev": 0.19344469581659632
+      }
+    },
+    "stock_pairs_per_device": {
+      "0": 3525,
+      "1": 3525,
+      "2": 3525,
+      "3": 3525,
+      "4": 3525,
+      "5": 3525,
+      "6": 3525,
+      "7": 3525
+    }
+  }
+}
