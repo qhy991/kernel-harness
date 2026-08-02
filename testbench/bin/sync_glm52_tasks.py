@@ -89,6 +89,9 @@ TASKS: list[tuple[str, str, str]] = [
     ("router_topk_deepep_ids_b300_decode", "router_topk_deepep_ids_b300", "decode"),
     ("moe_shared_add_norm_quant_b300_decode", "moe_shared_add_norm_quant_b300", "decode"),
     ("q_a_norm_quant_q_b_b300_decode", "q_a_norm_quant_q_b_b300", "decode"),
+    ("o_proj_quant_gemm_b300_decode", "o_proj_quant_gemm_b300", "decode"),
+    ("v_apply_quant_o_proj_b300_decode", "v_apply_quant_o_proj_b300", "decode"),
+    ("v_apply_o_proj_megakernel_b300_decode", "v_apply_o_proj_megakernel_b300", "decode"),
 ]
 
 # Files from the superseded stacks. Each was a second definition of the same
@@ -181,6 +184,69 @@ def run(inputs: dict):
         (x_fp8, x_scale), (inputs["w_fp8"], inputs["w_scale"]), out
     )
     return out, normed
+''',
+    "fusion_o_proj_quant_gemm": '''import deep_gemm
+from sglang.kernels.ops.quantization.fp8_kernel import (
+    sglang_per_token_group_quant_fp8,
+)
+
+
+def run(inputs: dict):
+    # Exact attention-output producer/consumer boundary from the B300 graph.
+    x_fp8, x_scale = sglang_per_token_group_quant_fp8(
+        inputs["hidden"],
+        inputs["group_size"],
+        column_major_scales=True,
+        scale_tma_aligned=True,
+        scale_ue8m0=True,
+    )
+    out = inputs["out"]
+    deep_gemm.fp8_gemm_nt(
+        (x_fp8, x_scale),
+        (inputs["w_fp8"], inputs["w_scale"]),
+        out,
+        compiled_dims=inputs["compiled_dims"],
+    )
+    return out, x_fp8, x_scale
+''',
+    "fusion_v_apply_quant_o_proj": '''import deep_gemm
+import torch
+from sglang.kernels.ops.quantization.fp8_kernel import (
+    sglang_per_token_group_quant_fp8,
+)
+
+
+def run(inputs: dict):
+    # Starting point: the exact production BMM/layout/quant/o_proj sequence.
+    hidden = torch.empty(
+        (inputs["rows"], inputs["K"]),
+        device=inputs["device"],
+        dtype=torch.bfloat16,
+    )
+    torch.bmm(
+        inputs["A_bf16"],
+        inputs["B_bf16"],
+        out=hidden.view(
+            inputs["rows"], inputs["heads"], inputs["v_dim"]
+        ).transpose(0, 1),
+    )
+    x_fp8, x_scale = sglang_per_token_group_quant_fp8(
+        hidden,
+        inputs["group_size"],
+        column_major_scales=True,
+        scale_tma_aligned=True,
+        scale_ue8m0=True,
+    )
+    out = inputs["out"]
+    deep_gemm.fp8_gemm_nt(
+        (x_fp8, x_scale),
+        (inputs["w_fp8"], inputs["w_scale"]),
+        out,
+        compiled_dims=inputs["compiled_dims"],
+    )
+    if inputs["expose_quant_abi"]:
+        return out, x_fp8, x_scale
+    return (out,)
 ''',
     "fusion_indexer_q_rope_quant": '''from sglang.jit_kernel.dsv4 import (
     fused_q_indexer_rope_first_quant,

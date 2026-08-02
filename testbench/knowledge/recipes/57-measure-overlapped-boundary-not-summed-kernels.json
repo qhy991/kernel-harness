@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "57-measure-overlapped-boundary-not-summed-kernels",
+  "title": "Measure an overlapped boundary instead of summing kernels",
+  "objective": "Compute removable latency from observed wall-clock boundaries when stock kernels overlap, rather than adding their individual durations.",
+  "preconditions": [
+    "Two or more kernels in the proposed fusion have overlapping nsys intervals",
+    "The candidate replaces them with one launch or changes their dependency edge",
+    "The promotion claim is expressed as saved microseconds per layer or replay"
+  ],
+  "steps": [
+    "For every steady occurrence, locate the earliest start and latest end of the exact stock producer sequence",
+    "Measure the stock wall-clock span and overlap directly, preserving PDL or cross-stream intervals",
+    "Measure the candidate span from its start to the same downstream consumer boundary",
+    "Report individual kernel durations only as diagnostics and never add them to estimate removable work",
+    "Aggregate adjacent occurrences with paired p50 and tail statistics before making a decision"
+  ],
+  "acceptance": {
+    "pass": "The candidate shortens the same observed producer or producer-to-consumer wall-clock boundary after overlap is accounted for.",
+    "reject": "The claimed saving exists only in the sum of kernel durations while the actual boundary is neutral or longer."
+  },
+  "artifacts": [
+    "per-occurrence stock intervals",
+    "overlap and boundary-span statistics",
+    "paired downstream-boundary comparison"
+  ],
+  "stop_rule": "When intervals overlap, the sum of durations is not an Amdahl ceiling; stop using it and base the claim on the measured wall-clock span.",
+  "origin_evidence": [
+    "In the production V-apply sequence, BMM p50 was 5.600 us and quant p50 was 5.024 us, but PDL overlapped them by 3.328 us and the true stock producer span was only 7.296 us, not 10.624 us. The fused W8 producer took 8.896 us and therefore regressed despite deleting a launch."
+  ]
+}

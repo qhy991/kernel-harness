@@ -1,0 +1,348 @@
+{
+  "candidate": {
+    "chain": {
+      "adjacency_contract": [
+        "_infini_v_apply_quant_kernel",
+        "sm100_fp8_fp4_gemm_1d1d_impl"
+      ],
+      "metrics_us": {
+        "chain_boundary_us": {
+          "max": 36.832,
+          "mean": 34.812266298417896,
+          "min": 33.248,
+          "p10": 34.081,
+          "p50": 34.816,
+          "p90": 35.52,
+          "p99": 36.097
+        },
+        "first_kernel_us": {
+          "max": 9.856,
+          "mean": 8.905702639116203,
+          "min": 8.416,
+          "p10": 8.704,
+          "p50": 8.896,
+          "p90": 9.12,
+          "p99": 9.408
+        },
+        "o_proj_start_offset_us": {
+          "max": 9.472,
+          "mean": 8.440172054009821,
+          "min": 8.0,
+          "p10": 8.256,
+          "p50": 8.416,
+          "p90": 8.64,
+          "p99": 8.928
+        },
+        "o_proj_us": {
+          "max": 28.288,
+          "mean": 26.372094244408075,
+          "min": 24.832,
+          "p10": 25.664,
+          "p50": 26.368,
+          "p90": 27.040999999999997,
+          "p99": 27.616
+        },
+        "producer_span_us": {
+          "max": 9.856,
+          "mean": 8.905702639116203,
+          "min": 8.416,
+          "p10": 8.704,
+          "p50": 8.896,
+          "p90": 9.12,
+          "p99": 9.408
+        }
+      },
+      "mode": "candidate",
+      "samples": 29328,
+      "samples_per_device": {
+        "0": 3666,
+        "1": 3666,
+        "2": 3666,
+        "3": 3666,
+        "4": 3666,
+        "5": 3666,
+        "6": 3666,
+        "7": 3666
+      },
+      "target_short_name": "_infini_v_apply_quant_kernel"
+    },
+    "graph": {
+      "aligned_replay_rank_max_us": {
+        "max": 35681.087,
+        "mean": 31621.501468085105,
+        "min": 29108.357,
+        "p10": 29917.1016,
+        "p50": 30807.402,
+        "p90": 34364.845,
+        "p99": 35260.46576
+      },
+      "aligned_replay_rank_median_us": {
+        "max": 35607.163,
+        "mean": 30704.059404255317,
+        "min": 28870.4575,
+        "p10": 29472.1644,
+        "p50": 30539.078,
+        "p90": 31969.490499999996,
+        "p99": 35053.829
+      },
+      "all_rank_replay_span_us": {
+        "max": 35681.087,
+        "mean": 30698.396978723405,
+        "min": 28353.85,
+        "p10": 29481.6165,
+        "p50": 30510.0295,
+        "p90": 33346.490000000005,
+        "p99": 35600.5765
+      },
+      "devices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "graph_id": 2,
+      "median_of_device_p50_us": 30526.9,
+      "nodes_per_replay": 2963,
+      "per_device_p50_us": {
+        "0": 30655.209,
+        "1": 30563.306,
+        "2": 30406.331,
+        "3": 30644.403,
+        "4": 30478.095,
+        "5": 30526.914,
+        "6": 30526.886,
+        "7": 30449.961
+      },
+      "replays_per_device": 47,
+      "total_kernel_launches": 1114088,
+      "total_replays": 376
+    },
+    "mode": "candidate",
+    "sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_v_apply_quant_bf16_candidate_20260802T1700Z/stock.sqlite",
+    "target_kernel_counts_in_graph": {
+      "_infini_v_apply_quant_kernel": 29328,
+      "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT": 0,
+      "per_token_group_quant_8bit_v2_kernel": 125208,
+      "sm100_fp8_fp4_gemm_1d1d_impl": 210936
+    }
+  },
+  "contract": {
+    "candidate_region": [
+      "_infini_v_apply_quant_kernel",
+      "sm100_fp8_fp4_gemm_1d1d_impl"
+    ],
+    "stock_region": [
+      "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT",
+      "per_token_group_quant_8bit_v2_kernel",
+      "sm100_fp8_fp4_gemm_1d1d_impl"
+    ],
+    "timing_rule": "Compare observed wall-clock boundaries. Do not add stock BMM and quant durations because their PDL intervals overlap.",
+    "workload": "GLM-5.2 decode, fixed KV=32768, global BS=128, local M=16, DP8/TP8/EP8"
+  },
+  "decision_guard": "A fused-kernel duration win is insufficient. Promotion requires the producer boundary, downstream chain, and full graph to improve beyond trace jitter, followed by order-balanced unprofiled serving A/B.",
+  "paired": {
+    "chain_boundary_p50": {
+      "baseline_us": 33.28,
+      "candidate_us": 34.816,
+      "delta_us": 1.5360000000000014,
+      "reduction_pct": -4.615384615384619,
+      "reduction_us": -1.5360000000000014,
+      "speedup": 0.9558823529411764
+    },
+    "full_graph_aligned_rank_max_p50": {
+      "baseline_us": 27517.057,
+      "candidate_us": 30807.402,
+      "delta_us": 3290.3449999999975,
+      "reduction_pct": -11.957474231346751,
+      "reduction_us": -3290.3449999999975,
+      "speedup": 0.8931962844513797
+    },
+    "full_graph_aligned_rank_median_p50": {
+      "baseline_us": 26117.1455,
+      "candidate_us": 30539.078,
+      "delta_us": 4421.932500000003,
+      "reduction_pct": -16.931147777998948,
+      "reduction_us": -4421.932500000003,
+      "speedup": 0.8552041256779264
+    },
+    "full_graph_median_of_device_p50": {
+      "baseline_us": 26115.1455,
+      "candidate_us": 30526.9,
+      "delta_us": 4411.754500000003,
+      "reduction_pct": -16.893470878804806,
+      "reduction_us": -4411.754500000003,
+      "speedup": 0.855479773576747
+    },
+    "nodes_per_replay_delta": -78,
+    "o_proj_start_offset_p50": {
+      "baseline_us": 6.848,
+      "candidate_us": 8.416,
+      "delta_us": 1.5680000000000005,
+      "reduction_pct": -22.89719626168225,
+      "reduction_us": -1.5680000000000005,
+      "speedup": 0.8136882129277566
+    },
+    "producer_span_p50": {
+      "baseline_us": 7.296,
+      "candidate_us": 8.896,
+      "delta_us": 1.6000000000000005,
+      "reduction_pct": -21.929824561403517,
+      "reduction_us": -1.6000000000000005,
+      "speedup": 0.8201438848920863
+    }
+  },
+  "stock": {
+    "chain": {
+      "adjacency_contract": [
+        "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT",
+        "per_token_group_quant_8bit_v2_kernel",
+        "sm100_fp8_fp4_gemm_1d1d_impl"
+      ],
+      "metrics_us": {
+        "chain_boundary_us": {
+          "max": 36.001,
+          "mean": 33.293643378341514,
+          "min": 31.712,
+          "p10": 32.545,
+          "p50": 33.28,
+          "p90": 34.0163,
+          "p99": 34.61562999999999
+        },
+        "first_kernel_us": {
+          "max": 7.072,
+          "mean": 5.631452093562466,
+          "min": 5.216,
+          "p10": 5.441,
+          "p50": 5.6,
+          "p90": 5.792,
+          "p99": 6.368
+        },
+        "first_second_overlap_us": {
+          "max": 4.608,
+          "mean": 3.331434738134206,
+          "min": 1.152,
+          "p10": 3.168,
+          "p50": 3.328,
+          "p90": 3.488,
+          "p99": 4.096
+        },
+        "o_proj_start_offset_us": {
+          "max": 8.384,
+          "mean": 6.8787513638843425,
+          "min": 6.464,
+          "p10": 6.688,
+          "p50": 6.848,
+          "p90": 7.071999999999999,
+          "p99": 7.616
+        },
+        "o_proj_us": {
+          "max": 28.449,
+          "mean": 26.414892014457173,
+          "min": 24.832,
+          "p10": 25.696,
+          "p50": 26.401,
+          "p90": 27.104,
+          "p99": 27.648
+        },
+        "producer_span_us": {
+          "max": 8.832,
+          "mean": 7.3230226404800876,
+          "min": 6.848,
+          "p10": 7.136000000000001,
+          "p50": 7.296,
+          "p90": 7.52,
+          "p99": 8.064
+        },
+        "second_kernel_us": {
+          "max": 6.368,
+          "mean": 5.023005285051827,
+          "min": 2.72,
+          "p10": 4.832,
+          "p50": 5.024,
+          "p90": 5.216,
+          "p99": 5.792
+        }
+      },
+      "mode": "stock",
+      "samples": 29328,
+      "samples_per_device": {
+        "0": 3666,
+        "1": 3666,
+        "2": 3666,
+        "3": 3666,
+        "4": 3666,
+        "5": 3666,
+        "6": 3666,
+        "7": 3666
+      },
+      "target_short_name": "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT"
+    },
+    "graph": {
+      "aligned_replay_rank_max_us": {
+        "max": 30123.516,
+        "mean": 27325.066957446805,
+        "min": 25905.016,
+        "p10": 26128.6388,
+        "p50": 27517.057,
+        "p90": 28775.251599999996,
+        "p99": 29640.114419999998
+      },
+      "aligned_replay_rank_median_us": {
+        "max": 28862.9415,
+        "mean": 26626.231085106385,
+        "min": 25776.934999999998,
+        "p10": 25940.991200000004,
+        "p50": 26117.1455,
+        "p90": 28448.833899999998,
+        "p99": 28812.81967
+      },
+      "all_rank_replay_span_us": {
+        "max": 30123.516,
+        "mean": 26578.123425531914,
+        "min": 25649.888,
+        "p10": 25897.815000000002,
+        "p50": 26115.85,
+        "p90": 28429.818,
+        "p99": 28944.858
+      },
+      "devices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "graph_id": 2,
+      "median_of_device_p50_us": 26115.1455,
+      "nodes_per_replay": 3041,
+      "per_device_p50_us": {
+        "0": 26223.96,
+        "1": 26213.818,
+        "2": 26038.584,
+        "3": 26117.814,
+        "4": 25983.266,
+        "5": 26161.865,
+        "6": 26097.795,
+        "7": 26112.477
+      },
+      "replays_per_device": 47,
+      "total_kernel_launches": 1143416,
+      "total_replays": 376
+    },
+    "mode": "stock",
+    "sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_qa_nq_stock_20260802T1200Z/candidate.sqlite",
+    "target_kernel_counts_in_graph": {
+      "_infini_v_apply_quant_kernel": 0,
+      "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT": 29328,
+      "per_token_group_quant_8bit_v2_kernel": 154536,
+      "sm100_fp8_fp4_gemm_1d1d_impl": 210936
+    }
+  }
+}

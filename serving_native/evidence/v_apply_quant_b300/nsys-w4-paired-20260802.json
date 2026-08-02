@@ -1,0 +1,368 @@
+{
+  "candidate": {
+    "chain": {
+      "adjacency_contract": [
+        "_infini_v_apply_quant_kernel",
+        "sm100_fp8_fp4_gemm_1d1d_impl"
+      ],
+      "metrics_us": {
+        "chain_boundary_us": {
+          "max": 39.52,
+          "mean": 37.21361723076923,
+          "min": 35.424,
+          "p10": 36.48,
+          "p50": 37.216,
+          "p90": 37.92,
+          "p99": 38.528
+        },
+        "first_kernel_us": {
+          "max": 12.48,
+          "mean": 11.292152786324786,
+          "min": 10.688,
+          "p10": 11.041,
+          "p50": 11.265,
+          "p90": 11.552,
+          "p99": 11.808509999999998
+        },
+        "o_proj_start_offset_us": {
+          "max": 11.968,
+          "mean": 10.818040854700856,
+          "min": 10.304,
+          "p10": 10.592,
+          "p50": 10.785,
+          "p90": 11.072,
+          "p99": 11.328
+        },
+        "o_proj_us": {
+          "max": 28.48,
+          "mean": 26.395576376068373,
+          "min": 24.832,
+          "p10": 25.696,
+          "p50": 26.4,
+          "p90": 27.072,
+          "p99": 27.616
+        },
+        "producer_span_us": {
+          "max": 12.48,
+          "mean": 11.292152786324786,
+          "min": 10.688,
+          "p10": 11.041,
+          "p50": 11.265,
+          "p90": 11.552,
+          "p99": 11.808509999999998
+        }
+      },
+      "mode": "candidate",
+      "samples": 29250,
+      "samples_per_device": {
+        "0": 3588,
+        "1": 3666,
+        "2": 3666,
+        "3": 3666,
+        "4": 3666,
+        "5": 3666,
+        "6": 3666,
+        "7": 3666
+      },
+      "target_short_name": "_infini_v_apply_quant_kernel"
+    },
+    "graph": {
+      "aligned_complete_replays": 46,
+      "aligned_replay_rank_max_us": {
+        "max": 34675.682,
+        "mean": 31553.898630434785,
+        "min": 29521.04,
+        "p10": 30007.9165,
+        "p50": 31015.841,
+        "p90": 34349.233,
+        "p99": 34666.106
+      },
+      "aligned_replay_rank_median_us": {
+        "max": 34331.224,
+        "mean": 30993.038597826086,
+        "min": 29337.701999999997,
+        "p10": 29825.465,
+        "p50": 30778.67975,
+        "p90": 32632.72425,
+        "p99": 34322.488825
+      },
+      "all_rank_replay_span_us": {
+        "max": 34675.682,
+        "mean": 30968.96825066667,
+        "min": 28533.478,
+        "p10": 29781.9816,
+        "p50": 30763.276,
+        "p90": 33530.283200000005,
+        "p99": 34379.82532
+      },
+      "devices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "graph_id": 2,
+      "median_of_device_p50_us": 30813.502500000002,
+      "nodes_per_replay": 2963,
+      "per_device_p50_us": {
+        "0": 30853.633,
+        "1": 30667.602,
+        "2": 30810.437,
+        "3": 30842.33,
+        "4": 30816.568,
+        "5": 30567.624,
+        "6": 30817.42,
+        "7": 30534.482
+      },
+      "replays_per_device": {
+        "0": 46,
+        "1": 47,
+        "2": 47,
+        "3": 47,
+        "4": 47,
+        "5": 47,
+        "6": 47,
+        "7": 47
+      },
+      "total_kernel_launches": 1111125,
+      "total_replays": 375
+    },
+    "mode": "candidate",
+    "sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_v_apply_quant_bf16_w4_candidate_20260802T1720Z/stock.sqlite",
+    "target_kernel_counts_in_graph": {
+      "_infini_v_apply_quant_kernel": 29250,
+      "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT": 0,
+      "per_token_group_quant_8bit_v2_kernel": 124875,
+      "sm100_fp8_fp4_gemm_1d1d_impl": 210375
+    }
+  },
+  "contract": {
+    "candidate_region": [
+      "_infini_v_apply_quant_kernel",
+      "sm100_fp8_fp4_gemm_1d1d_impl"
+    ],
+    "stock_region": [
+      "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT",
+      "per_token_group_quant_8bit_v2_kernel",
+      "sm100_fp8_fp4_gemm_1d1d_impl"
+    ],
+    "timing_rule": "Compare observed wall-clock boundaries. Do not add stock BMM and quant durations because their PDL intervals overlap.",
+    "workload": "GLM-5.2 decode, fixed KV=32768, global BS=128, local M=16, DP8/TP8/EP8"
+  },
+  "decision_guard": "A fused-kernel duration win is insufficient. Promotion requires the producer boundary, downstream chain, and full graph to improve beyond trace jitter, followed by order-balanced unprofiled serving A/B.",
+  "paired": {
+    "chain_boundary_p50": {
+      "baseline_us": 33.28,
+      "candidate_us": 37.216,
+      "delta_us": 3.936,
+      "reduction_pct": -11.826923076923077,
+      "reduction_us": -3.936,
+      "speedup": 0.8942390369733448
+    },
+    "full_graph_aligned_rank_max_p50": {
+      "baseline_us": 27517.057,
+      "candidate_us": 31015.841,
+      "delta_us": 3498.7839999999997,
+      "reduction_pct": -12.714964394629845,
+      "reduction_us": -3498.7839999999997,
+      "speedup": 0.8871936440478916
+    },
+    "full_graph_aligned_rank_median_p50": {
+      "baseline_us": 26117.1455,
+      "candidate_us": 30778.67975,
+      "delta_us": 4661.534250000001,
+      "reduction_pct": -17.848559483654142,
+      "reduction_us": -4661.534250000001,
+      "speedup": 0.8485466469691573
+    },
+    "full_graph_median_of_device_p50": {
+      "baseline_us": 26115.1455,
+      "candidate_us": 30813.502500000002,
+      "delta_us": 4698.357000000004,
+      "reduction_pct": -17.990927908098403,
+      "reduction_us": -4698.357000000004,
+      "speedup": 0.8475227864797258
+    },
+    "nodes_per_replay_delta": -78,
+    "o_proj_start_offset_p50": {
+      "baseline_us": 6.848,
+      "candidate_us": 10.785,
+      "delta_us": 3.9370000000000003,
+      "reduction_pct": -57.491238317757016,
+      "reduction_us": -3.9370000000000003,
+      "speedup": 0.6349559573481688
+    },
+    "producer_span_p50": {
+      "baseline_us": 7.296,
+      "candidate_us": 11.265,
+      "delta_us": 3.9690000000000003,
+      "reduction_pct": -54.39967105263158,
+      "reduction_us": -3.9690000000000003,
+      "speedup": 0.6476697736351531
+    }
+  },
+  "stock": {
+    "chain": {
+      "adjacency_contract": [
+        "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT",
+        "per_token_group_quant_8bit_v2_kernel",
+        "sm100_fp8_fp4_gemm_1d1d_impl"
+      ],
+      "metrics_us": {
+        "chain_boundary_us": {
+          "max": 36.001,
+          "mean": 33.293643378341514,
+          "min": 31.712,
+          "p10": 32.545,
+          "p50": 33.28,
+          "p90": 34.0163,
+          "p99": 34.61562999999999
+        },
+        "first_kernel_us": {
+          "max": 7.072,
+          "mean": 5.631452093562466,
+          "min": 5.216,
+          "p10": 5.441,
+          "p50": 5.6,
+          "p90": 5.792,
+          "p99": 6.368
+        },
+        "first_second_overlap_us": {
+          "max": 4.608,
+          "mean": 3.331434738134206,
+          "min": 1.152,
+          "p10": 3.168,
+          "p50": 3.328,
+          "p90": 3.488,
+          "p99": 4.096
+        },
+        "o_proj_start_offset_us": {
+          "max": 8.384,
+          "mean": 6.8787513638843425,
+          "min": 6.464,
+          "p10": 6.688,
+          "p50": 6.848,
+          "p90": 7.071999999999999,
+          "p99": 7.616
+        },
+        "o_proj_us": {
+          "max": 28.449,
+          "mean": 26.414892014457173,
+          "min": 24.832,
+          "p10": 25.696,
+          "p50": 26.401,
+          "p90": 27.104,
+          "p99": 27.648
+        },
+        "producer_span_us": {
+          "max": 8.832,
+          "mean": 7.3230226404800876,
+          "min": 6.848,
+          "p10": 7.136000000000001,
+          "p50": 7.296,
+          "p90": 7.52,
+          "p99": 8.064
+        },
+        "second_kernel_us": {
+          "max": 6.368,
+          "mean": 5.023005285051827,
+          "min": 2.72,
+          "p10": 4.832,
+          "p50": 5.024,
+          "p90": 5.216,
+          "p99": 5.792
+        }
+      },
+      "mode": "stock",
+      "samples": 29328,
+      "samples_per_device": {
+        "0": 3666,
+        "1": 3666,
+        "2": 3666,
+        "3": 3666,
+        "4": 3666,
+        "5": 3666,
+        "6": 3666,
+        "7": 3666
+      },
+      "target_short_name": "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT"
+    },
+    "graph": {
+      "aligned_complete_replays": 47,
+      "aligned_replay_rank_max_us": {
+        "max": 30123.516,
+        "mean": 27325.066957446805,
+        "min": 25905.016,
+        "p10": 26128.6388,
+        "p50": 27517.057,
+        "p90": 28775.251599999996,
+        "p99": 29640.114419999998
+      },
+      "aligned_replay_rank_median_us": {
+        "max": 28862.9415,
+        "mean": 26626.231085106385,
+        "min": 25776.934999999998,
+        "p10": 25940.991200000004,
+        "p50": 26117.1455,
+        "p90": 28448.833899999998,
+        "p99": 28812.81967
+      },
+      "all_rank_replay_span_us": {
+        "max": 30123.516,
+        "mean": 26578.123425531914,
+        "min": 25649.888,
+        "p10": 25897.815000000002,
+        "p50": 26115.85,
+        "p90": 28429.818,
+        "p99": 28944.858
+      },
+      "devices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "graph_id": 2,
+      "median_of_device_p50_us": 26115.1455,
+      "nodes_per_replay": 3041,
+      "per_device_p50_us": {
+        "0": 26223.96,
+        "1": 26213.818,
+        "2": 26038.584,
+        "3": 26117.814,
+        "4": 25983.266,
+        "5": 26161.865,
+        "6": 26097.795,
+        "7": 26112.477
+      },
+      "replays_per_device": {
+        "0": 47,
+        "1": 47,
+        "2": 47,
+        "3": 47,
+        "4": 47,
+        "5": 47,
+        "6": 47,
+        "7": 47
+      },
+      "total_kernel_launches": 1143416,
+      "total_replays": 376
+    },
+    "mode": "stock",
+    "sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_qa_nq_stock_20260802T1200Z/candidate.sqlite",
+    "target_kernel_counts_in_graph": {
+      "_infini_v_apply_quant_kernel": 0,
+      "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT": 29328,
+      "per_token_group_quant_8bit_v2_kernel": 154536,
+      "sm100_fp8_fp4_gemm_1d1d_impl": 210936
+    }
+  }
+}

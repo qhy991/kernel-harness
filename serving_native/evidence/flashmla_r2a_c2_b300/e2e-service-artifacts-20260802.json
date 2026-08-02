@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "stage": "fixed_kv_unprofiled_aba_service_artifacts",
+  "decision": "inconclusive",
+  "remote_directory": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/flashmla_r2a_aba_fixedkv_n50_s32768_20260802T192213Z",
+  "sglang": {
+    "branch": "opt/glm52-moe-swiglu-b300-winners",
+    "commit": "bce0773958d726567b49e5ef44c64ea6a120ed79"
+  },
+  "workload": {
+    "topology": "TP8/DP8/EP8 on 8xB300",
+    "kv_tokens_per_request": 32768,
+    "cached_prefix_tokens_per_request": 32704,
+    "uncached_suffix_tokens_per_request": 64,
+    "global_batch": 128,
+    "local_m": 16,
+    "output_tokens": 48,
+    "measured_samples_per_arm": 50,
+    "excluded_warmups_per_arm": 2,
+    "launch_order": [
+      "p1_before",
+      "r2a",
+      "p1_after"
+    ]
+  },
+  "candidate_shared_object": {
+    "path": "/mnt/b300-shared/home/qinhaiyan/wwxq/cache/flashmla_prebuilt/infini_kernel_glm52_flashmla_sparse_decode_stack_r2a_prologue_overlap__combine_c2_bucket_stages_d1a4d9de0d6b2871.so",
+    "sha256": "263fc4f2f44cd608343d2908b4fc2a3b90857e8f2cb4cc6df6f7d74d9063f781",
+    "loaded_ranks": 8,
+    "device_equivalent_clean_rebuild": "f7fbb4effebbe15508517de9832b234f05f3cfa2"
+  },
+  "remote_logs": {
+    "serve_p1_before.log": {
+      "size_bytes": 4653547,
+      "sha256": "32f548439cc71b049548e9c7548b3c3af3bdcd8b86f13992b7605eb90daad111"
+    },
+    "serve_r2a.log": {
+      "size_bytes": 4650083,
+      "sha256": "efff740246df0be868572992b890866c9ecb3f7fadf3d7a83ed72a95410e94fb"
+    },
+    "serve_p1_after.log": {
+      "size_bytes": 4649001,
+      "sha256": "d79fd53aad889a2f2bf7abab59033f8a38cfa27ca77689ce3b8327114310054c"
+    },
+    "run.log": {
+      "size_bytes": 29780,
+      "sha256": "ccf5353740027f51994b69316a17821fc79fea0ea287c33b27e1186d59fbce0c"
+    }
+  },
+  "protocol_validation": {
+    "complete_measured_rows": 150,
+    "cache_hit_rate_all_rows": 0.998046875,
+    "exact_ordered_prompt_sets_per_arm": 50,
+    "ordered_prompt_sets_sha256": "97498c04c4abbc6aa042780e33625d6b15176ed3096124c503300f6a5a98c859"
+  },
+  "analysis": "e2e-fixed-kv-aba-bootstrap-bs128-20260802.json",
+  "note": "The original shell summary hit a local name-shadowing error only after all rows were persisted and validated. The standalone fail-closed analyzer produced the recorded decision from those unchanged raw rows; no sample was rerun or discarded."
+}

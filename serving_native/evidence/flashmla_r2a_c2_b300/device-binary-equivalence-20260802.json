@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "stage": "clean_source_rebuild_equivalence",
+  "measured_candidate": {
+    "git_provenance": "a168813371a5f0652d8148fc8d23eddc921927df-dirty",
+    "extension_sha256": "263fc4f2f44cd608343d2908b4fc2a3b90857e8f2cb4cc6df6f7d74d9063f781",
+    "api_combine_sha256": "831723badc755dd89cbc2d72b632e56d1e096f2ee7d77728cb4e232aea31f3a3"
+  },
+  "clean_rebuild": {
+    "branch": "goal/glm52-r2a-serving-abi",
+    "commit": "f7fbb4effebbe15508517de9832b234f05f3cfa2",
+    "dirty": false,
+    "build_id": "288d9a0f60917e6ccea55dd325cfd8064d7637f637b418161c469ec69cb588b8",
+    "extension_sha256": "7f72ef723eec56669b700c03ab408a33c896c440d93604ba8625edda64ea082c",
+    "api_combine_sha256": "75bf6f4b5547e0aa244b4c493ae28d38f280691fef90a369164ce08548fb935d",
+    "architecture": "compute_100f,sm_100f",
+    "cuda_context_initialized_during_build": false
+  },
+  "identical_device_sources": {
+    "csrc/glm52_hotspot/v32_r2a_prologue_overlap.cu": "0524a32eac8f0efdaef006a1b57965898b368c21a685d273daed0f70e62bc7a5",
+    "csrc/glm52_hotspot/v32_combine_c2_bucket_stages.cu": "f842e1281e2cbbeb45b422ee963ec7717e9ba7515f5c7ed32fb4d2a59eaebed3",
+    "csrc/sm100/decode/head64/config.h": "2c2ce7985599475d023102605029b5ac5bae5116bc4f1ed2ea2802947228bc96",
+    "csrc/sm100/decode/head64/kernel.cuh": "8662f00074c650c5a0972469cbc1e7ed9e482817c9f41cc5ec3c595efbcba2cc"
+  },
+  "cuobjdump_comparison": {
+    "normalization": "remove only lines beginning with 'identifier = '",
+    "measured_normalized_sass_sha256": "2fd001f7b41893c6da26f38ba5e34bddad7bc7487c9cfa3c137059296ac43a05",
+    "clean_normalized_sass_sha256": "2fd001f7b41893c6da26f38ba5e34bddad7bc7487c9cfa3c137059296ac43a05",
+    "normalized_sass_identical": true,
+    "per_function_resources_identical": true,
+    "common_global_bytes": {
+      "measured": 179,
+      "clean": 185,
+      "note": "Host/module identity changes only; every device function REG/STACK/SHARED/LOCAL record is identical."
+    }
+  },
+  "conclusion": "The clean rebuild changes the host ABI validation and provenance, not the measured main/combine device implementation."
+}

@@ -209,6 +209,82 @@ FUSION_OPS = {
         backend=("sgl_kernel.rmsnorm -> production packed-UE8M0 per-token "
                  "quant -> deep_gemm.fp8_gemm_nt"),
     ),
+    # Exact attention-output consumer seam from the B300 decode trace.  The
+    # FlashMLA V-apply BMM materializes BF16 [M,64,256], production flattens it
+    # to [M,16384], group-quantizes it, then runs the fixed-N/K o_proj GEMM.
+    # Keep the packed activation outputs observable: a candidate cannot win by
+    # silently switching the downstream GEMM to a different scale ABI.
+    "o_proj_quant_gemm_b300": dict(
+        kind="o_proj_quant_gemm",
+        K=NUM_HEADS * V_HEAD_DIM,
+        N=HIDDEN_SIZE,
+        group=QUANT_GROUP,
+        sweep=(1, 2, 4, 8, 12, 16),
+        S=32768,
+        deployment="B300 TP8/DP8/EP8, fixed-KV decode attention output boundary",
+        required_compute_capability=(10, 3),
+        peaks=B300_PEAKS,
+        required_outputs=("out", "x_fp8", "packed_ue8m0_scale"),
+        output_kind="quant_gemm_tuple",
+        has_output_buffer=True,
+        production_site=("FlashMLA V-apply BF16 [M,64,256] -> flatten [M,16384] "
+                         "-> packed FP8 quant -> o_proj"),
+        backend=("production packed-UE8M0 per-token quant -> "
+                 "deep_gemm.fp8_gemm_nt(compiled_dims='nk')"),
+    ),
+    # The preceding task begins after V-apply has already materialized BF16, so
+    # it cannot reward eliminating that tensor. This contract starts at the
+    # native BF16 BMM inputs and includes the same o_proj consumer. Production's
+    # out= view already writes batch-major flattened storage; there is no layout
+    # copy node. Packed outputs remain observable for exact drop-in validation.
+    "v_apply_quant_o_proj_b300": dict(
+        kind="v_apply_quant_o_proj",
+        heads=NUM_HEADS,
+        bmm_k=KV_LORA_RANK,
+        v_dim=V_HEAD_DIM,
+        K=NUM_HEADS * V_HEAD_DIM,
+        N=HIDDEN_SIZE,
+        group=QUANT_GROUP,
+        expose_quant_abi=True,
+        sweep=(1, 2, 4, 8, 12, 16),
+        S=32768,
+        deployment="B300 TP8/DP8/EP8, fixed-KV decode V-apply/o_proj boundary",
+        required_compute_capability=(10, 3),
+        peaks=B300_PEAKS,
+        required_outputs=("out", "x_fp8", "packed_ue8m0_scale"),
+        output_kind="quant_gemm_tuple",
+        has_output_buffer=True,
+        production_site=("BF16 V-apply BMM with batch-major out= view -> "
+                         "packed group128 quant -> o_proj"),
+        backend=("torch.bmm(out=batch-major view) -> packed-UE8M0 "
+                 "per-token quant -> deep_gemm.fp8_gemm_nt(compiled_dims='nk')"),
+    ),
+    # A second, deliberately less restrictive contract over the same real
+    # region exposes only the production-visible o_proj result.  It lets a future
+    # CUTLASS/nvjet megakernel keep the quantized activation entirely on chip;
+    # the exact-ABI sibling above remains the debugging and drop-in gate.
+    "v_apply_o_proj_megakernel_b300": dict(
+        kind="v_apply_quant_o_proj",
+        heads=NUM_HEADS,
+        bmm_k=KV_LORA_RANK,
+        v_dim=V_HEAD_DIM,
+        K=NUM_HEADS * V_HEAD_DIM,
+        N=HIDDEN_SIZE,
+        group=QUANT_GROUP,
+        expose_quant_abi=False,
+        sweep=(1, 2, 4, 8, 12, 16),
+        S=32768,
+        deployment="B300 TP8/DP8/EP8, fixed-KV decode V-apply/o_proj megakernel",
+        required_compute_capability=(10, 3),
+        peaks=B300_PEAKS,
+        required_outputs=("out",),
+        output_kind="fusion_tuple",
+        has_output_buffer=True,
+        production_site=("BF16 V-apply BMM -> quantization -> o_proj, with no "
+                         "mandatory intermediate activation ABI"),
+        backend=("torch.bmm(out=batch-major view) -> packed-UE8M0 "
+                 "per-token quant -> deep_gemm.fp8_gemm_nt(compiled_dims='nk')"),
+    ),
     # These three are already fused in the profiled SGLang path, but were absent
     # from Kernel Harness.  Making them first-class tasks gives an agent the exact
     # production fused baseline to beat instead of rewarding a decomposition.
@@ -393,6 +469,9 @@ _LABEL = {
     "router_topk_deepep_ids_b300": "B300 Router Top-K+Mask+DeepEP Int64 IDs (fusion region)",
     "moe_shared_add_norm_quant_b300": "B300 Shared+Routed Add+Next RMSNorm+Quant (megakernel region)",
     "q_a_norm_quant_q_b_b300": "B300 Q-A RMSNorm+Quant -> Q-B Projection (fusion region)",
+    "o_proj_quant_gemm_b300": "B300 Attention Output Quant -> O Projection (fusion region)",
+    "v_apply_quant_o_proj_b300": "B300 V-Apply BMM+Quant -> O Projection (exact fusion region)",
+    "v_apply_o_proj_megakernel_b300": "B300 V-Apply BMM -> O Projection (megakernel region)",
 }
 
 
@@ -490,6 +569,8 @@ def spec(op: str, phase: str) -> dict:
         )
         if cfg["kind"] in ("norm_quant_gemm", "q_a_norm_quant_gemm"):
             d.update(rms_eps=RMS_EPS, quant_group=QUANT_GROUP)
+        elif cfg["kind"] in ("o_proj_quant_gemm", "v_apply_quant_o_proj"):
+            d.update(quant_group=cfg["group"])
     elif fam == "gemm":
         d.update(K=GEMM_OPS[op]["K"], N=GEMM_OPS[op]["N"], rows=GEMM_OPS[op]["rows"])
     elif fam == "bmm":
@@ -536,6 +617,10 @@ def _build_fusion(op, phase, M, S, device):
         return _build_norm_quant_gemm(cfg, M, device)
     if kind == "q_a_norm_quant_gemm":
         return _build_q_a_norm_quant_gemm(cfg, M, device)
+    if kind == "o_proj_quant_gemm":
+        return _build_o_proj_quant_gemm(cfg, M, device)
+    if kind == "v_apply_quant_o_proj":
+        return _build_v_apply_quant_o_proj(cfg, M, device)
     if kind == "indexer_q_rope_quant":
         return _build_indexer_q_rope_quant(cfg, phase, M, S, device)
     if kind == "indexer_k_norm_rope_store":
@@ -640,6 +725,84 @@ def _build_q_a_norm_quant_gemm(cfg, M, device):
         K=K,
         N=N,
         input_stride=cfg["input_stride"],
+        device=device,
+    )
+
+
+def _build_o_proj_quant_gemm(cfg, M, device):
+    """Exact packed-quant/o_proj boundary fed by attention's BF16 V output."""
+    K, N = cfg["K"], cfg["N"]
+    hidden = torch.randn(M, K, dtype=torch.bfloat16, device=device)
+    w_bf16 = torch.randn(N, K, dtype=torch.bfloat16, device=device)
+    w_fp8, w_scale = _dg_per_block_cast(w_bf16, use_ue8m0=True)
+    w_scale = transform_scale_ue8m0(w_scale, mn=N)
+    out = torch.empty(M, N, dtype=torch.bfloat16, device=device)
+    return dict(
+        **_fusion_common(cfg),
+        hidden=hidden,
+        w_fp8=w_fp8,
+        w_scale=w_scale,
+        out=out,
+        group_size=cfg["group"],
+        rows=M,
+        K=K,
+        N=N,
+        context_len=cfg["S"],
+        compiled_dims="nk",
+        device=device,
+    )
+
+
+def _build_v_apply_quant_o_proj(cfg, M, device):
+    """Exact V-apply inputs, including production's K-major weight view."""
+    heads, bmm_k, v_dim = cfg["heads"], cfg["bmm_k"], cfg["v_dim"]
+    K, N = cfg["K"], cfg["N"]
+
+    # FlashMLA writes [M,H,K] contiguous. V-apply consumes its transposed view,
+    # whose head stride is 512 and row stride is the full 64*512 activation.
+    a_parent = torch.randn(M, heads, bmm_k, dtype=torch.bfloat16, device=device)
+    A_bf16 = a_parent.transpose(0, 1)
+    expected_a_stride = (bmm_k, heads * bmm_k, 1)
+    if A_bf16.stride() != expected_a_stride:
+        raise RuntimeError(
+            f"unexpected V activation stride {A_bf16.stride()}, "
+            f"expected {expected_a_stride}"
+        )
+
+    # Model loading stores [head,N,K] and presents V-apply with a transposed
+    # logical [head,K,N] view.  Replacing this with a row-major synthetic weight
+    # changes both the kernel selected by nvjet and the memory traffic.
+    b_parent = torch.randn(
+        heads, v_dim, bmm_k, dtype=torch.bfloat16, device=device
+    )
+    B_bf16 = b_parent.transpose(-2, -1)
+    expected_b_stride = (bmm_k * v_dim, 1, bmm_k)
+    if B_bf16.stride() != expected_b_stride:
+        raise RuntimeError(
+            f"unexpected V weight stride {B_bf16.stride()}, expected {expected_b_stride}"
+        )
+
+    w_bf16 = torch.randn(N, K, dtype=torch.bfloat16, device=device)
+    w_fp8, w_scale = _dg_per_block_cast(w_bf16, use_ue8m0=True)
+    w_scale = transform_scale_ue8m0(w_scale, mn=N)
+    out = torch.empty(M, N, dtype=torch.bfloat16, device=device)
+    return dict(
+        **_fusion_common(cfg),
+        A_bf16=A_bf16,
+        B_bf16=B_bf16,
+        w_fp8=w_fp8,
+        w_scale=w_scale,
+        out=out,
+        group_size=cfg["group"],
+        rows=M,
+        heads=heads,
+        bmm_k=bmm_k,
+        v_dim=v_dim,
+        K=K,
+        N=N,
+        context_len=cfg["S"],
+        compiled_dims="nk",
+        expose_quant_abi=cfg["expose_quant_abi"],
         device=device,
     )
 
@@ -954,6 +1117,10 @@ def _reference_fusion(op: str, inputs: dict):
         return _reference_norm_quant_gemm(inputs)
     if kind == "q_a_norm_quant_gemm":
         return _reference_q_a_norm_quant_gemm(inputs)
+    if kind == "o_proj_quant_gemm":
+        return _reference_o_proj_quant_gemm(inputs)
+    if kind == "v_apply_quant_o_proj":
+        return _reference_v_apply_quant_o_proj(inputs)
     if kind == "indexer_q_rope_quant":
         from sglang.jit_kernel.dsv4 import fused_q_indexer_rope_first_quant
 
@@ -1090,6 +1257,70 @@ def _reference_q_a_norm_quant_gemm(inputs: dict):
     return out, normed
 
 
+def _reference_o_proj_quant_gemm(inputs: dict):
+    """Run production packed quant followed by fixed-N/K o_proj DeepGEMM."""
+    from sglang.kernels.ops.quantization.fp8_kernel import (
+        sglang_per_token_group_quant_fp8,
+    )
+
+    x_fp8, x_scale = sglang_per_token_group_quant_fp8(
+        inputs["hidden"],
+        inputs["group_size"],
+        column_major_scales=True,
+        scale_tma_aligned=True,
+        scale_ue8m0=True,
+    )
+    out = inputs["out"]
+    deep_gemm.fp8_gemm_nt(
+        (x_fp8, x_scale),
+        (inputs["w_fp8"], inputs["w_scale"]),
+        out,
+        compiled_dims=inputs["compiled_dims"],
+    )
+    return out, x_fp8, x_scale
+
+
+def _reference_v_apply_quant_o_proj(inputs: dict):
+    """Run the exact V-apply producer/consumer Python sequence.
+
+    CUDA Graph capture observes two nodes before o_proj: nvjet BF16 BMM and
+    packed group quantization. The BMM's out= view is already batch-major.
+    """
+    from sglang.kernels.ops.quantization.fp8_kernel import (
+        sglang_per_token_group_quant_fp8,
+    )
+
+    hidden = torch.empty(
+        (inputs["rows"], inputs["K"]),
+        dtype=torch.bfloat16,
+        device=inputs["device"],
+    )
+    torch.bmm(
+        inputs["A_bf16"],
+        inputs["B_bf16"],
+        out=hidden.view(
+            inputs["rows"], inputs["heads"], inputs["v_dim"]
+        ).transpose(0, 1),
+    )
+    x_fp8, x_scale = sglang_per_token_group_quant_fp8(
+        hidden,
+        inputs["group_size"],
+        column_major_scales=True,
+        scale_tma_aligned=True,
+        scale_ue8m0=True,
+    )
+    out = inputs["out"]
+    deep_gemm.fp8_gemm_nt(
+        (x_fp8, x_scale),
+        (inputs["w_fp8"], inputs["w_scale"]),
+        out,
+        compiled_dims=inputs["compiled_dims"],
+    )
+    if inputs["expose_quant_abi"]:
+        return out, x_fp8, x_scale
+    return (out,)
+
+
 def poison(inputs: dict) -> bool:
     """Destroy the reference's answer in the shared output buffer.
 
@@ -1182,6 +1413,44 @@ def prepare(out, kind: str, inputs: dict) -> torch.Tensor:
                 f"normed_bf16 must be contiguous for the DSA ABI; got {normed.stride()}"
             )
         return torch.cat((projected.reshape(-1).float(), normed.reshape(-1).float()))
+    if kind == "quant_gemm_tuple":
+        if not isinstance(out, (tuple, list)) or len(out) != 3:
+            raise ValueError(
+                "quant+GEMM candidate must return exactly "
+                "(out, x_fp8, packed_ue8m0_scale)"
+            )
+        projected, values, scales = out
+        if not all(torch.is_tensor(t) for t in out):
+            raise ValueError("every quant+GEMM output must be a torch.Tensor")
+        expected_out = (inputs["rows"], inputs["N"])
+        expected_values = (inputs["rows"], inputs["K"])
+        expected_scales = (
+            inputs["rows"], inputs["K"] // inputs["group_size"] // 4
+        )
+        if projected.dtype is not torch.bfloat16 or projected.shape != expected_out:
+            raise ValueError(
+                f"out must be BF16 {expected_out}; got "
+                f"{projected.dtype} {tuple(projected.shape)}"
+            )
+        if values.dtype is not torch.float8_e4m3fn:
+            raise ValueError(f"x_fp8 must be float8_e4m3fn; got {values.dtype}")
+        if values.shape != expected_values or not values.is_contiguous():
+            raise ValueError(
+                f"x_fp8 must be contiguous {expected_values}; got "
+                f"shape={tuple(values.shape)} stride={values.stride()}"
+            )
+        if scales.dtype is not torch.int32 or scales.shape != expected_scales:
+            raise ValueError(
+                f"packed UE8M0 scale must be int32 {expected_scales}; got "
+                f"{scales.dtype} {tuple(scales.shape)}"
+            )
+        return torch.cat(
+            (
+                projected.reshape(-1).float(),
+                values.contiguous().view(torch.uint8).reshape(-1).float(),
+                scales.contiguous().view(torch.uint8).reshape(-1).float(),
+            )
+        )
     if kind == "norm_quant_tuple":
         names = tuple(inputs["required_outputs"])
         if not isinstance(out, (tuple, list)) or len(out) != len(names):
@@ -1314,17 +1583,18 @@ def compare(ref_out, cand_out, op: str, phase: str, inputs: dict) -> dict:
     """
     s = spec(op, phase)
     kind = s["output_kind"]
-    if kind == "norm_quant_tuple":
+    if kind in ("norm_quant_tuple", "quant_gemm_tuple"):
         # _correctness() clones the reference outputs before comparison. PyTorch
         # may compact a degenerate M=1/2 transposed view while cloning, so ABI
         # layout must be checked on the live candidate rather than in prepare(),
         # which intentionally handles both the cloned reference and candidate.
-        if not isinstance(cand_out, (tuple, list)) or len(cand_out) != 4:
+        expected_arity = 4 if kind == "norm_quant_tuple" else 3
+        if not isinstance(cand_out, (tuple, list)) or len(cand_out) != expected_arity:
             raise ValueError(
-                "norm+quant candidate must return four tensors before ABI checking"
+                f"{kind} candidate must return {expected_arity} tensors before ABI checking"
             )
-        scales = cand_out[3]
-        M = inputs["shared"].shape[0]
+        scales = cand_out[-1]
+        M = inputs["rows"]
         expected_scale_stride = (1, (M + 3) // 4 * 4)
         if not torch.is_tensor(scales) or scales.stride() != expected_scale_stride:
             raise ValueError(
@@ -1335,8 +1605,23 @@ def compare(ref_out, cand_out, op: str, phase: str, inputs: dict) -> dict:
     r = prepare(ref_out, kind, inputs).reshape(-1).float()
     c = prepare(cand_out, kind, inputs).reshape(-1).float()
     exact_bf16_mismatches = 0
+    exact_fp8_mismatches = 0
+    exact_scale_byte_mismatches = 0
     if kind == "q_a_norm_quant_tuple":
         exact_bf16_mismatches = int((ref_out[1] != cand_out[1]).sum().item())
+    elif kind == "quant_gemm_tuple":
+        exact_fp8_mismatches = int(
+            (
+                ref_out[1].contiguous().view(torch.uint8)
+                != cand_out[1].contiguous().view(torch.uint8)
+            ).sum().item()
+        )
+        exact_scale_byte_mismatches = int(
+            (
+                ref_out[2].contiguous().view(torch.uint8)
+                != cand_out[2].contiguous().view(torch.uint8)
+            ).sum().item()
+        )
     if r.shape != c.shape:
         raise ValueError(
             f"shape mismatch: reference {tuple(r.shape)} vs candidate {tuple(c.shape)}")
@@ -1346,6 +1631,11 @@ def compare(ref_out, cand_out, op: str, phase: str, inputs: dict) -> dict:
     if kind == "q_a_norm_quant_tuple":
         out["normed_bf16_exact"] = exact_bf16_mismatches == 0
         out["normed_bf16_mismatches"] = exact_bf16_mismatches
+    elif kind == "quant_gemm_tuple":
+        out["x_fp8_exact"] = exact_fp8_mismatches == 0
+        out["x_fp8_byte_mismatches"] = exact_fp8_mismatches
+        out["scale_exact"] = exact_scale_byte_mismatches == 0
+        out["scale_byte_mismatches"] = exact_scale_byte_mismatches
 
     # ── 1. anomalies, positionally ──
     # The harness NaN-poisons the shared output buffer, so a candidate that never
@@ -1403,6 +1693,14 @@ def compare(ref_out, cand_out, op: str, phase: str, inputs: dict) -> dict:
         out.update(pass_=False, reason=(
             f"normalized BF16 DSA side output differs in "
             f"{exact_bf16_mismatches} elements; this ABI is byte-exact"))
+        return _finish(out)
+
+    if exact_fp8_mismatches or exact_scale_byte_mismatches:
+        out.update(pass_=False, reason=(
+            "packed activation ABI is not byte-exact: "
+            f"x_fp8 mismatches={exact_fp8_mismatches}, "
+            f"scale-byte mismatches={exact_scale_byte_mismatches}"
+        ))
         return _finish(out)
 
     if n_fail:
@@ -1493,6 +1791,33 @@ def cost(op: str, phase: str, M: int, S: int = DEFAULT_S):
                     + N * math.ceil(K / 128 / 4) * F32_B
                     + M * K * BF16_B + M * N * BF16_B)
             return 2.0 * M * K * N, float(byts), "fp8"
+        if kind == "o_proj_quant_gemm":
+            K, N = cfg["K"], cfg["N"]
+            activation_scale_bytes = M * (K // cfg["group"])
+            weight_scale_bytes = N * math.ceil(K / 128 / 4) * F32_B
+            # The exact producer task exposes the packed activation ABI as well
+            # as the projection. Count its write and the consumer's read once.
+            byts = (M * K * BF16_B
+                    + 2 * M * K * FP8_B
+                    + 2 * activation_scale_bytes
+                    + N * K * FP8_B + weight_scale_bytes
+                    + M * N * BF16_B)
+            return 2.0 * M * K * N, float(byts), "fp8"
+        if kind == "v_apply_quant_o_proj":
+            H, BK, VN = cfg["heads"], cfg["bmm_k"], cfg["v_dim"]
+            K, N = cfg["K"], cfg["N"]
+            activation_scale_bytes = M * (K // cfg["group"])
+            weight_scale_bytes = N * math.ceil(K / 128 / 4) * F32_B
+            # Minimum traffic for the declared observable contract.  V-apply's
+            # BF16 and layout-materialized intermediates are never mandatory.
+            byts = (H * M * BK * BF16_B + H * BK * VN * BF16_B
+                    + N * K * FP8_B + weight_scale_bytes
+                    + M * N * BF16_B)
+            if cfg["expose_quant_abi"]:
+                # Exact producer bytes are written once and consumed once.
+                byts += 2 * M * K * FP8_B + 2 * activation_scale_bytes
+            flops = 2.0 * H * M * BK * VN + 2.0 * M * K * N
+            return flops, float(byts), "fp8"
         if kind == "indexer_q_rope_quant":
             H, D, R = cfg["heads"], cfg["head_dim"], cfg["rope_dim"]
             byts = (M * H * D * BF16_B + M * H * BF16_B
@@ -1708,6 +2033,58 @@ def problem(op: str, phase: str, device=None) -> dict:
                 "match byte-for-byte; q_b consumes the packed FP8 representation.",
                 "A GEMM prologue that repeats RMSNorm or quantization per N tile is "
                 "outside the contract; each activation row must be normalized once.",
+            ]
+        elif fkind == "o_proj_quant_gemm":
+            expr = (f"(x_fp8,x_scale) = packed-UE8M0 group-{s['group']} quant("
+                    f"attention_v_bf16[M,{s['K']}]) ; out[M,{s['N']}] = "
+                    f"x_fp8[M,{s['K']}] @ w_fp8[{s['N']},{s['K']}].T")
+            dims.update(K=s["K"], N=s["N"], group=s["group"],
+                        context_len=s["S"], compiled_dims="nk")
+            math_notes += [
+                "The input shape is the flattened [M,64,256] BF16 V-apply output "
+                "from the real B300 trace; no synthetic K padding is permitted.",
+                "The reference uses production column-major/TMA-aligned packed UE8M0 "
+                "scales and the fixed-N/K o_proj DeepGEMM registry entry.",
+                "FP8 codes and packed scale bytes are gated exactly in addition to "
+                "the BF16 projection, so a faster producer remains drop-in compatible.",
+                "The S=32768 axis records the fixed KV-cache deployment condition. "
+                "This local region does not read KV itself; end-to-end acceptance still "
+                "requires the 8-GPU 32K-cache decode lane.",
+            ]
+        elif fkind == "v_apply_quant_o_proj":
+            expr = (
+                f"v_bf16[64,M,{s['v_dim']}] = A_bf16[64,M,{s['bmm_k']}] @ "
+                f"B_bf16[64,{s['bmm_k']},{s['v_dim']}] into a batch-major "
+                f"[M,{s['K']}] out= view ; "
+                f"packed group-{s['group']} quant ; out[M,{s['N']}] = "
+                f"x_fp8[M,{s['K']}] @ w_fp8[{s['N']},{s['K']}].T"
+            )
+            dims.update(
+                heads=s["heads"],
+                bmm_k=s["bmm_k"],
+                v_dim=s["v_dim"],
+                K=s["K"],
+                N=s["N"],
+                group=s["group"],
+                context_len=s["S"],
+                compiled_dims="nk",
+            )
+            math_notes += [
+                "A_bf16 is the production transposed attention view with stride "
+                "(512,32768,1); B_bf16 is K-major with stride (131072,1,512).",
+                "Production torch.bmm writes through an out= transposed view directly "
+                "into batch-major [M,16384] storage. There is no layout-copy kernel; "
+                "a baseline that inserts one materially overstates fusion speedup.",
+                (
+                    "FP8 codes and packed scale bytes are observable and byte-exact; "
+                    "this is the drop-in producer gate."
+                    if s["expose_quant_abi"]
+                    else "Only the BF16 o_proj result is observable, so a true "
+                    "BMM-to-GEMM megakernel may keep quantized intermediates on chip."
+                ),
+                "S=32768 records the real fixed-KV deployment lane. This compute "
+                "region does not read KV directly; final acceptance remains paired "
+                "8-GPU decode nsys and end-to-end measurement.",
             ]
         elif fkind == "indexer_q_rope_quant":
             expr = ("RoPE(q_bf16) -> per-(token,head) FP8 quant; emit q_fp8 and "

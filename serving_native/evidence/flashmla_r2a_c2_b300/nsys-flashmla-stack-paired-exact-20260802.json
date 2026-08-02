@@ -1,0 +1,463 @@
+{
+  "candidate": {
+    "graph": {
+      "aligned_complete_replays": 47,
+      "aligned_replay_rank_max_us": {
+        "max": 33448.031,
+        "mean": 30784.174808510637,
+        "min": 28555.033,
+        "p10": 29650.8974,
+        "p50": 30670.797,
+        "p90": 32093.211799999997,
+        "p99": 33044.744399999996
+      },
+      "aligned_replay_rank_median_us": {
+        "max": 32213.422,
+        "mean": 30153.182861702124,
+        "min": 28299.4555,
+        "p10": 29232.088300000003,
+        "p50": 30430.407,
+        "p90": 30756.4934,
+        "p99": 31570.554519999998
+      },
+      "all_rank_replay_span_us": {
+        "max": 33448.031,
+        "mean": 30216.982603723405,
+        "min": 27972.282,
+        "p10": 29221.7575,
+        "p50": 30400.722,
+        "p90": 30821.4175,
+        "p99": 32338.2765
+      },
+      "devices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "graph_id": 2,
+      "median_of_device_p50_us": 30405.463,
+      "nodes_per_replay": 3041,
+      "per_device_p50_us": {
+        "0": 30670.797,
+        "1": 30318.347,
+        "2": 30398.209,
+        "3": 30377.236,
+        "4": 30474.387,
+        "5": 30329.154,
+        "6": 30529.0,
+        "7": 30412.717
+      },
+      "replays_per_device": {
+        "0": 47,
+        "1": 47,
+        "2": 47,
+        "3": 47,
+        "4": 47,
+        "5": 47,
+        "6": 47,
+        "7": 47
+      },
+      "total_kernel_launches": 1143416,
+      "total_replays": 376
+    },
+    "mode": "candidate",
+    "sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_flashmla_r2a_dynamic_candidate_20260802T1800Z/stock.sqlite",
+    "stack": {
+      "adjacency_contract": [
+        "infini_kernel_glm52_flashmla_sparse_decode_r2a_prologue_overlap_main",
+        "infini_kernel_glm52_flashmla_sparse_decode_combine_c2_bucket_stages",
+        "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT"
+      ],
+      "combine_launch": {
+        "block": [
+          256,
+          1,
+          1
+        ],
+        "dynamic_shared_memory_bytes": 0,
+        "grid": [
+          16,
+          1,
+          8
+        ],
+        "registers_per_thread": 186,
+        "static_shared_memory_bytes": 5120
+      },
+      "main_launch": {
+        "block": [
+          384,
+          1,
+          1
+        ],
+        "dynamic_shared_memory_bytes": 231632,
+        "grid": [
+          1,
+          148,
+          1
+        ],
+        "registers_per_thread": 168,
+        "static_shared_memory_bytes": 0
+      },
+      "main_short_name": "infini_kernel_glm52_flashmla_sparse_decode_r2a_prologue_overlap_main",
+      "metrics_us": {
+        "combine_kernel_us": {
+          "max": 8.033,
+          "mean": 7.407484758592472,
+          "min": 6.592,
+          "p10": 7.2010000000000005,
+          "p50": 7.392,
+          "p90": 7.616,
+          "p99": 7.776
+        },
+        "combine_start_offset_us": {
+          "max": 14.784,
+          "mean": 13.218001432078559,
+          "min": 12.48,
+          "p10": 12.96,
+          "p50": 13.216,
+          "p90": 13.472000000000001,
+          "p99": 13.856
+        },
+        "main_combine_overlap_us": {
+          "max": 4.64,
+          "mean": 4.0377399413529735,
+          "min": 3.072,
+          "p10": 3.84,
+          "p50": 4.032,
+          "p90": 4.224,
+          "p99": 4.416
+        },
+        "main_kernel_us": {
+          "max": 18.464,
+          "mean": 17.255741373431533,
+          "min": 16.512,
+          "p10": 16.992,
+          "p50": 17.248,
+          "p90": 17.505,
+          "p99": 17.856
+        },
+        "next_v_bmm_start_offset_us": {
+          "max": 21.6,
+          "mean": 20.182205707855974,
+          "min": 19.424,
+          "p10": 19.905,
+          "p50": 20.192,
+          "p90": 20.448,
+          "p99": 20.769
+        },
+        "stack_boundary_us": {
+          "max": 21.792,
+          "mean": 20.62548619067103,
+          "min": 19.872,
+          "p10": 20.352,
+          "p50": 20.609,
+          "p90": 20.896,
+          "p99": 21.216
+        },
+        "through_next_v_bmm_us": {
+          "max": 27.328,
+          "mean": 25.810927577741406,
+          "min": 24.928,
+          "p10": 25.503999999999998,
+          "p50": 25.792,
+          "p90": 26.112,
+          "p99": 26.656
+        }
+      },
+      "mode": "candidate",
+      "samples": 29328,
+      "samples_per_device": {
+        "0": 3666,
+        "1": 3666,
+        "2": 3666,
+        "3": 3666,
+        "4": 3666,
+        "5": 3666,
+        "6": 3666,
+        "7": 3666
+      }
+    },
+    "target_kernel_counts_in_graph": {
+      "infini_kernel_glm52_flashmla_sparse_decode_combine_c2_bucket_stages": 29328,
+      "infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main": 0,
+      "infini_kernel_glm52_flashmla_sparse_decode_r2a_prologue_overlap_main": 29328,
+      "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT": 29328
+    }
+  },
+  "contract": {
+    "candidate_stack": [
+      "infini_kernel_glm52_flashmla_sparse_decode_r2a_prologue_overlap_main",
+      "infini_kernel_glm52_flashmla_sparse_decode_combine_c2_bucket_stages"
+    ],
+    "downstream_boundary": "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT",
+    "stock_stack": [
+      "infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main",
+      "infini_kernel_glm52_flashmla_sparse_decode_combine_c2_bucket_stages"
+    ],
+    "timing_rule": "Compare observed main-to-combine and downstream wall-clock boundaries; main and combine overlap through PDL.",
+    "workload": "GLM-5.2 decode, fixed KV=32768, global BS=128, local M=16, DP8/TP8/EP8"
+  },
+  "decision_guard": "A main-kernel win is insufficient. Promotion requires the overlapped stack and downstream boundary to improve in an otherwise identical production graph, then an order-balanced unprofiled serving A/B.",
+  "paired": {
+    "combine_start_offset_p50": {
+      "baseline_us": 14.272,
+      "candidate_us": 13.216,
+      "delta_us": -1.056000000000001,
+      "reduction_pct": 7.39910313901346,
+      "reduction_us": 1.056000000000001,
+      "speedup": 1.079903147699758
+    },
+    "full_graph_aligned_rank_max_p50": {
+      "baseline_us": 30841.641,
+      "candidate_us": 30670.797,
+      "delta_us": -170.84400000000096,
+      "reduction_pct": 0.5539393964153884,
+      "reduction_us": 170.84400000000096,
+      "speedup": 1.0055702497721204
+    },
+    "full_graph_aligned_rank_median_p50": {
+      "baseline_us": 30485.5115,
+      "candidate_us": 30430.407,
+      "delta_us": -55.10450000000128,
+      "reduction_pct": 0.1807563569992955,
+      "reduction_us": 55.10450000000128,
+      "speedup": 1.0018108367725742
+    },
+    "full_graph_median_of_device_p50": {
+      "baseline_us": 30526.881999999998,
+      "candidate_us": 30405.463,
+      "delta_us": -121.41899999999805,
+      "reduction_pct": 0.3977445190766553,
+      "reduction_us": 121.41899999999805,
+      "speedup": 1.0039933284357485
+    },
+    "main_kernel_p50": {
+      "baseline_us": 18.304,
+      "candidate_us": 17.248,
+      "delta_us": -1.0559999999999974,
+      "reduction_pct": 5.769230769230756,
+      "reduction_us": 1.0559999999999974,
+      "speedup": 1.0612244897959182
+    },
+    "next_v_bmm_start_offset_p50": {
+      "baseline_us": 21.217,
+      "candidate_us": 20.192,
+      "delta_us": -1.0249999999999986,
+      "reduction_pct": 4.831031719847286,
+      "reduction_us": 1.0249999999999986,
+      "speedup": 1.050762678288431
+    },
+    "nodes_per_replay_delta": 0,
+    "stack_boundary_p50": {
+      "baseline_us": 21.664,
+      "candidate_us": 20.609,
+      "delta_us": -1.0549999999999997,
+      "reduction_pct": 4.869830132939437,
+      "reduction_us": 1.0549999999999997,
+      "speedup": 1.0511912271337764
+    },
+    "through_next_v_bmm_p50": {
+      "baseline_us": 26.848,
+      "candidate_us": 25.792,
+      "delta_us": -1.0559999999999974,
+      "reduction_pct": 3.9332538736591083,
+      "reduction_us": 1.0559999999999974,
+      "speedup": 1.0409429280397022
+    }
+  },
+  "stock": {
+    "graph": {
+      "aligned_complete_replays": 47,
+      "aligned_replay_rank_max_us": {
+        "max": 33809.596,
+        "mean": 31326.699680851063,
+        "min": 29062.213,
+        "p10": 29859.6884,
+        "p50": 30841.641,
+        "p90": 33290.3216,
+        "p99": 33763.31632
+      },
+      "aligned_replay_rank_median_us": {
+        "max": 31811.59,
+        "mean": 30390.26330851064,
+        "min": 28556.941,
+        "p10": 29456.327400000002,
+        "p50": 30485.5115,
+        "p90": 31218.4776,
+        "p99": 31716.171739999998
+      },
+      "all_rank_replay_span_us": {
+        "max": 33809.596,
+        "mean": 30471.452718085104,
+        "min": 28168.472,
+        "p10": 29367.188000000002,
+        "p50": 30519.317,
+        "p90": 31387.476000000002,
+        "p99": 33329.80825
+      },
+      "devices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "graph_id": 2,
+      "median_of_device_p50_us": 30526.881999999998,
+      "nodes_per_replay": 3041,
+      "per_device_p50_us": {
+        "0": 30665.991,
+        "1": 30532.97,
+        "2": 30443.868,
+        "3": 30476.719,
+        "4": 30545.294,
+        "5": 30522.849,
+        "6": 30530.915,
+        "7": 30425.736
+      },
+      "replays_per_device": {
+        "0": 47,
+        "1": 47,
+        "2": 47,
+        "3": 47,
+        "4": 47,
+        "5": 47,
+        "6": 47,
+        "7": 47
+      },
+      "total_kernel_launches": 1143416,
+      "total_replays": 376
+    },
+    "mode": "stock",
+    "sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_flashmla_p1_stock_after_20260802T1820Z/stock.sqlite",
+    "stack": {
+      "adjacency_contract": [
+        "infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main",
+        "infini_kernel_glm52_flashmla_sparse_decode_combine_c2_bucket_stages",
+        "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT"
+      ],
+      "combine_launch": {
+        "block": [
+          256,
+          1,
+          1
+        ],
+        "dynamic_shared_memory_bytes": 0,
+        "grid": [
+          16,
+          1,
+          8
+        ],
+        "registers_per_thread": 188,
+        "static_shared_memory_bytes": 5120
+      },
+      "main_launch": {
+        "block": [
+          384,
+          1,
+          1
+        ],
+        "dynamic_shared_memory_bytes": 231632,
+        "grid": [
+          1,
+          148,
+          1
+        ],
+        "registers_per_thread": 168,
+        "static_shared_memory_bytes": 0
+      },
+      "main_short_name": "infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main",
+      "metrics_us": {
+        "combine_kernel_us": {
+          "max": 8.32,
+          "mean": 7.390072899618112,
+          "min": 6.528,
+          "p10": 7.2,
+          "p50": 7.392,
+          "p90": 7.584,
+          "p99": 7.776
+        },
+        "combine_start_offset_us": {
+          "max": 15.681,
+          "mean": 14.284474052100382,
+          "min": 13.536,
+          "p10": 14.047999999999998,
+          "p50": 14.272,
+          "p90": 14.527999999999999,
+          "p99": 14.88
+        },
+        "main_combine_overlap_us": {
+          "max": 4.736,
+          "mean": 4.02620720812875,
+          "min": 3.136,
+          "p10": 3.84,
+          "p50": 4.032,
+          "p90": 4.224,
+          "p99": 4.384
+        },
+        "main_kernel_us": {
+          "max": 19.457,
+          "mean": 18.31068126022913,
+          "min": 17.6,
+          "p10": 18.048,
+          "p50": 18.304,
+          "p90": 18.56,
+          "p99": 18.912
+        },
+        "next_v_bmm_start_offset_us": {
+          "max": 22.849,
+          "mean": 21.23204350791053,
+          "min": 20.544,
+          "p10": 20.96,
+          "p50": 21.217,
+          "p90": 21.472,
+          "p99": 21.824
+        },
+        "stack_boundary_us": {
+          "max": 22.817,
+          "mean": 21.674546951718494,
+          "min": 20.96,
+          "p10": 21.408,
+          "p50": 21.664,
+          "p90": 21.921,
+          "p99": 22.272
+        },
+        "through_next_v_bmm_us": {
+          "max": 28.64,
+          "mean": 26.863203218767048,
+          "min": 26.016,
+          "p10": 26.56,
+          "p50": 26.848,
+          "p90": 27.168,
+          "p99": 27.68
+        }
+      },
+      "mode": "stock",
+      "samples": 29328,
+      "samples_per_device": {
+        "0": 3666,
+        "1": 3666,
+        "2": 3666,
+        "3": 3666,
+        "4": 3666,
+        "5": 3666,
+        "6": 3666,
+        "7": 3666
+      }
+    },
+    "target_kernel_counts_in_graph": {
+      "infini_kernel_glm52_flashmla_sparse_decode_combine_c2_bucket_stages": 29328,
+      "infini_kernel_glm52_flashmla_sparse_decode_p1_consumer_scale_main": 29328,
+      "infini_kernel_glm52_flashmla_sparse_decode_r2a_prologue_overlap_main": 0,
+      "nvjet_sm103_tst_128x16_64x12_2x1_2cta_v_bz_TNT": 29328
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "60-align-complete-replays-per-rank",
+  "title": "Align only complete CUDA Graph replays across ranks",
+  "objective": "Make distributed nsys comparisons robust when capture boundaries leave different numbers of complete graph replays on different ranks.",
+  "preconditions": [
+    "A multi-rank trace records CUDA Graph nodes and rank-max or rank-median latency",
+    "Capture can begin or end while ranks are at slightly different replay boundaries",
+    "At least one rank has a different raw replay count"
+  ],
+  "steps": [
+    "Discover the target graph ID and expected nodes per complete replay independently on every rank",
+    "Reject partial first or last replays using node count and source-proven anchor kernels",
+    "Record the complete replay count per rank instead of requiring all raw counts to match",
+    "Align the common steady window with the minimum complete count across ranks",
+    "Compute rank-max, rank-median and per-rank p50 only from that aligned window and preserve the excluded-boundary counts"
+  ],
+  "acceptance": {
+    "pass": "Every included replay satisfies the complete-node contract on its rank, per-rank counts are explicit, and distributed statistics use one common steady window.",
+    "invalid": "The analyzer aborts merely because one rank has one fewer boundary replay, or mixes partial replays into rank-max statistics."
+  },
+  "artifacts": [
+    "nodes-per-replay contract",
+    "complete replay counts per rank",
+    "aligned-window distributed latency summary"
+  ],
+  "stop_rule": "If fewer than two complete aligned replays remain or the expected node contract is inconsistent across ranks, reject the trace and recapture rather than padding or guessing alignment.",
+  "origin_evidence": [
+    "The V-apply W4 production trace contained 47 complete replays on ranks 1-7 and 46 on rank 0, each with the same 2963-node graph. Aligning 46 complete replays preserved valid distributed statistics; treating the one-replay boundary difference as a kernel failure would have discarded sound evidence."
+  ]
+}

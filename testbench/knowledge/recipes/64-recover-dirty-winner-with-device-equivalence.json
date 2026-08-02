@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "64-recover-dirty-winner-with-device-equivalence",
+  "title": "Recover one dirty measured winner through device-code equivalence",
+  "objective": "Replace a winning binary built from a dirty worktree with a reviewable clean-source artifact without silently changing the measured GPU implementation.",
+  "preconditions": [
+    "The measured shared object and its hash still exist, but its source revision was dirty or incompletely recorded",
+    "The original compile command, architecture target and likely source files can be reconstructed",
+    "The binary exposes named device functions that can be disassembled and audited independently of host-module metadata"
+  ],
+  "steps": [
+    "Freeze the measured shared-object hash, size, kernel names, per-function resource records and normalized device disassembly before rebuilding anything",
+    "Reconstruct the exact device sources and compile flags in a new clean worktree; commit all required host-ABI changes separately from the kernel mechanism",
+    "Build without initializing a CUDA context and record the clean commit, build command, architecture images, shared-object hash and source hashes",
+    "Normalize only known non-semantic module identity fields, then require byte-identical normalized SASS and identical per-function register/shared/local-memory records for every measured kernel",
+    "Rerun adversarial correctness against the production reference, including dynamic shapes and aligned nonzero-offset views affected by the clean host ABI",
+    "Load the clean shared object through the production provider and capture at least one real CUDA Graph before replacing the measured artifact"
+  ],
+  "acceptance": {
+    "pass": "The clean commit is reproducible, every measured device function has identical normalized SASS and resources, all ABI correctness cases pass, and production loads and captures the clean artifact.",
+    "invalid": "Source reconstruction relies only on matching output samples, device code or resources differ without a new performance gate, host ABI rejects a production-valid view, or serving still loads the dirty artifact."
+  },
+  "artifacts": [
+    "measured and clean shared-object hashes",
+    "clean commit and complete build manifest",
+    "per-kernel normalized-SASS and resource comparison",
+    "dynamic-shape and nonzero-offset correctness matrix",
+    "production loaded-module and graph-capture proof"
+  ],
+  "stop_rule": "If normalized device code differs, treat the clean build as a new candidate and repeat its mechanism and performance gates; do not transfer timing from the dirty binary by similarity or intent.",
+  "origin_evidence": [
+    "The B300 FlashMLA r2a measurement initially used a d1a4 shared object from a dirty worktree. A clean f7fbb4e rebuild changed only the hardened host ABI: all four device-source hashes, normalized SASS hash 2fd001f7b41893c6da26f38ba5e34bddad7bc7487c9cfa3c137059296ac43a05 and per-function resources matched exactly, while M16/M32 dynamic-page correctness also passed with aligned nonzero storage offsets.",
+    "The clean shared object was then copied by hash to B300, passed the nonzero-offset M16/3073-page and M32/5121-page matrices again, loaded on 8/8 serving ranks and completed all production CUDA Graph buckets. Capture hit records contain 234 clean-provider selections for each of M16 and M32; unsupported buckets fell back to stock."
+  ]
+}

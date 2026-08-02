@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "55-prove-layout-copy-node-exists",
+  "title": "Prove a proposed layout-copy node actually exists",
+  "objective": "Avoid assigning fusion headroom to a transpose or contiguous copy that is only a view or is eliminated by an out-buffer layout.",
+  "preconditions": [
+    "A proposed fusion claims to remove a transpose, reshape, contiguous call or layout conversion",
+    "The producer supports an out tensor or writes into a view of a wider parent",
+    "The removable-node estimate materially affects the expected speedup"
+  ],
+  "steps": [
+    "Trace the parent allocation, view construction, storage offset and strides on both sides of the alleged conversion",
+    "Determine whether the operation is metadata-only or whether the producer writes the final physical layout through out=",
+    "Inspect one steady CUDA Graph replay and name the exact copy/transpose kernel if one exists",
+    "Include its observed duration and boundary position in the deletion ceiling only when both source and trace prove it",
+    "Correct the Harness description and fusion region if no device node exists"
+  ],
+  "acceptance": {
+    "pass": "A concrete device node with a source-proven role is present in the production replay and is deleted by the candidate without changing ABI.",
+    "no_copy": "The source operation is a view or direct out-buffer write and nsys contains no corresponding device copy; assign zero removable latency to it."
+  },
+  "artifacts": [
+    "parent/view stride diagram",
+    "steady-replay node adjacency",
+    "corrected deletion-ceiling calculation"
+  ],
+  "stop_rule": "Do not credit a layout-copy saving unless the production timeline contains that device work; metadata-only views have a zero GPU deletion ceiling.",
+  "origin_evidence": [
+    "GLM-5.2 torch.bmm writes through an out= batch-major view directly into the required [M,16384] V activation. The logical transpose is only stride metadata, and there is no copy node between BMM and packed quantization."
+  ]
+}

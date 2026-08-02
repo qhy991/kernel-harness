@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "61-validate-dynamic-kv-pool-abi",
+  "title": "Validate the dynamic KV-pool ABI outside canonical leaf shapes",
+  "objective": "Prove that a stateful attention candidate accepts production paged-KV allocation shapes and metadata instead of succeeding only for the fixed page count used by its leaf harness.",
+  "preconditions": [
+    "The candidate reads a paged KV cache, sparse indices or scheduler metadata",
+    "Production serving can allocate a different number of KV pages than the leaf benchmark",
+    "The candidate is numerically correct on at least one canonical leaf shape"
+  ],
+  "steps": [
+    "Record the live production dtype, shape, stride and storage offset for Q, KV pages, indices, scheduler metadata and output buffers",
+    "Choose at least two noncanonical positive page counts and cover every serving-critical M bucket without changing page size, top-k or quantization format",
+    "Construct valid affine, reversed, duplicated and sentinel-minus-one sparse-index cases within each dynamic pool capacity",
+    "Poison writable outputs, run the installed production reference and candidate, and compare output plus auxiliary state such as LSE while checking input immutability",
+    "After direct correctness passes, capture the candidate in the real serving CUDA Graph and prove the exact extension is loaded on every rank"
+  ],
+  "acceptance": {
+    "pass": "All noncanonical page-count cases preserve the production tensor ABI and match every observable output exactly or under the production tolerance, then the live graph captures on all ranks.",
+    "reject": "Any page-count assertion, out-of-bounds access, stale poison, input mutation, numerical mismatch or graph-capture failure rejects the fixed-shape candidate for serving."
+  },
+  "artifacts": [
+    "runtime tensor ABI record",
+    "per-page-count adversarial correctness JSON",
+    "extension hash and per-rank load proof",
+    "production CUDA-graph capture log"
+  ],
+  "stop_rule": "Do not promote or time a paged-attention extension in serving until at least one noncanonical page count per critical M bucket passes the exact dynamic ABI check.",
+  "origin_evidence": [
+    "A fixed-page FlashMLA r2a+c2 extension previously failed production graph capture with 'invalid kv shape for bucket'. The dynamic build sha256 263fc4f2f44cd608343d2908b4fc2a3b90857e8f2cb4cc6df6f7d74d9063f781 then passed M16 with 3073 pages and M32 with 5121 pages. For random affine, reverse, duplicate and duplicate-plus-minus-one indices, BF16 output and FP32 LSE were bitwise exact, poison was overwritten and Q/indices remained immutable.",
+    "The clean f7fbb4e rebuild sha256 7f72ef723eec56669b700c03ab408a33c896c440d93604ba8625edda64ea082c repeated both page-count matrices and additionally passed with every non-empty launch tensor represented as an aligned nonzero-storage-offset view; output/LSE remained bitwise exact in all eight adversarial cases per M bucket."
+  ]
+}

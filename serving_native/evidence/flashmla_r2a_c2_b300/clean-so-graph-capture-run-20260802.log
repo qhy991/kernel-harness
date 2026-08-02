@@ -1,0 +1,71 @@
+======== decode TPOT N=3 S=32768 BS={128} 2026-08-03T04:16:11+08:00 ========
+OUT=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/flashmla_r2a_clean_f7fbb4e_capture_smoke_20260802T2017Z LABELS=r2a graph_max_bs=32 mem=0.83
+FIXED_KV_SERIES=0 FIXED_KV_WARMUP_RUNS=2
+VALIDATE_ONLY=1
+bce077395
+opt/glm52-moe-swiglu-b300-winners
+bce077395 feat(glm52): fuse q_a norm and quant
+======== LABEL=r2a 2026-08-03T04:16:11+08:00 ========
+[INFO] env (r2a):
+SGLANG_GLM52_ALLOW_ABI_ADAPTER=0
+SGLANG_GLM52_INFINI_KERNEL_NVTX=0
+SGLANG_GLM52_OPT_HIT_FILE=/mnt/b300-shared/home/qinhaiyan/wwxq/cache/sglang/glm52_opt_hits.json
+SGLANG_GLM52_MANIFEST=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-moe-swiglu-b300-winners/glm52_opt/manifest.json
+SGLANG_GLM52_DEEPGEMM_VARIANT=41c6235
+SGLANG_GLM52_DEEPGEMM_OVERLAY=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-moe-swiglu-b300-winners/third_party/deepgemm_glm52
+SGLANG_OPT_GLM52_FUSED_QKV_A_PREFILL_DIRECT_NK=0
+SGLANG_OPT_GLM52_FUSED_QKV_A_DECODE_DIRECT_NK=0
+SGLANG_GLM52_OPT=1
+SGLANG_GLM52_OPT_PROFILE=combined_winners
+SGLANG_GLM52_OPT_OPS=flashmla_sparse_decode,o_proj,index_q_upproj,moe_gate_proj,moe_up_proj,moe_down_proj
+SGLANG_GLM52_OPT_M_BUCKETS=dsa_decode_attn:16|32,o_proj:16|32,index_q_upproj:16|32
+SGLANG_GLM52_HOTSPOT_MODULE=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-moe-swiglu-b300-winners/python/sglang/srt/layers/glm52_opt/hotspot_candidates/flashmla_accel_bundle_provider.py
+SGLANG_GLM52_FLASHMLA_GRAPH_ONLY=1
+SGLANG_GLM52_O_PROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INDEX_Q_UPPROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INFINI_MOE_ALIGN=1
+GLM52_FLASHMLA_USE_PREBUILT=1
+GLM52_FLASHMLA_DECODE_STACK=r2a
+GLM52_FLASHMLA_PREBUILT_SO=/mnt/b300-shared/home/qinhaiyan/wwxq/cache/flashmla_prebuilt/clean_f7fbb4e/glm52_mla_sparse_combine_r2a_c2_dynamic_288d9a0f60917e6c.so
+[INFO] GPUs free apps=0 max_used_mib=0
+[INFO] launched serve pid=2212773 label=r2a
+04:16:30 wait=1 code=000 label=r2a
+04:16:40 wait=2 code=000 label=r2a
+04:16:50 wait=3 code=000 label=r2a
+04:17:00 wait=4 code=000 label=r2a
+04:17:10 wait=5 code=000 label=r2a
+04:17:20 wait=6 code=000 label=r2a
+04:17:30 wait=7 code=000 label=r2a
+04:17:40 wait=8 code=000 label=r2a
+04:17:50 wait=9 code=000 label=r2a
+04:18:00 wait=10 code=000 label=r2a
+04:18:10 wait=11 code=000 label=r2a
+04:18:20 wait=12 code=000 label=r2a
+04:18:30 wait=13 code=000 label=r2a
+04:18:40 wait=14 code=000 label=r2a
+04:18:50 wait=15 code=000 label=r2a
+04:19:00 wait=16 code=000 label=r2a
+04:19:10 wait=17 code=000 label=r2a
+04:19:20 wait=18 code=000 label=r2a
+04:19:30 wait=19 code=000 label=r2a
+04:19:40 wait=20 code=000 label=r2a
+04:19:50 wait=21 code=000 label=r2a
+04:20:00 wait=22 code=000 label=r2a
+04:20:10 wait=23 code=000 label=r2a
+04:20:20 wait=24 code=000 label=r2a
+04:20:30 wait=25 code=000 label=r2a
+04:20:40 wait=26 code=200 label=r2a
+[VALID] r2a SO loaded_ranks=8 path=/mnt/b300-shared/home/qinhaiyan/wwxq/cache/flashmla_prebuilt/clean_f7fbb4e/glm52_mla_sparse_combine_r2a_c2_dynamic_288d9a0f60917e6c.so
+[VALID] validate-only graph capture and selection completed for label=r2a
+ 2212780======== VALIDATION DONE 2026-08-03T04:20:48+08:00 OUT=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/flashmla_r2a_clean_f7fbb4e_capture_smoke_20260802T2017Z ========
+total 248K
+drwxrwxr-x   2 qinhaiyan qinhaiyan 4.0K Aug  3 04:20 .
+drwxr-xr-x 226 qinhaiyan qinhaiyan  20K Aug  3 04:16 ..
+-rw-rw-r--   1 qinhaiyan qinhaiyan 1.7K Aug  3 04:16 README.md
+-rw-rw-r--   1 qinhaiyan qinhaiyan  201 Aug  3 04:20 flashmla_r2a_so.sha256
+-rw-rw-r--   1 qinhaiyan qinhaiyan   91 Aug  3 04:16 git_rev.txt
+-rw-rw-r--   1 qinhaiyan qinhaiyan 3.5K Aug  3 04:20 hits_r2a_capture.json
+-rw-r--r--   1 qinhaiyan qinhaiyan 1.2K Aug  3 04:16 original_glm52_opt.env
+-rw-rw-r--   1 qinhaiyan qinhaiyan 3.2K Aug  3 04:20 run.log
+-rw-rw-r--   1 qinhaiyan qinhaiyan    8 Aug  3 04:16 serve_pid_r2a.txt
+-rw-rw-r--   1 qinhaiyan qinhaiyan 192K Aug  3 04:20 serve_r2a.log

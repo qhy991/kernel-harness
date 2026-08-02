@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "date": "2026-08-02",
+  "decision": "NO_GO",
+  "candidate": "exact BF16 V-apply BMM fused with packed per-token group-128 FP8 quantization before o_proj",
+  "production_contract": {
+    "host": "B300-M2",
+    "topology": "DP8/TP8/EP8",
+    "kv_cache_tokens": 32768,
+    "global_batch_size": 128,
+    "local_m": 16,
+    "v_apply_a": {
+      "dtype": "bfloat16",
+      "shape": [64, 16, 512],
+      "stride": [512, 32768, 1]
+    },
+    "v_apply_b": {
+      "dtype": "bfloat16",
+      "shape": [64, 512, 256],
+      "stride": [131072, 1, 512]
+    },
+    "stock_sequence": [
+      "torch.bmm(out=batch-major view)",
+      "packed UE8M0 per-token group-128 quantization",
+      "o_proj DeepGEMM"
+    ]
+  },
+  "isolated_cuda_graph_node_trace": {
+    "source_directory": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/nsys_v_apply_quant_tune_20260802T1715Z",
+    "samples_per_variant": 300,
+    "stock_producer_boundary_p50_us": 5.088,
+    "candidate_w8_stage2_p50_us": 5.056,
+    "candidate_w8_stage3_p50_us": 5.056,
+    "candidate_w4_stage3_p50_us": 5.632,
+    "candidate_w8_resources": {
+      "threads_per_block": 256,
+      "registers_per_thread": 64,
+      "dynamic_shared_memory_bytes": 36864,
+      "grid_x": 128
+    },
+    "candidate_w4_resources": {
+      "threads_per_block": 128,
+      "registers_per_thread": 80,
+      "dynamic_shared_memory_bytes": 36864,
+      "grid_x": 128
+    },
+    "interpretation": "The W8 candidate is only 0.032 us faster in isolation, inside the launch-scale noise band; W4 is slower. This trace does not reproduce production PDL overlap or neighboring-kernel resource contention."
+  },
+  "production_nsys_w8": {
+    "source": "nsys-w8-paired-20260802.json",
+    "stock_nodes_per_replay": 3041,
+    "candidate_nodes_per_replay": 2963,
+    "nodes_deleted_per_replay": 78,
+    "stock_bmm_p50_us": 5.6,
+    "stock_quant_p50_us": 5.024,
+    "stock_bmm_quant_overlap_p50_us": 3.328,
+    "stock_producer_span_p50_us": 7.296,
+    "candidate_producer_span_p50_us": 8.896,
+    "stock_o_proj_start_offset_p50_us": 6.848,
+    "candidate_o_proj_start_offset_p50_us": 8.416,
+    "stock_chain_boundary_p50_us": 33.28,
+    "candidate_chain_boundary_p50_us": 34.816,
+    "chain_regression_us_per_layer": 1.536,
+    "chain_speedup": 0.9558823529411764
+  },
+  "production_nsys_w4": {
+    "source": "nsys-w4-paired-20260802.json",
+    "candidate_producer_span_p50_us": 11.265,
+    "candidate_chain_boundary_p50_us": 37.216,
+    "chain_regression_us_per_layer": 3.936,
+    "chain_speedup": 0.8942390369733448,
+    "per_rank_complete_replays": {
+      "0": 46,
+      "1": 47,
+      "2": 47,
+      "3": 47,
+      "4": 47,
+      "5": 47,
+      "6": 47,
+      "7": 47
+    },
+    "aligned_complete_replays": 46
+  },
+  "harness_false_positive": {
+    "source": "harness-event-fallback-false-positive-20260802.json",
+    "recorded_timing_protocol": "event-cold-l2-median-paired-ratio-first-sample-discarded-NO-CUPTI",
+    "recorded_geomean_speedup": 1.2419,
+    "recorded_shapes_won": 6,
+    "why_not_promotable": "The old Harness treated a no-CUPTI CUDA-event fallback as gate-eligible. The eager whole-wrapper measurement included host/wrapper effects and did not reproduce CUDA Graph, PDL overlap or production neighbors. The Harness now marks this fallback probe-only."
+  },
+  "causal_decision": "Reject both W8 and W4. The production-local producer and producer-to-o_proj boundary regress even though 78 graph nodes disappear. Do not run an end-to-end promotion A/B for this candidate."
+}

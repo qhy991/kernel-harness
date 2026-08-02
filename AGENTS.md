@@ -1,9 +1,11 @@
 # Kernel optimization agent guide
 
-The task suite is **GLM-5.2 on B200**: 12 leaf operators plus 6 production fusion
-regions, each in prefill and decode, for 36 synthetic/region oracle tasks under
-[`testbench/tasks/glm52/`](testbench/tasks/glm52/), plus the production-ABI and
-communication workloads under [`serving_native/`](serving_native/).
+The task suite starts from **GLM-5.2 on B200**: 12 leaf operators plus 6 production
+fusion regions, each in prefill and decode, for 36 base synthetic/region oracle
+tasks under [`testbench/tasks/glm52/`](testbench/tasks/glm52/).  Traced production
+boundaries are additive rather than capped: the catalog currently contains 44
+tasks after adding independently runnable B300 decode regions.  Production-ABI and
+communication workloads remain under [`serving_native/`](serving_native/).
 Optimize **one production boundary per session**. All commands run from the repo root.
 
 Start with `python3 testbench/bin/brief.py <task>`. It prints the durable

@@ -22,6 +22,13 @@ Date: 2026-08-02
    unprofiled fixed-KV replay reduces host graph-launch duration by about 188x and
    does not reproduce the every-fourth-replay tail; its remaining optimistic TPOT
    ceiling is below 0.3%.
+8. Reject V-apply BMM+quant fusion before o_proj. It removes 78 graph nodes, but
+   destroys useful PDL overlap and regresses the production producer-through-GEMM
+   boundary by 1.536 us/layer.
+9. Keep FlashMLA r2a+c2 opt-in/default-off. Its exact production-graph stack saves
+   1.055 us/layer, but a 50+50+50 fixed-KV P1/r2a/P1 serving bracket resolves only
+   a +0.0955% midpoint estimate whose paired confidence interval crosses zero and
+   whose magnitude is smaller than baseline drift.
 
 The production SGLang selection change is commit
 `e445ebfb455b9ad6f002372efc9182b5e754eccf` on
@@ -476,7 +483,7 @@ The dependency audit changes the next-task ranking:
 | boundary | observed multiplicity/share | required design | decision |
 |---|---|---|---|
 | scaled shared/routed BF16 add -> next add+RMSNorm -> quant | 74 complete inter-layer contexts | three-input add+RMSNorm(+quant), preserving routed scale 2.5 and the stored BF16 round | device-region win; fixed-KV E2E neutral; keep default-off |
-| per-token group quant -> dynamic DeepGEMM | 231 contexts; quant producer about 396.9 us/replay | DeepGEMM prologue or persistent producer/consumer with exact packed UE8M0 scale ABI | high ceiling, backend work |
+| per-token group quant -> dynamic DeepGEMM | 411 contexts total; 390 in the three dominant consumer classes; quant producers about 934.6 us/replay for those classes | persistent producer/consumer or cluster-visible staging with exact packed UE8M0 ABI; never repeat row quantization per N tile | dominant source families audited; reopen only with a new backend scheduling mechanism |
 | DeepGEMM -> fused add+RMSNorm | 78 contexts; normalization consumer about 352.1 us/replay | cooperative/two-phase megakernel because RMSNorm reduces a complete row and writes residual | investigate after three-input seam |
 | dispatch -> W13 and W2 -> combine | 75 contexts; dominant region time | overlap/backend scheduling, not a monolithic kernel across distributed synchronization | do not count resident wait as fusion headroom |
 
@@ -581,27 +588,152 @@ broader replication. Evidence is under
 strided-view reconstruction, rejection of repeated GEMM-prologue producer work,
 and post-fusion heavy-kernel ordering as separate experiments.
 
+## V-apply BMM + quant before o_proj is a production no-go
+
+The next high-frequency seam was first reconstructed from the live BF16 branch,
+not from the similarly named FP8 helper:
+
+`BF16 V BMM -> packed group-128 FP8 quant -> o_proj DeepGEMM`
+
+At local M=16, the BMM inputs are `[64,16,512]` with stride
+`(512,32768,1)` and `[64,512,256]` with stride `(131072,1,512)`.
+Stock `torch.bmm(..., out=batch_major_view)` already writes the parent
+`[16,16384]` activation in the exact layout consumed by quantization. There is
+no transpose or layout-copy graph node to delete; the attainable mechanism is
+only one producer launch/materialization.
+
+The fused Triton producer is byte-exact, including packed UE8M0 scales, over all
+six Harness buckets. An early formal result reported a 1.2419x geomean win, but
+its own timing protocol was `NO-CUPTI`: the eager CUDA-event fallback measured a
+whole Python wrapper and did not reproduce the production CUDA Graph, PDL overlap
+or neighboring kernels. That result is retained as false-positive evidence and
+the fallback is now classified probe-only.
+
+An isolated node-traced CUDA Graph also looked neutral: the stock producer
+boundary was 5.088 us p50 and the W8 fused producer was 5.056 us. The exact
+fixed-KV production trace reversed the conclusion:
+
+| production-local metric | stock | W8 fused | change |
+|---|---:|---:|---:|
+| graph nodes/replay | 3,041 | 2,963 | -78 |
+| BMM duration | 5.600 us | n/a | fused |
+| quant duration | 5.024 us | n/a | fused |
+| BMM/quant PDL overlap | 3.328 us | n/a | preserved in stock boundary |
+| true producer span | 7.296 us | 8.896 us | +1.600 us/layer |
+| o_proj start offset | 6.848 us | 8.416 us | +1.568 us/layer |
+| producer-through-o_proj | 33.280 us | 34.816 us | 0.9559x, +1.536 us/layer |
+
+Reducing the candidate to four warps worsened its producer span to 11.265 us and
+the complete chain to 37.216 us, a 3.936 us/layer regression. This closes both
+W8 and W4 without spending an unprofiled serving run: the source-proven local
+critical boundary already regresses. A conventional V-apply/o_proj megakernel is
+also unattractive because every o_proj N tile would repeat the same V reduction
+and activation quantization.
+
+Evidence is under `serving_native/evidence/v_apply_quant_b300/`. Recipes 54-60
+remain separate atomic checks for runtime branch/dtype tracing, proving a layout
+copy exists, reproducing production overlap, measuring the overlapped boundary,
+testing containing-graph resource contention, classifying no-CUPTI timing as
+probe-only, and aligning complete replays per rank.
+
+## FlashMLA r2a fills the existing kernel pipeline, but serving is inconclusive
+
+The next candidate follows the dependency chain inside the dominant sparse
+attention kernel instead of concatenating every adjacent launch into a larger
+kernel. The P1 main kernel serialized Q staging and the first KV producer stage
+because Q shares a unioned shared-memory range with physical dequant slot 0. r2a:
+
+1. maps logical KV buffer 0 to non-aliased physical slot 1;
+2. overlaps the first KV TMA stage with Q TMA+UTCCP;
+3. removes only the raw-gather wait whose destination is disjoint from Q; and
+4. retains/narrows every RoPE/dequant wait that protects the truly aliased slot.
+
+Allocation size, ring depth, mathematical operations and graph-node count stay
+unchanged. This is the useful megakernel mechanism here: fill a proven idle
+pipeline stage while preserving ownership barriers. Fusing the following combine
+and V BMM monolithically would instead risk losing their existing PDL overlap and
+increasing the already 231,632-byte dynamic-shared-memory main kernel.
+
+The exact fixed-KV B300 production trace contains 78 FlashMLA stacks per complete
+replay on each of eight ranks. Against a freshly captured P1+c2 denominator:
+
+| production-graph metric | P1+c2 | r2a+c2 | change |
+|---|---:|---:|---:|
+| sparse main p50 | 18.304 us | 17.248 us | -1.056 us, 1.0612x |
+| combine start offset p50 | 14.272 us | 13.216 us | -1.056 us |
+| complete main+combine boundary p50 | 21.664 us | 20.609 us | -1.055 us, 1.0512x |
+| following V BMM start offset p50 | 21.217 us | 20.192 us | -1.025 us |
+| through following V BMM p50 | 26.848 us | 25.792 us | -1.056 us |
+| full graph, aligned rank-median p50 | 30,485.512 us | 30,430.407 us | -55.105 us, +0.1808% |
+| full graph, aligned rank-max p50 | 30,841.641 us | 30,670.797 us | -170.844 us, +0.5539% |
+
+Thus the local saving reaches the next consumer rather than disappearing inside
+the attention stack. It is nevertheless a sub-percent full-graph signal, so it
+requires an unprofiled order bracket rather than a single serving comparison.
+
+The measured shared object came from a dirty experiment tree. It was not promoted
+by provenance alone. A new clean FlashMLA branch
+`goal/glm52-r2a-serving-abi` commits the mechanism and hardened dynamic serving
+ABI at `f7fbb4effebbe15508517de9832b234f05f3cfa2`. The clean build has shared-object
+SHA256 `7f72ef723eec56669b700c03ab408a33c896c440d93604ba8625edda64ea082c`.
+All four device-source hashes, normalized SASS hash and per-function resources are
+identical to the measured binary. M16/3073-page and M32/5121-page tests are
+bitwise exact for output and LSE over affine, reverse, duplicate and `-1` sentinel
+indices. Both B200 and B300 also pass with every non-empty launch tensor placed in
+an aligned nonzero-storage-offset view. The clean SO subsequently loaded on 8/8
+B300 serving ranks and completed all graph buckets through M=32; the hit record
+contains 234 clean-provider selections at M16 and M32, while unsupported buckets
+fall back to stock.
+
+The unprofiled serving gate uses the same real-weight lane as the nsys trace:
+8xB300, TP8/DP8/EP8, KV=32768/request, global BS=128, local M=16 and output=48.
+Each independently started arm builds 32,704 cached tokens once, excludes two
+decode-shaped warmups, then measures 50 deterministic unique 64-token suffixes.
+All 150 requests report cache hit exactly 0.998046875 and the ordered prompt-set
+hashes match across P1-before, r2a and P1-after.
+
+| arm | mean ITL | median ITL | stdev |
+|---|---:|---:|---:|
+| P1 before | 31.370888 ms | 31.367383 ms | 0.110927 ms |
+| r2a | 31.366085 ms | 31.354369 ms | 0.100870 ms |
+| P1 after | 31.377238 ms | 31.401287 ms | 0.101123 ms |
+
+The midpoint-of-baseline-medians estimate is a 0.029966 ms/token reduction
+(+0.0955%), but P1 median drift is 0.033903 ms. The paired per-request midpoint
+effect is +0.018037 ms at the median with bootstrap 95% CI
+`[-0.051423, +0.053194]` ms; candidate-vs-before and candidate-vs-after intervals
+also cross zero. The serving result is therefore `inconclusive`, not an end-to-end
+win. r2a remains opt-in/default-off despite the causal device-boundary improvement.
+
+Evidence is under `serving_native/evidence/flashmla_r2a_c2_b300/`. Recipes 61-64
+keep dynamic KV ABI validation, alias-safe pipeline fill, fixed-KV A-B-A drift
+bracketing and dirty-binary recovery as four independent experiments.
+
 ## Next execution order
 
-1. Run the router-to-DeepEP int64-ID production nsys and five-run unprofiled A/B
-   only after all eight B300s are exclusively available. Require 75 mask nodes and
-   75 int64-copy nodes per replay to disappear, with exactly eight selection logs.
-2. Keep the completed post-MoE megakernel default-off: it is a 1.0529x production
+1. Keep FlashMLA r2a+c2 default-off. Reopen it only for a stronger mechanism or a
+   separately pinned workload where sparse attention has a larger end-to-end share;
+   adding repetitions to the same +0.0955% signal is not the next highest-return task.
+2. Run the router-to-DeepEP int64-ID production nsys and order-bracketed unprofiled
+   A/B only after all eight B300s are exclusively available. Require 75 mask nodes
+   and 75 int64-copy nodes per replay to disappear, with exactly eight selection logs.
+3. Keep the completed post-MoE megakernel default-off: it is a 1.0529x production
    graph-boundary win but only a neutral +0.10% median fixed-KV serving result.
-3. Keep the completed q_a producer fusion opt-in/default-off: it wins the formal
+4. Keep the completed q_a producer fusion opt-in/default-off: it wins the formal
    Harness gate by 1.6786x and the order-balanced fixed-KV production gate by a
    conservative +0.103% median, after correcting the v1 q_b/DSA order inversion.
-4. Split the 231 `quant -> dynamic DeepGEMM` pairs by exact K/N/M and consumer role;
-   prototype only the family whose source-proven deletion ceiling remains largest.
-5. Treat shared-expert, router-mask and router-DeepEP-ID fusions as experimental
+5. Reopen one of the 390 dominant `quant -> dynamic DeepGEMM` consumers only with
+   persistent producer/consumer or cluster-visible staging that avoids repeated
+   row quantization across N tiles; conventional tiled prologues are closed.
+6. Treat shared-expert, router-mask and router-DeepEP-ID fusions as experimental
    device winners; do not add them to the default stack without their own serving
    result.
-6. Evaluate `GEMM -> fused_add_rmsnorm` only through a containing cooperative or
+7. Evaluate `GEMM -> fused_add_rmsnorm` only through a containing cooperative or
    two-phase region; a conventional epilogue cannot preserve residual and reduction
    semantics.
-7. Gate every new candidate on exact production fallback, proven 8-rank selection,
+8. Gate every new candidate on exact production fallback, proven 8-rank selection,
    byte/semantic correctness, all graph buckets, paired post-KV nsys, and the same
    32K-KV/global-BS-128 unprofiled lane.
-8. Do not resume router M>4, eager QP, route remap, padded zero-copy, rank pinning,
+9. Do not resume router M>4, eager QP, route remap, padded zero-copy, rank pinning,
    per-token barrier or graph-entry scheduling sweeps without a new production
    mechanism.

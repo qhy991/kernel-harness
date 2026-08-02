@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "58-test-resource-contention-in-containing-graph",
+  "title": "Test fused-kernel resource contention in the containing graph",
+  "objective": "Detect a fusion whose block shape, registers or shared memory contend more strongly with concurrent production work than the stock kernels do.",
+  "preconditions": [
+    "The isolated fused kernel is near-neutral or faster",
+    "Production launches independent work on another stream or overlaps via PDL",
+    "The candidate changes threads per block, registers, shared memory, CTA count or residency"
+  ],
+  "steps": [
+    "Record threads, registers, dynamic shared memory, grid and isolated p50 for stock and candidate launches",
+    "Measure the same kernel or boundary inside the production graph and compute isolated-to-production inflation for each side",
+    "Change one resource dimension at a time only when the measured contention mechanism supports it",
+    "Repeat the production-local boundary before considering full end-to-end timing",
+    "Reject lower occupancy or fewer threads as an optimization goal when the containing boundary worsens"
+  ],
+  "acceptance": {
+    "pass": "The resource change reduces production inflation and improves the complete containing boundary without correctness loss.",
+    "reject": "A configuration improves or matches isolated latency but inflates more under production neighbors, or a lower-thread variant increases the containing boundary."
+  },
+  "artifacts": [
+    "launch resource table",
+    "isolated-versus-production inflation table",
+    "paired containing-boundary result"
+  ],
+  "stop_rule": "After two source-motivated resource configurations regress the production boundary, close the scheduling class instead of sweeping warps or stages blindly.",
+  "origin_evidence": [
+    "V-apply+quant W8 used 256 threads, 64 registers/thread and 36 KiB dynamic shared memory. Its isolated p50 was 5.056 us but production p50 was 8.896 us. W4 used 128 threads, 80 registers/thread and the same 36 KiB, then worsened production to 11.265 us and the chain to 37.216 us."
+  ]
+}

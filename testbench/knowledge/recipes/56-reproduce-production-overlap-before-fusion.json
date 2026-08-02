@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "56-reproduce-production-overlap-before-fusion",
+  "title": "Reproduce production overlap before judging a fusion",
+  "objective": "Determine whether an isolated or eager fusion result survives the same CUDA Graph, PDL and neighboring-kernel schedule as production.",
+  "preconditions": [
+    "The candidate combines adjacent kernels or changes their launch/resource shape",
+    "Production uses CUDA Graph, programmatic dependent launch, multiple streams or independent neighboring work",
+    "The isolated gain is small enough that overlap could absorb or reverse it"
+  ],
+  "steps": [
+    "Capture the stock production replay and record producer/consumer streams, PDL overlap and neighboring kernels",
+    "Build the smallest diagnostic graph that preserves those dependencies instead of timing an eager wrapper alone",
+    "Measure the isolated candidate and stock boundary, then repeat inside the full production graph with all unrelated features fixed",
+    "Compare how much stock and candidate durations inflate under production neighbors",
+    "Promote only if the containing boundary improves in production; label an isolated-only improvement diagnostic"
+  ],
+  "acceptance": {
+    "pass": "The candidate improves the source-proven containing boundary under the production graph schedule and does not rely on overlap that the fixture omitted.",
+    "reject": "The isolated result is neutral or positive but the production boundary regresses after restoring PDL and neighboring work."
+  },
+  "artifacts": [
+    "stock production dependency/overlap record",
+    "isolated graph trace",
+    "paired production boundary report"
+  ],
+  "stop_rule": "A result from an eager wrapper or isolated graph cannot promote a fusion when production has unmodeled overlap; stop at probe-only until the production boundary is measured.",
+  "origin_evidence": [
+    "The V-apply+quant W8 candidate measured 5.056 us versus a 5.088 us isolated stock producer boundary, but in the real fixed-32K-KV graph stock spanned 7.296 us while the candidate spanned 8.896 us and delayed the o_proj boundary by 1.536 us per layer."
+  ]
+}

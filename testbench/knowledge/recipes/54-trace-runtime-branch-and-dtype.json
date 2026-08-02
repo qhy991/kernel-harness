@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "54-trace-runtime-branch-and-dtype",
+  "title": "Trace the selected runtime branch and tensor dtype",
+  "objective": "Prove which source branch and dtype production executes before deriving a Harness contract from a kernel name or nearby helper.",
+  "preconditions": [
+    "The call site has dtype-, backend-, phase- or feature-dependent branches",
+    "Several helpers or profiler kernel names could plausibly implement the same logical operation",
+    "A proposed fusion depends on the producer dtype, accumulator type or consumer ABI"
+  ],
+  "steps": [
+    "Trace the real serving configuration from model flags and checkpoint dtype through every branch condition to the selected callable",
+    "Record runtime dtype, shape, stride and output-buffer ABI at that callable rather than inferring them from its name",
+    "Match the source decision to an nsys kernel occurrence or an opt-in one-shot runtime record",
+    "Construct the Harness reference from only that selected branch and reject fixtures copied from an unselected sibling helper",
+    "Re-run byte-level correctness before doing any timing"
+  ],
+  "acceptance": {
+    "pass": "The production flags, selected source branch, runtime tensor contract and observed kernel identity form one consistent evidence chain.",
+    "invalid": "The task contract is inferred from a kernel name, stale comment or adjacent helper without proving that production selects it."
+  },
+  "artifacts": [
+    "source branch trace with exact conditions",
+    "runtime dtype/shape/stride record",
+    "source-to-nsys identity mapping"
+  ],
+  "stop_rule": "If the proposed contract belongs to an unselected branch, discard the experiment and rebuild the task from the actual runtime path before optimizing.",
+  "origin_evidence": [
+    "The GLM-5.2 V-apply path was initially modeled as FP8 because a nearby helper and kernel naming suggested bmm_fp8. Production instead selected BF16 torch.bmm for A[64,M,512] and B[64,512,256]. The FP8 Harness result was therefore invalid regardless of its measured speedup."
+  ]
+}

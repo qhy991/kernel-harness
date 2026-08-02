@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "stage": "clean_so_production_graph_capture",
+  "passed": true,
+  "remote_directory": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/flashmla_r2a_clean_f7fbb4e_capture_smoke_20260802T2017Z",
+  "workload": {
+    "host": "B300-M2",
+    "topology": "TP8/DP8/EP8",
+    "model": "/mnt/b300-shared/models/GLM-5.2-FP8",
+    "cuda_graph_max_bs": 32,
+    "captured_buckets": [
+      32,
+      24,
+      16,
+      12,
+      8,
+      4,
+      2,
+      1
+    ],
+    "validate_only": true
+  },
+  "clean_candidate": {
+    "flashmla_commit": "f7fbb4effebbe15508517de9832b234f05f3cfa2",
+    "path": "/mnt/b300-shared/home/qinhaiyan/wwxq/cache/flashmla_prebuilt/clean_f7fbb4e/glm52_mla_sparse_combine_r2a_c2_dynamic_288d9a0f60917e6c.so",
+    "sha256": "7f72ef723eec56669b700c03ab408a33c896c440d93604ba8625edda64ea082c",
+    "loaded_ranks": 8
+  },
+  "selection": {
+    "hotspot_provider_ready_ranks": 8,
+    "m16_capture_hits": 234,
+    "m32_capture_hits": 234,
+    "other_buckets_fail_closed_to_stock": true,
+    "hit_record": "clean-so-graph-capture-hits-20260802.json"
+  },
+  "remote_logs": {
+    "serve_r2a.log": {
+      "size_bytes": 195989,
+      "sha256": "c8f4885b7e6b9ce225118cc677c80b9e7d852986912c018eea9e636a7ad0aeda"
+    },
+    "run.log": {
+      "size_bytes": 3904,
+      "sha256": "a5f56ec8d978237aea1dbe22ddbe8674640c9c9de47da69bbd12211125d9341a"
+    },
+    "hits_r2a_capture.json": {
+      "size_bytes": 3579,
+      "sha256": "922167a48d471cdceaff8202854b12e571bb247ce8a29e3d153af32bb5ef91d6"
+    }
+  },
+  "decision": "The clean source artifact satisfies the production loading and CUDA Graph ABI. Performance remains inherited only through separately recorded device-code equivalence; the unprofiled serving gate remains inconclusive/default-off."
+}

@@ -4,7 +4,9 @@ Primary: CUPTI activity-trace device-kernel time (excludes CPU launch overhead),
 the L2 cache flushed and args cloned between iterations. ``time_runnable`` discards
 the first recorded iteration (the B200 campaign measured it at 3--5x steady state)
 and returns the median of the remaining reps.
-Fallback: torch.cuda.Event timing if the `cupti` package is unavailable.
+Fallback: torch.cuda.Event timing if the `cupti` package is unavailable.  The
+evaluator labels that fallback probe-only; it is useful for diagnostics but is
+not permitted to produce a formal WIN.
 
 The implementation is maintained in this repository; its only runtime dependencies are
 torch and the optional standalone cupti package.

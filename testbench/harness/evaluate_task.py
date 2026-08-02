@@ -35,6 +35,13 @@ same primitive testbench/bin/evaluate.py gates on. Inputs are cloned per
 iteration and L2 is flushed before each, both outside the measured window; the
 number is the device-side kernel span, median over `--iterations` reps.
 
+If the standalone CUPTI binding is unavailable, CUDA events remain available
+for diagnostics, but the run is explicitly probe-only and cannot exit 0.  Event
+fallback includes Python/launch effects and, for multi-node production regions,
+does not reproduce CUDA Graph PDL overlap.  Treating it as a formal gate created
+a measured 1.24x false positive for V-apply+quant while the production node
+trace showed the candidate boundary regressed by 4.6%.
+
 Device-kernel time, not wall clock, is the only thing that can back a roofline
 reward. The reward is a hardware-utilisation ratio (achieved FLOP/s over a peak),
 so pairing it with a host-inclusive wall time yields something that is not a
@@ -347,6 +354,9 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
     if args.iterations < MIN_GATE_ITERATIONS:
         probe_reasons.append(
             f"iterations={args.iterations} cannot discard an internal first sample")
+    if not tb_timing._HAVE_CUPTI:
+        probe_reasons.append(
+            "CUPTI is unavailable; CUDA-event fallback is diagnostic only")
     if probe_reasons:
         print("     PROBE ONLY: " + "; ".join(probe_reasons))
         print()
@@ -564,7 +574,7 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
     gate_eligible = bool(
         complete and args.repeat >= MIN_GATE_REPEAT and args.warmup >= DEFAULT_WARMUP and
         args.iterations >= MIN_GATE_ITERATIONS and
-        not unstable_shapes and not measurement_invalid
+        not probe_reasons and not unstable_shapes and not measurement_invalid
     )
     # A win is a real gain somewhere with no regression anywhere. Requiring a gain
     # EVERYWHERE punished the correct engineering answer; requiring one nowhere would

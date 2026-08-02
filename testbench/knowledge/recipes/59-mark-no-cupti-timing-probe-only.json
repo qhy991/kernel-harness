@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "59-mark-no-cupti-timing-probe-only",
+  "title": "Mark no-CUPTI timing as probe-only",
+  "objective": "Prevent CUDA-event fallback measurements from producing a formal win when the requested boundary requires CUPTI launch-scale attribution.",
+  "preconditions": [
+    "The task times a multi-kernel fusion region or launch-scale boundary",
+    "Standalone CUPTI timing is unavailable or fails initialization",
+    "The fallback timer includes a Python wrapper, host work, graph construction differences or ambiguous stream coverage"
+  ],
+  "steps": [
+    "Record the actual timing backend and the reason CUPTI is unavailable in result.json",
+    "Continue correctness and event timing only as a diagnostic probe",
+    "Force gate_eligible=false and a non-win exit even when every shape is faster",
+    "Require a production CUDA Graph nsys boundary or restored CUPTI lane before promotion",
+    "Retain old no-CUPTI wins as false-positive evidence rather than silently rewriting them"
+  ],
+  "acceptance": {
+    "probe": "Correctness and diagnostic latency are recorded, but the result cannot return a formal win until CUPTI or an equivalent source-proven production boundary is measured.",
+    "invalid": "A no-CUPTI event fallback returns gate-eligible exit 0 for a launch-scale or multi-kernel fusion task."
+  },
+  "artifacts": [
+    "timing backend and fallback reason",
+    "probe-only result JSON",
+    "production-boundary follow-up reference"
+  ],
+  "stop_rule": "Do not tune against the fallback as a formal oracle; restore the intended timer or move directly to a paired production nsys boundary.",
+  "origin_evidence": [
+    "The corrected BF16 V-apply+quant Harness run reported a 1.2419x geomean and 6/6 wins under event-cold-l2-median-paired-ratio-first-sample-discarded-NO-CUPTI, while production nsys showed a 1.536 us/layer chain regression. The Harness now labels no-CUPTI fallback diagnostic only and denies gate eligibility."
+  ]
+}

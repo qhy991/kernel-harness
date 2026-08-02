@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "63-bracket-fixed-kv-series-against-drift",
+  "title": "Bracket one fixed-KV decode series against service drift",
+  "objective": "Resolve a sub-percent serving change with paired request identities, one reusable KV build per label, and an A-B-A launch order that exposes time-dependent drift.",
+  "preconditions": [
+    "The candidate already has exact correctness and production-graph mechanism evidence",
+    "Full prefix construction is much slower than each decode sample, so independently rebuilding it would make a dense comparison impractical",
+    "The server exports request-level cached-token and prompt-token counters"
+  ],
+  "steps": [
+    "Pin one deterministic base prefix per request and use the identical base-prefix hash, topology, seed, output length and run count for all three labels",
+    "For each independently launched label, flush once, build the base prefixes once, exclude declared decode-shaped warmups, and never flush between measured samples",
+    "Give every measured sample a deterministic unique suffix whose first uncached token differs from every earlier sample so the base KV is reused but no measured tail becomes a cache hit",
+    "Snapshot cached-token and prompt-token counters immediately around every request; fail closed unless each measured delta matches the declared fixed-KV target within tolerance",
+    "Launch baseline-before, candidate and baseline-after as separate services, preserve every raw row and service log, and verify the complete ordered prompt-set IDs are identical",
+    "Report candidate versus each baseline and versus their midpoint; also report baseline-after versus baseline-before so candidate effect and temporal drift are not conflated"
+  ],
+  "acceptance": {
+    "pass": "All labels contain the same complete prompt-set IDs and exact target cache-hit deltas, the candidate improves against both baseline brackets with an effect larger than baseline drift, and paired confidence bounds exclude zero.",
+    "inconclusive": "The candidate moves in the desired direction against only one bracket, its effect is no larger than baseline drift, or paired confidence bounds include zero.",
+    "invalid": "A label reuses a measured suffix, misses the fixed-KV target, changes request identity or topology, loses raw rows, or does not complete both baseline brackets."
+  },
+  "artifacts": [
+    "per-label protocol manifest and ordered prompt-set IDs",
+    "per-request cache-counter deltas and raw latency rows",
+    "three independent service logs and loaded-module proof",
+    "paired A-B-A effect, baseline-drift and confidence report"
+  ],
+  "stop_rule": "Do not increase repetitions or promote the candidate when protocol identity or cache deltas fail; repair that single validity defect and rerun the complete A-B-A bracket before interpreting latency.",
+  "origin_evidence": [
+    "The FlashMLA r2a B300 campaign needed 32K KV, global BS 128 and roughly fifty decode samples to distinguish an approximately 0.2-0.5% graph-level signal from serving jitter. Earlier protocols either rebuilt the 32K prefix for every sample or could accidentally time a previously cached suffix, motivating one audited base-KV build, unique tails and a P1-r2a-P1 drift bracket.",
+    "The completed 50+50+50 run had exact 0.998046875 cache hit and identical ordered prompt IDs. r2a was 0.029966 ms (0.0955%) below the midpoint of the two P1 medians, but P1 itself drifted 0.033903 ms and the paired-median bootstrap CI95 was [-0.051423,+0.053194] ms. The protocol therefore prevented a small favorable point estimate from being promoted as an end-to-end win."
+  ]
+}

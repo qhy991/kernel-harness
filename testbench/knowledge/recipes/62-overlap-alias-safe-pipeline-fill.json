@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "62-overlap-alias-safe-pipeline-fill",
+  "title": "Overlap a short pipeline fill through alias-safe buffer remapping",
+  "objective": "Shorten a latency-dominated kernel by overlapping its first producer stage with an independent input transform, while preserving every real shared-memory ownership dependency.",
+  "preconditions": [
+    "The kernel has a fixed startup chain and only a few steady-state blocks per resident CTA",
+    "A shared-memory union or arena aliases an input staging buffer with one slot of a double-buffered producer pipeline",
+    "Existing barriers serialize multiple producer warps even though some destinations do not overlap the guarded input"
+  ],
+  "steps": [
+    "Write the exact byte ranges, lifetimes, producers and consumers for every shared-memory member; do not infer aliasing from field names",
+    "Identify which logical buffer slot aliases the input staging range and prove that every other early-write destination is protected by an independent lifetime barrier",
+    "Remap the first logical producer buffer to the non-aliased physical slot without changing allocation size, alignment, ring depth or steady-state order",
+    "Remove or narrow only waits whose destination is proven disjoint; retain the consumer-side input wait and every last-use or last-store happens-before edge",
+    "Compile feature-off variants and compare normalized SASS to prove the guarded change did not perturb existing kernels",
+    "Run adversarial output and auxiliary-state correctness, then time main, downstream combine start, complete stack and the next consumer boundary in the production CUDA Graph"
+  ],
+  "acceptance": {
+    "pass": "All observable outputs are exact, disabled variants are machine-code identical, resource use does not regress, and the complete producer-to-next-consumer boundary improves in the production graph.",
+    "reject": "Any shared-memory ownership interval is ambiguous, an early writer can race the guarded input or previous output, or only the isolated producer improves while the complete stack is flat or worse."
+  },
+  "artifacts": [
+    "shared-memory byte-range and lifetime map",
+    "barrier dependency proof",
+    "feature-off normalized-SASS comparison",
+    "dynamic-shape correctness matrix",
+    "paired production-graph boundary report"
+  ],
+  "stop_rule": "Do not broaden wait removal or add more overlapping stages after the first unproven ownership edge; return to the byte-range map and establish a new isolated mechanism first.",
+  "origin_evidence": [
+    "FlashMLA V32 r2a maps logical KV buffer 0 to the dequant slot not aliased by Q, drops an unnecessary raw-gather wait and narrows RoPE/dequant waits to the Q-aliased slot. Against P1+c2 on the exact B300 graph, sparse main p50 fell 18.304 to 17.248 us, main-to-combine and the complete stack each saved about 1.056 us, and the following V BMM started 1.025 us earlier. The clean-source rebuild has normalized device SASS identical to the measured candidate and is bitwise exact at M16/M32 with dynamic page counts and aligned nonzero storage offsets."
+  ]
+}
