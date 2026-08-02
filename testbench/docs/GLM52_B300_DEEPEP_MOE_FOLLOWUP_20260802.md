@@ -381,6 +381,11 @@ captured separate stock and fused CUDA graphs and measured only their graph node
 | exact boundary span p50 | 3.664 us | 2.816 us | 1.301x, -0.848 us/layer |
 | 75-layer projection | 274.8 us | 211.2 us | -63.6 us/token |
 
+The trace contains 18 replays per arm. They are interleaved, and the measured
+pairs alternate stock/fused then fused/stock. The paired boundary speedup remains
+1.165x at its minimum, 1.193x at p10 and 1.302x at p50; therefore temporal order
+does not explain the graph-node win.
+
 Thus the mechanism passes the device boundary even though the added scalar load
 makes the surviving router kernel slower. The projected saving is only about
 0.23% of the current 27.7 ms TPOT, so this remains an experimental candidate until
