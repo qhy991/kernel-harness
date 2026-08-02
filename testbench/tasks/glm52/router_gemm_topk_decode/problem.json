@@ -13,7 +13,7 @@
   "S": 65536,
   "seed": 0,
   "math": {
-    "expression": "FP32 GLM router projection hidden[M,6144] @ weight[256,6144].T -> sigmoid + correction bias + normalized top-8",
+    "expression": "BF16xBF16->FP32 GLM router projection hidden[M,6144] @ weight[256,6144].T -> sigmoid + correction bias + normalized top-8",
     "dims": {
       "production_site": "GLM MoE FP32 router projection -> sigmoid/correction/top-k",
       "K": 6144,
@@ -36,7 +36,7 @@
     "rule": "every shape must pass correctness; at least one shape must win and none may regress"
   },
   "baseline": {
-    "backend": "torch.nn.functional.linear(fp32) -> sglang.jit_kernel.moe_fused_gate",
+    "backend": "sglang.jit_kernel.dsv4.linear_bf16_fp32 -> sglang.jit_kernel.moe_fused_gate",
     "call": "glm52_ops.reference('router_gemm_topk', 'decode', inputs)",
     "role": "the correctness oracle AND the latency denominator \u2014 the same call, on the same frozen inputs, timed under the same protocol",
     "caveat": "Fusion-region baselines use the exact SGLang production call sequence and observable ABI for that site, including packed int32 UE8M0 scales and paged cache layout where applicable. They do not inherit the leaf-GEMM baseline's ~1.6x null line. A candidate must beat the whole named region, not a decomposed or unpacked surrogate."

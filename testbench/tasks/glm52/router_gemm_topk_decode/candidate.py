@@ -28,13 +28,14 @@ Baseline to beat: the call below, timed CUPTI cold-L2 on these same inputs.
 """
 from __future__ import annotations
 
-import torch.nn.functional as F
+from sglang.jit_kernel.dsv4 import linear_bf16_fp32
 from sglang.jit_kernel.moe_fused_gate import moe_fused_gate
 
 
 def run(inputs: dict):
-    # Open production boundary: FP32 router projection, then fused sigmoid/top-k.
-    logits = F.linear(inputs["hidden"].float(), inputs["router_weight_fp32"])
+    # Open production boundary: exact BF16xBF16->FP32 projection, then top-k.
+    logits = linear_bf16_fp32(
+        inputs["hidden"], inputs["router_weight_bf16"])
     return moe_fused_gate(
         logits,
         inputs["correction_bias"],

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "45-isolate-steady-graph-nodes-in-nsys",
+  "title": "Isolate steady CUDA Graph nodes before ranking nsys kernels",
+  "objective": "Prevent graph capture, warmup and eager setup kernels from inflating call counts or hiding the per-replay single-operator latency that a decode optimization can remove.",
+  "preconditions": [
+    "The production decode path uses CUDA Graph replay",
+    "The nsys SQLite contains graphId and graphNodeId on CUDA kernel rows"
+  ],
+  "steps": [
+    "Count kernel rows separately for graphId IS NOT NULL and graphId IS NULL",
+    "For each graph ID, verify one stable distinct graphNodeId count and an integral replay count before using it",
+    "Restrict steady-state operator counts and latency distributions to graph rows inside complete graph-launch windows",
+    "Report excluded capture, warmup and eager rows separately instead of silently mixing them into the denominator",
+    "Check expected per-replay multiplicity from model structure, such as 75 sparse layers, on every device",
+    "Compare the candidate's single-kernel latency and deleted-node count with the exact stock boundary before consulting request-level timing"
+  ],
+  "acceptance": {
+    "pass": "Graph rows form complete constant-node replays, per-device operator multiplicity matches the model, and the reported latency comes only from those steady nodes.",
+    "no_win": "The intended node is not deleted or the surviving/fused kernel grows by at least the deleted latency.",
+    "invalid": "Graph and non-graph rows are mixed, replay completeness is not proven, or capture-time call counts are presented as steady decode work."
+  },
+  "artifacts": [
+    "graph versus non-graph kernel-row counts",
+    "graph ID, distinct node count and replay count per device",
+    "per-operator graph-only count and p50/p90 latency",
+    "expected versus observed calls per replay",
+    "stock/candidate node-count conservation"
+  ],
+  "stop_rule": "Do not implement a fusion from an all-rows kernel ranking; first reproduce the opportunity in complete steady CUDA Graph replays.",
+  "origin_evidence": [
+    "One 8xB300 trace contained 3,821,977 kernel rows and appeared to have more than one million tiny copy kernels. Restricting to graphId=2 yielded exactly 3,041 nodes x 47 replays on device 0; the inflated tiny-kernel counts were capture/warmup work. The real router boundary was 75 layers per replay: 4.523 us projection, 2.906 us split-K reduce, 3.631 us top-k and 1.593 us padded-ID mask."
+  ]
+}

@@ -337,19 +337,74 @@ remains default-off. Its evidence is under
 separately preserve selection proof, intermediate-round correctness and sub-noise
 nsys diagnosis.
 
+## Steady-graph filtering and router padded-ID mask fusion
+
+An all-row SQLite ranking initially appeared to contain more than one million
+1-3 us PyTorch/CUB helper kernels. That count was not steady decode. The stock
+trace has 3,821,977 CUDA kernel rows in total, but device 0 has one captured graph
+with exactly 3,041 distinct nodes replayed 47 times. Filtering on graph rows
+removes capture/warmup/eager setup contamination and restores the expected
+75-layer multiplicity. Atomic recipe 45 records this as a mandatory nsys step.
+
+The graph-only production router sequence at local M=16 is:
+
+| node | calls, all ranks | mean device latency |
+|---|---:|---:|
+| BF16xBF16->FP32 NVJet projection | 28,200 | 4.523 us |
+| cuBLASLt split-K reduce | 28,200 | 2.906 us |
+| unified Triton sigmoid/correction/top-k | 28,200 | 3.631 us |
+| padded-row top-k ID mask | 28,200 | 1.593 us |
+
+The existing one-kernel router projection cannot replace the first two nodes at
+M=16: its graph projection alone is about 12.032 us, slower than the exact
+production projection+reduce before top-k. The practical candidate is instead to
+fold the final ID mask into the existing top-k store. It is default-off and only
+selects for the exact 256-expert/top-8 CUDA path with a live CUDA int32 token-count
+scalar, identity expert placement, no EPLB/remap, no route simulation and no
+routed-expert capturer.
+
+The default-off implementation and its direct-kernel plus full `select_experts`
+tests are committed in SGLang as `7264a8f4a`.
+
+Correctness is byte-exact for top-k weights and IDs over valid-row counts
+0/1/2/7/12/15/16. A full `select_experts` probe also proves the intended branch
+is selected and produces eight `-1` IDs in the padded M=16 tail row.
+
+Event timing while another eight-GPU service owned the machine showed large
+context-scheduling outliers and is not a gate. A process-local nsys trace instead
+captured separate stock and fused CUDA graphs and measured only their graph nodes:
+
+| graph-only metric | stock | fused | change |
+|---|---:|---:|---:|
+| router kernel p50 | 2.496 us | 2.816 us | +0.320 us |
+| separate mask p50 | 1.216 us | removed | -1 node |
+| exact boundary span p50 | 3.664 us | 2.816 us | 1.301x, -0.848 us/layer |
+| 75-layer projection | 274.8 us | 211.2 us | -63.6 us/token |
+
+Thus the mechanism passes the device boundary even though the added scalar load
+makes the surviving router kernel slower. The projected saving is only about
+0.23% of the current 27.7 ms TPOT, so this remains an experimental candidate until
+a clean production containing trace and the identical 32K-KV/global-BS-128
+unprofiled A/B resolve it. Evidence is under
+`serving_native/evidence/router_pad_mask_b300/`.
+
 ## Next execution order
 
-1. Treat the shared-expert fusion as an experimental device winner only; do not add
-   it to the default winner stack until an unprofiled serving lane resolves a gain.
-2. Mine the remaining `quant -> dynamic DeepGEMM` families by exact K/N/M and
+1. Finish the queued router padded-ID mask production nsys and five-run unprofiled
+   A/B only after all eight B300s are exclusively available. Require 75 mask nodes
+   per replay to disappear and exactly eight selection logs before timing.
+2. Treat both shared-expert and router-mask fusions as experimental device winners;
+   do not add either to the default winner stack until its own unprofiled serving
+   lane resolves a gain.
+3. Mine the remaining `quant -> dynamic DeepGEMM` families by exact K/N/M and
    consumer role. Prefer a boundary repeated more than once per sparse layer whose
    deletion ceiling exceeds 0.5% TPOT after overlap.
-3. Evaluate `o_proj -> fused_add_rmsnorm` only through a containing-region design;
+4. Evaluate `o_proj -> fused_add_rmsnorm` only through a containing-region design;
    its 3,662 occurrences/rank are high-value, but a GEMM epilogue must preserve the
    residual tensor and normalization semantics.
-4. Gate every new candidate on exact production fallback, proven 8-rank selection,
+5. Gate every new candidate on exact production fallback, proven 8-rank selection,
    byte/semantic correctness, all graph buckets, paired post-KV nsys, and the same
    32K-KV/global-BS-128 unprofiled lane.
-5. Do not resume router M>4, eager QP, route remap, padded zero-copy, rank pinning,
+6. Do not resume router M>4, eager QP, route remap, padded zero-copy, rank pinning,
    per-token barrier or graph-entry scheduling sweeps without a new production
    mechanism.

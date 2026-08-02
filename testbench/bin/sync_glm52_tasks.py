@@ -85,6 +85,7 @@ TASKS: list[tuple[str, str, str]] = [
     ("moe_swiglu_quant_b300_decode",   "moe_swiglu_quant_b300",   "decode"),
     ("router_gemm_topk_decode",        "router_gemm_topk",        "decode"),
     ("router_gemm_topk_prefill",       "router_gemm_topk",        "prefill"),
+    ("router_topk_pad_mask_b300_decode", "router_topk_pad_mask_b300", "decode"),
 ]
 
 # Files from the superseded stacks. Each was a second definition of the same
@@ -210,13 +211,14 @@ def run(inputs: dict):
     )
     return inputs["down_input"], inputs["down_scale_storage"].transpose(-1, -2)
 ''',
-    "fusion_router_gemm_topk": '''import torch.nn.functional as F
+    "fusion_router_gemm_topk": '''from sglang.jit_kernel.dsv4 import linear_bf16_fp32
 from sglang.jit_kernel.moe_fused_gate import moe_fused_gate
 
 
 def run(inputs: dict):
-    # Open production boundary: FP32 router projection, then fused sigmoid/top-k.
-    logits = F.linear(inputs["hidden"].float(), inputs["router_weight_fp32"])
+    # Open production boundary: exact BF16xBF16->FP32 projection, then top-k.
+    logits = linear_bf16_fp32(
+        inputs["hidden"], inputs["router_weight_bf16"])
     return moe_fused_gate(
         logits,
         inputs["correction_bias"],
@@ -226,6 +228,24 @@ def run(inputs: dict):
         routed_scaling_factor=inputs["routed_scaling_factor"],
         apply_routed_scaling_factor_on_output=False,
     )
+''',
+    "fusion_router_topk_pad_mask": '''from sglang.jit_kernel.dsv4 import mask_topk_ids
+from sglang.jit_kernel.moe_fused_gate import moe_fused_gate
+
+
+def run(inputs: dict):
+    # Starting point: the exact production two-kernel CUDA-graph boundary.
+    topk_weights, topk_ids = moe_fused_gate(
+        inputs["router_logits"],
+        inputs["correction_bias"],
+        inputs["topk"],
+        scoring_func="sigmoid",
+        renormalize=inputs["renormalize"],
+        routed_scaling_factor=inputs["routed_scaling_factor"],
+        apply_routed_scaling_factor_on_output=False,
+    )
+    mask_topk_ids(topk_ids, inputs["num_token_non_padded"])
+    return topk_weights, topk_ids
 ''',
     "gemm": '''import deep_gemm
 
@@ -424,7 +444,22 @@ def main() -> int:
     ap.add_argument("--force-candidate", action="store_true",
                     help="overwrite candidate.py too (DESTROYS agent work)")
     ap.add_argument("--device", default="cuda:0")
+    ap.add_argument(
+        "--only",
+        action="append",
+        metavar="TASK_DIR",
+        help="sync/check only this task directory (repeatable)",
+    )
     args = ap.parse_args()
+
+    known_dirs = {dirname for dirname, _, _ in TASKS}
+    requested = set(args.only or ())
+    unknown = sorted(requested - known_dirs)
+    if unknown:
+        ap.error(f"unknown --only task(s): {', '.join(unknown)}")
+    selected_tasks = [
+        task for task in TASKS if not requested or task[0] in requested
+    ]
 
     import torch
     device = args.device if torch.cuda.is_available() else None
@@ -432,7 +467,7 @@ def main() -> int:
         print("warning: no CUDA — README tensor tables will be omitted", file=sys.stderr)
 
     stale, wrote, removed = [], 0, 0
-    for dirname, op, phase in TASKS:
+    for dirname, op, phase in selected_tasks:
         d = _TASKS / dirname
         d.mkdir(parents=True, exist_ok=True)
         want = {
@@ -476,9 +511,12 @@ def main() -> int:
             for s in stale:
                 print(f"  {s}")
             return 1
-        print(f"{len(TASKS)} task dirs are in sync with glm52_ops")
+        print(f"{len(selected_tasks)} task dirs are in sync with glm52_ops")
         return 0
-    print(f"{len(TASKS)} task dirs synced: {wrote} files written, {removed} obsolete removed")
+    print(
+        f"{len(selected_tasks)} task dirs synced: "
+        f"{wrote} files written, {removed} obsolete removed"
+    )
     return 0
 
 

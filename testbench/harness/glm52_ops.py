@@ -264,7 +264,26 @@ FUSION_OPS = {
         output_kind="fusion_tuple",
         has_output_buffer=False,
         production_site="GLM MoE FP32 router projection -> sigmoid/correction/top-k",
-        backend="torch.nn.functional.linear(fp32) -> sglang.jit_kernel.moe_fused_gate",
+        backend=("sglang.jit_kernel.dsv4.linear_bf16_fp32 -> "
+                 "sglang.jit_kernel.moe_fused_gate"),
+    ),
+    # Exact B300 CUDA-graph consumer boundary after router top-k.  The live
+    # request count is a device scalar and may be smaller than the captured M;
+    # production currently launches a second kernel even when all M rows live.
+    "router_topk_pad_mask_b300": dict(
+        kind="router_topk_pad_mask",
+        experts=ROUTER_EXPERTS,
+        topk=ROUTER_TOPK,
+        sweep=(1, 2, 4, 8, 12, 16),
+        S=32768,
+        deployment="B300 TP8/DP8/EP8, fixed-KV decode CUDA graph",
+        required_compute_capability=(10, 3),
+        peaks=B300_PEAKS,
+        required_outputs=("topk_weights", "masked_topk_ids"),
+        output_kind="fusion_tuple",
+        has_output_buffer=False,
+        production_site="GLM MoE fused router -> CUDA-graph padded-row ID mask",
+        backend="sglang.jit_kernel.moe_fused_gate -> sglang.jit_kernel.dsv4.mask_topk_ids",
     ),
 }
 
@@ -305,6 +324,7 @@ _LABEL = {
     "moe_swiglu_quant": "Masked MoE SwiGLU+Packed-UE8M0 Quant (fused region)",
     "moe_swiglu_quant_b300": "B300 Masked MoE SwiGLU+Packed-UE8M0 Quant (T=8192)",
     "router_gemm_topk": "MoE Router GEMM+Sigmoid/Correction/Top-K (fusion region)",
+    "router_topk_pad_mask_b300": "B300 MoE Router Top-K+Padded-ID Mask (fusion region)",
 }
 
 
@@ -393,7 +413,7 @@ def spec(op: str, phase: str) -> dict:
                  output_arity=len(cfg["required_outputs"]),
                  peak_dtype="bf16" if cfg["kind"] in (
                      "indexer_k_norm_rope_store", "moe_swiglu_quant",
-                     "router_gemm_topk") else "fp8")
+                     "router_gemm_topk", "router_topk_pad_mask") else "fp8")
         d.update(
             sweep=list(cfg.get("sweep", d["sweep"])),
             S=int(cfg.get("S", d["S"])),
@@ -452,6 +472,8 @@ def _build_fusion(op, phase, M, S, device):
         return _build_moe_swiglu_quant(cfg, M, device)
     if kind == "router_gemm_topk":
         return _build_router_gemm_topk(cfg, M, device)
+    if kind == "router_topk_pad_mask":
+        return _build_router_topk_pad_mask(cfg, M, device)
     raise KeyError(f"unknown fusion kind {kind!r} for {op!r}")
 
 
@@ -617,6 +639,25 @@ def _build_router_gemm_topk(cfg, M, device):
         router_weight_fp32=weight_bf16.float(),
         correction_bias=(0.05 * torch.randn(
             cfg["experts"], dtype=torch.float32, device=device)),
+        topk=cfg["topk"],
+        renormalize=True,
+        routed_scaling_factor=ROUTED_SCALING_FACTOR,
+    )
+
+
+def _build_router_topk_pad_mask(cfg, M, device):
+    # Exercise an actual padded row for buckets above one.  Kernel work is the
+    # same when num_valid==M, while M-1 also gates the observable -1 semantics.
+    num_valid = M if M == 1 else M - 1
+    return dict(
+        **_fusion_common(cfg),
+        router_logits=torch.randn(
+            M, cfg["experts"], dtype=torch.float32, device=device),
+        correction_bias=(0.05 * torch.randn(
+            cfg["experts"], dtype=torch.float32, device=device)),
+        num_token_non_padded=torch.tensor(
+            num_valid, dtype=torch.int32, device=device),
+        captured_m=M,
         topk=cfg["topk"],
         renormalize=True,
         routed_scaling_factor=ROUTED_SCALING_FACTOR,
@@ -809,15 +850,27 @@ def _reference_fusion(op: str, inputs: dict):
             scale_ue8m0=True, topk=inputs["topk"], transposed=True)
         return inputs["down_input"], inputs["down_scale_storage"].transpose(-1, -2)
     if kind == "router_gemm_topk":
-        import torch.nn.functional as F
+        from sglang.jit_kernel.dsv4 import linear_bf16_fp32
         from sglang.jit_kernel.moe_fused_gate import moe_fused_gate
 
-        logits = F.linear(inputs["hidden"].float(), inputs["router_weight_fp32"])
+        logits = linear_bf16_fp32(
+            inputs["hidden"], inputs["router_weight_bf16"])
         return moe_fused_gate(
             logits, inputs["correction_bias"], inputs["topk"],
             scoring_func="sigmoid", renormalize=inputs["renormalize"],
             routed_scaling_factor=inputs["routed_scaling_factor"],
             apply_routed_scaling_factor_on_output=False)
+    if kind == "router_topk_pad_mask":
+        from sglang.jit_kernel.dsv4 import mask_topk_ids
+        from sglang.jit_kernel.moe_fused_gate import moe_fused_gate
+
+        topk_weights, topk_ids = moe_fused_gate(
+            inputs["router_logits"], inputs["correction_bias"], inputs["topk"],
+            scoring_func="sigmoid", renormalize=inputs["renormalize"],
+            routed_scaling_factor=inputs["routed_scaling_factor"],
+            apply_routed_scaling_factor_on_output=False)
+        mask_topk_ids(topk_ids, inputs["num_token_non_padded"])
+        return topk_weights, topk_ids
     raise KeyError(f"unknown fusion kind {kind!r}")
 
 
@@ -1156,6 +1209,13 @@ def cost(op: str, phase: str, M: int, S: int = DEFAULT_S):
             byts = (M * K * BF16_B + E * K * BF16_B + E * F32_B
                     + M * cfg["topk"] * (F32_B + F32_B))
             return 2.0 * M * K * E, float(byts), "bf16"
+        if kind == "router_topk_pad_mask":
+            E, topk = cfg["experts"], cfg["topk"]
+            # Approximate sigmoid/ranking work. The gate is paired latency; this
+            # byte model mainly documents that a fused implementation removes
+            # the second read/write of the M*topk ID tensor.
+            byts = M * E * F32_B + E * F32_B + M * topk * (F32_B + F32_B)
+            return float(M * E * 16), float(byts), "bf16"
         raise KeyError(f"unknown fusion kind {kind!r}")
     if fam == "mla":
         tk = min(TOPK, S)
@@ -1352,7 +1412,7 @@ def problem(op: str, phase: str, device=None) -> dict:
                     "T*topk=65,536 CTAs; only M*topk routed assignments are live.",
                 ]
         elif fkind == "router_gemm_topk":
-            expr = ("FP32 GLM router projection hidden[M,6144] @ weight[256,6144].T "
+            expr = ("BF16xBF16->FP32 GLM router projection hidden[M,6144] @ weight[256,6144].T "
                     "-> sigmoid + correction bias + normalized top-8")
             dims.update(K=s["K"], experts=s["experts"], topk=s["topk"])
             math_notes += [
@@ -1360,6 +1420,18 @@ def problem(op: str, phase: str, device=None) -> dict:
                 "followed by _router_triton_kernel.",
                 "Top-k IDs are gated exactly. A faster reduced-precision projection that "
                 "changes routing is incorrect even when its logits are numerically close.",
+            ]
+        elif fkind == "router_topk_pad_mask":
+            expr = ("sigmoid + correction bias + normalized top-8 over logits[M,256] "
+                    "-> set every top-k ID in rows >= num_token_non_padded to -1")
+            dims.update(experts=s["experts"], topk=s["topk"], context_len=s["S"])
+            math_notes += [
+                "The reference is the exact two-kernel production boundary: unified "
+                "Triton router followed by mask_topk_ids on a live CUDA int32 scalar.",
+                "Weights are intentionally not zeroed in padded rows; only IDs become -1. "
+                "A candidate that changes padded weights is outside this contract.",
+                "The sweep is the real B300 decode CUDA-graph bucket set. M>1 uses "
+                "num_token_non_padded=M-1 to exercise the sentinel store.",
             ]
         else:
             raise KeyError(f"unknown fusion kind {fkind!r}")
