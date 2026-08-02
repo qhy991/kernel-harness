@@ -30,10 +30,12 @@ the stock graph overlap in the trace, so their sum is diagnostic only and is not
 used as the removable-time claim.
 
 This is a region/device win, not an end-to-end result.  A 75-layer projection is
-48 us/token (about 0.17% of a 27.7 ms TPOT), and production wiring must preserve
-the split shared/routed values across the trivial SCATTERED layer boundary.  The
-candidate remains default-off until the unchanged 8-rank, 32K-KV,
-global-BS-128/output-240 serving A/B passes.
+48 us/token (about 0.17% of a 27.7 ms TPOT). Production wiring now preserves the
+split shared/routed values across the trivial SCATTERED layer boundary and
+landed default-off in SGLang commit `f81935b09`. Unsupported topology, dtype,
+phase, graph mode, consumer ABI, or build state materializes the exact stock
+BF16 add before continuing. The candidate remains default-off until the
+unchanged 8-rank, 32K-KV, global-BS-128/output-240 serving A/B passes.
 
 Files:
 

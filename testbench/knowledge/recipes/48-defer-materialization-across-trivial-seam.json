@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "48-defer-materialization-across-trivial-seam",
+  "title": "Defer one materialization across a proven trivial seam",
+  "objective": "Turn one communication-adjacent producer/consumer chain into a bounded inter-layer megakernel without changing an observable intermediate round or a distributed topology.",
+  "preconditions": [
+    "A complete steady CUDA Graph trace repeatedly shows the same small materialization followed by a normalization or quantization consumer",
+    "Source dataflow proves that no observer consumes the materialized tensor before the next boundary",
+    "The intervening layer communication and postprocess functions are exact identities for the claimed serving topology"
+  ],
+  "steps": [
+    "Measure the stock boundary by graph span rather than summing overlapping kernel durations, and record its per-layer multiplicity",
+    "Trace every producer value, alias, mutation, storage-dtype round, downstream output and fallback through source",
+    "Carry the split producer values only behind an opt-in admission check that proves phase, device, shape, dtype, topology, compiler and consumer ABI",
+    "Make the fused kernel reproduce the original operation order, including every observable intermediate dtype round, and return every downstream-visible output",
+    "On any unsupported condition, materialize the exact stock operation before entering unchanged generic code",
+    "Check all serving graph buckets, unseen seeds, byte-level packed metadata, live strides, CUDA Graph capture/replay and an adversarial fallback path",
+    "Require one selection record per participating rank, then run the unchanged fixed-KV distributed serving A/B before promotion"
+  ],
+  "acceptance": {
+    "pass": "The fused boundary is exact for every output and graph bucket, unsupported paths reproduce stock order, the one-node graph span wins, all ranks prove selection, and fixed-KV serving improves beyond uncertainty.",
+    "region_win": "Exact graph span improves but distributed serving is neutral or unavailable; retain the candidate default-off and label the result device-region only.",
+    "invalid": "Timeline adjacency substitutes for source dependency, an intermediate round or observer is omitted, communication wait is counted as removable work, or fallback silently changes operation order."
+  },
+  "artifacts": [
+    "source-level dependency and observer map",
+    "stock-versus-candidate graph-node span",
+    "all-bucket exactness and adversarial fallback results",
+    "per-rank selection log and fixed-KV serving A/B"
+  ],
+  "stop_rule": "Stop at one proven trivial seam and one consumer chain; do not grow the experiment into a whole-layer megakernel or communication-backend rewrite.",
+  "origin_evidence": [
+    "For GLM-5.2 on B300, the split shared/routed MoE result could cross only the trivial SCATTERED seam into the next residual-add, RMSNorm and FP8 quantizer. Preserving the BF16 shared+routed round and all four outputs reduced the M=16 CUDA Graph span from 5.120 to 4.480 us (12.5%); Harness commit fae1e9c and default-off SGLang commit f81935b09 retain the fixed-32K-KV serving gate."
+  ]
+}

@@ -16,12 +16,56 @@ Source inspection confirms this repeated 75-layer MoE chain:
 `router projection -> split-K reduce -> router top-k -> padded-ID mask -> int64 copy -> DeepEP dispatch -> W13 -> SwiGLU+quant -> W2 -> DeepEP combine -> shared/routed BF16 add -> next-layer add+RMSNorm -> group quant -> DeepGEMM`
 
 The first implemented source-proven opportunity is the router producer-to-DeepEP
-ID ABI fusion. Other high-value candidates are deliberately kept separate:
+ID ABI fusion. It landed in SGLang as `a33044fd7`; its paired one-node CUDA Graph
+boundary saves 0.848 us/layer at p50. The next source-proven opportunity is now
+also implemented: the post-MoE split output crosses only a trivial SCATTERED
+layer seam and is consumed by a three-input add+RMSNorm+quant megakernel. The
+Harness task landed as `fae1e9c` and the default-off SGLang integration as
+`f81935b09`.
+
+The current dependency-chain ranking is:
+
+1. `shared/routed add -> next-layer add+RMSNorm -> quant`: implemented. The
+   exact M=16 CUDA Graph span falls from 5.120 to 4.480 us (12.5%, 0.640
+   us/layer). It remains a device-region result until the unchanged 8-rank
+   fixed-32K-KV/global-BS-128 serving A/B passes.
+2. `per_token_group_quant -> dynamic DeepGEMM`: 390 of 411 quant nodes in the
+   representative replay belong to the three dominant DeepGEMM consumer
+   classes. Their quant-producer p50 totals are about 934.6 us/replay. A naive
+   GEMM prologue is not acceptable because each N tile would redundantly
+   quantize the same activation row. This requires a persistent producer /
+   consumer schedule, cluster-visible staging, or another design that proves
+   each activation group is quantized once.
+3. `W2 -> DeepEP combine`: high compute/communication adjacency, but the tested
+   padded registered-buffer zero-copy path is closed. Its logical N is 6144
+   while the physical stride is 6240; eager p10 regressed to 0.9520 and CUDA
+   Graph replay hit an illegal access. Reopening it requires a new backend ABI
+   or epilogue mechanism, not another relaxed-contiguity patch.
+4. `DeepGEMM -> row reduction`: conventional epilogue fusion is insufficient
+   for RMSNorm because the norm needs a row-wide reduction and the residual
+   write remains observable. Consider only a bounded two-phase design with a
+   measured containing-region ceiling; do not expand it into a whole-layer
+   megakernel.
+
+Two candidate classes are deliberately not reopened. The production
+`W13 -> SwiGLU+quant -> W2` path is already memory-bound and prior containing
+regions did not clear their gate, while whole-layer megakernels have a negative
+measured precedent. The viable surface is a source-proven two-to-four-op seam
+that removes a real materialization or ABI transform.
+
+The raw communication imbalance is diagnostic rather than a fusion budget. In
+this trace one dispatch graph node reaches a 20.6x rank max/min mean-duration
+ratio, but the aligned steady distribution has only about 4.6 us p50 start skew
+and 2.1 us p50 duration spread; rare profiler tails dominate the larger ratios.
+DeepEP resident waiting and PDL overlap must be separated from the post-arrival
+critical tail before any communication time is declared removable.
+
+Earlier high-value candidates retained for historical context were:
 
 - `shared/routed add -> next-layer add+RMSNorm -> quant`: 74 complete inter-layer
   contexts; ordinary reassociation is invalid because the existing BF16
-  intermediate round is observable. A three-input fused kernel must reproduce
-  `(bf16(shared + routed) + residual)` before normalization.
+  intermediate round is observable. The implemented three-input kernel
+  reproduces `(bf16(shared + routed) + residual)` before normalization.
 - `per_token_group_quant -> dynamic DeepGEMM`: 231 contexts/replay and about
   396.9 us/replay in the quant producer. Eliminating it requires a DeepGEMM
   prologue or persistent producer/consumer design that preserves packed UE8M0
