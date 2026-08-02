@@ -88,6 +88,7 @@ TASKS: list[tuple[str, str, str]] = [
     ("router_topk_pad_mask_b300_decode", "router_topk_pad_mask_b300", "decode"),
     ("router_topk_deepep_ids_b300_decode", "router_topk_deepep_ids_b300", "decode"),
     ("moe_shared_add_norm_quant_b300_decode", "moe_shared_add_norm_quant_b300", "decode"),
+    ("q_a_norm_quant_q_b_b300_decode", "q_a_norm_quant_q_b_b300", "decode"),
 ]
 
 # Files from the superseded stacks. Each was a second definition of the same
@@ -156,6 +157,30 @@ def run(inputs: dict):
     if inputs["requires_bf16_output"]:
         return out, residual, hidden
     return out, residual
+''',
+    "fusion_q_a_norm_quant_gemm": '''import deep_gemm
+from sgl_kernel import rmsnorm
+from sglang.kernels.ops.quantization.fp8_kernel import (
+    sglang_per_token_group_quant_fp8,
+)
+
+
+def run(inputs: dict):
+    # Preserve the non-contiguous Q-LoRA slice and its exact BF16 DSA consumer.
+    q_lora = inputs["qkv_a_projection"][:, : inputs["K"]]
+    normed = rmsnorm(q_lora, inputs["norm_weight"], inputs["eps"])
+    x_fp8, x_scale = sglang_per_token_group_quant_fp8(
+        normed,
+        inputs["group_size"],
+        column_major_scales=True,
+        scale_tma_aligned=True,
+        scale_ue8m0=True,
+    )
+    out = inputs["out"]
+    deep_gemm.fp8_gemm_nt(
+        (x_fp8, x_scale), (inputs["w_fp8"], inputs["w_scale"]), out
+    )
+    return out, normed
 ''',
     "fusion_indexer_q_rope_quant": '''from sglang.jit_kernel.dsv4 import (
     fused_q_indexer_rope_first_quant,

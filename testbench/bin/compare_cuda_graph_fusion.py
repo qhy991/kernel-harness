@@ -279,8 +279,10 @@ def main() -> int:
     )
     parser.add_argument(
         "--candidate-kernel",
+        action="append",
         required=True,
-        help="case-insensitive substring for the fused replacement kernel",
+        help=("case-insensitive substring for the candidate reported-stream "
+              "sequence; repeat to include unchanged downstream consumers"),
     )
     parser.add_argument("--stock-predecessor")
     parser.add_argument("--candidate-predecessor")
@@ -299,7 +301,7 @@ def main() -> int:
     candidate = _analyze_arm(
         args.candidate_sqlite,
         graph_id=args.candidate_graph_id,
-        patterns=[args.candidate_kernel],
+        patterns=args.candidate_kernel,
         predecessor_pattern=args.candidate_predecessor,
     )
     if args.expected_contexts is not None:
@@ -314,7 +316,9 @@ def main() -> int:
     stock_graph = float(stock["rank_median_full_graph_span_us"]["p50"])
     candidate_graph = float(candidate["rank_median_full_graph_span_us"]["p50"])
     contexts = int(stock["contexts_per_replay"])
-    expected_removed = contexts * (len(args.stock_kernel) - 1)
+    expected_removed = contexts * (
+        len(args.stock_kernel) - len(args.candidate_kernel)
+    )
     removed = int(stock["nodes_per_replay"]) - int(candidate["nodes_per_replay"])
     report = {
         "schema_version": 1,

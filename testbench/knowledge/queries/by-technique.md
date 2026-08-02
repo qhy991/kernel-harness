@@ -64,6 +64,14 @@
 
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714c` [win] Routed Expert Gate+Up NVFP4/decode — For fixed-shape GLM-5.2 NVFP4 MoE decode harness tasks, do not pass small CUDA scalar tensors through .item() in solution.py. If values are fixed by task.json/definition axes, use Python constants or shape-derived Python ints so the timed call contains the real FlashInfer work instead of device-host synchronization. Validate each FlashInfer routing knob with repeat-3 because several correct API choices differ mostly by noise.
 
+## fused-producer-dsa-first
+
+- `glm52--q_a_norm_quant_q_b_b300_decode--b300--20260802a` [win] q_a_norm_quant_q_b_b300/decode — For a producer that forks to multiple CUDA streams, fusion changes launch spacing as well as bytes and node count. Trace every side consumer, preserve exact physical strides and output ABIs, then audit heavy-kernel order and require an order-balanced unprofiled containing-workload win before accepting the result.
+
+## fused-producer-q-b-first
+
+- `glm52--q_a_norm_quant_q_b_b300_decode--b300--20260802a` [win] q_a_norm_quant_q_b_b300/decode — For a producer that forks to multiple CUDA streams, fusion changes launch spacing as well as bytes and node count. Trace every side consumer, preserve exact physical strides and output ABIs, then audit heavy-kernel order and require an order-balanced unprofiled containing-workload win before accepting the result.
+
 ## harness-integrate-active-rows-fix
 
 - `glm52--routed_down_decode--b200--20260715a` [win] Routed Expert Down/decode — Masked grouped-MoE decode drop-in verification must ignore empty-expert padded slots. A harness WIN that removes device-scalar layout reads is production-safe once active rows match bit-exactly under deep_gemm_wrapper.grouped_gemm_nt_f8f8bf16_masked.
@@ -92,6 +100,10 @@
 ## production-jit-router-gemm-small-m
 
 - `glm52--router_gemm_topk_decode--b200--20260801a` [win] router_gemm_topk/decode — For a launch-scale routing projection, use the production specialized kernel only inside its proven shape domain and retain an exact fallback. If paired CUPTI ratios are unstable, change only inner iterations once and keep the complete sweep, correctness, and conservative gate unchanged.
+
+## q-b-n-tile-prologue
+
+- `glm52--q_a_norm_quant_q_b_b300_decode--b300--20260802a` [win] q_a_norm_quant_q_b_b300/decode — For a producer that forks to multiple CUDA streams, fusion changes launch spacing as well as bytes and node count. Trace every side consumer, preserve exact physical strides and output ABIs, then audit heavy-kernel order and require an order-balanced unprofiled containing-workload win before accepting the result.
 
 ## raw-deepgemm-fp8-gemm-nt
 

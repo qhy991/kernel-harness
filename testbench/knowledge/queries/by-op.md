@@ -37,6 +37,10 @@
 
 - `glm52--moe_swiglu_quant_b300_decode--b300--20260802a` [win] moe_swiglu_quant_b300/decode — For masked expert-major kernels, preserve physical capacity in the ABI but size launch work from an independently proven live-token bound. Gate the optimization on the exact hardware/slab/semantic contract and keep the stock body and fallback authoritative.
 
+## q_a_norm_quant_q_b_b300
+
+- `glm52--q_a_norm_quant_q_b_b300_decode--b300--20260802a` [win] q_a_norm_quant_q_b_b300/decode — For a producer that forks to multiple CUDA streams, fusion changes launch spacing as well as bytes and node count. Trace every side consumer, preserve exact physical strides and output ABIs, then audit heavy-kernel order and require an order-balanced unprofiled containing-workload win before accepting the result.
+
 ## router_gemm_topk
 
 - `glm52--router_gemm_topk_decode--b200--20260801a` [win] router_gemm_topk/decode — For a launch-scale routing projection, use the production specialized kernel only inside its proven shape domain and retain an exact fallback. If paired CUPTI ratios are unstable, change only inner iterations once and keep the complete sweep, correctness, and conservative gate unchanged.

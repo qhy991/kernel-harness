@@ -187,6 +187,28 @@ FUSION_OPS = {
         backend=("sgl_kernel.fused_add_rmsnorm -> production packed-UE8M0 "
                  "per-token quant -> deep_gemm.fp8_gemm_nt"),
     ),
+    # The Q-LoRA activation is a non-contiguous [:, :2048] view of the fused
+    # 2624-wide QKV-A projection. Production normalizes it once, materializes
+    # BF16 for the DSA indexer, quantizes it, then launches q_b DeepGEMM.
+    "q_a_norm_quant_q_b_b300": dict(
+        kind="q_a_norm_quant_gemm",
+        K=Q_LORA_RANK,
+        input_stride=FUSED_QKV_A_OUT,
+        N=NUM_HEADS * QK_HEAD_DIM,
+        group=QUANT_GROUP,
+        sweep=(1, 2, 4, 8, 12, 16),
+        S=32768,
+        deployment="B300 TP8/DP8/EP8, fixed-KV decode Q-LoRA boundary",
+        required_compute_capability=(10, 3),
+        peaks=B300_PEAKS,
+        required_outputs=("out", "normed_bf16"),
+        output_kind="q_a_norm_quant_tuple",
+        has_output_buffer=True,
+        production_site=("strided QKV-A q_lora view -> q_a RMSNorm -> packed "
+                         "FP8 quant -> q_b projection + BF16 DSA branch"),
+        backend=("sgl_kernel.rmsnorm -> production packed-UE8M0 per-token "
+                 "quant -> deep_gemm.fp8_gemm_nt"),
+    ),
     # These three are already fused in the profiled SGLang path, but were absent
     # from Kernel Harness.  Making them first-class tasks gives an agent the exact
     # production fused baseline to beat instead of rewarding a decomposition.
@@ -370,6 +392,7 @@ _LABEL = {
     "router_topk_pad_mask_b300": "B300 MoE Router Top-K+Padded-ID Mask (fusion region)",
     "router_topk_deepep_ids_b300": "B300 Router Top-K+Mask+DeepEP Int64 IDs (fusion region)",
     "moe_shared_add_norm_quant_b300": "B300 Shared+Routed Add+Next RMSNorm+Quant (megakernel region)",
+    "q_a_norm_quant_q_b_b300": "B300 Q-A RMSNorm+Quant -> Q-B Projection (fusion region)",
 }
 
 
@@ -465,7 +488,7 @@ def spec(op: str, phase: str) -> dict:
             sweep=list(cfg.get("sweep", d["sweep"])),
             S=int(cfg.get("S", d["S"])),
         )
-        if cfg["kind"] == "norm_quant_gemm":
+        if cfg["kind"] in ("norm_quant_gemm", "q_a_norm_quant_gemm"):
             d.update(rms_eps=RMS_EPS, quant_group=QUANT_GROUP)
     elif fam == "gemm":
         d.update(K=GEMM_OPS[op]["K"], N=GEMM_OPS[op]["N"], rows=GEMM_OPS[op]["rows"])
@@ -511,6 +534,8 @@ def _build_fusion(op, phase, M, S, device):
     kind = cfg["kind"]
     if kind == "norm_quant_gemm":
         return _build_norm_quant_gemm(cfg, M, device)
+    if kind == "q_a_norm_quant_gemm":
+        return _build_q_a_norm_quant_gemm(cfg, M, device)
     if kind == "indexer_q_rope_quant":
         return _build_indexer_q_rope_quant(cfg, phase, M, S, device)
     if kind == "indexer_k_norm_rope_store":
@@ -588,6 +613,34 @@ def _build_norm_quant_gemm(cfg, M, device):
         # candidate correctness; timed iterations independently clone all inputs.
         _hidden0=hidden.clone(),
         _residual0=residual.clone(),
+    )
+
+
+def _build_q_a_norm_quant_gemm(cfg, M, device):
+    """Exact strided Q-LoRA RMSNorm/quant/q_b production region."""
+    K, N = cfg["K"], cfg["N"]
+    qkv_a_projection = torch.randn(
+        M, cfg["input_stride"], dtype=torch.bfloat16, device=device
+    )
+    norm_weight = torch.randn(K, dtype=torch.bfloat16, device=device)
+    w_bf16 = torch.randn(N, K, dtype=torch.bfloat16, device=device)
+    w_fp8, w_scale = _dg_per_block_cast(w_bf16, use_ue8m0=True)
+    w_scale = transform_scale_ue8m0(w_scale, mn=N)
+    out = torch.empty(M, N, dtype=torch.bfloat16, device=device)
+    return dict(
+        **_fusion_common(cfg),
+        qkv_a_projection=qkv_a_projection,
+        norm_weight=norm_weight,
+        w_fp8=w_fp8,
+        w_scale=w_scale,
+        out=out,
+        eps=RMS_EPS,
+        group_size=cfg["group"],
+        rows=M,
+        K=K,
+        N=N,
+        input_stride=cfg["input_stride"],
+        device=device,
     )
 
 
@@ -899,6 +952,8 @@ def _reference_fusion(op: str, inputs: dict):
     kind = FUSION_OPS[op]["kind"]
     if kind == "norm_quant_gemm":
         return _reference_norm_quant_gemm(inputs)
+    if kind == "q_a_norm_quant_gemm":
+        return _reference_q_a_norm_quant_gemm(inputs)
     if kind == "indexer_q_rope_quant":
         from sglang.jit_kernel.dsv4 import fused_q_indexer_rope_first_quant
 
@@ -1007,6 +1062,34 @@ def _reference_norm_quant_gemm(inputs: dict):
     return out, residual
 
 
+def _reference_q_a_norm_quant_gemm(inputs: dict):
+    """Run the exact strided q_a RMSNorm, quant, and q_b projection sequence."""
+    from sgl_kernel import rmsnorm
+    from sglang.kernels.ops.quantization.fp8_kernel import (
+        sglang_per_token_group_quant_fp8,
+    )
+
+    q_lora = inputs["qkv_a_projection"][:, : inputs["K"]]
+    if q_lora.stride() != (inputs["input_stride"], 1):
+        raise ValueError(
+            f"q_lora must preserve production stride "
+            f"({inputs['input_stride']}, 1); got {q_lora.stride()}"
+        )
+    normed = rmsnorm(q_lora, inputs["norm_weight"], inputs["eps"])
+    x_fp8, x_scale = sglang_per_token_group_quant_fp8(
+        normed,
+        inputs["group_size"],
+        column_major_scales=True,
+        scale_tma_aligned=True,
+        scale_ue8m0=True,
+    )
+    out = inputs["out"]
+    deep_gemm.fp8_gemm_nt(
+        (x_fp8, x_scale), (inputs["w_fp8"], inputs["w_scale"]), out
+    )
+    return out, normed
+
+
 def poison(inputs: dict) -> bool:
     """Destroy the reference's answer in the shared output buffer.
 
@@ -1074,6 +1157,31 @@ def prepare(out, kind: str, inputs: dict) -> torch.Tensor:
         if not all(torch.is_tensor(t) for t in out):
             raise ValueError("every fusion output must be a torch.Tensor")
         return torch.cat([t.reshape(-1).float() for t in out])
+    if kind == "q_a_norm_quant_tuple":
+        if not isinstance(out, (tuple, list)) or len(out) != 2:
+            raise ValueError(
+                "q_a fusion must return exactly (out, normed_bf16)"
+            )
+        projected, normed = out
+        if not torch.is_tensor(projected) or not torch.is_tensor(normed):
+            raise ValueError("q_a fusion outputs must both be tensors")
+        expected_out = (inputs["rows"], inputs["N"])
+        expected_norm = (inputs["rows"], inputs["K"])
+        if projected.dtype is not torch.bfloat16 or projected.shape != expected_out:
+            raise ValueError(
+                f"out must be BF16 {expected_out}; got "
+                f"{projected.dtype} {tuple(projected.shape)}"
+            )
+        if normed.dtype is not torch.bfloat16 or normed.shape != expected_norm:
+            raise ValueError(
+                f"normed_bf16 must be BF16 {expected_norm}; got "
+                f"{normed.dtype} {tuple(normed.shape)}"
+            )
+        if not normed.is_contiguous():
+            raise ValueError(
+                f"normed_bf16 must be contiguous for the DSA ABI; got {normed.stride()}"
+            )
+        return torch.cat((projected.reshape(-1).float(), normed.reshape(-1).float()))
     if kind == "norm_quant_tuple":
         names = tuple(inputs["required_outputs"])
         if not isinstance(out, (tuple, list)) or len(out) != len(names):
@@ -1226,12 +1334,18 @@ def compare(ref_out, cand_out, op: str, phase: str, inputs: dict) -> dict:
             )
     r = prepare(ref_out, kind, inputs).reshape(-1).float()
     c = prepare(cand_out, kind, inputs).reshape(-1).float()
+    exact_bf16_mismatches = 0
+    if kind == "q_a_norm_quant_tuple":
+        exact_bf16_mismatches = int((ref_out[1] != cand_out[1]).sum().item())
     if r.shape != c.shape:
         raise ValueError(
             f"shape mismatch: reference {tuple(r.shape)} vs candidate {tuple(c.shape)}")
 
     out = {"diff_tol": s["diff_tol"], "rel_tol": s["rel_tol"],
            "elements": int(r.numel())}
+    if kind == "q_a_norm_quant_tuple":
+        out["normed_bf16_exact"] = exact_bf16_mismatches == 0
+        out["normed_bf16_mismatches"] = exact_bf16_mismatches
 
     # ── 1. anomalies, positionally ──
     # The harness NaN-poisons the shared output buffer, so a candidate that never
@@ -1284,6 +1398,12 @@ def compare(ref_out, cand_out, op: str, phase: str, inputs: dict) -> dict:
 
     # ── 3. aggregate ──
     out["calc_diff"] = calc_diff(r, c)
+
+    if exact_bf16_mismatches:
+        out.update(pass_=False, reason=(
+            f"normalized BF16 DSA side output differs in "
+            f"{exact_bf16_mismatches} elements; this ABI is byte-exact"))
+        return _finish(out)
 
     if n_fail:
         bad = ~pass_mask
@@ -1363,6 +1483,15 @@ def cost(op: str, phase: str, M: int, S: int = DEFAULT_S):
                     + M * N * BF16_B)           # write projection output
             if cfg["requires_bf16_output"]:
                 byts += M * K * BF16_B
+            return 2.0 * M * K * N, float(byts), "fp8"
+        if kind == "q_a_norm_quant_gemm":
+            K, N = cfg["K"], cfg["N"]
+            # A full producer/consumer megakernel need not spill FP8 values or
+            # scales, but normalized BF16 remains mandatory for the DSA branch.
+            byts = (M * K * BF16_B + K * BF16_B
+                    + N * K * FP8_B
+                    + N * math.ceil(K / 128 / 4) * F32_B
+                    + M * K * BF16_B + M * N * BF16_B)
             return 2.0 * M * K * N, float(byts), "fp8"
         if kind == "indexer_q_rope_quant":
             H, D, R = cfg["heads"], cfg["head_dim"], cfg["rope_dim"]
@@ -1559,6 +1688,26 @@ def problem(op: str, phase: str, device=None) -> dict:
                  "This post-attention expert-gate seam has no BF16 side consumer."),
                 "reference() mutates hidden and residual; the harness restores both "
                 "before candidate correctness and clones them outside timing.",
+            ]
+        elif fkind == "q_a_norm_quant_gemm":
+            expr = (f"q = qkv_a_projection[M,{s['input_stride']}][:,:{s['K']}] ; "
+                    f"normed_bf16 = RMSNorm(q)*norm_weight ; "
+                    f"(x_fp8,x_scale) = packed-UE8M0 group quant(normed_bf16) ; "
+                    f"out[M,{s['N']}] = x_fp8[M,{s['K']}] @ "
+                    f"w_fp8[{s['N']},{s['K']}].T")
+            dims.update(K=s["K"], N=s["N"], group=s["quant_group"],
+                        eps=s["rms_eps"], input_row_stride=s["input_stride"],
+                        context_len=s["S"])
+            math_notes += [
+                "The q_lora input is a non-contiguous view with row stride 2624; "
+                "cloning it into a contiguous [M,2048] tensor changes the ABI.",
+                "Production nsys contains 78 exact q_a RMSNorm -> quant -> q_b "
+                "DeepGEMM contexts per replay. The final paired stock trace has "
+                "4.256 us p50 for norm+quant and 14.368 us including q_b.",
+                "normed_bf16 is consumed concurrently by the DSA indexer and must "
+                "match byte-for-byte; q_b consumes the packed FP8 representation.",
+                "A GEMM prologue that repeats RMSNorm or quantization per N tile is "
+                "outside the contract; each activation row must be normalized once.",
             ]
         elif fkind == "indexer_q_rope_quant":
             expr = ("RoPE(q_bf16) -> per-(token,head) FP8 quant; emit q_fp8 and "

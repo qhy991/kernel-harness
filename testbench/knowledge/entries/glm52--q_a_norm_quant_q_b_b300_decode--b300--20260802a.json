@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "id": "glm52--q_a_norm_quant_q_b_b300_decode--b300--20260802a",
+  "date": "2026-08-02",
+  "model": "glm52",
+  "task": "glm52/q_a_norm_quant_q_b_b300_decode",
+  "op": "q_a_norm_quant_q_b_b300",
+  "family": "fusion",
+  "phase": "decode",
+  "shapes": {
+    "K": 2048,
+    "parent_row_width": 2624,
+    "q_b_N": 16384,
+    "group_size": 128,
+    "M_sweep": [
+      1,
+      2,
+      4,
+      8,
+      12,
+      16
+    ],
+    "context_len": 32768,
+    "global_batch_size": 128
+  },
+  "hardware": {
+    "gpu": "NVIDIA B300 SXM6 AC",
+    "sm": "sm_103"
+  },
+  "stack": {
+    "sglang_commit": "bce077395",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_kernel": "FlashInfer RMSNorm followed by production packed-UE8M0 per-token FP8 quant for q_b DeepGEMM, with normalized BF16 also consumed by DSA",
+  "bottleneck": {
+    "kind": "synchronization",
+    "evidence": "The stock steady graph has 78 exact q_a RMSNorm-to-quant contexts per replay. Fusing the producer removed exactly 78 nodes and reduced boundary p50 from 4.256 us to 3.936 us, but a q_b-first v1 reordered the heavy q_b and DSA branches, grew DSA p50 from 6.048 us to 11.136 us in the 21 layers that produce DSA, and regressed unprofiled fixed-KV median ITL by about 0.20%."
+  },
+  "approaches": [
+    {
+      "technique": "q-b-n-tile-prologue",
+      "summary": "Consider moving q_a RMSNorm and quantization into the q_b GEMM prologue.",
+      "outcome": "abandoned",
+      "geomean_speedup": null,
+      "why": "q_b N=16384 has many output-N tiles, so a conventional prologue would repeat the same row-wide RMSNorm and activation quantization unless a once-per-row producer/consumer handoff is designed."
+    },
+    {
+      "technique": "fused-producer-q-b-first",
+      "summary": "Fuse the strided q_a RMSNorm and packed quant producer while retaining stock q_b-first submission order.",
+      "outcome": "slower",
+      "geomean_speedup": null,
+      "why": "Deleting the small quant launch spacer let the heavy q_b DeepGEMM start before and starve the independent DSA branch; the local producer boundary won while fixed-KV serving median regressed about 0.20%."
+    },
+    {
+      "technique": "fused-producer-dsa-first",
+      "summary": "Emit exact BF16, FP8 and packed scales once, then submit DSA before q_b only under the exact fused decode admission gate.",
+      "outcome": "win",
+      "geomean_speedup": 1.6786,
+      "why": "The producer wins all six source-faithful strided shapes, production removes exactly 78 nodes, full-graph p50 improves about 0.419%, and five stock-before/candidate/stock-after unprofiled runs show a conservative +0.103% median fixed-KV decode win."
+    }
+  ],
+  "result": {
+    "status": "win",
+    "geomean_speedup": 1.6786,
+    "min_speedup_conservative": 1.6608,
+    "repeat": 10,
+    "integrate": "pass",
+    "shapes_won": 6,
+    "shapes_regressed": 0
+  },
+  "lesson": "For a producer that forks to multiple CUDA streams, fusion changes launch spacing as well as bytes and node count. Trace every side consumer, preserve exact physical strides and output ABIs, then audit heavy-kernel order and require an order-balanced unprofiled containing-workload win before accepting the result.",
+  "transfers_to": [
+    "multi-consumer RMSNorm and quantization producers before GEMM",
+    "small-M CUDA Graph decode paths with cross-stream heavy consumers",
+    "Blackwell producer fusions adjacent to DeepGEMM and DSA"
+  ],
+  "caveats": [
+    "The conservative fixed-KV end-to-end gain is only +0.103% median and +0.094% mean, so the production flag remains default-off pending broader replication.",
+    "The validated domain is decode/idle with M<=16 and the exact GLM-5.2 H=2048 view of a stride-2624 parent; incremental prefill is not covered.",
+    "V2 removes DSA starvation but delays q_b and loses local branch overlap; the accepted claim is complete-graph and end-to-end, not a local two-branch-tail win."
+  ],
+  "agent": "codex"
+}

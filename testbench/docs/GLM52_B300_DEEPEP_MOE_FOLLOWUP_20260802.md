@@ -542,6 +542,45 @@ Evidence is under
 store packed-metadata comparison, scalar dependency tracing and multi-consumer
 ABI splitting as separate atomic experiments.
 
+## q_a producer fusion and cross-stream scheduling result
+
+The next source-proven boundary is also implemented as the additive Harness task
+`q_a_norm_quant_q_b_b300_decode`. It fuses only the shared producer:
+
+`qkv_a[:, :2048] (stride 2624) -> RMSNorm -> FP8 group quant -> {q_b, DSA}`
+
+The contract preserves exact normalized BF16 for DSA plus FP8 values and packed
+UE8M0 scales for q_b. All M buckets `{1,2,4,8,12,16}` pass exact timed and unseen
+correctness. The formal repeat-10 run wins 6/6 shapes at 1.6786x geomean and
+1.6608x minimum conservative speedup. This is a producer fusion rather than a
+q_b GEMM prologue: with q_b N=16384, a conventional N-tiled prologue would repeat
+the same row reduction and quantization many times.
+
+Production profiling exposed the scheduling hazard that an isolated task cannot
+model. V1 kept q_b submission first after deleting the standalone quant launch.
+In the 21/78 layers that launch a new DSA branch, q_b then moved ahead of DSA;
+DSA p50 duration increased from 6.048 to 11.136 us and the two-branch tail from
+15.712 to 17.248 us. Despite removing exactly 78 graph nodes, the no-profiler
+fixed-KV serving median regressed by about 0.20%.
+
+V2 submits DSA first only on the exact fused path and then q_b. Its paired trace
+still removes exactly 78 nodes, lowers the producer boundary p50 from 4.256 to
+3.936 us (1.0813x), and improves rank-median full-graph p50 by 108.96 us
+(about 0.419%). The local q_b branch starts later and no longer overlaps DSA, so
+the final decision uses the complete graph plus order-balanced serving rather
+than claiming that every local interval improved.
+
+With real GLM-5.2 FP8 weights on 8xB300, TP8/DP8/EP8, KV=32768/request,
+global BS=128, local M=16 and no profiler, five stock-before / five candidate /
+five stock-after runs give candidate median ITL 27.6208 ms. Conservative
+stock-after comparison is +0.103% median (28.33 us/token) and +0.094% mean
+(26.08 us/token); pooled-stock median comparison is +0.170%. This is a small
+order-balanced production win, so the path remains opt-in/default-off pending
+broader replication. Evidence is under
+`serving_native/evidence/q_a_norm_quant_q_b_b300/`. Recipes 51, 52 and 53 keep
+strided-view reconstruction, rejection of repeated GEMM-prologue producer work,
+and post-fusion heavy-kernel ordering as separate experiments.
+
 ## Next execution order
 
 1. Run the router-to-DeepEP int64-ID production nsys and five-run unprofiled A/B
@@ -549,8 +588,9 @@ ABI splitting as separate atomic experiments.
    75 int64-copy nodes per replay to disappear, with exactly eight selection logs.
 2. Keep the completed post-MoE megakernel default-off: it is a 1.0529x production
    graph-boundary win but only a neutral +0.10% median fixed-KV serving result.
-3. Start the source-proven `q_a RMSNorm -> group quant -> q_b projection` boundary,
-   preserving its BF16 DSA side consumer and strided H=1536 input contract.
+3. Keep the completed q_a producer fusion opt-in/default-off: it wins the formal
+   Harness gate by 1.6786x and the order-balanced fixed-KV production gate by a
+   conservative +0.103% median, after correcting the v1 q_b/DSA order inversion.
 4. Split the 231 `quant -> dynamic DeepGEMM` pairs by exact K/N/M and consumer role;
    prototype only the family whose source-proven deletion ceiling remains largest.
 5. Treat shared-expert, router-mask and router-DeepEP-ID fusions as experimental

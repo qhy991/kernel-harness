@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "53-audit-heavy-kernel-order-after-fusion",
+  "title": "Audit heavy-kernel order after deleting a launch spacer",
+  "objective": "Detect when fusing away a small kernel lets one heavy consumer start first and starve an independent cross-stream branch.",
+  "preconditions": [
+    "A source-proven producer forks into two CUDA streams",
+    "One branch begins with a small transform before a heavy kernel and the other branch begins with independent compute or communication",
+    "The proposed fusion deletes or moves that small transform across the fork"
+  ],
+  "steps": [
+    "Trace the fork in source and name the producer anchor, main heavy consumer and parallel heavy consumer",
+    "Capture paired steady CUDA Graph traces only after the real KV or state warmup",
+    "For each source-proven context, measure both heavy kernels' start offsets from the anchor, their start-order delta, overlap, durations and the later branch end",
+    "Treat a reversed heavy-kernel order, stretched parallel consumer or longer two-branch tail as a scheduling hazard; do not accept the local boundary result by itself",
+    "Prototype an explicit submission-order fix behind the same narrow admission gate, then repeat the branch-overlap, complete-graph and unprofiled end-to-end comparisons"
+  ],
+  "acceptance": {
+    "pass": "The candidate removes the starvation/order inversion and improves the complete graph plus an order-balanced unprofiled workload. If local overlap or branch tail worsens, the report must expose that tradeoff rather than claiming a branch-level win.",
+    "invalid": "Only the fused producer duration or deleted node count improves while a parallel branch is starved and neither the complete graph nor the unprofiled containing workload proves compensation."
+  },
+  "artifacts": [
+    "source-level fork dependency map",
+    "paired cross-stream start, duration, overlap and tail report",
+    "unprofiled containing-workload A/B"
+  ],
+  "stop_rule": "Do not widen the megakernel while cross-stream heavy-kernel order is worse; restore scheduling first or keep the spacer kernel.",
+  "origin_evidence": [
+    "GLM-5.2 q_a v1 deleted the q_b quant launch and won its local graph boundary, but q_b DeepGEMM then started 2.048 us before the DSA projection instead of 0.768 us after it. Across the 21 layers that run a DSA producer, DSA p50 grew from 6.048 to 11.136 us and the two-branch tail grew 1.536 us/layer; fixed-32K-KV global-BS-128 median ITL regressed 0.20%.",
+    "V2 submitted DSA first on only the fused path. It removed the starvation but delayed q_b and eliminated local overlap, so the local two-branch tail was still worse. The complete graph improved about 0.419%, and stock-before/candidate/stock-after unprofiled serving proved a conservative +0.103% median win. The accepted claim is therefore end-to-end, not a local branch-tail win."
+  ]
+}

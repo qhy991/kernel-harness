@@ -29,5 +29,6 @@
 
 ## synchronization
 
+- `glm52--q_a_norm_quant_q_b_b300_decode--b300--20260802a` [win] q_a_norm_quant_q_b_b300/decode — For a producer that forks to multiple CUDA streams, fusion changes launch spacing as well as bytes and node count. Trace every side consumer, preserve exact physical strides and output ABIs, then audit heavy-kernel order and require an order-balanced unprofiled containing-workload win before accepting the result.
 - `glm52--sparse_mla_decode--b200--20260715a` [win] Sparse MLA Decode/decode — sparse-mla-decode is intentionally fused-only: agents must NOT invent a drop-in integrate symbol. A harness WIN that keeps the FlashInfer call signature (including device tensor scales) is the production-ready claim.
 - `glm52--routed_gateup_nvfp4_decode--b200--20260714c` [win] Routed Expert Gate+Up NVFP4/decode — For fixed-shape GLM-5.2 NVFP4 MoE decode harness tasks, do not pass small CUDA scalar tensors through .item() in solution.py. If values are fixed by task.json/definition axes, use Python constants or shape-derived Python ints so the timed call contains the real FlashInfer work instead of device-host synchronization. Validate each FlashInfer routing knob with repeat-3 because several correct API choices differ mostly by noise.

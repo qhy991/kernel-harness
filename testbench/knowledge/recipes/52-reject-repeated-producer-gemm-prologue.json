@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "52-reject-repeated-producer-gemm-prologue",
+  "title": "Reject a GEMM prologue that repeats its producer",
+  "objective": "Determine whether fusing an activation-only producer into a GEMM repeats row work across output-N tiles and therefore cannot be a valid megakernel design.",
+  "preconditions": [
+    "The upstream operation depends only on activation rows or K groups",
+    "The GEMM launches more than one CTA or work tile along output N",
+    "No proven cluster-visible, persistent or once-per-row handoff shares the producer result across those consumers"
+  ],
+  "steps": [
+    "Trace the producer inputs and prove that its result is invariant across GEMM N tiles",
+    "Inspect the GEMM launch mapping and count how many N tiles would execute the proposed prologue for each activation row",
+    "Compute the redundant producer FLOPs and input reads for that tile multiplicity",
+    "Admit a megakernel prototype only if its schedule proves one producer execution per row or K group and a valid handoff to all N consumers",
+    "Otherwise benchmark a producer-only fusion that emits the existing GEMM ABI and leave the vendor GEMM unchanged"
+  ],
+  "acceptance": {
+    "pass": "The design proves once-per-row or once-per-group producer execution, preserves all side consumers, deletes the intended graph nodes, and wins the complete containing region.",
+    "invalid": "Each output-N tile independently repeats RMSNorm, quantization, reduction or input reads, even if the isolated fused kernel has fewer launches."
+  },
+  "artifacts": [
+    "producer dependency map",
+    "GEMM CTA or tile mapping with N-tile multiplicity",
+    "containing-region node-count and latency comparison"
+  ],
+  "stop_rule": "If the current GEMM schedule has no cross-CTA handoff that guarantees one producer execution, stop the prologue fusion and keep the producer as a separate fused kernel.",
+  "origin_evidence": [
+    "GLM-5.2 q_b uses M<=16, K=2048 and N=16384. q_a RMSNorm and group quant are invariant over N, while a conventional q_b GEMM has many N tiles; embedding them in each tile would repeat the same row reduction and quantization. The bounded implementation therefore fused RMSNorm+quant once and retained the stock DeepGEMM consumer."
+  ]
+}

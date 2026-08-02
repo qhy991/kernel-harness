@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "date": "2026-08-02",
+  "protocol": {
+    "hardware": "8x NVIDIA B300",
+    "weights": "/mnt/b300-shared/models/GLM-5.2-FP8",
+    "topology": "TP8/DP8/EP8",
+    "kv_cache_tokens_per_request": 32768,
+    "global_batch_size": 128,
+    "local_decode_rows": 16,
+    "output_tokens": 240,
+    "cache_hit_rate": 0.998,
+    "profiler": false,
+    "order": ["stock_before", "candidate_v2", "stock_after"]
+  },
+  "stock_before_itl_ms": {
+    "samples": [27.704583333333336, 27.695833333333333, 27.643749999999997, 27.670416666666664, 27.692083333333333],
+    "mean": 27.68133333333333,
+    "median": 27.692083333333333,
+    "stdev": 0.02448497271570817,
+    "p10": 27.654416666666663,
+    "p90": 27.701083333333337
+  },
+  "candidate_v2_itl_ms": {
+    "samples": [27.666250000000005, 27.506666666666668, 27.62083333333333, 27.60125, 27.66541666666667],
+    "mean": 27.612083333333334,
+    "median": 27.62083333333333,
+    "stdev": 0.06535493371667697,
+    "p10": 27.544500000000006,
+    "p90": 27.665916666666668
+  },
+  "stock_after_itl_ms": {
+    "samples": [27.674166666666665, 27.55666666666667, 27.649166666666666, 27.645416666666666, 27.66541666666667],
+    "mean": 27.638166666666667,
+    "median": 27.649166666666666,
+    "stdev": 0.04704884430036423,
+    "p10": 27.592166666666667,
+    "p90": 27.670666666666666
+  },
+  "pooled_stock_itl_ms": {
+    "n": 10,
+    "mean": 27.65975,
+    "median": 27.667916666666667,
+    "stdev": 0.0420460505918255,
+    "p10": 27.635041666666666,
+    "p90": 27.696708333333333
+  },
+  "comparisons": {
+    "stock_before_over_candidate_median": 1.00257957459647,
+    "stock_after_over_candidate_median": 1.0010257957459647,
+    "pooled_stock_over_candidate_median": 1.0017046311660884,
+    "conservative_median_speedup": 1.0010257957459647,
+    "conservative_median_saved_us": 28.333333333335986,
+    "conservative_mean_speedup": 1.0009446347462614,
+    "conservative_mean_saved_us": 26.083333333332348
+  },
+  "verdict": "small order-balanced fixed-KV decode win; keep opt-in pending broader replication"
+}

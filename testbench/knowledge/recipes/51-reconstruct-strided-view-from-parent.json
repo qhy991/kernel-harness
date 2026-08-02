@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "51-reconstruct-strided-view-from-parent",
+  "title": "Reconstruct one production view from its parent tensor",
+  "objective": "Test a kernel against the exact physical stride of a production slice instead of a convenient contiguous tensor with the same logical shape.",
+  "preconditions": [
+    "Source tracing proves the activation is a view into a wider parent allocation",
+    "The logical width differs from the physical row stride",
+    "The candidate accepts or optimizes based on alignment, stride, vector width or row addressing"
+  ],
+  "steps": [
+    "Record the parent shape, slice expression, storage offset and resulting tensor stride at the production call site",
+    "Make the Harness input the parent tensor rather than a pre-sliced or cloned logical tensor",
+    "Recreate the view inside both the reference and candidate call paths and assert its exact shape and stride",
+    "Expose the physical stride in the generated task contract and sweep every production CUDA Graph row bucket",
+    "Reject any candidate that obtains correctness or speed only after silently cloning the view unless that clone is included in timing"
+  ],
+  "acceptance": {
+    "pass": "Reference and candidate receive the same source-faithful view, the Harness asserts its physical stride, and correctness plus timing include every required layout conversion.",
+    "invalid": "The task constructs a contiguous logical tensor, calls contiguous outside the timed region, or infers stride from shape without tracing the parent allocation."
+  },
+  "artifacts": [
+    "source citation for the parent producer and slice",
+    "task tensor table containing parent shape and physical stride",
+    "correctness result across all production row buckets"
+  ],
+  "stop_rule": "Model only the source-proven parent and slice; do not invent padding or alternate strides that the production caller never supplies.",
+  "origin_evidence": [
+    "GLM-5.2 q_a is qkv_a_projection[M,2624][:,:2048], so its logical H=2048 tensor has stride (2624,1). Building torch.randn(M,2048) would erase the ABI that the B300 fused q_a RMSNorm+quant kernel must handle. The parent-slice Harness task passed byte-exact correctness for M=1,2,4,8,12,16."
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "date": "2026-08-02",
+  "target": "B300 TP8/DP8/EP8",
+  "sglang_base_commit": "3680c9965c668470e005fac1705cc46227422ac8",
+  "production_contract": {
+    "logical_shape": "[M,2048]",
+    "physical_parent_shape": "[M,2624]",
+    "input_stride": [2624, 1],
+    "M_sweep": [1, 2, 4, 8, 12, 16],
+    "outputs": ["normalized_bf16_for_dsa", "fp8_e4m3_values_for_q_b", "packed_int32_ue8m0_scales_for_q_b"]
+  },
+  "direct_module_exactness": {
+    "epsilon": 1e-06,
+    "M_passed": [1, 2, 4, 8, 12, 16],
+    "normalized_bf16_byte_exact": true,
+    "fp8_byte_exact": true,
+    "packed_scale_int32_exact": true,
+    "packed_scale_stride_exact": true
+  },
+  "cuda_graph_preflight": {
+    "run_id": "qa_nq_graph_preflight_20260802T1150Z",
+    "stock_selection_count": 0,
+    "candidate_selection_count": 8,
+    "expected_ranks": 8,
+    "captured_M_buckets": [1, 2, 4, 8, 12, 16],
+    "capture_passed": true
+  },
+  "source_identity": {
+    "harness_cuda_sha256": "2a581f2ffc62a1efe32602a2b872b8354a54e3c2f3209307d952303a4ee52851",
+    "production_cuda_sha256": "2a581f2ffc62a1efe32602a2b872b8354a54e3c2f3209307d952303a4ee52851",
+    "byte_identical": true
+  }
+}

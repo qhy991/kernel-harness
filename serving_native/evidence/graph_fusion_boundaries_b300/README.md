@@ -30,9 +30,16 @@ The current dependency-chain ranking is:
    deleting 148 graph nodes. Boundary p50 falls from 7.008 to 6.656 us
    (1.0529x, 0.352 us/layer); fixed-32K-KV/global-BS-128 serving is neutral at
    +0.10% median with a regressed mean, so the candidate remains default-off.
-2. `q_a RMSNorm -> per-token quant -> q_b projection`: 79 normalization-to-quant
-   contexts with an exact BF16 DSA side consumer. This is the next bounded
-   producer/consumer task; its strided H=1536 activation ABI must be preserved.
+2. `q_a RMSNorm -> per-token quant -> {q_b projection, DSA}`: closed as an
+   opt-in producer fusion. Exact matching finds 78 H=2048 contexts, not the
+   unrelated 79th RMSNorm from generic name matching. The source is the
+   non-contiguous `qkv_a[:, :2048]` view with stride `(2624, 1)`, and normalized
+   BF16 remains a live DSA input. The formal Harness task is exact and wins 6/6
+   shapes at 1.6786x geomean. Production v2 deletes exactly 78 graph nodes and
+   lowers the two-node boundary p50 from 4.256 to 3.936 us (1.0813x); rank-median
+   full-graph p50 improves by about 0.419%. An order-balanced, unprofiled 32K-KV /
+   global-BS-128 A/B gives a conservative +0.103% median and +0.094% mean win.
+   The gain is real but small, so the provider remains default-off.
 3. `per_token_group_quant -> dynamic DeepGEMM`: 390 of 411 quant nodes in the
    representative replay belong to the three dominant DeepGEMM consumer
    classes. Their quant-producer p50 totals are about 934.6 us/replay. A naive

@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 15,
+  "generated_from_entries": 16,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -75,6 +75,44 @@
       ],
       "whys": [
         "Correctness passed, but repeat-3 regressed/noised out: geomean speedup 1.002 and conservative min speedup 0.8679. Keep routing_method_type=2 for this task."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::q-b-n-tile-prologue",
+      "bottleneck": "synchronization",
+      "technique": "q-b-n-tile-prologue",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "q_a_norm_quant_q_b_b300"
+      ],
+      "outcomes": [
+        "abandoned"
+      ],
+      "whys": [
+        "q_b N=16384 has many output-N tiles, so a conventional prologue would repeat the same row-wide RMSNorm and activation quantization unless a once-per-row producer/consumer handoff is designed."
+      ],
+      "suggested_owner": "doc|reviewer",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "synchronization::fused-producer-q-b-first",
+      "bottleneck": "synchronization",
+      "technique": "fused-producer-q-b-first",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "q_a_norm_quant_q_b_b300"
+      ],
+      "outcomes": [
+        "slower"
+      ],
+      "whys": [
+        "Deleting the small quant launch spacer let the heavy q_b DeepGEMM start before and starve the independent DSA branch; the local producer boundary won while fixed-KV serving median regressed about 0.20%."
       ],
       "suggested_owner": "doc|reviewer",
       "promoted": false,
@@ -387,6 +425,16 @@
         "Sparse MLA Decode"
       ],
       "median_geomean": 1.0611
+    },
+    {
+      "class": "synchronization::fused-producer-dsa-first",
+      "bottleneck": "synchronization",
+      "technique": "fused-producer-dsa-first",
+      "count": 1,
+      "ops": [
+        "q_a_norm_quant_q_b_b300"
+      ],
+      "median_geomean": 1.6786
     },
     {
       "class": "synchronization::flashinfer-tune-max-num-tokens-8192",
