@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "date": "2026-08-02",
+  "host": "B300-M2",
+  "gpu": "NVIDIA B300 SXM6 AC",
+  "task": "moe_shared_add_norm_quant_b300_decode",
+  "context": {"S": 32768, "M": [1, 2, 4, 8, 12, 16]},
+  "run": {
+    "run_id": "20260802T062316Z-f3dfe8",
+    "repeat": 10,
+    "iterations": 30,
+    "warmup": 8,
+    "pairing": "adjacent balanced R/C,C/R",
+    "post_timing_seed": 24301,
+    "audit": "OFFICIAL"
+  },
+  "candidate": {
+    "sha256": "9a1e59beb6762a2f41927f6590170ae59c3f972a3dcea9ecda4f8304450ad231",
+    "rows_per_block": 1
+  },
+  "per_shape": [
+    {"M": 1, "candidate_us": 11.072, "reference_us": 11.056, "speedup": 0.9986, "p10_speedup": 0.9790, "verdict": "neutral"},
+    {"M": 2, "candidate_us": 11.136, "reference_us": 11.408, "speedup": 1.0301, "p10_speedup": 1.0192, "verdict": "win"},
+    {"M": 4, "candidate_us": 11.184, "reference_us": 11.488, "speedup": 1.0256, "p10_speedup": 1.0137, "verdict": "win"},
+    {"M": 8, "candidate_us": 11.040, "reference_us": 11.488, "speedup": 1.0420, "p10_speedup": 1.0198, "verdict": "win"},
+    {"M": 12, "candidate_us": 10.960, "reference_us": 11.520, "speedup": 1.0479, "p10_speedup": 1.0346, "verdict": "win"},
+    {"M": 16, "candidate_us": 10.976, "reference_us": 11.552, "speedup": 1.0525, "p10_speedup": 1.0448, "verdict": "win"}
+  ],
+  "aggregate": {
+    "correct": true,
+    "worst_calc_diff": 0.0,
+    "post_timing_correct": true,
+    "shapes_won": 5,
+    "shapes_neutral": 1,
+    "shapes_regressed": 0,
+    "geomean_speedup": 1.0326,
+    "terminal_state": "COMPLETE_WIN"
+  },
+  "guard": "This formal leaf/region result is not an eight-rank serving claim."
+}

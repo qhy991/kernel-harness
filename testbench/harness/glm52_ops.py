@@ -305,6 +305,28 @@ FUSION_OPS = {
         backend=("sglang.jit_kernel.moe_fused_gate -> mask_topk_ids -> "
                  "Tensor.to(torch.int64)"),
     ),
+    # Source-proven inter-layer chain after DeepEP combine. Production first
+    # rounds shared+routed through a BF16 in-place add, then the next layer runs
+    # fused residual-add+RMSNorm and packed-UE8M0 group quant. A megakernel must
+    # retain that first observable BF16 round while emitting every next consumer
+    # ABI, including normalized BF16 for the DSA indexer.
+    "moe_shared_add_norm_quant_b300": dict(
+        kind="moe_shared_add_norm_quant",
+        hidden=HIDDEN_SIZE,
+        group=QUANT_GROUP,
+        sweep=(1, 2, 4, 8, 12, 16),
+        S=32768,
+        deployment="B300 TP8/DP8/EP8, fixed-KV decode inter-layer MoE boundary",
+        required_compute_capability=(10, 3),
+        peaks=B300_PEAKS,
+        required_outputs=("normed_bf16", "residual", "x_fp8", "packed_ue8m0_scale"),
+        output_kind="norm_quant_tuple",
+        has_output_buffer=False,
+        production_site=("DeepEP combine/shared expert join -> next-layer input "
+                         "RMSNorm -> FP8 projection ABI"),
+        backend=("torch BF16 add_ -> sgl_kernel.fused_add_rmsnorm -> production "
+                 "packed-UE8M0 per-token group quant"),
+    ),
 }
 
 ALL_OPS = (list(GEMM_OPS) + list(BMM_OPS) + list(MOE_OPS) + list(MLA_OPS)
@@ -346,6 +368,7 @@ _LABEL = {
     "router_gemm_topk": "MoE Router GEMM+Sigmoid/Correction/Top-K (fusion region)",
     "router_topk_pad_mask_b300": "B300 MoE Router Top-K+Padded-ID Mask (fusion region)",
     "router_topk_deepep_ids_b300": "B300 Router Top-K+Mask+DeepEP Int64 IDs (fusion region)",
+    "moe_shared_add_norm_quant_b300": "B300 Shared+Routed Add+Next RMSNorm+Quant (megakernel region)",
 }
 
 
@@ -435,7 +458,8 @@ def spec(op: str, phase: str) -> dict:
                  peak_dtype="bf16" if cfg["kind"] in (
                      "indexer_k_norm_rope_store", "moe_swiglu_quant",
                      "router_gemm_topk", "router_topk_pad_mask",
-                     "router_topk_deepep_ids") else "fp8")
+                     "router_topk_deepep_ids",
+                     "moe_shared_add_norm_quant") else "fp8")
         d.update(
             sweep=list(cfg.get("sweep", d["sweep"])),
             S=int(cfg.get("S", d["S"])),
@@ -496,11 +520,37 @@ def _build_fusion(op, phase, M, S, device):
         return _build_router_gemm_topk(cfg, M, device)
     if kind in ("router_topk_pad_mask", "router_topk_deepep_ids"):
         return _build_router_topk_pad_mask(cfg, M, device)
+    if kind == "moe_shared_add_norm_quant":
+        return _build_moe_shared_add_norm_quant(cfg, M, device)
     raise KeyError(f"unknown fusion kind {kind!r} for {op!r}")
 
 
 def _fusion_common(cfg):
     return dict(fusion_kind=cfg["kind"], required_outputs=cfg["required_outputs"])
+
+
+def _build_moe_shared_add_norm_quant(cfg, M, device):
+    """Exact mutable inputs for the post-combine inter-layer boundary."""
+    K = cfg["hidden"]
+    shared = torch.randn(M, K, dtype=torch.bfloat16, device=device)
+    routed = torch.randn(M, K, dtype=torch.bfloat16, device=device)
+    residual = torch.randn(M, K, dtype=torch.bfloat16, device=device)
+    norm_weight = torch.randn(K, dtype=torch.bfloat16, device=device)
+    return dict(
+        **_fusion_common(cfg),
+        shared=shared,
+        routed=routed,
+        residual=residual,
+        norm_weight=norm_weight,
+        eps=RMS_EPS,
+        group_size=cfg["group"],
+        rows=M,
+        K=K,
+        device=device,
+        _shared0=shared.clone(),
+        _routed0=routed.clone(),
+        _residual0=residual.clone(),
+    )
 
 
 def _build_norm_quant_gemm(cfg, M, device):
@@ -904,6 +954,28 @@ def _reference_fusion(op: str, inputs: dict):
             apply_routed_scaling_factor_on_output=False)
         mask_topk_ids(topk_ids, inputs["num_token_non_padded"])
         return topk_weights, topk_ids.to(torch.int64)
+    if kind == "moe_shared_add_norm_quant":
+        from sgl_kernel import fused_add_rmsnorm
+        from sglang.srt.layers.quantization.fp8_kernel import (
+            sglang_per_token_group_quant_fp8,
+        )
+
+        shared = inputs["shared"]
+        residual = inputs["residual"]
+        # The first BF16 store/reload is observable and must not be algebraically
+        # reassociated with the residual add inside a candidate megakernel.
+        shared.add_(inputs["routed"])
+        fused_add_rmsnorm(
+            shared, residual, inputs["norm_weight"], inputs["eps"]
+        )
+        x_fp8, x_scale = sglang_per_token_group_quant_fp8(
+            shared,
+            inputs["group_size"],
+            column_major_scales=True,
+            scale_tma_aligned=True,
+            scale_ue8m0=True,
+        )
+        return shared, residual, x_fp8, x_scale
     raise KeyError(f"unknown fusion kind {kind!r}")
 
 
@@ -947,6 +1019,11 @@ def poison(inputs: dict) -> bool:
     # candidate so both implementations solve the same problem.
     if torch.is_tensor(inputs.get("_hidden0")):
         inputs["hidden"].copy_(inputs["_hidden0"])
+        inputs["residual"].copy_(inputs["_residual0"])
+
+    if torch.is_tensor(inputs.get("_shared0")):
+        inputs["shared"].copy_(inputs["_shared0"])
+        inputs["routed"].copy_(inputs["_routed0"])
         inputs["residual"].copy_(inputs["_residual0"])
 
     kind = inputs.get("fusion_kind")
@@ -995,6 +1072,56 @@ def prepare(out, kind: str, inputs: dict) -> torch.Tensor:
         if not all(torch.is_tensor(t) for t in out):
             raise ValueError("every fusion output must be a torch.Tensor")
         return torch.cat([t.reshape(-1).float() for t in out])
+    if kind == "norm_quant_tuple":
+        names = tuple(inputs["required_outputs"])
+        if not isinstance(out, (tuple, list)) or len(out) != len(names):
+            signature = "(" + ", ".join(names) + ")"
+            raise ValueError(
+                f"fusion run(inputs) must return exactly {signature}; got "
+                f"{type(out).__name__}"
+            )
+        normed, residual, values, scales = out
+        if not all(torch.is_tensor(t) for t in out):
+            raise ValueError("every norm+quant output must be a torch.Tensor")
+        expected_shape = inputs["shared"].shape
+        if normed.dtype is not torch.bfloat16 or normed.shape != expected_shape:
+            raise ValueError(
+                f"normed_bf16 must be BF16 {tuple(expected_shape)}; got "
+                f"{normed.dtype} {tuple(normed.shape)}"
+            )
+        if residual.dtype is not torch.bfloat16 or residual.shape != expected_shape:
+            raise ValueError(
+                f"residual must be BF16 {tuple(expected_shape)}; got "
+                f"{residual.dtype} {tuple(residual.shape)}"
+            )
+        if values.dtype is not torch.float8_e4m3fn:
+            raise ValueError(f"x_fp8 must be float8_e4m3fn; got {values.dtype}")
+        if values.shape != expected_shape or not values.is_contiguous():
+            raise ValueError(
+                f"x_fp8 must be contiguous {tuple(expected_shape)}; got "
+                f"shape={tuple(values.shape)} stride={values.stride()}"
+            )
+        if scales.dtype is not torch.int32:
+            raise ValueError(f"packed UE8M0 scale must be int32; got {scales.dtype}")
+        M, K = expected_shape
+        expected_scale_shape = (M, K // QUANT_GROUP // 4)
+        if scales.shape != expected_scale_shape:
+            raise ValueError(
+                "packed UE8M0 scale has the wrong logical shape; got "
+                f"{tuple(scales.shape)}, expected {expected_scale_shape}"
+            )
+        # Do not cast packed int32 directly to float32: values above 2^24 lose
+        # low bits and can hide a wrong exponent byte. Compare both production
+        # quant ABIs byte-for-byte after validating their physical layout, while
+        # retaining numerical checks for BF16.
+        return torch.cat(
+            [
+                normed.reshape(-1).float(),
+                residual.reshape(-1).float(),
+                values.contiguous().view(torch.uint8).reshape(-1).float(),
+                scales.contiguous().view(torch.uint8).reshape(-1).float(),
+            ]
+        )
     if kind == "index_cache":
         if not torch.is_tensor(out):
             raise ValueError("indexer K fusion must return the updated cache tensor")
@@ -1077,6 +1204,24 @@ def compare(ref_out, cand_out, op: str, phase: str, inputs: dict) -> dict:
     """
     s = spec(op, phase)
     kind = s["output_kind"]
+    if kind == "norm_quant_tuple":
+        # _correctness() clones the reference outputs before comparison. PyTorch
+        # may compact a degenerate M=1/2 transposed view while cloning, so ABI
+        # layout must be checked on the live candidate rather than in prepare(),
+        # which intentionally handles both the cloned reference and candidate.
+        if not isinstance(cand_out, (tuple, list)) or len(cand_out) != 4:
+            raise ValueError(
+                "norm+quant candidate must return four tensors before ABI checking"
+            )
+        scales = cand_out[3]
+        M = inputs["shared"].shape[0]
+        expected_scale_stride = (1, (M + 3) // 4 * 4)
+        if not torch.is_tensor(scales) or scales.stride() != expected_scale_stride:
+            raise ValueError(
+                "packed UE8M0 scale must preserve its column-major ABI; got "
+                f"stride={getattr(scales, 'stride', lambda: None)()}, expected "
+                f"stride={expected_scale_stride}"
+            )
     r = prepare(ref_out, kind, inputs).reshape(-1).float()
     c = prepare(cand_out, kind, inputs).reshape(-1).float()
     if r.shape != c.shape:
@@ -1255,6 +1400,15 @@ def cost(op: str, phase: str, M: int, S: int = DEFAULT_S):
             byts = (M * E * F32_B + E * F32_B
                     + M * topk * (F32_B + F32_B + 8))
             return float(M * E * 16), float(byts), "bf16"
+        if kind == "moe_shared_add_norm_quant":
+            K = cfg["hidden"]
+            # Minimum one-kernel traffic: three BF16 inputs plus norm weight;
+            # updated residual, normalized BF16, FP8 values and packed one-byte
+            # UE8M0 scale per 128 values are all observable outputs.
+            byts = (3 * M * K * BF16_B + K * BF16_B
+                    + 2 * M * K * BF16_B + M * K * FP8_B
+                    + M * (K // cfg["group"]))
+            return float(M * K * 12), float(byts), "bf16"
         raise KeyError(f"unknown fusion kind {kind!r}")
     if fam == "mla":
         tk = min(TOPK, S)
@@ -1483,6 +1637,24 @@ def problem(op: str, phase: str, device=None) -> dict:
                 "valid expert ID, and contain -1 in every padded row.",
                 "This task crosses a compute-to-communication ABI boundary; returning "
                 "int32 IDs is incorrect even when their values match.",
+            ]
+        elif fkind == "moe_shared_add_norm_quant":
+            expr = ("combined_bf16 = bf16(shared + routed) ; "
+                    "residual = combined_bf16 + residual ; "
+                    "normed_bf16 = RMSNorm(residual)*weight ; "
+                    "(x_fp8,scale) = packed-UE8M0 group quant(normed_bf16)")
+            dims.update(hidden=s["hidden"], group=s["group"], context_len=s["S"])
+            math_notes += [
+                "The reference is the exact three-kernel inter-layer boundary seen "
+                "74 times per steady graph replay: shared/routed BF16 add, next-layer "
+                "fused add+RMSNorm, then group quant.",
+                "The BF16 result of shared+routed is an observable intermediate round. "
+                "Computing shared+(routed+residual) or carrying the first sum in FP32 "
+                "is incorrect even when real-number algebra is equivalent.",
+                "Normalized BF16 is mandatory because the GLM-5.2 DSA indexer consumes "
+                "it; FP8 codes and packed UE8M0 scale bytes are separately gated.",
+                "This task models the compute seam after communication, not DeepEP "
+                "resident wait or the communication kernel itself.",
             ]
         else:
             raise KeyError(f"unknown fusion kind {fkind!r}")

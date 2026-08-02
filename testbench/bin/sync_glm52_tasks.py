@@ -87,6 +87,7 @@ TASKS: list[tuple[str, str, str]] = [
     ("router_gemm_topk_prefill",       "router_gemm_topk",        "prefill"),
     ("router_topk_pad_mask_b300_decode", "router_topk_pad_mask_b300", "decode"),
     ("router_topk_deepep_ids_b300_decode", "router_topk_deepep_ids_b300", "decode"),
+    ("moe_shared_add_norm_quant_b300_decode", "moe_shared_add_norm_quant_b300", "decode"),
 ]
 
 # Files from the superseded stacks. Each was a second definition of the same
@@ -267,6 +268,27 @@ def run(inputs: dict):
     )
     mask_topk_ids(topk_ids, inputs["num_token_non_padded"])
     return topk_weights, topk_ids.to(torch.int64)
+''',
+    "fusion_moe_shared_add_norm_quant": '''from sgl_kernel import fused_add_rmsnorm
+from sglang.srt.layers.quantization.fp8_kernel import (
+    sglang_per_token_group_quant_fp8,
+)
+
+
+def run(inputs: dict):
+    # Exact production denominator; preserve the stored BF16 shared+routed sum.
+    shared = inputs["shared"]
+    residual = inputs["residual"]
+    shared.add_(inputs["routed"])
+    fused_add_rmsnorm(shared, residual, inputs["norm_weight"], inputs["eps"])
+    x_fp8, x_scale = sglang_per_token_group_quant_fp8(
+        shared,
+        inputs["group_size"],
+        column_major_scales=True,
+        scale_tma_aligned=True,
+        scale_ue8m0=True,
+    )
+    return shared, residual, x_fp8, x_scale
 ''',
     "gemm": '''import deep_gemm
 

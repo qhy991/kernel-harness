@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "47-compare-packed-metadata-as-bytes",
+  "title": "Compare opaque packed metadata as bytes",
+  "objective": "Prevent correctness checks from hiding differences in packed integer scale, mask, descriptor, or layout metadata by comparing its physical bytes rather than numerically casting it to float.",
+  "preconditions": [
+    "A candidate returns an integer tensor whose logical fields are packed into bytes or bit ranges",
+    "The downstream kernel consumes the physical representation or tensor strides as an ABI",
+    "The generic comparator converts integer outputs to float or otherwise treats the tensor as one scalar per storage element"
+  ],
+  "steps": [
+    "Document the producer and downstream consumer ABI, including dtype, shape, strides, alignment, padding bytes, and byte order",
+    "Create a wrong-answer probe that changes only a low packed byte while leaving the high-level integer magnitude close or float-rounded",
+    "View the compared storage as uint8 without changing layout and require byte equality for every observable byte",
+    "Keep numerical tolerance checks only for genuinely numerical outputs in the same returned tuple",
+    "Poison writable packed outputs before execution and repeat correctness with an unseen seed after timing"
+  ],
+  "acceptance": {
+    "pass": "The byte comparator rejects every single-byte packed-metadata mutation while exact producer output passes across all shapes and the unseen seed.",
+    "no_win": "The metadata is proven to be a numerical integer value rather than a packed ABI; retain the generic exact-integer comparator instead.",
+    "invalid": "Any packed byte, padding sentinel, stride, or alignment consumed downstream is omitted, or uint8 conversion silently materializes a different contiguous layout."
+  },
+  "artifacts": [
+    "source anchors for producer packing and consumer interpretation",
+    "single-byte adversarial wrong-answer probe",
+    "recorded dtype/shape/stride contract",
+    "all-shape and unseen-seed byte-exact result"
+  ],
+  "stop_rule": "Stop after fixing one packed-output contract; do not combine this comparator audit with kernel tuning or an unrelated output ABI.",
+  "origin_evidence": [
+    "The GLM-5.2 shared-add/RMSNorm/quant task returns column-major packed UE8M0 scales in an int32 view. The generic float-cast tuple comparator could lose low-byte distinctions, so the Harness added a task-specific uint8 storage comparison and live-candidate stride check. Adversarial probes proved that one changed low byte and a compacted M=1 scale view are both rejected before accepting the B300 megakernel's exact result."
+  ]
+}

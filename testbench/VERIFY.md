@@ -17,11 +17,11 @@ git diff --check -- AGENTS.md testbench/README.md testbench/VERIFY.md \
 
 Expected current corpus summary:
 
-- `selftest: 39 tasks, 0 problems`
+- `selftest: 40 tasks, 0 problems`
 - `knowledge lint: 14 entries, 0 problems`
 - `index --check: 0 stale`
 - `distill --check: up to date`
-- `39 task dirs are in sync with glm52_ops`
+- `40 task dirs are in sync with glm52_ops`
 - `serving_native selftest OK: 60 fixed workloads; production_source=checked`
 - audit sweep: `audited=282 invalid=0 official=0 provisional=282`
 - pointer audit: `index_rows=283 latest_files=27 stale_index=1 stale_latest=0 malformed=0 mismatched=0`
@@ -32,7 +32,7 @@ The stale pointer is historical and advisory in the normal lane:
 runs/glm52/moe_down_proj_decode/20260718T022352Z-3635ef/result.json
 ```
 
-The 15 additive fusion-region tasks are covered by the same review lane. The
+The 16 additive fusion-region tasks are covered by the same review lane. The
 preserved Gate-prefill candidate's current complete B200 result is
 `runs/glm52/norm_quant_gate_prefill/20260801T032655Z-bdb223/result.json`: 3/3
 shapes won, 0 regressed, `calc_diff=0`. It is provisional because the integration

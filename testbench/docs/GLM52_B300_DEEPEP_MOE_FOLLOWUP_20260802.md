@@ -475,7 +475,7 @@ The dependency audit changes the next-task ranking:
 
 | boundary | observed multiplicity/share | required design | decision |
 |---|---|---|---|
-| shared/routed BF16 add -> next add+RMSNorm -> quant | 74 complete inter-layer contexts; add about 156.0 us/replay and following fused norm about 313.0 us/replay | three-input add+RMSNorm(+quant), preserving the stored BF16 `shared+routed` round | highest next source task |
+| shared/routed BF16 add -> next add+RMSNorm -> quant | 74 complete inter-layer contexts; add about 156.0 us/replay and following fused norm about 313.0 us/replay | three-input add+RMSNorm(+quant), preserving the stored BF16 `shared+routed` round | device-region win; production wiring/E2E pending |
 | per-token group quant -> dynamic DeepGEMM | 231 contexts; quant producer about 396.9 us/replay | DeepGEMM prologue or persistent producer/consumer with exact packed UE8M0 scale ABI | high ceiling, backend work |
 | DeepGEMM -> fused add+RMSNorm | 78 contexts; normalization consumer about 352.1 us/replay | cooperative/two-phase megakernel because RMSNorm reduces a complete row and writes residual | investigate after three-input seam |
 | dispatch -> W13 and W2 -> combine | 75 contexts; dominant region time | overlap/backend scheduling, not a monolithic kernel across distributed synchronization | do not count resident wait as fusion headroom |
@@ -486,13 +486,61 @@ A candidate must explicitly reproduce that intermediate round inside the fused
 kernel. Existing recipe 43 already supplies this correctness guard; it should be
 run independently from recipe 46.
 
+## Three-input post-MoE megakernel result
+
+The highest-ranked source task is now implemented as the additive Harness task
+`moe_shared_add_norm_quant_b300_decode` and an exact sm100 CUDA candidate. Its
+contract is deliberately wider than a normal RMSNorm benchmark:
+
+`combined = bf16(shared + routed) -> residual += combined -> normed_bf16 -> FP8 + packed UE8M0 scale`
+
+All four outputs are observable. The normalized BF16 feeds the GLM-5.2 DSA
+indexer, and the scale is a byte-packed downstream ABI; neither may be dropped or
+validated through a lossy float conversion. The formal S=32768 B300 gate reports:
+
+| M | candidate | stock | paired speedup | conservative p10 | result |
+|---:|---:|---:|---:|---:|---|
+| 1 | 11.072 us | 11.056 us | 0.9986x | 0.9790x | neutral |
+| 2 | 11.136 us | 11.408 us | 1.0301x | 1.0192x | win |
+| 4 | 11.184 us | 11.488 us | 1.0256x | 1.0137x | win |
+| 8 | 11.040 us | 11.488 us | 1.0420x | 1.0198x | win |
+| 12 | 10.960 us | 11.520 us | 1.0479x | 1.0346x | win |
+| 16 | 10.976 us | 11.552 us | 1.0525x | 1.0448x | win |
+
+The run is `OFFICIAL`, exact on the timed and unseen seeds, 5 wins / 1 neutral /
+0 regressions, with 1.0326x geomean. Rows-per-block 1 is the measured B300
+choice; rows 2 regressed at M=16 and rows 4 were unstable under the concurrently
+running service.
+
+The matching node-level nsys trace contains 200 steady replays per graph. Stock
+has three nodes (`add_`, fused add+RMSNorm, quant) with a 5.120 us p50 graph span;
+the candidate has one node with a 4.480 us p50 span. This removes two launches and
+0.640 us/layer. The stock node durations overlap, so the graph span—not their
+sum—is the valid deletion ceiling. Over 75 sparse layers the device projection is
+48 us/token, about 0.17% of 27.7 ms TPOT; production significance therefore still
+requires the fixed 32K-KV/global-BS-128 eight-rank A/B.
+
+Source inspection also fixes the integration constraint. With DeepEP enabled,
+sparse-layer inputs and outputs use `SCATTERED` mode and the target decoder's
+postprocess is trivial, so shared/routed may be carried separately to the next
+layer. Generic `post_residual_addition` cannot be reused unchanged: it computes
+`hidden + (residual + extra)` and changes BF16 rounding. The production path must
+select only for that exact trivial boundary, fall back by first materializing
+`bf16(shared+routed)`, and pass normalized BF16 as the third prequantized tuple
+element to both the FP8 projection and NVIDIA DSA indexer.
+
+Evidence is under
+`serving_native/evidence/moe_shared_add_norm_quant_b300/`. Atomic recipe 47 stores
+the packed-metadata comparator lesson separately from the fusion technique.
+
 ## Next execution order
 
 1. Run the router-to-DeepEP int64-ID production nsys and five-run unprofiled A/B
    only after all eight B300s are exclusively available. Require 75 mask nodes and
    75 int64-copy nodes per replay to disappear, with exactly eight selection logs.
-2. Add and prototype the three-input `shared+routed+residual -> RMSNorm(+quant)`
-   region, preserving the intermediate BF16 round and all next-layer side outputs.
+2. Wire the proven three-input `shared+routed+residual -> RMSNorm(+quant)` region
+   behind a fail-closed, default-off SCATTERED/DeepEP/DSA guard; prove selection and
+   exact fallback before the eight-rank serving gate.
 3. Split the 231 `quant -> dynamic DeepGEMM` pairs by exact K/N/M and consumer role;
    prototype only the family whose source-proven deletion ceiling remains largest.
 4. Treat shared-expert, router-mask and router-DeepEP-ID fusions as experimental

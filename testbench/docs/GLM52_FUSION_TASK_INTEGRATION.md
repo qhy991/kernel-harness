@@ -8,8 +8,9 @@ The four original campaign tasks under
 `/home/qinhaiyan/glm52-fusion-goal-runs/worktrees/` were not present in the main
 `/home/qinhaiyan/Kernel-Harness` task registry. They are now additive tasks; the
 existing 24 leaf tasks remain intact. A later B300 nsys audit added eight more
-phase-specific fusion tasks, and exact B300 physical-slab/router audits added
-three decode-only tasks, so the current suite contains 39 task directories.
+phase-specific fusion tasks, and exact B300 physical-slab/router/inter-layer
+audits added four decode-only tasks, so the current suite contains 40 task
+directories.
 
 | task | phase | production seam | required outputs |
 |---|---|---|---|
@@ -94,9 +95,12 @@ and decode without removing or replacing any prior task:
 | `router_gemm_topk` | router GEMM + sigmoid/correction/top-k | returns weights and exact top-k IDs |
 | `router_topk_pad_mask_b300` | router top-k + CUDA-graph padded-row mask | returns weights and masked int32 IDs for all six decode buckets |
 | `router_topk_deepep_ids_b300` | router top-k + padded-row mask + DeepEP ID conversion | returns weights and masked int64 IDs in the communication ABI |
+| `moe_shared_add_norm_quant_b300` | shared+routed BF16 add + next residual RMSNorm + group quant | preserves the intermediate BF16 sum and returns normalized BF16, residual, FP8 values, and packed UE8M0 scales |
 
-The first three are already fused in production and are included so an optimizer
-must beat the fused denominator rather than a decomposed proxy. Router GEMM and
-top-k remain two kernels in the B300 trace and are the open fusion boundary. Full
-evidence, deferred candidates, and B200 measurements are recorded in
+The Q/K-indexer and masked-SwiGLU regions are already fused in production and are
+included so an optimizer must beat the fused denominator rather than a decomposed
+proxy. Router GEMM/top-k and the post-MoE inter-layer region were mined from the
+B300 trace. The three-input region's B300 formal gate is exact and wins 5/6
+buckets with zero regressions; its production wiring and eight-rank serving A/B
+remain pending. Full evidence, deferred candidates, and B200 measurements are recorded in
 [`GLM52_B300_FUSION_AUDIT_20260801.md`](GLM52_B300_FUSION_AUDIT_20260801.md).
