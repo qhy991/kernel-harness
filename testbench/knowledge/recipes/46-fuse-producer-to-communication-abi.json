@@ -31,6 +31,7 @@
   ],
   "stop_rule": "Stop at one producer-to-consumer ABI conversion; do not expand the experiment into communication-kernel tuning or an unrelated megakernel.",
   "origin_evidence": [
-    "In the GLM-5.2 B300 decode graph, each of 75 sparse layers ran router top-k, padded-ID mask, an int32-to-int64 copy, then DeepEP dispatch. Source showed both DeepEP modes immediately call topk_ids.to(torch.int64) and consume long IDs. Direct masked int64 stores removed two nodes: the M16 nsys boundary fell from 5.152 us to 2.752 us p50, saving 2.400 us/layer; the formal S=32768 Harness sweep won 6/6 buckets with 1.2706x minimum conservative speedup."
+    "In the GLM-5.2 B300 decode graph, each of 75 sparse layers ran router top-k, padded-ID mask, an int32-to-int64 copy, then DeepEP dispatch. Source showed both DeepEP modes immediately call topk_ids.to(torch.int64) and consume long IDs. Direct masked int64 stores removed two nodes: the M16 nsys boundary fell from 5.152 us to 2.752 us p50, saving 2.400 us/layer; the formal S=32768 Harness sweep won 6/6 buckets with 1.2706x minimum conservative speedup.",
+    "The later production graph still removed exactly 150 nodes and saved 2.944 us/layer locally, but the fixed-KV A-B-A regressed by 0.1027% at the median-point estimate. This is a valid application of the recipe with a no_win promotion result; recipe 65 isolates the exposed communication-readiness slack diagnosis."
   ]
 }

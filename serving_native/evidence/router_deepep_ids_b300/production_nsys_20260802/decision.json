@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "date": "2026-08-02",
+  "host": "B300-M2",
+  "sglang_commit": "ee97170ee4a96b03d7fba84f3cf02fc9fea1ac35",
+  "workload": {
+    "model": "GLM-5.2-FP8",
+    "kv_tokens": 32768,
+    "cached_tokens": 32704,
+    "global_batch_size": 128,
+    "local_m": 16,
+    "output_tokens": 48,
+    "parallelism": "DP8/TP8/EP8"
+  },
+  "selection": {
+    "stock_router_deepep_id_fusion_ranks": 0,
+    "candidate_router_deepep_id_fusion_ranks": 8
+  },
+  "steady_graph": {
+    "stock_nodes_per_replay": 3041,
+    "candidate_nodes_per_replay": 2891,
+    "removed_nodes_per_replay": 150,
+    "expected_removed_nodes_per_replay": 150,
+    "removed_mask_nodes_per_replay": 75,
+    "removed_int32_to_int64_copy_nodes_per_replay": 75,
+    "aligned_complete_replays": 46,
+    "stock_raw_replays_by_rank": {
+      "0": 46,
+      "1": 47,
+      "2": 47,
+      "3": 47,
+      "4": 47,
+      "5": 47,
+      "6": 47,
+      "7": 47
+    },
+    "candidate_raw_replays_by_rank": {
+      "0": 47,
+      "1": 47,
+      "2": 47,
+      "3": 47,
+      "4": 47,
+      "5": 47,
+      "6": 47,
+      "7": 47
+    }
+  },
+  "timing_us": {
+    "producer_adapter_boundary_p50": {
+      "stock": 6.72,
+      "candidate": 3.776,
+      "candidate_saved": 2.944,
+      "candidate_speedup": 1.7796610169491525
+    },
+    "deep_ep_dispatch_pair_boundary_p50": {
+      "stock": 20.64,
+      "candidate": 20.8,
+      "candidate_saved": -0.16
+    },
+    "last_id_producer_end_to_first_dispatch_start_gap_p50": {
+      "stock": 8.384,
+      "candidate": 12.097,
+      "candidate_saved": -3.713
+    },
+    "producer_through_dispatch_pair_boundary_p50": {
+      "stock": 35.713,
+      "candidate": 36.704,
+      "candidate_saved": -0.991,
+      "candidate_speedup": 0.9730002179598954
+    },
+    "rank_median_full_graph_span_p50": {
+      "stock": 26312.6815,
+      "candidate": 26203.6205,
+      "candidate_saved": 109.061,
+      "candidate_speedup": 1.0041620584453206
+    },
+    "rank_median_full_graph_span_p90": {
+      "stock": 26499.80625,
+      "candidate": 29379.701
+    },
+    "first_dispatch_kernel_rank_p50_range": {
+      "stock_min": 13.568,
+      "stock_max": 15.264,
+      "candidate_min": 13.76,
+      "candidate_max": 15.264
+    }
+  },
+  "interpretation": {
+    "producer_abi_fusion": "pass",
+    "communication_containing_boundary": "no_win",
+    "reason": "The removed mask and dtype-copy work occupied slack before DeepEP readiness. Its 2.944 us/layer local saving was replaced by a 3.713 us/layer longer producer-to-dispatch gap, so the containing boundary regressed by 0.991 us/layer.",
+    "guard": "Reported-stream gaps expose readiness slack but do not prove a removable dependency or authorize fusing across distributed synchronization."
+  },
+  "decision": "DEVICE_BOUNDARY_WIN_COMMUNICATION_CONTAINING_NO_WIN"
+}

@@ -1,0 +1,86 @@
+[INFO] launching nsys at 2026-08-03T05:00:20+08:00; OUT=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_prod_fused_20260802T2100Z
+05:00:20 ready_wait=1 code=000 gates=0
+05:00:30 ready_wait=2 code=000 gates=0
+05:00:40 ready_wait=3 code=000 gates=0
+05:00:50 ready_wait=4 code=000 gates=1
+05:01:00 ready_wait=5 code=000 gates=9
+05:01:10 ready_wait=6 code=000 gates=9
+05:01:20 ready_wait=7 code=000 gates=9
+05:01:30 ready_wait=8 code=000 gates=9
+05:01:40 ready_wait=9 code=000 gates=9
+05:01:50 ready_wait=10 code=000 gates=9
+05:02:00 ready_wait=11 code=000 gates=9
+05:02:10 ready_wait=12 code=000 gates=9
+05:02:20 ready_wait=13 code=000 gates=9
+05:02:30 ready_wait=14 code=000 gates=9
+05:02:40 ready_wait=15 code=000 gates=9
+05:02:50 ready_wait=16 code=000 gates=9
+05:03:00 ready_wait=17 code=000 gates=9
+05:03:10 ready_wait=18 code=000 gates=9
+05:03:20 ready_wait=19 code=000 gates=9
+05:03:30 ready_wait=20 code=000 gates=9
+05:03:40 ready_wait=21 code=000 gates=9
+05:03:50 ready_wait=22 code=000 gates=9
+05:04:00 ready_wait=23 code=000 gates=9
+05:04:10 ready_wait=24 code=000 gates=9
+05:04:20 ready_wait=25 code=000 gates=9
+05:04:30 ready_wait=26 code=200 gates=9
+[VALID] router mask fusion=0 selection_count=0
+[VALID] router DeepEP-ID fusion=1 selection_count=8
+[VALID] SwiGLU mode=candidate selection_count=48
+[VALID] shared-expert fusion=0 selection_count=0
+[VALID] post-MoE fusion=0 selection_count=0
+[VALID] q_a fusion=0 selection_count=0
+[VALID] V-apply quant fusion=0 selection_count=0
+max_running_requests_per_dp=16
+dp_size=8
+skip_max_running_requests_threshold=128
+skip_token_capacity_threshold=17069056
+#Input tokens: 4194304
+#Output tokens: 6144
+Warming up cache with 99.8% hit rate (32704 tokens per request)
+Cache warmup completed
+[VALID] KV warmup complete; armed nsys trigger /mnt/b300-shared/home/qinhaiyan/wwxq/cache/sglang/nsys_trigger_router_deepep_prod_fused_20260802T2100Z; waiting 2.000s before measured request
+batch size: 128
+input_len: 32768
+output_len: 48
+latency: 7.72 s
+input throughput: 684501.89 tok/s
+output throughput: 3867.70 tok/s
+last_ttft: 6.13 s
+last generation throughput: 481.07 tok/s
+cache hit rate: 0.9980
+
+Results are saved to /mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_prod_fused_20260802T2100Z/decode_candidate_bs128.jsonl
+
+Input lens: [32768]. Output lens: [48]. Cache hit rate: 99.8%.
+|   batch size |   input len |   latency (s) |   input throughput (tok/s) |   output throughput (tok/s) | acc length   |   ITL (ms) |   input cost ($/1M) |   output cost ($/1M) |   cache hit rate |
+|--------------|-------------|---------------|----------------------------|-----------------------------|--------------|------------|---------------------|----------------------|------------------|
+|          128 |       32768 |          7.72 |                     684502 |                      3867.7 | n/a          |      33.09 |                   0 |                 0.29 |            0.998 |
+
+[VALID] fixed-KV result {"acc_length": -1.0, "batch_size": 128, "cache_hit_rate": 0.998, "input_len": 32768, "input_throughput": 684501.89, "last_gen_throughput": 481.07, "last_ttft": 6.1275, "latency": 7.7161, "output_len": 48, "output_throughput": 3867.7, "overall_throughput": 544376.69, "run_name": "candidate_nsys_decode_bs128"}
+05:14:09 nsys_flush_wait=1
+05:14:14 nsys_flush_wait=2
+05:14:19 nsys_flush_wait=3
+05:14:24 nsys_flush_wait=4
+05:14:29 nsys_flush_wait=5
+05:14:34 nsys_flush_wait=6
+05:14:39 nsys_flush_wait=7
+05:14:44 nsys_flush_wait=8
+05:14:49 nsys_flush_wait=9
+05:14:54 nsys_flush_wait=10
+05:14:59 nsys_flush_wait=11
+05:15:04 nsys_flush_wait=12
+05:15:09 nsys_flush_wait=13
+05:15:14 nsys_flush_wait=14
+05:15:19 nsys_flush_wait=15
+05:15:24 nsys_flush_wait=16
+05:15:29 nsys_flush_wait=17
+05:15:34 nsys_flush_wait=18
+05:15:39 nsys_flush_wait=19
+05:15:44 nsys_flush_wait=20
+Generating SQLite file /mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_prod_fused_20260802T2100Z/candidate.sqlite from /mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_prod_fused_20260802T2100Z/candidate.nsys-rep
+Processing [/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_prod_fused_20260802T2100Z/candidate.sqlite] with [/usr/local/cuda-13.1/nsight-systems-2025.5.2/host-linux-x64/reports/cuda_gpu_kern_sum.py] to [/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_prod_fused_20260802T2100Z/candidate_kern_cuda_gpu_kern_sum.csv]... PROCESSED
+
+[VALID] activation grid audit {"allowed_activation_grids": [8, 16, 32, 64, 96, 128, 256], "mode": "candidate", "observed_activation_grid_counts": {"128": 28200}, "physical_slab_fallback_launches": 0, "required_activation_grids": [128], "triples": 28200, "valid": true}
+[DONE] trace=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_prod_fused_20260802T2100Z/candidate.nsys-rep sqlite=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_prod_fused_20260802T2100Z/candidate.sqlite

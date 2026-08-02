@@ -29,10 +29,16 @@ Date: 2026-08-02
    1.055 us/layer, but a 50+50+50 fixed-KV P1/r2a/P1 serving bracket resolves only
    a +0.0955% midpoint estimate whose paired confidence interval crosses zero and
    whose magnitude is smaller than baseline drift.
+10. Reject router-to-DeepEP int64-ID promotion. It removes exactly 150 graph nodes
+    and saves 2.944 us/layer in the producer boundary, but exposes a 3.713 us/layer
+    longer readiness gap before dispatch; the fixed-KV A-B-A point estimate is a
+    0.1027% regression.
 
-The production SGLang selection change is commit
-`e445ebfb455b9ad6f002372efc9182b5e754eccf` on
-`opt/glm52-moe-swiglu-b300-winners`.
+The current SGLang campaign head used for the final router serving gate is
+`1571b72db014603ebfaad6d59cbbde1740b23b3e` on
+`opt/glm52-moe-swiglu-b300-winners`; its production nsys pair was captured at
+`ee97170ee4a96b03d7fba84f3cf02fc9fea1ac35` before the generic A-B-A runner-only
+follow-up commit.
 
 ## Fixed production contract
 
@@ -470,11 +476,34 @@ interleaved replays per arm:
 Paired speedup is 1.700x at minimum, 1.804x at p10 and 1.895x at p50. The
 surviving producer does grow, so the saving is calculated from the complete
 boundary rather than deleted kernel time alone. This is about 0.65% of a 27.7 ms
-TPOT, but remains a device-boundary projection rather than a serving claim. The
-real eight-rank A/B is pending because the B300s are occupied by an existing
-service; the opt-in remains default-off. Evidence is under
-`serving_native/evidence/router_deepep_ids_b300/`, and atomic recipe 46 preserves
-this producer-to-communication-ABI technique separately.
+TPOT, but remains a device-boundary projection rather than a serving claim.
+
+The later real-weight production trace confirms the graph rewrite but rejects the
+critical-path projection. Stock has 3,041 nodes/replay; candidate has 2,891, exactly
+removing 75 masks and 75 int32-to-int64 copies. After aligning the 46 complete
+replays shared by every stock rank, the producer/adapter boundary improves from
+6.720 to 3.776 us p50, saving 2.944 us/layer. However, the last-ID-producer-end to
+first-DeepEP-dispatch-start gap grows from 8.384 to 12.097 us. The two dispatch
+kernels themselves move only from 20.640 to 20.800 us, while the complete router
+through dispatch-pair boundary regresses from 35.713 to 36.704 us. The deleted
+adapter work had occupied readiness slack; it was not on the distributed critical
+path. Full-graph rank-median p50 improves by 109.061 us, but candidate p90 worsens
+from 26,499.806 to 29,379.701 us and is not promotion evidence.
+
+The unprofiled fixed-KV gate then ran 50 measured samples in each arm, ordered
+`router_before -> router_ids -> router_after`, with two excluded warmups, S=32768,
+cached=32704, global BS=128, output=48 and exact ordered prompt sets. Median ITL is
+31.382890 -> 31.418194 -> 31.389046 ms. The baseline midpoint is 31.385968 ms, so
+the candidate point estimate is **-0.032226 ms/token (-0.1027%)**, versus only
++0.006155 ms baseline drift. The paired midpoint-minus-candidate median is
+-0.023984 ms with bootstrap CI95 `[-0.089206, +0.000647]` ms; candidate-vs-before
+is strictly negative at CI95 `[-0.092351, -0.003042]` ms. This is a production
+**no-win/default-off** result despite exact node deletion and a local device win.
+
+Evidence is under `serving_native/evidence/router_deepep_ids_b300/`. Recipe 46
+preserves direct producer-to-communication ABI fusion; recipe 65 separately
+preserves the readiness-slack diagnosis so future agents do not turn exposed
+distributed waiting into an unsafe megakernel target.
 
 ## Next megakernel surfaces
 
@@ -714,9 +743,9 @@ bracketing and dirty-binary recovery as four independent experiments.
 1. Keep FlashMLA r2a+c2 default-off. Reopen it only for a stronger mechanism or a
    separately pinned workload where sparse attention has a larger end-to-end share;
    adding repetitions to the same +0.0955% signal is not the next highest-return task.
-2. Run the router-to-DeepEP int64-ID production nsys and order-bracketed unprofiled
-   A/B only after all eight B300s are exclusively available. Require 75 mask nodes
-   and 75 int64-copy nodes per replay to disappear, with exactly eight selection logs.
+2. Keep router-to-DeepEP int64 IDs default-off. Production nsys removed exactly 75
+   masks and 75 copies, but exposed +3.713 us/layer of readiness slack and the
+   fixed-KV A-B-A point estimate regressed by 0.1027%.
 3. Keep the completed post-MoE megakernel default-off: it is a 1.0529x production
    graph-boundary win but only a neutral +0.10% median fixed-KV serving result.
 4. Keep the completed q_a producer fusion opt-in/default-off: it wins the formal
@@ -725,9 +754,10 @@ bracketing and dirty-binary recovery as four independent experiments.
 5. Reopen one of the 390 dominant `quant -> dynamic DeepGEMM` consumers only with
    persistent producer/consumer or cluster-visible staging that avoids repeated
    row quantization across N tiles; conventional tiled prologues are closed.
-6. Treat shared-expert, router-mask and router-DeepEP-ID fusions as experimental
-   device winners; do not add them to the default stack without their own serving
-   result.
+6. Treat shared-expert and router-mask fusions as experimental device winners.
+   Router-DeepEP-ID now has its own negative serving result; do not repeat it
+   without a mechanism that advances communication readiness rather than deleting
+   work hidden under that readiness wait.
 7. Evaluate `GEMM -> fused_add_rmsnorm` only through a containing cooperative or
    two-phase region; a conventional epilogue cannot preserve residual and reduction
    semantics.

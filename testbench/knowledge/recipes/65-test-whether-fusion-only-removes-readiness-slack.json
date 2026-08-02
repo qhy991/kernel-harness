@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "65-test-whether-fusion-only-removes-readiness-slack",
+  "title": "Test whether a communication-adjacent fusion only removes readiness slack",
+  "objective": "Determine whether a faster producer-to-communication ABI boundary shortens the real communication-containing critical path or merely exposes a longer wait for another stream, rank, or network dependency.",
+  "preconditions": [
+    "Source inspection proves the producer, adapter, and communication-consumer tensor dependency and exact ABI",
+    "A stock and candidate production CUDA Graph trace use the same distributed workload and differ only in the guarded producer fusion",
+    "The trace contains complete steady replays on every rank"
+  ],
+  "steps": [
+    "Align only the complete replay prefix shared by all ranks and record any discarded partial tail explicitly",
+    "Prove one-for-one graph replacement by counting the producer, adapter nodes, and communication launches per replay",
+    "Measure the producer/adapter boundary, the communication-kernel pair, and the complete producer-through-communication boundary separately",
+    "Measure the timestamp gap from the last ID or layout producer ending to the first communication kernel starting on every rank",
+    "Treat a larger post-fusion gap as exposed readiness slack, not as removable idle time, unless source and cross-stream evidence prove otherwise",
+    "Run an unprofiled fixed-KV baseline/candidate/baseline gate with exact prompt ordering before promotion"
+  ],
+  "acceptance": {
+    "pass": "The adapter nodes disappear exactly, the producer-through-communication boundary improves across ranks, and the fixed-KV A-B-A confidence intervals are strictly positive with effect larger than baseline drift.",
+    "no_win": "The local producer boundary improves but its saving is replaced by a longer readiness gap, the communication-containing boundary is neutral/regressed, or the fixed-KV A-B-A result is neutral/regressed; keep the fusion default-off.",
+    "invalid": "Incomplete rank tails are mixed into statistics, reported-stream adjacency is called dependency proof, or communication resident wait is counted as fusion headroom."
+  },
+  "artifacts": [
+    "per-rank complete-replay counts and exact graph-node replacement",
+    "producer/adapter boundary distribution",
+    "last-producer-to-first-communication gap distribution per rank",
+    "communication-only and producer-through-communication boundary distributions",
+    "fixed-KV A-B-A raw rows and bootstrap decision"
+  ],
+  "stop_rule": "Stop and retain a default-off device winner when removed adapter time reappears as readiness slack or fails the containing serving gate; do not fuse across distributed synchronization to chase the exposed gap.",
+  "origin_evidence": [
+    "On GLM-5.2 B300 decode, direct masked-int64 router stores removed exactly 75 mask and 75 dtype-copy nodes per replay and improved the local producer boundary from 6.720 to 3.776 us p50. The last-producer-to-DeepEP-start gap simultaneously grew from 8.384 to 12.097 us, so the producer-through-dispatch boundary regressed from 35.713 to 36.704 us. In the fixed-KV global-BS128 A-B-A, the candidate median was 31.418194 ms versus a 31.385968 ms baseline midpoint: -0.032226 ms/token (-0.1027%), with paired-median CI95 [-0.089206, +0.000647] ms."
+  ]
+}

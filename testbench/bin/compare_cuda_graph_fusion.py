@@ -178,10 +178,23 @@ def _analyze_arm(
     missing = expected_keys - set(occurrences)
     if missing:
         raise ValueError(f"graph is missing {len(missing)} device/node combinations")
-    replay_counts = {len(events) for events in occurrences.values()}
-    if len(replay_counts) != 1:
-        raise ValueError(f"incomplete graph node occurrences: {sorted(replay_counts)}")
-    replay_count = next(iter(replay_counts))
+    # A capture can stop after one rank has completed its final replay while
+    # another rank is still inside that replay.  Require every node on any one
+    # device to have the same occurrence count, then compare only the complete
+    # replay prefix shared by all devices.  This keeps a valid multi-rank trace
+    # usable without silently mixing an incomplete tail into the distributions.
+    replay_counts_by_device: dict[int, int] = {}
+    for device in devices:
+        counts = {len(occurrences[(device, node)]) for node in nodes}
+        if len(counts) != 1:
+            raise ValueError(
+                f"device {device} has incomplete graph node occurrences: "
+                f"{sorted(counts)}"
+            )
+        replay_counts_by_device[device] = next(iter(counts))
+    replay_count = min(replay_counts_by_device.values())
+    if replay_count <= 0:
+        raise ValueError("trace has no complete replay shared by all devices")
 
     representative_device = devices[0]
     representative_replay = replay_count // 2
@@ -199,16 +212,32 @@ def _analyze_arm(
         )
 
     per_kernel_durations: list[list[float]] = [[] for _ in patterns]
+    inter_kernel_gaps: list[list[float]] = [[] for _ in patterns[1:]]
     boundary_spans: list[float] = []
+    per_device_kernel_durations: dict[int, list[list[float]]] = {
+        device: [[] for _ in patterns] for device in devices
+    }
+    per_device_boundary_spans: dict[int, list[float]] = {
+        device: [] for device in devices
+    }
+    per_device_inter_kernel_gaps: dict[int, list[list[float]]] = {
+        device: [[] for _ in patterns[1:]] for device in devices
+    }
     for device in devices:
         for replay in range(replay_count):
             for sequence in sequence_nodes:
                 events = [occurrences[(device, node)][replay] for node in sequence]
-                boundary_spans.append((events[-1].end - events[0].start) / 1_000.0)
+                boundary_span = (events[-1].end - events[0].start) / 1_000.0
+                boundary_spans.append(boundary_span)
+                per_device_boundary_spans[device].append(boundary_span)
                 for index, event in enumerate(events):
-                    per_kernel_durations[index].append(
-                        (event.end - event.start) / 1_000.0
-                    )
+                    duration = (event.end - event.start) / 1_000.0
+                    per_kernel_durations[index].append(duration)
+                    per_device_kernel_durations[device][index].append(duration)
+                for index, (left, right) in enumerate(zip(events, events[1:])):
+                    gap = (right.start - left.end) / 1_000.0
+                    inter_kernel_gaps[index].append(gap)
+                    per_device_inter_kernel_gaps[device][index].append(gap)
 
     graph_spans_by_device_replay: dict[int, list[float]] = {
         device: [] for device in devices
@@ -235,6 +264,14 @@ def _analyze_arm(
         "graph_id": selected_graph,
         "devices": devices,
         "replay_count": replay_count,
+        "raw_replay_counts_by_device": {
+            str(device): count
+            for device, count in sorted(replay_counts_by_device.items())
+        },
+        "discarded_tail_replays_by_device": {
+            str(device): count - replay_count
+            for device, count in sorted(replay_counts_by_device.items())
+        },
         "nodes_per_replay": len(nodes),
         "contexts_per_replay": len(sequence_nodes),
         "sequence_patterns": list(patterns),
@@ -245,6 +282,50 @@ def _analyze_arm(
             for pattern, values in zip(patterns, per_kernel_durations, strict=True)
         ],
         "boundary_span_us": _describe(boundary_spans),
+        "per_device_boundary_span_us": {
+            str(device): _describe(values)
+            for device, values in per_device_boundary_spans.items()
+        },
+        "per_device_kernel_duration_us": {
+            str(device): [
+                {"pattern": pattern, **_describe(values)}
+                for pattern, values in zip(
+                    patterns,
+                    per_device_kernel_durations[device],
+                    strict=True,
+                )
+            ]
+            for device in devices
+        },
+        "inter_kernel_gap_us": [
+            {
+                "left_pattern": left_pattern,
+                "right_pattern": right_pattern,
+                **_describe(values),
+            }
+            for left_pattern, right_pattern, values in zip(
+                patterns[:-1],
+                patterns[1:],
+                inter_kernel_gaps,
+                strict=True,
+            )
+        ],
+        "per_device_inter_kernel_gap_us": {
+            str(device): [
+                {
+                    "left_pattern": left_pattern,
+                    "right_pattern": right_pattern,
+                    **_describe(values),
+                }
+                for left_pattern, right_pattern, values in zip(
+                    patterns[:-1],
+                    patterns[1:],
+                    per_device_inter_kernel_gaps[device],
+                    strict=True,
+                )
+            ]
+            for device in devices
+        },
         "full_graph_span_us": _describe(
             span
             for device_spans in graph_spans_by_device_replay.values()
@@ -336,12 +417,14 @@ def main() -> int:
         "guards": [
             "Reported-stream sequence matching is not dependency proof; source dataflow must establish the boundary.",
             "Boundary savings use first-node start to last-node end, never the sum of overlapped stock kernel durations.",
+            "Inter-kernel gaps are reported-stream timestamp intervals; negative gaps can reflect PDL, while positive gaps can expose cross-stream or communication readiness rather than removable idle time.",
             "Only steady graphId rows are included; eager, capture and warmup kernels are excluded.",
         ],
     }
     rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
     print(rendered, end="")
     if args.output_json is not None:
+        args.output_json.parent.mkdir(parents=True, exist_ok=True)
         args.output_json.write_text(rendered)
     return 0
 

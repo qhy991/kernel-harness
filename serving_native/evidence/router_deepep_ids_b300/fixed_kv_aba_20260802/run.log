@@ -1,0 +1,454 @@
+======== decode TPOT N=50 S=32768 BS={128} 2026-08-03T05:30:59+08:00 ========
+OUT=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_aba_fixedkv_n50_s32768_20260802T2131Z LABELS=router_before router_ids router_after graph_max_bs=32 mem=0.83
+FIXED_KV_SERIES=1 FIXED_KV_WARMUP_RUNS=2
+VALIDATE_ONLY=0
+1571b72db
+opt/glm52-moe-swiglu-b300-winners
+1571b72db feat(glm52): add router fixed-KV A-B-A gate
+======== LABEL=router_before 2026-08-03T05:30:59+08:00 ========
+[INFO] env (router_before):
+SGLANG_GLM52_ALLOW_ABI_ADAPTER=0
+SGLANG_GLM52_INFINI_KERNEL_NVTX=0
+SGLANG_GLM52_OPT_HIT_FILE=/mnt/b300-shared/home/qinhaiyan/wwxq/cache/sglang/glm52_opt_hits.json
+SGLANG_GLM52_MANIFEST=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-moe-swiglu-b300-winners/glm52_opt/manifest.json
+SGLANG_GLM52_DEEPGEMM_VARIANT=41c6235
+SGLANG_GLM52_DEEPGEMM_OVERLAY=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-moe-swiglu-b300-winners/third_party/deepgemm_glm52
+SGLANG_OPT_GLM52_FUSED_QKV_A_PREFILL_DIRECT_NK=0
+SGLANG_OPT_GLM52_FUSED_QKV_A_DECODE_DIRECT_NK=0
+SGLANG_GLM52_OPT=1
+SGLANG_GLM52_OPT_PROFILE=combined_winners
+SGLANG_GLM52_OPT_OPS=flashmla_sparse_decode,o_proj,index_q_upproj,moe_gate_proj,moe_up_proj,moe_down_proj
+SGLANG_GLM52_OPT_M_BUCKETS=dsa_decode_attn:16|32,o_proj:16|32,index_q_upproj:16|32
+SGLANG_GLM52_HOTSPOT_MODULE=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-moe-swiglu-b300-winners/python/sglang/srt/layers/glm52_opt/hotspot_candidates/flashmla_accel_bundle_provider.py
+SGLANG_GLM52_FLASHMLA_GRAPH_ONLY=1
+SGLANG_GLM52_O_PROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INDEX_Q_UPPROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INFINI_MOE_ALIGN=1
+SGLANG_GLM52_ROUTER_PAD_MASK_FUSION=0
+SGLANG_GLM52_ROUTER_DEEPEP_IDS_FUSION=0
+GLM52_FLASHMLA_USE_PREBUILT=1
+GLM52_FLASHMLA_DECODE_STACK=p1_c2
+[INFO] GPUs free apps=0 max_used_mib=0
+[INFO] launched serve pid=2232623 label=router_before
+05:31:13 wait=1 code=000 label=router_before
+05:31:23 wait=2 code=000 label=router_before
+05:31:33 wait=3 code=000 label=router_before
+05:31:43 wait=4 code=000 label=router_before
+05:31:53 wait=5 code=000 label=router_before
+05:32:03 wait=6 code=000 label=router_before
+05:32:13 wait=7 code=000 label=router_before
+05:32:23 wait=8 code=000 label=router_before
+05:32:33 wait=9 code=000 label=router_before
+05:32:43 wait=10 code=000 label=router_before
+05:32:53 wait=11 code=000 label=router_before
+05:33:03 wait=12 code=000 label=router_before
+05:33:13 wait=13 code=000 label=router_before
+05:33:23 wait=14 code=000 label=router_before
+05:33:33 wait=15 code=000 label=router_before
+05:33:43 wait=16 code=000 label=router_before
+05:33:53 wait=17 code=000 label=router_before
+05:34:03 wait=18 code=000 label=router_before
+05:34:13 wait=19 code=000 label=router_before
+05:34:23 wait=20 code=000 label=router_before
+05:34:33 wait=21 code=000 label=router_before
+05:34:43 wait=22 code=000 label=router_before
+05:34:53 wait=23 code=000 label=router_before
+05:35:03 wait=24 code=000 label=router_before
+05:35:13 wait=25 code=000 label=router_before
+05:35:24 wait=26 code=200 label=router_before
+[VALID] router DeepEP-ID label=router_before selection_count=0
+---- router_before global_bs=128 local_M=16 N=50 ----
+{
+  "base_offsets_sha256": "cb7e085359161b2b41ef4cb0bd517c0be10d1427aa04d684bebded29e9916f3b",
+  "base_url": "http://127.0.0.1:30002",
+  "batch_size": 128,
+  "cache_hit_tolerance": 0.001,
+  "input_len": 32768,
+  "label": "router_before",
+  "model_path": "/mnt/b300-shared/models/GLM-5.2-FP8",
+  "output_len": 48,
+  "prefix_len": 32704,
+  "protocol": "fixed-kv-decode-series-v1",
+  "runs": 50,
+  "seed": 42,
+  "target_cache_hit_rate": 0.998046875,
+  "uncached_tokens_per_request": 64,
+  "vocab_size": 154880,
+  "warmup_runs": 2
+}
+[VALID] prefix cache flushed attempt=1
+[VALID] warmed 128 prefixes x 32704 tokens in 535.403s
+[WARMUP] router_before_decode_bs128_warmup1 sequence=0/51 latency=3.563881s last_ttft=2.050080s itl=31.537515ms cache_hit=0.998047
+[WARMUP] router_before_decode_bs128_warmup2 sequence=1/51 latency=3.508147s last_ttft=2.000951s itl=31.399902ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i1 sequence=2/51 latency=3.615125s last_ttft=2.112764s itl=31.299186ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i2 sequence=3/51 latency=3.491276s last_ttft=1.986124s itl=31.357327ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i3 sequence=4/51 latency=3.511756s last_ttft=2.007661s itl=31.335301ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i4 sequence=5/51 latency=3.473816s last_ttft=1.968195s itl=31.367092ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i5 sequence=6/51 latency=3.527385s last_ttft=2.021592s itl=31.370686ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i6 sequence=7/51 latency=3.474304s last_ttft=1.970790s itl=31.323206ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i7 sequence=8/51 latency=3.540670s last_ttft=2.034078s itl=31.387328ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i8 sequence=9/51 latency=3.498023s last_ttft=1.988102s itl=31.456678ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i9 sequence=10/51 latency=3.500603s last_ttft=1.988551s itl=31.501078ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i10 sequence=11/51 latency=3.488846s last_ttft=1.983458s itl=31.362258ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i11 sequence=12/51 latency=3.499102s last_ttft=1.999222s itl=31.247505ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i12 sequence=13/51 latency=3.478943s last_ttft=1.969141s itl=31.454225ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i13 sequence=14/51 latency=3.512891s last_ttft=2.007828s itl=31.355475ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i14 sequence=15/51 latency=3.477871s last_ttft=1.966914s itl=31.478259ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i15 sequence=16/51 latency=3.513024s last_ttft=2.004075s itl=31.436429ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i16 sequence=17/51 latency=3.489212s last_ttft=1.991689s itl=31.198390ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i17 sequence=18/51 latency=3.474741s last_ttft=1.973298s itl=31.280057ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i18 sequence=19/51 latency=3.512245s last_ttft=2.007232s itl=31.354427ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i19 sequence=20/51 latency=3.469234s last_ttft=1.972556s itl=31.180788ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i20 sequence=21/51 latency=3.478030s last_ttft=1.966630s itl=31.487507ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i21 sequence=22/51 latency=3.497996s last_ttft=1.995134s itl=31.309613ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i22 sequence=23/51 latency=3.509080s last_ttft=2.008830s itl=31.255195ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i23 sequence=24/51 latency=3.503896s last_ttft=1.995741s itl=31.419900ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i24 sequence=25/51 latency=3.487297s last_ttft=1.975305s itl=31.499832ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i25 sequence=26/51 latency=3.477542s last_ttft=1.978358s itl=31.233014ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i26 sequence=27/51 latency=3.482545s last_ttft=1.973639s itl=31.435554ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i27 sequence=28/51 latency=3.489592s last_ttft=1.980505s itl=31.439307ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i28 sequence=29/51 latency=3.476781s last_ttft=1.976839s itl=31.248800ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i29 sequence=30/51 latency=3.556427s last_ttft=2.052581s itl=31.330122ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i30 sequence=31/51 latency=3.475814s last_ttft=1.966804s itl=31.437705ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i31 sequence=32/51 latency=3.506319s last_ttft=2.000106s itl=31.379435ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i32 sequence=33/51 latency=3.457917s last_ttft=1.954720s itl=31.316594ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i33 sequence=34/51 latency=3.506111s last_ttft=1.996827s itl=31.443422ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i34 sequence=35/51 latency=3.464127s last_ttft=1.958988s itl=31.357074ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i35 sequence=36/51 latency=3.485959s last_ttft=1.976736s itl=31.442130ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i36 sequence=37/51 latency=3.485821s last_ttft=1.974884s itl=31.477857ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i37 sequence=38/51 latency=3.502152s last_ttft=1.993587s itl=31.428450ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i38 sequence=39/51 latency=3.488741s last_ttft=1.973329s itl=31.571087ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i39 sequence=40/51 latency=3.522965s last_ttft=2.009878s itl=31.522646ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i40 sequence=41/51 latency=3.463773s last_ttft=1.955508s itl=31.422189ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i41 sequence=42/51 latency=3.497180s last_ttft=1.992075s itl=31.356347ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i42 sequence=43/51 latency=3.466430s last_ttft=1.958744s itl=31.410124ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i43 sequence=44/51 latency=3.504616s last_ttft=1.996427s itl=31.420601ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i44 sequence=45/51 latency=3.462895s last_ttft=1.960428s itl=31.301408ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i45 sequence=46/51 latency=3.508590s last_ttft=2.001648s itl=31.394626ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i46 sequence=47/51 latency=3.469274s last_ttft=1.962892s itl=31.382955ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i47 sequence=48/51 latency=3.487291s last_ttft=1.976329s itl=31.478380ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i48 sequence=49/51 latency=3.486400s last_ttft=1.973353s itl=31.521822ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i49 sequence=50/51 latency=3.475830s last_ttft=1.969455s itl=31.382826ms cache_hit=0.998047
+[RUN] router_before_decode_bs128_i50 sequence=51/51 latency=3.523584s last_ttft=2.018163s itl=31.362947ms cache_hit=0.998047
+[DONE] label=router_before measured=50 output=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_aba_fixedkv_n50_s32768_20260802T2131Z/decode_router_before_bs128.jsonl warmups=2 warmup_output=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_aba_fixedkv_n50_s32768_20260802T2131Z/decode_router_before_bs128.jsonl.warmup.jsonl
+[VALID] fixed-KV series rows=50 target_cache_hit=0.998047
+======== LABEL=router_ids 2026-08-03T05:47:34+08:00 ========
+[INFO] env (router_ids):
+SGLANG_GLM52_ALLOW_ABI_ADAPTER=0
+SGLANG_GLM52_INFINI_KERNEL_NVTX=0
+SGLANG_GLM52_OPT_HIT_FILE=/mnt/b300-shared/home/qinhaiyan/wwxq/cache/sglang/glm52_opt_hits.json
+SGLANG_GLM52_MANIFEST=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-moe-swiglu-b300-winners/glm52_opt/manifest.json
+SGLANG_GLM52_DEEPGEMM_VARIANT=41c6235
+SGLANG_GLM52_DEEPGEMM_OVERLAY=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-moe-swiglu-b300-winners/third_party/deepgemm_glm52
+SGLANG_OPT_GLM52_FUSED_QKV_A_PREFILL_DIRECT_NK=0
+SGLANG_OPT_GLM52_FUSED_QKV_A_DECODE_DIRECT_NK=0
+SGLANG_GLM52_OPT=1
+SGLANG_GLM52_OPT_PROFILE=combined_winners
+SGLANG_GLM52_OPT_OPS=flashmla_sparse_decode,o_proj,index_q_upproj,moe_gate_proj,moe_up_proj,moe_down_proj
+SGLANG_GLM52_OPT_M_BUCKETS=dsa_decode_attn:16|32,o_proj:16|32,index_q_upproj:16|32
+SGLANG_GLM52_HOTSPOT_MODULE=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-moe-swiglu-b300-winners/python/sglang/srt/layers/glm52_opt/hotspot_candidates/flashmla_accel_bundle_provider.py
+SGLANG_GLM52_FLASHMLA_GRAPH_ONLY=1
+SGLANG_GLM52_O_PROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INDEX_Q_UPPROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INFINI_MOE_ALIGN=1
+SGLANG_GLM52_ROUTER_PAD_MASK_FUSION=0
+SGLANG_GLM52_ROUTER_DEEPEP_IDS_FUSION=1
+GLM52_FLASHMLA_USE_PREBUILT=1
+GLM52_FLASHMLA_DECODE_STACK=p1_c2
+[INFO] GPUs free apps=0 max_used_mib=0
+[INFO] launched serve pid=2236953 label=router_ids
+05:47:52 wait=1 code=000 label=router_ids
+05:48:02 wait=2 code=000 label=router_ids
+05:48:12 wait=3 code=000 label=router_ids
+05:48:22 wait=4 code=000 label=router_ids
+05:48:32 wait=5 code=000 label=router_ids
+05:48:42 wait=6 code=000 label=router_ids
+05:48:52 wait=7 code=000 label=router_ids
+05:49:02 wait=8 code=000 label=router_ids
+05:49:12 wait=9 code=000 label=router_ids
+05:49:22 wait=10 code=000 label=router_ids
+05:49:32 wait=11 code=000 label=router_ids
+05:49:42 wait=12 code=000 label=router_ids
+05:49:52 wait=13 code=000 label=router_ids
+05:50:02 wait=14 code=000 label=router_ids
+05:50:12 wait=15 code=000 label=router_ids
+05:50:22 wait=16 code=000 label=router_ids
+05:50:32 wait=17 code=000 label=router_ids
+05:50:42 wait=18 code=000 label=router_ids
+05:50:52 wait=19 code=000 label=router_ids
+05:51:02 wait=20 code=000 label=router_ids
+05:51:12 wait=21 code=000 label=router_ids
+05:51:22 wait=22 code=000 label=router_ids
+05:51:32 wait=23 code=000 label=router_ids
+05:51:42 wait=24 code=000 label=router_ids
+05:51:52 wait=25 code=000 label=router_ids
+05:52:02 wait=26 code=200 label=router_ids
+[VALID] router DeepEP-ID label=router_ids selection_count=8
+---- router_ids global_bs=128 local_M=16 N=50 ----
+{
+  "base_offsets_sha256": "cb7e085359161b2b41ef4cb0bd517c0be10d1427aa04d684bebded29e9916f3b",
+  "base_url": "http://127.0.0.1:30002",
+  "batch_size": 128,
+  "cache_hit_tolerance": 0.001,
+  "input_len": 32768,
+  "label": "router_ids",
+  "model_path": "/mnt/b300-shared/models/GLM-5.2-FP8",
+  "output_len": 48,
+  "prefix_len": 32704,
+  "protocol": "fixed-kv-decode-series-v1",
+  "runs": 50,
+  "seed": 42,
+  "target_cache_hit_rate": 0.998046875,
+  "uncached_tokens_per_request": 64,
+  "vocab_size": 154880,
+  "warmup_runs": 2
+}
+[VALID] prefix cache flushed attempt=1
+[VALID] warmed 128 prefixes x 32704 tokens in 514.144s
+[WARMUP] router_ids_decode_bs128_warmup1 sequence=0/51 latency=3.501013s last_ttft=1.990664s itl=31.465603ms cache_hit=0.998047
+[WARMUP] router_ids_decode_bs128_warmup2 sequence=1/51 latency=3.458705s last_ttft=1.944769s itl=31.540339ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i1 sequence=2/51 latency=3.408489s last_ttft=1.898974s itl=31.448223ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i2 sequence=3/51 latency=3.467948s last_ttft=1.968202s itl=31.244692ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i3 sequence=4/51 latency=3.437860s last_ttft=1.925806s itl=31.501115ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i4 sequence=5/51 latency=3.431974s last_ttft=1.922182s itl=31.454008ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i5 sequence=6/51 latency=3.477705s last_ttft=1.969618s itl=31.418471ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i6 sequence=7/51 latency=3.405575s last_ttft=1.903337s itl=31.296641ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i7 sequence=8/51 latency=3.455518s last_ttft=1.954592s itl=31.269296ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i8 sequence=9/51 latency=3.417343s last_ttft=1.905376s itl=31.499323ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i9 sequence=10/51 latency=3.442074s last_ttft=1.928505s itl=31.532673ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i10 sequence=11/51 latency=3.426642s last_ttft=1.922978s itl=31.326335ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i11 sequence=12/51 latency=3.441668s last_ttft=1.937272s itl=31.341577ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i12 sequence=13/51 latency=3.450058s last_ttft=1.935823s itl=31.546575ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i13 sequence=14/51 latency=3.443747s last_ttft=1.937746s itl=31.375026ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i14 sequence=15/51 latency=3.423051s last_ttft=1.922804s itl=31.255155ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i15 sequence=16/51 latency=3.440498s last_ttft=1.926582s itl=31.539918ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i16 sequence=17/51 latency=3.413758s last_ttft=1.907864s itl=31.372789ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i17 sequence=18/51 latency=3.450745s last_ttft=1.946556s itl=31.337285ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i18 sequence=19/51 latency=3.461749s last_ttft=1.947685s itl=31.543002ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i19 sequence=20/51 latency=3.452560s last_ttft=1.941228s itl=31.486087ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i20 sequence=21/51 latency=3.426498s last_ttft=1.918438s itl=31.417918ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i21 sequence=22/51 latency=3.434091s last_ttft=1.925033s itl=31.438710ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i22 sequence=23/51 latency=3.439374s last_ttft=1.926198s itl=31.524484ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i23 sequence=24/51 latency=3.433926s last_ttft=1.921175s itl=31.515636ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i24 sequence=25/51 latency=3.432245s last_ttft=1.920810s itl=31.488231ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i25 sequence=26/51 latency=3.457768s last_ttft=1.949682s itl=31.418472ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i26 sequence=27/51 latency=3.433068s last_ttft=1.918539s itl=31.552690ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i27 sequence=28/51 latency=3.444867s last_ttft=1.942090s itl=31.307853ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i28 sequence=29/51 latency=3.412940s last_ttft=1.906013s itl=31.394294ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i29 sequence=30/51 latency=3.435848s last_ttft=1.931154s itl=31.347808ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i30 sequence=31/51 latency=3.422818s last_ttft=1.911655s itl=31.482572ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i31 sequence=32/51 latency=3.439391s last_ttft=1.940923s itl=31.218076ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i32 sequence=33/51 latency=3.416703s last_ttft=1.918289s itl=31.216960ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i33 sequence=34/51 latency=3.407135s last_ttft=1.901210s itl=31.373439ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i34 sequence=35/51 latency=3.437288s last_ttft=1.921973s itl=31.569069ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i35 sequence=36/51 latency=3.415442s last_ttft=1.911941s itl=31.322958ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i36 sequence=37/51 latency=3.394034s last_ttft=1.894111s itl=31.248406ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i37 sequence=38/51 latency=3.451888s last_ttft=1.937705s itl=31.545469ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i38 sequence=39/51 latency=3.385216s last_ttft=1.892934s itl=31.089204ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i39 sequence=40/51 latency=3.440934s last_ttft=1.924678s itl=31.588666ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i40 sequence=41/51 latency=3.390479s last_ttft=1.893028s itl=31.196904ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i41 sequence=42/51 latency=3.429587s last_ttft=1.915586s itl=31.541678ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i42 sequence=43/51 latency=3.414053s last_ttft=1.907648s itl=31.383423ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i43 sequence=44/51 latency=3.453052s last_ttft=1.948392s itl=31.347101ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i44 sequence=45/51 latency=3.415410s last_ttft=1.902093s itl=31.527440ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i45 sequence=46/51 latency=3.454070s last_ttft=1.942202s itl=31.497257ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i46 sequence=47/51 latency=3.409891s last_ttft=1.901405s itl=31.426807ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i47 sequence=48/51 latency=3.421207s last_ttft=1.915212s itl=31.374889ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i48 sequence=49/51 latency=3.433498s last_ttft=1.918636s itl=31.559619ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i49 sequence=50/51 latency=3.416873s last_ttft=1.910132s itl=31.390434ms cache_hit=0.998047
+[RUN] router_ids_decode_bs128_i50 sequence=51/51 latency=3.473229s last_ttft=1.966025s itl=31.400098ms cache_hit=0.998047
+[DONE] label=router_ids measured=50 output=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_aba_fixedkv_n50_s32768_20260802T2131Z/decode_router_ids_bs128.jsonl warmups=2 warmup_output=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_aba_fixedkv_n50_s32768_20260802T2131Z/decode_router_ids_bs128.jsonl.warmup.jsonl
+[VALID] fixed-KV series rows=50 target_cache_hit=0.998047
+======== LABEL=router_after 2026-08-03T06:03:49+08:00 ========
+[INFO] env (router_after):
+SGLANG_GLM52_ALLOW_ABI_ADAPTER=0
+SGLANG_GLM52_INFINI_KERNEL_NVTX=0
+SGLANG_GLM52_OPT_HIT_FILE=/mnt/b300-shared/home/qinhaiyan/wwxq/cache/sglang/glm52_opt_hits.json
+SGLANG_GLM52_MANIFEST=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-moe-swiglu-b300-winners/glm52_opt/manifest.json
+SGLANG_GLM52_DEEPGEMM_VARIANT=41c6235
+SGLANG_GLM52_DEEPGEMM_OVERLAY=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-moe-swiglu-b300-winners/third_party/deepgemm_glm52
+SGLANG_OPT_GLM52_FUSED_QKV_A_PREFILL_DIRECT_NK=0
+SGLANG_OPT_GLM52_FUSED_QKV_A_DECODE_DIRECT_NK=0
+SGLANG_GLM52_OPT=1
+SGLANG_GLM52_OPT_PROFILE=combined_winners
+SGLANG_GLM52_OPT_OPS=flashmla_sparse_decode,o_proj,index_q_upproj,moe_gate_proj,moe_up_proj,moe_down_proj
+SGLANG_GLM52_OPT_M_BUCKETS=dsa_decode_attn:16|32,o_proj:16|32,index_q_upproj:16|32
+SGLANG_GLM52_HOTSPOT_MODULE=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-moe-swiglu-b300-winners/python/sglang/srt/layers/glm52_opt/hotspot_candidates/flashmla_accel_bundle_provider.py
+SGLANG_GLM52_FLASHMLA_GRAPH_ONLY=1
+SGLANG_GLM52_O_PROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INDEX_Q_UPPROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INFINI_MOE_ALIGN=1
+SGLANG_GLM52_ROUTER_PAD_MASK_FUSION=0
+SGLANG_GLM52_ROUTER_DEEPEP_IDS_FUSION=0
+GLM52_FLASHMLA_USE_PREBUILT=1
+GLM52_FLASHMLA_DECODE_STACK=p1_c2
+[INFO] GPUs free apps=0 max_used_mib=0
+[INFO] launched serve pid=2241289 label=router_after
+06:04:03 wait=1 code=000 label=router_after
+06:04:13 wait=2 code=000 label=router_after
+06:04:23 wait=3 code=000 label=router_after
+06:04:33 wait=4 code=000 label=router_after
+06:04:43 wait=5 code=000 label=router_after
+06:04:53 wait=6 code=000 label=router_after
+06:05:03 wait=7 code=000 label=router_after
+06:05:13 wait=8 code=000 label=router_after
+06:05:23 wait=9 code=000 label=router_after
+06:05:33 wait=10 code=000 label=router_after
+06:05:43 wait=11 code=000 label=router_after
+06:05:53 wait=12 code=000 label=router_after
+06:06:03 wait=13 code=000 label=router_after
+06:06:13 wait=14 code=000 label=router_after
+06:06:23 wait=15 code=000 label=router_after
+06:06:33 wait=16 code=000 label=router_after
+06:06:44 wait=17 code=000 label=router_after
+06:06:54 wait=18 code=000 label=router_after
+06:07:04 wait=19 code=000 label=router_after
+06:07:14 wait=20 code=000 label=router_after
+06:07:24 wait=21 code=000 label=router_after
+06:07:34 wait=22 code=000 label=router_after
+06:07:44 wait=23 code=000 label=router_after
+06:07:54 wait=24 code=000 label=router_after
+06:08:04 wait=25 code=000 label=router_after
+06:08:14 wait=26 code=200 label=router_after
+[VALID] router DeepEP-ID label=router_after selection_count=0
+---- router_after global_bs=128 local_M=16 N=50 ----
+{
+  "base_offsets_sha256": "cb7e085359161b2b41ef4cb0bd517c0be10d1427aa04d684bebded29e9916f3b",
+  "base_url": "http://127.0.0.1:30002",
+  "batch_size": 128,
+  "cache_hit_tolerance": 0.001,
+  "input_len": 32768,
+  "label": "router_after",
+  "model_path": "/mnt/b300-shared/models/GLM-5.2-FP8",
+  "output_len": 48,
+  "prefix_len": 32704,
+  "protocol": "fixed-kv-decode-series-v1",
+  "runs": 50,
+  "seed": 42,
+  "target_cache_hit_rate": 0.998046875,
+  "uncached_tokens_per_request": 64,
+  "vocab_size": 154880,
+  "warmup_runs": 2
+}
+[VALID] prefix cache flushed attempt=2
+[VALID] warmed 128 prefixes x 32704 tokens in 533.912s
+[WARMUP] router_after_decode_bs128_warmup1 sequence=0/51 latency=3.595774s last_ttft=2.077804s itl=31.624370ms cache_hit=0.998047
+[WARMUP] router_after_decode_bs128_warmup2 sequence=1/51 latency=3.563875s last_ttft=2.058718s itl=31.357444ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i1 sequence=2/51 latency=3.523202s last_ttft=2.022913s itl=31.256018ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i2 sequence=3/51 latency=3.492729s last_ttft=1.981459s itl=31.484796ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i3 sequence=4/51 latency=3.531711s last_ttft=2.025876s itl=31.371567ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i4 sequence=5/51 latency=3.496668s last_ttft=1.992022s itl=31.346783ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i5 sequence=6/51 latency=3.529208s last_ttft=2.022221s itl=31.395549ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i6 sequence=7/51 latency=3.489389s last_ttft=1.983556s itl=31.371518ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i7 sequence=8/51 latency=3.507418s last_ttft=1.997488s itl=31.456877ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i8 sequence=9/51 latency=3.492595s last_ttft=1.983051s itl=31.448827ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i9 sequence=10/51 latency=3.477325s last_ttft=1.964746s itl=31.512047ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i10 sequence=11/51 latency=3.502558s last_ttft=2.001798s itl=31.265843ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i11 sequence=12/51 latency=3.513034s last_ttft=2.005832s itl=31.400038ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i12 sequence=13/51 latency=3.539438s last_ttft=2.028200s itl=31.484128ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i13 sequence=14/51 latency=3.471373s last_ttft=1.959247s itl=31.502635ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i14 sequence=15/51 latency=3.485905s last_ttft=1.975460s itl=31.467616ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i15 sequence=16/51 latency=3.476261s last_ttft=1.975681s itl=31.262081ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i16 sequence=17/51 latency=3.489953s last_ttft=1.976209s itl=31.536339ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i17 sequence=18/51 latency=3.482040s last_ttft=1.975976s itl=31.376335ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i18 sequence=19/51 latency=3.492755s last_ttft=1.993353s itl=31.237530ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i19 sequence=20/51 latency=3.446817s last_ttft=1.948513s itl=31.214657ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i20 sequence=21/51 latency=3.522346s last_ttft=2.010107s itl=31.504978ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i21 sequence=22/51 latency=3.467335s last_ttft=1.961877s itl=31.363714ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i22 sequence=23/51 latency=3.499923s last_ttft=1.992302s itl=31.408759ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i23 sequence=24/51 latency=3.480530s last_ttft=1.964313s itl=31.587847ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i24 sequence=25/51 latency=3.498531s last_ttft=2.002040s itl=31.176897ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i25 sequence=26/51 latency=3.469094s last_ttft=1.965832s itl=31.317941ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i26 sequence=27/51 latency=3.476827s last_ttft=1.975654s itl=31.274430ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i27 sequence=28/51 latency=3.481065s last_ttft=1.973929s itl=31.398680ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i28 sequence=29/51 latency=3.478878s last_ttft=1.973697s itl=31.357948ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i29 sequence=30/51 latency=3.490386s last_ttft=1.984024s itl=31.382543ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i30 sequence=31/51 latency=3.479592s last_ttft=1.968373s itl=31.483724ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i31 sequence=32/51 latency=3.519047s last_ttft=2.008594s itl=31.467789ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i32 sequence=33/51 latency=3.498577s last_ttft=1.994512s itl=31.334693ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i33 sequence=34/51 latency=3.458454s last_ttft=1.954516s itl=31.332051ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i34 sequence=35/51 latency=4.006934s last_ttft=2.498194s itl=31.432092ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i35 sequence=36/51 latency=3.455219s last_ttft=1.950508s itl=31.348134ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i36 sequence=37/51 latency=3.504417s last_ttft=1.999870s itl=31.344742ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i37 sequence=38/51 latency=3.486351s last_ttft=1.975365s itl=31.478890ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i38 sequence=39/51 latency=3.485860s last_ttft=1.988250s itl=31.200210ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i39 sequence=40/51 latency=3.502329s last_ttft=1.990141s itl=31.503914ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i40 sequence=41/51 latency=3.491879s last_ttft=1.988759s itl=31.314990ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i41 sequence=42/51 latency=3.490499s last_ttft=1.981378s itl=31.440010ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i42 sequence=43/51 latency=3.499648s last_ttft=1.997357s itl=31.297733ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i43 sequence=44/51 latency=3.463301s last_ttft=1.957776s itl=31.365097ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i44 sequence=45/51 latency=3.522910s last_ttft=2.014350s itl=31.428319ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i45 sequence=46/51 latency=3.478193s last_ttft=1.970875s itl=31.402456ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i46 sequence=47/51 latency=3.525486s last_ttft=2.015580s itl=31.456364ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i47 sequence=48/51 latency=3.483473s last_ttft=1.981636s itl=31.288281ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i48 sequence=49/51 latency=3.517643s last_ttft=2.009930s itl=31.410696ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i49 sequence=50/51 latency=3.501483s last_ttft=1.993208s itl=31.422407ms cache_hit=0.998047
+[RUN] router_after_decode_bs128_i50 sequence=51/51 latency=3.505997s last_ttft=2.005573s itl=31.258838ms cache_hit=0.998047
+[DONE] label=router_after measured=50 output=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_aba_fixedkv_n50_s32768_20260802T2131Z/decode_router_after_bs128.jsonl warmups=2 warmup_output=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_aba_fixedkv_n50_s32768_20260802T2131Z/decode_router_after_bs128.jsonl.warmup.jsonl
+[VALID] fixed-KV series rows=50 target_cache_hit=0.998047
+# Decode TPOT summary (S=32768, out_len=48, N≈50)
+
+Measured labels, in server-start order: router_before -> router_ids -> router_after.
+
+| label | global_BS | n | mean ITL (ms) | median ITL (ms) | stdev | p10 | p90 | min | max |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| router_before | 128 | 50 | 31.384 | 31.383 | 0.087 | 31.255 | 31.489 | 31.181 | 31.571 |
+| router_ids | 128 | 50 | 31.410 | 31.418 | 0.117 | 31.248 | 31.546 | 31.089 | 31.589 |
+| router_after | 128 | 50 | 31.384 | 31.389 | 0.095 | 31.259 | 31.503 | 31.177 | 31.588 |
+
+## Comparisons against first label (router_before)
+
+- **BS=128, router_before vs router_ids**: 31.383 → 31.418 ms (**0.9989×**, -0.035 ms, -0.11%); mean 31.384 → 31.410 ms
+- **BS=128, router_before vs router_after**: 31.383 → 31.389 ms (**0.9998×**, -0.006 ms, -0.02%); mean 31.384 → 31.384 ms
+
+## Fixed-KV request pairing
+
+- BS=128: all 50 measured prompt sets match exactly across router_before -> router_ids -> router_after by protocol hash.
+fixed-KV A-B-A inconclusive: router_before 31.382890 -> router_ids 31.418194 -> router_after 31.389046 ms; midpoint reduction=-0.032226 ms (-0.1027%), paired-median CI95=[-0.089206, +0.000647] ms
+======== ALL DONE 2026-08-03T06:20:27+08:00 OUT=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_aba_fixedkv_n50_s32768_20260802T2131Z ========
+total 14M
+drwxrwxr-x   2 qinhaiyan qinhaiyan 4.0K Aug  3 06:20 .
+drwxr-xr-x 230 qinhaiyan qinhaiyan  20K Aug  3 05:30 ..
+-rw-rw-r--   1 qinhaiyan qinhaiyan 5.0K Aug  3 06:20 ABA_BOOTSTRAP_bs128.json
+-rw-rw-r--   1 qinhaiyan qinhaiyan 1.8K Aug  3 05:30 README.md
+-rw-rw-r--   1 qinhaiyan qinhaiyan  15K Aug  3 06:20 TPOT_SUMMARY.json
+-rw-rw-r--   1 qinhaiyan qinhaiyan 1007 Aug  3 06:20 TPOT_SUMMARY.md
+-rw-rw-r--   1 qinhaiyan qinhaiyan  39K Aug  3 06:20 decode_router_after_bs128.jsonl
+-rw-rw-r--   1 qinhaiyan qinhaiyan  528 Aug  3 06:08 decode_router_after_bs128.jsonl.protocol.json
+-rw-rw-r--   1 qinhaiyan qinhaiyan 1.6K Aug  3 06:17 decode_router_after_bs128.jsonl.warmup.jsonl
+-rw-rw-r--   1 qinhaiyan qinhaiyan  39K Aug  3 05:47 decode_router_before_bs128.jsonl
+-rw-rw-r--   1 qinhaiyan qinhaiyan  529 Aug  3 05:35 decode_router_before_bs128.jsonl.protocol.json
+-rw-rw-r--   1 qinhaiyan qinhaiyan 1.6K Aug  3 05:44 decode_router_before_bs128.jsonl.warmup.jsonl
+-rw-rw-r--   1 qinhaiyan qinhaiyan  39K Aug  3 06:03 decode_router_ids_bs128.jsonl
+-rw-rw-r--   1 qinhaiyan qinhaiyan  526 Aug  3 05:52 decode_router_ids_bs128.jsonl.protocol.json
+-rw-rw-r--   1 qinhaiyan qinhaiyan 1.6K Aug  3 06:00 decode_router_ids_bs128.jsonl.warmup.jsonl
+-rw-rw-r--   1 qinhaiyan qinhaiyan   98 Aug  3 05:30 git_rev.txt
+-rw-rw-r--   1 qinhaiyan qinhaiyan 4.4K Aug  3 06:20 hits_router_after_bs128.json
+-rw-rw-r--   1 qinhaiyan qinhaiyan 4.4K Aug  3 05:47 hits_router_before_bs128.json
+-rw-rw-r--   1 qinhaiyan qinhaiyan 4.4K Aug  3 06:03 hits_router_ids_bs128.json
+-rw-r--r--   1 qinhaiyan qinhaiyan 1.2K Aug  3 05:30 original_glm52_opt.env
+-rw-rw-r--   1 qinhaiyan qinhaiyan  32K Aug  3 06:20 run.log
+-rw-rw-r--   1 qinhaiyan qinhaiyan    8 Aug  3 06:04 serve_pid_router_after.txt
+-rw-rw-r--   1 qinhaiyan qinhaiyan    8 Aug  3 05:31 serve_pid_router_before.txt
+-rw-rw-r--   1 qinhaiyan qinhaiyan    8 Aug  3 05:47 serve_pid_router_ids.txt
+-rw-rw-r--   1 qinhaiyan qinhaiyan 4.5M Aug  3 06:20 serve_router_after.log
+-rw-rw-r--   1 qinhaiyan qinhaiyan 4.5M Aug  3 05:47 serve_router_before.log
+-rw-rw-r--   1 qinhaiyan qinhaiyan 4.5M Aug  3 06:03 serve_router_ids.log
+# Decode TPOT summary (S=32768, out_len=48, N≈50)
+
+Measured labels, in server-start order: router_before -> router_ids -> router_after.
+
+| label | global_BS | n | mean ITL (ms) | median ITL (ms) | stdev | p10 | p90 | min | max |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| router_before | 128 | 50 | 31.384 | 31.383 | 0.087 | 31.255 | 31.489 | 31.181 | 31.571 |
+| router_ids | 128 | 50 | 31.410 | 31.418 | 0.117 | 31.248 | 31.546 | 31.089 | 31.589 |
+| router_after | 128 | 50 | 31.384 | 31.389 | 0.095 | 31.259 | 31.503 | 31.177 | 31.588 |
+
+## Comparisons against first label (router_before)
+
+- **BS=128, router_before vs router_ids**: 31.383 → 31.418 ms (**0.9989×**, -0.035 ms, -0.11%); mean 31.384 → 31.410 ms
+- **BS=128, router_before vs router_after**: 31.383 → 31.389 ms (**0.9998×**, -0.006 ms, -0.02%); mean 31.384 → 31.384 ms
+
+## Fixed-KV request pairing
+
+- BS=128: all 50 measured prompt sets match exactly across router_before -> router_ids -> router_after by protocol hash.
