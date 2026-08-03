@@ -30,6 +30,17 @@ SCHEMA_VERSION = "1.4"
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 RUNS_ROOT = _REPO_ROOT / "runs"
 
+_CANDIDATE_BUNDLE_SUFFIXES = {
+    ".c", ".cc", ".cpp", ".cu", ".cuh", ".h", ".hpp",
+    ".jinja", ".jinja2", ".json", ".jsonl", ".md", ".py", ".pyi",
+    ".sh", ".toml", ".triton", ".txt", ".yaml", ".yml",
+}
+_CANDIDATE_BUNDLE_EXCLUDED_DIRS = {
+    ".git", ".venv", "__pycache__", "build", "dist", "node_modules",
+    "runs", "variants",
+}
+_CANDIDATE_BUNDLE_MAX_FILE_BYTES = 16 * 1024 * 1024
+
 
 def new_run_id() -> str:
     """UTC second + 6 random hex. The suffix is what makes concurrent runs safe."""
@@ -46,6 +57,68 @@ def sha256_file(path: Path) -> str | None:
         return hashlib.sha256(path.read_bytes()).hexdigest()
     except OSError:
         return None
+
+
+def _candidate_bundle_digest(files: dict[str, bytes]) -> str:
+    """Hash relative names and bytes so renames cannot preserve bundle identity."""
+    digest = hashlib.sha256()
+    for relative, data in sorted(files.items()):
+        name = relative.encode("utf-8")
+        digest.update(len(name).to_bytes(8, "big"))
+        digest.update(name)
+        digest.update(len(data).to_bytes(8, "big"))
+        digest.update(data)
+    return digest.hexdigest()
+
+
+def capture_candidate_bundle(candidate_path: Path | None) -> tuple[dict | None, dict[str, bytes]]:
+    """Freeze a candidate entrypoint and its sibling source files in memory.
+
+    A Python entrypoint commonly compiles a sibling ``.cu`` file at import time.
+    Hashing only ``candidate.py`` made materially different kernels share one run
+    identity.  The bundle recursively captures source/config text below the
+    entrypoint directory, excluding generated/cache directories and the task's
+    unrelated ``variants`` catalog.
+    """
+    if candidate_path is None:
+        return None, {}
+    entrypoint = Path(candidate_path).resolve()
+    root = entrypoint.parent
+    files: dict[str, bytes] = {}
+    for source in sorted(root.rglob("*")):
+        if not source.is_file():
+            continue
+        relative_path = source.relative_to(root)
+        if any(part in _CANDIDATE_BUNDLE_EXCLUDED_DIRS
+               for part in relative_path.parts[:-1]):
+            continue
+        if source != entrypoint and source.suffix.lower() not in _CANDIDATE_BUNDLE_SUFFIXES:
+            continue
+        size = source.stat().st_size
+        if size > _CANDIDATE_BUNDLE_MAX_FILE_BYTES:
+            raise ValueError(
+                f"candidate source {source} is {size} bytes; maximum bundle file "
+                f"size is {_CANDIDATE_BUNDLE_MAX_FILE_BYTES}"
+            )
+        files[relative_path.as_posix()] = source.read_bytes()
+    entrypoint_relative = entrypoint.relative_to(root).as_posix()
+    if entrypoint_relative not in files:
+        files[entrypoint_relative] = entrypoint.read_bytes()
+    manifest = {
+        "format": "relative-path+bytes-sha256-v1",
+        "root": str(root),
+        "entrypoint": entrypoint_relative,
+        "sha256": _candidate_bundle_digest(files),
+        "files": [
+            {
+                "path": relative,
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "bytes": len(data),
+            }
+            for relative, data in sorted(files.items())
+        ],
+    }
+    return manifest, files
 
 
 def _cmd(args: list[str]) -> str | None:
@@ -76,8 +149,9 @@ def _git_status_porcelain() -> list[dict]:
     return _parse_git_status_porcelain(out)
 
 
-def candidate_git_state(candidate_path: Path | None) -> dict:
-    """Git state for the exact candidate file, if it lives in this repository."""
+def candidate_git_state(candidate_path: Path | None,
+                        bundle_manifest: dict | None = None) -> dict:
+    """Git state for all captured candidate sources in this repository."""
     if candidate_path is None:
         return {"in_repo": False}
     try:
@@ -87,11 +161,23 @@ def candidate_git_state(candidate_path: Path | None) -> dict:
         return {"in_repo": False, "path": str(candidate_path)}
 
     entries = _git_status_porcelain()
-    rel_s = rel.as_posix()
-    matches = [e for e in entries if e.get("path") == rel_s or e.get("old_path") == rel_s]
+    candidate_paths = {rel.as_posix()}
+    if bundle_manifest:
+        root = p.parent
+        for row in bundle_manifest.get("files", []):
+            try:
+                source = (root / row["path"]).resolve().relative_to(_REPO_ROOT)
+            except Exception:
+                continue
+            candidate_paths.add(source.as_posix())
+    matches = [
+        entry for entry in entries
+        if entry.get("path") in candidate_paths or entry.get("old_path") in candidate_paths
+    ]
     return {
         "in_repo": True,
-        "path": rel_s,
+        "path": rel.as_posix(),
+        "source_paths": sorted(candidate_paths),
         "dirty": bool(matches),
         "status": matches,
     }
@@ -226,7 +312,8 @@ def _record_path(path: Path) -> str:
 
 
 def persist(result: dict, *, model: str, task: str, run_id: str,
-            stdout_text: str, candidate_path: Path | None) -> Path:
+            stdout_text: str, candidate_path: Path | None,
+            candidate_bundle: tuple[dict | None, dict[str, bytes]] | None = None) -> Path:
     """Write the run directory, refresh latest.json, append to the index."""
     d = run_dir(model, task, run_id)
     d.mkdir(parents=True, exist_ok=True)
@@ -239,6 +326,14 @@ def persist(result: dict, *, model: str, task: str, run_id: str,
     _atomic_write(d / "stdout.log", stdout_text)
     if candidate_path is not None and candidate_path.is_file():
         _atomic_write_bytes(d / "candidate.py", candidate_path.read_bytes())
+    if candidate_bundle is not None:
+        manifest, bundle_files = candidate_bundle
+        if manifest is not None:
+            for relative, data in bundle_files.items():
+                _atomic_write_bytes(d / "candidate_bundle" / relative, data)
+            _atomic_write(
+                d / "candidate_bundle.json", json.dumps(manifest, indent=2) + "\n"
+            )
 
     # latest.json is a pointer, not a copy: the history directory is the record.
     _atomic_write(RUNS_ROOT / model / task / "latest.json", json.dumps({
@@ -257,6 +352,9 @@ def persist(result: dict, *, model: str, task: str, run_id: str,
         "status": result.get("verdict", {}).get("status"),
         "exit_code": result.get("verdict", {}).get("exit_code"),
         "candidate_sha256": result.get("candidate", {}).get("sha256"),
+        "candidate_bundle_sha256": (
+            result.get("candidate", {}).get("source_bundle", {}).get("sha256")
+        ),
         "git_sha": result.get("environment", {}).get("git_sha"),
         "result": _record_path(d / "result.json"),
     }, separators=(",", ":")))

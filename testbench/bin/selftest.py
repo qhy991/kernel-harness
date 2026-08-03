@@ -559,19 +559,37 @@ def check_harness_utilities() -> list[str]:
                 cand = td_path / "candidate.py"
                 cand_bytes = b"# coding: latin-1\ndef run(inputs):\n    return inputs\n# exact byte: \xff\n"
                 cand.write_bytes(cand_bytes)
+                cuda_source = td_path / "kernel.cu"
+                cuda_source.write_bytes(b"__global__ void kernel_v1() {}\n")
+                bundle_manifest, bundle_bytes = result_store.capture_candidate_bundle(cand)
+                first_bundle_sha = bundle_manifest["sha256"]
+                cuda_source.write_bytes(b"__global__ void kernel_v2() {}\n")
+                changed_manifest, _ = result_store.capture_candidate_bundle(cand)
+                if changed_manifest["sha256"] == first_bundle_sha:
+                    problems.append("candidate bundle hash ignored a changed sibling CUDA source")
+                # Persist the exact in-memory v1 snapshot even though the live file
+                # changed before persistence.
                 result = {
                     "run": {"finished_utc": "2026-07-21T00:00:00Z"},
                     "verdict": {"status": "CORRECT", "exit_code": 0},
                     "aggregate": {},
-                    "candidate": {"sha256": hashlib.sha256(cand_bytes).hexdigest()},
+                    "candidate": {
+                        "sha256": hashlib.sha256(cand_bytes).hexdigest(),
+                        "source_bundle": bundle_manifest,
+                    },
                     "environment": {},
                 }
                 out_dir = result_store.persist(
                     result, model="glm52", task="synthetic", run_id="run-byte-copy",
-                    stdout_text="stdout\n", candidate_path=cand)
+                    stdout_text="stdout\n", candidate_path=cand,
+                    candidate_bundle=(bundle_manifest, bundle_bytes))
                 copied = out_dir / "candidate.py"
                 if copied.read_bytes() != cand_bytes:
                     problems.append("persist() did not preserve candidate.py bytes exactly")
+                if (out_dir / "candidate_bundle" / "kernel.cu").read_bytes() != bundle_bytes["kernel.cu"]:
+                    problems.append("persist() did not preserve frozen sibling CUDA bytes")
+                if json.loads((out_dir / "candidate_bundle.json").read_text()) != bundle_manifest:
+                    problems.append("persisted candidate bundle manifest changed")
                 persisted = json.loads((out_dir / "result.json").read_text())
                 expected_dir = str(out_dir)
                 expected_result = str(out_dir / "result.json")

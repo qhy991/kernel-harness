@@ -178,6 +178,58 @@ def _correctness(op, phase, M, S, seed, device, cand_fn) -> dict:
     return r
 
 
+def _capture_graph_callable(fn, inputs: dict) -> dict:
+    """Capture one fixed-shape callable and retain its outputs and static inputs.
+
+    Multi-kernel fusion regions must not win by shortening Python launch gaps that
+    disappear in production CUDA Graph replay. Compilation/allocation warmup and
+    mutable-state restoration happen outside capture and outside timed replay.
+    """
+    static_inputs = clone_inputs(inputs)
+    output = None
+    for _ in range(3):
+        ops.poison(static_inputs)
+        output = fn(static_inputs)
+    torch.cuda.synchronize()
+    ops.poison(static_inputs)
+    torch.cuda.synchronize()
+
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph):
+        output = fn(static_inputs)
+    torch.cuda.synchronize()
+
+    def setup():
+        ops.poison(static_inputs)
+        return None
+
+    def replay(_):
+        graph.replay()
+        return output
+
+    return {
+        "fn": replay,
+        "setup": setup,
+        "graph": graph,
+        "output": output,
+        "inputs": static_inputs,
+    }
+
+
+def _captured_graph_correctness(captured: dict, op: str, phase: str,
+                                inputs: dict) -> dict:
+    """Check the actual captured output, not only the eager pre-check."""
+    reference_inputs = clone_inputs(inputs)
+    reference_output = _clone_out(ops.reference(op, phase, reference_inputs))
+    captured["setup"]()
+    captured["fn"](None)
+    torch.cuda.synchronize()
+    _check_outputs(captured["output"])
+    return ops.compare(
+        reference_output, captured["output"], op, phase, captured["inputs"]
+    )
+
+
 # ── main ─────────────────────────────────────────────────────────────────────
 def _load_workloads(task_dir: Path, only_M, max_workloads):
     if only_M is not None:
@@ -197,23 +249,71 @@ def _geomean(xs):
 CONS_Q = paired_stats.CONSERVATIVE_QUANTILE
 
 
-def _measure_pairs(cand_fn, ref_fn, setup, *, warmup, iterations, repeat, device):
+def _measure_pairs(cand_fn, ref_fn, setup, *, warmup, iterations, repeat, device,
+                   candidate_setup=None, reference_setup=None):
     """Measure adjacent, order-balanced pairs and retain their literal order."""
     candidate_samples: list[float] = []
     reference_samples: list[float] = []
     orders = paired_stats.balanced_orders(repeat)
 
-    def one(fn):
+    candidate_setup = candidate_setup or setup
+    reference_setup = reference_setup or setup
+
+    def one(fn, fn_setup):
         return tb_timing.time_runnable(
-            fn, setup=setup, warmup=warmup, rep=iterations, device=device)
+            fn, setup=fn_setup, warmup=warmup, rep=iterations, device=device)
 
     for order in orders:
         if order == "reference,candidate":
-            reference_samples.append(one(ref_fn))
-            candidate_samples.append(one(cand_fn))
+            reference_samples.append(one(ref_fn, reference_setup))
+            candidate_samples.append(one(cand_fn, candidate_setup))
         else:
-            candidate_samples.append(one(cand_fn))
-            reference_samples.append(one(ref_fn))
+            candidate_samples.append(one(cand_fn, candidate_setup))
+            reference_samples.append(one(ref_fn, reference_setup))
+    return candidate_samples, reference_samples, orders
+
+
+def _capture_order_balanced_graphs(cand_fn, ref_fn, inputs: dict) -> dict:
+    """Capture both graph orders so allocation/capture order cannot bias A/B.
+
+    CUDA Graph instances can receive different pool addresses or placement based
+    on capture order.  A single always-reference-first pair can therefore report
+    a stable difference even when candidate and reference spell identical kernel
+    sequences.  Keep one R->C bank and one C->R bank, and time each bank only in
+    its matching order.
+    """
+    return {
+        "reference,candidate": {
+            "reference": _capture_graph_callable(ref_fn, inputs),
+            "candidate": _capture_graph_callable(cand_fn, inputs),
+        },
+        "candidate,reference": {
+            "candidate": _capture_graph_callable(cand_fn, inputs),
+            "reference": _capture_graph_callable(ref_fn, inputs),
+        },
+    }
+
+
+def _measure_captured_graph_pairs(graph_banks: dict, *, warmup, iterations,
+                                  repeat, device):
+    """Measure graph replays using the graph bank with the same capture order."""
+    candidate_samples: list[float] = []
+    reference_samples: list[float] = []
+    orders = paired_stats.balanced_orders(repeat)
+
+    def one(captured):
+        return tb_timing.time_runnable(
+            captured["fn"], setup=captured["setup"], warmup=warmup,
+            rep=iterations, device=device)
+
+    for order in orders:
+        bank = graph_banks[order]
+        if order == "reference,candidate":
+            reference_samples.append(one(bank["reference"]))
+            candidate_samples.append(one(bank["candidate"]))
+        else:
+            candidate_samples.append(one(bank["candidate"]))
+            reference_samples.append(one(bank["reference"]))
     return candidate_samples, reference_samples, orders
 
 
@@ -283,6 +383,10 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
     phase = meta["phase"]
     _validate(task_dir, meta, op, phase)
     op_meta = ops.spec(op, phase)
+    use_cuda_graph_timing = op_meta.get("timing_mode") == "cuda_graph"
+    timing_protocol = TIMING_PROTOCOL + (
+        "-cuda-graph-replay" if use_cuda_graph_timing else ""
+    )
     peaks = op_meta.get("peaks", ops.PEAKS)
     S = int(meta.get("S", op_meta["S"]))
     seed = int(meta.get("seed", op_meta["seed"]))
@@ -306,6 +410,9 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
         task_dir, op, phase, override=args.candidate)
     RH.check_monkey_patch()
     cand_sha = result_store.sha256_file(cand_path) if cand_path else None
+    cand_bundle_manifest, cand_bundle_bytes = result_store.capture_candidate_bundle(
+        cand_path
+    )
     # The run record must name the exact bytes that ran, not where we hoped they were.
 
     run_id = result_store.new_run_id()
@@ -313,7 +420,10 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
 
     print(f"TASK {op}/{phase}  run={run_id}  "
           f"candidate={cand_label}{f' sha={cand_sha[:12]}' if cand_sha else ''}")
-    print(f"     timing={TIMING_PROTOCOL} iters={args.iterations} warmup={args.warmup} "
+    if cand_bundle_manifest is not None:
+        print(f"     candidate_bundle={cand_bundle_manifest['sha256'][:12]} "
+              f"files={len(cand_bundle_manifest['files'])}")
+    print(f"     timing={timing_protocol} iters={args.iterations} warmup={args.warmup} "
           f"repeat={args.repeat}  S={S} seed={seed}  device={args.device}")
     print()
     peak = float(peaks[f"peak_flops_{op_meta['peak_dtype']}"])
@@ -397,6 +507,51 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
         ops.poison(inputs)
         ref_fn = partial(ops.reference, op, phase)
         setup = lambda: clone_inputs(inputs)  # noqa: E731 — cost is not timed
+        timed_cand_fn, timed_ref_fn = cand_fn, ref_fn
+        candidate_setup = reference_setup = setup
+        graph_banks = None
+        if use_cuda_graph_timing:
+            try:
+                graph_banks = _capture_order_balanced_graphs(
+                    cand_fn, ref_fn, inputs
+                )
+                graph_checks = [
+                    _captured_graph_correctness(
+                        graph_banks[order]["candidate"], op, phase, inputs
+                    )
+                    for order in ("reference,candidate", "candidate,reference")
+                ]
+            except Exception as exc:
+                all_correct = False
+                row.update(
+                    correct=False,
+                    graph_correct=False,
+                    error=f"CUDA Graph capture/check failed: {type(exc).__name__}: {exc}"[:300],
+                )
+                per_shape.append(row)
+                print(f"{shape:>7} {'FAIL':>5} {'-':>10}  {row['error']}")
+                continue
+            failed_graph_check = next(
+                (check for check in graph_checks if not check["pass"]), None
+            )
+            if failed_graph_check is not None:
+                all_correct = False
+                row.update(
+                    correct=False,
+                    graph_correct=False,
+                    graph_calc_diff=failed_graph_check.get("calc_diff"),
+                    error="CUDA Graph output: " + str(failed_graph_check["reason"]),
+                )
+                per_shape.append(row)
+                print(f"{shape:>7} {'FAIL':>5} {'-':>10}  {row['error']}")
+                continue
+            row.update(
+                graph_correct=True,
+                graph_calc_diff=[
+                    check.get("calc_diff") for check in graph_checks
+                ],
+                graph_capture_pairing="R->C,C->R",
+            )
         physical_index = getattr(args, "_gpu_lease_physical_index", None)
 
         # The CLI holds the per-GPU lock around the whole GPU gate. Keep this
@@ -408,9 +563,17 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
         with gpu_lease.gpu_timing_lock(device, enabled=inner_lock):
             while True:
                 telemetry_before = result_store.capture_gpu_telemetry(physical_index)
-                cand_s, ref_s, orders = _measure_pairs(
-                    cand_fn, ref_fn, setup, warmup=args.warmup,
-                    iterations=args.iterations, repeat=attempt_repeat, device=device)
+                if graph_banks is not None:
+                    cand_s, ref_s, orders = _measure_captured_graph_pairs(
+                        graph_banks, warmup=args.warmup,
+                        iterations=args.iterations, repeat=attempt_repeat,
+                        device=device)
+                else:
+                    cand_s, ref_s, orders = _measure_pairs(
+                        timed_cand_fn, timed_ref_fn, setup, warmup=args.warmup,
+                        iterations=args.iterations, repeat=attempt_repeat,
+                        device=device, candidate_setup=candidate_setup,
+                        reference_setup=reference_setup)
                 telemetry_after = result_store.capture_gpu_telemetry(physical_index)
                 summary = paired_stats.summarize_pairs(cand_s, ref_s)
                 attempts.append({
@@ -614,7 +777,8 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
               f"{shape_verdicts.count('neutral')} neutral   "
               f"geomean_speedup={aggregate['geomean_speedup']}x  "
               f"best_reward={aggregate['best_reward']}")
-        print(f"performance_gate: eligible full sweep AND >=1 win AND 0 regressions -> "
+        print(f"performance_gate: eligible full sweep AND >=1 win at "
+              f">{min_speedup_gate:.3f}x conservative speedup AND 0 regressions -> "
               f"{'MET' if perf_ok else 'NOT MET'}")
         if wins == 0 and regressions == 0:
             print("  (every shape is inside the noise band — a candidate that only "
@@ -652,7 +816,8 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
             "iterations": args.iterations,
             "minimum_gate_iterations": MIN_GATE_ITERATIONS,
             "warmup": args.warmup,
-            "timing_protocol": TIMING_PROTOCOL, "device": args.device,
+            "timing_protocol": timing_protocol, "device": args.device,
+            "execution_mode": ("cuda_graph" if use_cuda_graph_timing else "eager"),
             "pairing": "adjacent balanced R/C,C/R",
             "unstable_retry_multiplier": RETRY_MULTIPLIER,
             "timing_spread_limit": paired_stats.TIMING_SPREAD_LIMIT,
@@ -674,10 +839,13 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
             "reward_standard": "rewardbench bound-aware roofline (PR2)",
         },
         "candidate": {"path": cand_label, "sha256": cand_sha,
+                      "source_bundle": cand_bundle_manifest,
                       "is_reference_fallback": cand_label == "reference",
                       "external": bool(args.candidate),
-                      "git": result_store.candidate_git_state(cand_path),
-                      "_abspath": cand_path},
+                      "git": result_store.candidate_git_state(
+                          cand_path, cand_bundle_manifest),
+                      "_abspath": cand_path,
+                      "_bundle_bytes": cand_bundle_bytes},
         "environment": result_store.capture_environment(),
         "cost_model": peaks,
         "per_shape": per_shape,
@@ -781,13 +949,15 @@ def main() -> int:
     # `result` before persist() serialises it — but persist still needs the location
     # to copy the exact bytes that ran into the run directory.
     cand_abspath = result["candidate"].pop("_abspath", None)
+    cand_bundle_bytes = result["candidate"].pop("_bundle_bytes", {})
+    cand_bundle = (result["candidate"].get("source_bundle"), cand_bundle_bytes)
 
     if not args.no_persist:
         try:
             d = result_store.persist(
                 result, model=result["task"]["model"], task=task_dir.name,
                 run_id=result["run"]["run_id"], stdout_text=tee.buffer_text.getvalue(),
-                candidate_path=cand_abspath)
+                candidate_path=cand_abspath, candidate_bundle=cand_bundle)
             print(f"result={result['run']['result_dir']}/result.json")
         except Exception as exc:
             print(f"warning: persistence failed: {exc}", file=sys.stderr)

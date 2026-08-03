@@ -52,6 +52,62 @@ def _candidate_copy(path: Path) -> Path:
     return path.parent / "candidate.py"
 
 
+def _bundle_digest(files: dict[str, bytes]) -> str:
+    digest = hashlib.sha256()
+    for relative, data in sorted(files.items()):
+        name = relative.encode("utf-8")
+        digest.update(len(name).to_bytes(8, "big"))
+        digest.update(name)
+        digest.update(len(data).to_bytes(8, "big"))
+        digest.update(data)
+    return digest.hexdigest()
+
+
+def _audit_candidate_bundle(result_path: Path, metadata: dict) -> list[str]:
+    errors: list[str] = []
+    if metadata.get("format") != "relative-path+bytes-sha256-v1":
+        return [f"unsupported candidate source bundle format {metadata.get('format')!r}"]
+    rows = metadata.get("files")
+    if not isinstance(rows, list) or not rows:
+        return ["candidate.source_bundle.files must be a non-empty list"]
+    bundle_root = result_path.parent / "candidate_bundle"
+    frozen: dict[str, bytes] = {}
+    seen: set[str] = set()
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict) or not isinstance(row.get("path"), str):
+            errors.append(f"candidate source bundle file {index} is malformed")
+            continue
+        relative = Path(row["path"])
+        if relative.is_absolute() or ".." in relative.parts or relative.as_posix() in seen:
+            errors.append(f"unsafe/duplicate candidate source path {row['path']!r}")
+            continue
+        seen.add(relative.as_posix())
+        source = bundle_root / relative
+        try:
+            data = source.read_bytes()
+        except OSError:
+            errors.append(f"candidate source copy is missing: {relative.as_posix()}")
+            continue
+        frozen[relative.as_posix()] = data
+        actual_sha = hashlib.sha256(data).hexdigest()
+        if row.get("sha256") != actual_sha:
+            errors.append(f"candidate source sha256 mismatch: {relative.as_posix()}")
+        if row.get("bytes") != len(data):
+            errors.append(f"candidate source byte count mismatch: {relative.as_posix()}")
+    if frozen and metadata.get("sha256") != _bundle_digest(frozen):
+        errors.append("candidate source bundle sha256 does not match persisted sources")
+    entrypoint = metadata.get("entrypoint")
+    if not isinstance(entrypoint, str) or entrypoint not in frozen:
+        errors.append("candidate source bundle entrypoint is missing from persisted sources")
+    manifest_copy = result_path.parent / "candidate_bundle.json"
+    try:
+        if json.loads(manifest_copy.read_text()) != metadata:
+            errors.append("candidate_bundle.json does not match result candidate.source_bundle")
+    except Exception as exc:
+        errors.append(f"candidate_bundle.json is unreadable: {type(exc).__name__}: {exc}")
+    return errors
+
+
 def _resolve_recorded_path(value: str) -> Path:
     p = Path(value).expanduser()
     return p.resolve() if p.is_absolute() else (REPO / p).resolve()
@@ -240,6 +296,21 @@ def audit(path: Path) -> dict:
         warnings.append("run directory has no candidate.py copy to re-hash")
     elif copy_sha != cand_sha:
         errors.append("candidate.py copy sha256 does not match result candidate.sha256")
+    source_bundle = candidate.get("source_bundle")
+    if isinstance(source_bundle, dict):
+        errors.extend(_audit_candidate_bundle(path, source_bundle))
+        entrypoint = source_bundle.get("entrypoint")
+        entrypoint_row = next(
+            (row for row in source_bundle.get("files", [])
+             if isinstance(row, dict) and row.get("path") == entrypoint),
+            None,
+        )
+        if entrypoint_row is not None and entrypoint_row.get("sha256") != cand_sha:
+            errors.append("candidate entrypoint sha256 disagrees with source bundle")
+        info.append(
+            f"candidate_bundle={source_bundle.get('sha256')} "
+            f"files={len(source_bundle.get('files', []))}"
+        )
 
     git_dirty = bool(environment.get("git_dirty"))
     git_status = environment.get("git_status")
