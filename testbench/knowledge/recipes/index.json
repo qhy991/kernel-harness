@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "sglang-blackwell-atomic-recipes-v2",
   "title": "Atomic SGLang/Blackwell kernel experiments",
-  "date": "2026-08-02",
+  "date": "2026-08-03",
   "rule": "Run, record, and terminate one recipe at a time. The catalog is an index, not a bundled workflow.",
   "recipes": [
     {"order": 0, "id": "00-pin-production-contract", "file": "00-pin-production-contract.json", "category": "protocol", "tags": ["all", "production-abi"]},
@@ -70,6 +70,12 @@
     {"order": 62, "id": "62-overlap-alias-safe-pipeline-fill", "file": "62-overlap-alias-safe-pipeline-fill.json", "category": "technique", "tags": ["attention", "fusion", "overlap", "shared-memory", "barrier", "cuda-graph"]},
     {"order": 63, "id": "63-bracket-fixed-kv-series-against-drift", "file": "63-bracket-fixed-kv-series-against-drift.json", "category": "promotion", "tags": ["decode", "kv-cache", "serving", "timing", "ab", "drift"]},
     {"order": 64, "id": "64-recover-dirty-winner-with-device-equivalence", "file": "64-recover-dirty-winner-with-device-equivalence.json", "category": "protocol", "tags": ["provenance", "binary", "sass", "correctness", "serving"]},
-    {"order": 65, "id": "65-test-whether-fusion-only-removes-readiness-slack", "file": "65-test-whether-fusion-only-removes-readiness-slack.json", "category": "negative-result", "tags": ["communication", "fusion", "deepep", "readiness", "critical-path", "serving"]}
+    {"order": 65, "id": "65-test-whether-fusion-only-removes-readiness-slack", "file": "65-test-whether-fusion-only-removes-readiness-slack.json", "category": "negative-result", "tags": ["communication", "fusion", "deepep", "readiness", "critical-path", "serving"]},
+    {"order": 66, "id": "66-gate-accumulation-fusion-before-reduction", "file": "66-gate-accumulation-fusion-before-reduction.json", "category": "negative-result", "tags": ["fusion", "gemm", "rmsnorm", "rounding", "correctness"]},
+    {"order": 67, "id": "67-prove-all-resident-cooperative-megakernel", "file": "67-prove-all-resident-cooperative-megakernel.json", "category": "technique", "tags": ["fusion", "gemm", "megakernel", "cooperative", "occupancy", "barrier"]},
+    {"order": 68, "id": "68-replay-multikernel-fusion-through-cuda-graph", "file": "68-replay-multikernel-fusion-through-cuda-graph.json", "category": "protocol", "tags": ["fusion", "cuda-graph", "timing", "capture-order", "harness"]},
+    {"order": 69, "id": "69-reject-all-resident-barrier-tail", "file": "69-reject-all-resident-barrier-tail.json", "category": "negative-result", "tags": ["fusion", "megakernel", "cooperative", "barrier", "occupancy"]},
+    {"order": 70, "id": "70-freeze-candidate-source-bundle", "file": "70-freeze-candidate-source-bundle.json", "category": "protocol", "tags": ["provenance", "candidate", "cuda", "evidence", "harness"]},
+    {"order": 71, "id": "71-gate-last-cta-consumer-fusion", "file": "71-gate-last-cta-consumer-fusion.json", "category": "negative-result", "tags": ["fusion", "atomic", "producer-consumer", "topk", "nsys"]}
   ]
 }

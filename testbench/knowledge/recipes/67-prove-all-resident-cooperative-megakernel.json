@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "67-prove-all-resident-cooperative-megakernel",
+  "title": "Prove all-resident feasibility before a cooperative GEMM-to-reduction megakernel",
+  "objective": "Decide whether a GEMM followed by a whole-row reduction can execute as one deadlock-free cooperative region while retaining the exact pre-round state on chip.",
+  "preconditions": [
+    "Source proves a GEMM-to-row-reduction tensor dependency",
+    "Correctness requires a pre-round accumulator that cannot be reconstructed from the stored output",
+    "The proposed design needs a grid-wide or cluster-wide handoff before the reduction"
+  ],
+  "steps": [
+    "Capture the production GEMM grid, block, cluster, register, dynamic-shared-memory and active-cluster limits on the target GPU",
+    "Compute the maximum simultaneously resident CTAs or clusters after adding the reduction state and barriers",
+    "Require every participating CTA to be resident before any grid-wide barrier; reject launches whose grid can exceed proven residency",
+    "Account for where the exact pre-round accumulator lives across phases—registers, TMEM, shared memory or a global FP32 spill—and include that traffic in the design",
+    "Prototype only the bounded serving shapes, then compare the complete overlapped GEMM-through-reduction boundary rather than summing kernel durations",
+    "Confirm graph capture, all serving buckets and a containing production replay before promotion"
+  ],
+  "acceptance": {
+    "pass": "Static and measured occupancy prove all participants resident with the added state, the barrier cannot deadlock, exact numerical order is preserved, and the complete production boundary improves.",
+    "reject": "Added state lowers residency below the launched grid, the exact accumulator requires a traffic-heavy global spill, or only summed standalone kernel time improves.",
+    "invalid": "Cooperative launch was assumed from SM count alone, production shared-memory usage was omitted, or a grid-wide barrier was used without an all-resident proof."
+  },
+  "artifacts": [
+    "production and candidate launch-resource records",
+    "resident-CTA or resident-cluster proof",
+    "pre-round state lifetime and storage map",
+    "deadlock and graph-capture checks",
+    "paired complete-boundary timing"
+  ],
+  "stop_rule": "Do not implement the cooperative barrier until the post-fusion resource model proves the entire bounded grid remains resident; otherwise choose a two-kernel design or a different fusion surface.",
+  "origin_evidence": [
+    "The GLM-5.2 B300 o_proj launch uses grid 148, block 256, two-CTA clusters, 230,188 bytes of dynamic shared memory per CTA and a maximum of 74 active clusters—exactly one CTA per SM across all 148 SMs. The current kernel is all-resident, but it is already near the shared-memory ceiling, so carrying the pre-round add/RMSNorm state requires a fresh post-fusion residency proof rather than assuming the existing launch remains cooperative."
+  ]
+}

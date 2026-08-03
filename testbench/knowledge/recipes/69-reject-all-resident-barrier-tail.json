@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "69-reject-all-resident-barrier-tail",
+  "title": "Reject an all-resident cooperative megakernel when barrier tail dominates",
+  "objective": "Separate deadlock-free cooperative feasibility from actual latency benefit for small overlapped regions.",
+  "preconditions": [
+    "A cooperative candidate has a static or runtime all-resident proof",
+    "The candidate uses one or more grid-wide barriers",
+    "The stock region is a short CUDA Graph boundary with PDL or other overlap"
+  ],
+  "steps": [
+    "Record candidate registers, shared memory, grid and active-block capacity for every compiled serving shape",
+    "Fail closed if the complete grid is not resident; passing this check proves safety only",
+    "Run the smallest production graph bucket first with full correctness and captured-output checks",
+    "Measure the complete graph-replay boundary against the stock overlapped span",
+    "If the first correct bucket is materially slower, stop the cooperative mechanism before a full sweep or production integration",
+    "Preserve the resource record and negative latency as evidence"
+  ],
+  "acceptance": {
+    "pass": "The grid is provably resident and the complete boundary beats stock after paying every grid barrier.",
+    "reject": "The launch is safe and correct but barrier synchronization makes the first representative bucket slower than stock.",
+    "invalid": "All-resident occupancy is itself called a performance win, or summed stock kernel durations replace the overlapped boundary."
+  },
+  "artifacts": [
+    "per-specialization resource usage",
+    "runtime residency assertion",
+    "captured-output correctness",
+    "first-bucket complete-boundary timing"
+  ],
+  "stop_rule": "Treat a clear first-bucket regression as a mechanism-level no-go; do not spend a full serving sweep proving that a safe barrier is still expensive.",
+  "origin_evidence": [
+    "The B300 post-attention cooperative v1 used 256 CTAs, 256 threads, 3,200 shared bytes and 120 registers/thread at M1; its runtime all-resident assertion passed and every output was correct. Nevertheless M1 took 20.704 us versus the 8.672 us stock CUDA Graph boundary (0.4189x), so the two grid barriers were rejected despite deadlock-free residency."
+  ]
+}

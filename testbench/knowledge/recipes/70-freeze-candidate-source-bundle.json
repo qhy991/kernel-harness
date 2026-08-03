@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "70-freeze-candidate-source-bundle",
+  "title": "Freeze and hash the complete candidate source bundle",
+  "objective": "Make a kernel result identify sibling CUDA/C++ sources as well as its Python entrypoint.",
+  "preconditions": [
+    "The candidate entrypoint may compile or load sibling source/config files",
+    "Results are persisted for later review or promotion",
+    "The candidate source can change after import or during a long benchmark"
+  ],
+  "steps": [
+    "After candidate import and before correctness/timing, enumerate non-generated source/config files below the entrypoint directory",
+    "Read all selected files into memory and hash the ordered relative path, byte length and exact bytes",
+    "Record per-file SHA256, byte count, entrypoint and combined bundle SHA256",
+    "Persist the frozen in-memory bytes rather than rereading live files after the run",
+    "Audit every persisted file and recompute the combined bundle digest",
+    "Test that changing only a sibling .cu file changes the bundle identity while leaving the entrypoint hash unchanged"
+  ],
+  "acceptance": {
+    "pass": "The result contains a verifiable source bundle, a sibling-source change changes its identity, and persisted bytes are the pre-run snapshot.",
+    "reject": "Only candidate.py is hashed while compiled sibling sources can vary.",
+    "invalid": "Generated binaries/caches are mixed into the source identity, paths are not hashed, or persistence rereads mutable live sources."
+  },
+  "artifacts": [
+    "bundle manifest",
+    "combined source SHA256",
+    "persisted candidate_bundle directory",
+    "reviewer-side recomputation",
+    "sibling-source mutation self-test"
+  ],
+  "stop_rule": "Do not promote a compiled candidate when its result cannot distinguish two different sibling CUDA/C++ source trees.",
+  "origin_evidence": [
+    "Three materially different B300 router/top-k CUDA builds initially reported the same candidate SHA because result.json hashed only candidate.py. Kernel Harness now freezes candidate.py plus sibling source/config files before timing, hashes relative paths and bytes, persists the snapshot, and audits it; the self-test changes only kernel.cu and requires the bundle SHA to change."
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "target": "GLM-5.2 B300 post-attention add+RMSNorm -> router projection -> top-k",
+  "production_contract": {
+    "kv_cache_tokens_per_request": 32768,
+    "global_decode_batch": 128,
+    "steady_local_m": 16,
+    "graph_buckets": [1, 2, 4, 8, 12, 16],
+    "gpu": "NVIDIA B300 SXM6 AC"
+  },
+  "identity_control": {
+    "eager_run": "20260802T233022Z-abfd74",
+    "eager_geomean_speedup": 1.1218,
+    "eager_shape_verdicts": {"win": 6, "regress": 0, "neutral": 0},
+    "balanced_cuda_graph_run": "20260802T235637Z-a82395",
+    "balanced_cuda_graph_geomean_speedup": 1.0081,
+    "balanced_cuda_graph_shape_verdicts": {"win": 0, "regress": 0, "neutral": 6},
+    "decision": "Use order-balanced CUDA Graph capture/replay and a 1.03 conservative threshold; eager host gaps are not fusion headroom."
+  },
+  "cooperative_v1": {
+    "run": "20260803T000831Z-4d1792",
+    "shape": {"M": 1, "S": 32768},
+    "correct": true,
+    "candidate_us": 20.704,
+    "reference_us": 8.672,
+    "speedup": 0.418856,
+    "launch": {"grid_ctas": 256, "threads_per_cta": 256, "shared_bytes": 3200},
+    "registers_per_thread": {"M1": 120, "M2_to_M12": 123, "M16": 128},
+    "residency_check": "passed at runtime",
+    "decision": "Reject. All-resident feasibility prevented deadlock but two whole-grid barriers dominated the small boundary."
+  },
+  "last_cta_atomic_v2": {
+    "best_probe_run": "20260803T001818Z-d5d916",
+    "shape": {"M": 1, "S": 32768},
+    "correct": true,
+    "candidate_us": 10.689,
+    "reference_us": 8.608,
+    "speedup": 0.805314,
+    "nsys_node_trace": "atomic-v2-graph-nodes-20260803.nsys-rep",
+    "nsys_replays_per_arm": 100,
+    "nsys_kernel_medians_us": {
+      "stock_fused_add_rmsnorm_common_to_both_arms": 2.080,
+      "stock_dsv3_router_gemm": 1.824,
+      "stock_triton_router_topk": 2.560,
+      "candidate_router_topk_atomic": 6.080
+    },
+    "decision": "Reject. The fused producer/consumer kernel is 1.696 us slower than the two stock kernels before containing-boundary effects."
+  },
+  "provenance_note": "The negative probes predate candidate source-bundle hashing and therefore identify only candidate.py in result.json. The Harness now freezes and hashes sibling CUDA/C++ sources; no probe is eligible for promotion."
+}

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "71-gate-last-cta-consumer-fusion",
+  "title": "Gate a last-CTA producer-to-reduction fusion against stock geometry",
+  "objective": "Test whether a completion-counter handoff can fuse a many-CTA producer with a small global consumer without a cooperative grid barrier.",
+  "preconditions": [
+    "The producer emits one independent tile per CTA into global scratch",
+    "The consumer needs every producer tile before a small reduction or selection",
+    "A per-launch counter can be isolated from concurrent streams and graph instances"
+  ],
+  "steps": [
+    "Have every producer execute a device fence after publishing its tile, then atomically increment a completion counter",
+    "Let only the CTA observing the final arrival consume all published tiles; use the documented last-block reduction memory-order pattern",
+    "Preserve the stock producer block geometry where possible and record any geometry expansion required by the consumer",
+    "Gate exact outputs through CUDA Graph replay before timing",
+    "Use node-traced nsys to compare the fused kernel directly with the stock producer plus consumer kernels",
+    "Reject before full serving tests if the fused kernel itself is slower than the stock kernel pair"
+  ],
+  "acceptance": {
+    "pass": "The counter is graph/concurrency safe, outputs are exact, and the fused kernel beats the stock producer+consumer device time and complete boundary.",
+    "reject": "Atomic/fence tail or changed block geometry makes the fused kernel slower than the stock pair.",
+    "invalid": "The counter can alias concurrent launches, a consumer reads before all producer fences, or only launch count is compared."
+  },
+  "artifacts": [
+    "counter lifetime and concurrency contract",
+    "memory-order proof",
+    "captured-output correctness",
+    "node-traced fused versus stock kernel medians",
+    "complete-boundary timing"
+  ],
+  "stop_rule": "Stop when nsys shows the fused kernel slower than the two stock kernels before containing-boundary effects; a deleted graph node is not a win.",
+  "origin_evidence": [
+    "For B300 M1, a correct last-CTA router/top-k kernel took 6.080 us in 100 node-traced graph replays, while stock dsv3 router GEMM took 1.824 us and stock Triton top-k 2.560 us. The best complete candidate boundary was 10.689 us versus 8.608 us (0.8053x), so the mechanism was rejected without a full serving run."
+  ]
+}

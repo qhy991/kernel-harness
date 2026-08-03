@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "68-replay-multikernel-fusion-through-cuda-graph",
+  "title": "Replay multi-kernel fusion candidates through order-balanced CUDA Graphs",
+  "objective": "Prevent Python launch gaps and graph-instance capture order from being reported as removable device-side fusion latency.",
+  "preconditions": [
+    "Production executes the target region inside CUDA Graph replay",
+    "The reference or candidate contains more than one GPU kernel",
+    "A direct-spelled identity candidate can call the same backend operations as the reference"
+  ],
+  "steps": [
+    "Run an identity control in eager mode and record any apparent speedup without accepting it",
+    "Capture separate reference and candidate CUDA Graphs after compilation and allocation warmup",
+    "Capture one R-then-C graph bank and one C-then-R graph bank, and time each bank only in its matching order",
+    "Restore mutable inputs outside capture and outside the measured replay window",
+    "Check both captured candidate outputs against an eager reference before timing and repeat correctness on an unseen seed after timing",
+    "Require a conservative effect above a task-specific noise floor, then confirm the containing production graph with node-traced nsys"
+  ],
+  "acceptance": {
+    "pass": "The identity control is neutral under balanced graph replay, while the real candidate clears the conservative graph threshold and a containing production boundary.",
+    "reject": "The eager win collapses under graph replay, or graph capture order alone creates the reported effect.",
+    "invalid": "Host launch gaps are included in a production-graph gate, one graph is always captured first, or only eager correctness is checked."
+  },
+  "artifacts": [
+    "eager identity result",
+    "balanced R->C/C->R graph identity result",
+    "captured-output correctness records",
+    "production node-traced boundary"
+  ],
+  "stop_rule": "Do not optimize a multi-kernel graph region until the direct identity candidate produces zero wins at the formal threshold under balanced graph replay.",
+  "origin_evidence": [
+    "For the GLM-5.2 post-attention norm/router region, an eager direct identity candidate falsely won 6/6 shapes at 1.1218x geomean. CUDA Graph replay with symmetric R->C and C->R capture produced 0 wins, 0 regressions and 6 neutral shapes at 1.0081x geomean; M16 Harness replay was about 11.4-11.5 us, consistent with the 12.257 us production nsys boundary."
+  ]
+}

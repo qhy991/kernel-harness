@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "66-gate-accumulation-fusion-before-reduction",
+  "title": "Gate GEMM accumulation fusion against pre-round reduction semantics",
+  "objective": "Determine whether a GEMM that accumulates directly into a lower-precision residual can replace the following fused add plus normalization without changing the normalization input.",
+  "preconditions": [
+    "The GEMM backend supports an in-place or beta-style accumulation output",
+    "The next kernel stores the accumulated residual and also performs a row reduction such as RMSNorm or LayerNorm",
+    "Production consumers observe both the stored residual and the normalized activation"
+  ],
+  "steps": [
+    "Inspect the normalization source and record whether its reduction consumes the pre-round accumulator or reloads the stored lower-precision residual",
+    "Run the stock GEMM followed by the stock fused add/normalization and save both observable outputs",
+    "Run GEMM accumulation into the production storage dtype followed by normalization of that stored tensor",
+    "Require byte-exact residual and byte-exact normalized activation before any timing or integration work",
+    "If normalized output differs, stop this mechanism and require an on-chip handoff of the original pre-round accumulator inside a true cooperative region"
+  ],
+  "acceptance": {
+    "pass": "Both the stored residual and normalized activation are byte-exact for every serving shape and adversarial rounding case, then the complete containing boundary wins.",
+    "reject": "The residual is exact but the normalized activation differs because the stock reduction consumed a higher-precision pre-round sum; do not time or promote the accumulation shortcut.",
+    "invalid": "Only the residual was compared, ordinary allclose replaced byte comparison, or timing was reported before the numerical execution order was proven."
+  },
+  "artifacts": [
+    "normalization source excerpt or semantic trace",
+    "byte-exact residual mismatch count",
+    "byte-exact normalized-activation mismatch count",
+    "all tested shapes and seeds"
+  ],
+  "stop_rule": "Stop immediately when the production reduction consumes a pre-round FP32 sum that the proposed lower-precision GEMM accumulation cannot reproduce; a correct residual alone is insufficient.",
+  "origin_evidence": [
+    "On GLM-5.2 B300 M16, DeepGEMM SM100 TMA_REDUCE_ADD produced a byte-exact BF16 residual with zero mismatches, but a later RMSNorm differed in 20,488 of 98,304 normalized BF16 elements with max absolute error 0.015625. FlashInfer fused_add_rmsnorm converts BF16 inputs to FP32, reduces the unrounded FP32 sum and only separately stores the rounded BF16 residual, so the accumulation shortcut was rejected before timing."
+  ]
+}

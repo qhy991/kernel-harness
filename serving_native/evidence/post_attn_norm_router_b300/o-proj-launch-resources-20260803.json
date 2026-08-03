@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "source": {
+    "host": "B300-M2",
+    "nsys_sqlite": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/router_deepep_prod_stock_20260802T2043Z/candidate.sqlite",
+    "table": "CUPTI_ACTIVITY_KIND_KERNEL",
+    "selection": "DeepGEMM template K=16384, N=6144, M=16",
+    "devices": [0, 1, 2, 3, 4, 5, 6, 7]
+  },
+  "kernel": {
+    "family": "deep_gemm::sm100_fp8_fp4_gemm_1d1d_impl",
+    "grid": [148, 1, 1],
+    "block": [256, 1, 1],
+    "cluster": [2, 1, 1],
+    "registers_per_thread": 36,
+    "static_shared_memory_bytes": 0,
+    "dynamic_shared_memory_bytes": 230188,
+    "shared_memory_executed_bytes": 233472,
+    "local_memory_per_thread_bytes": 0,
+    "max_potential_cluster_size": 8,
+    "max_active_clusters": 74
+  },
+  "samples": {
+    "device_0": 3588,
+    "devices_1_to_7_each": 3666,
+    "total": 29250
+  },
+  "interpretation": {
+    "sm_count": 148,
+    "ctas_per_cluster": 2,
+    "launched_clusters": 74,
+    "all_resident_in_observed_kernel": true,
+    "caveat": "The current launch exactly fills all 148 SMs and already uses 230188 dynamic shared-memory bytes per CTA. Any added reduction state or barrier requires a new candidate-specific residency proof."
+  }
+}

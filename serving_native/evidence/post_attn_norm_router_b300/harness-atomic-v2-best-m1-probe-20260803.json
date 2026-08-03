@@ -1,0 +1,326 @@
+{
+  "schema_version": "1.4",
+  "task": {
+    "name": "post_attn_norm_router_b300_decode",
+    "model": "glm52",
+    "operator": "post_attn_norm_router_b300",
+    "phase": "decode",
+    "S": 32768,
+    "seed": 0,
+    "family": "fusion",
+    "output_kind": "norm_router_tuple",
+    "backend": "sgl_kernel.fused_add_rmsnorm -> dsv3_router_gemm(M<=4)/dsv4.linear_bf16_fp32(M>4) -> sglang.jit_kernel.moe_fused_gate",
+    "diff_tol": 5e-06,
+    "rel_tol": 0.015703125,
+    "abs_tol_factor": 0.0001,
+    "performance_gate": {
+      "min_speedup": 1.03,
+      "basis": "paired ratio p10"
+    }
+  },
+  "run": {
+    "run_id": "20260803T001818Z-d5d916",
+    "started_utc": "2026-08-03T00:18:18Z",
+    "finished_utc": "2026-08-03T00:18:20Z",
+    "repeat": 1,
+    "minimum_gate_repeat": 10,
+    "repeat_scope": "in-process",
+    "iterations": 30,
+    "minimum_gate_iterations": 2,
+    "warmup": 8,
+    "timing_protocol": "cupti-cold-l2-device-kernel-median-paired-ratio-first-sample-discarded-cuda-graph-replay",
+    "device": "cuda:0",
+    "execution_mode": "cuda_graph",
+    "pairing": "adjacent balanced R/C,C/R",
+    "unstable_retry_multiplier": 3,
+    "timing_spread_limit": 1.25,
+    "first_recorded_iteration_discarded": true,
+    "post_timing_seed": 24301,
+    "post_timing_seed_differs": true,
+    "full_sweep_requested": false,
+    "gate_eligible": false,
+    "probe_reasons": [
+      "restricted workload sweep [1]; canonical sweep is [1, 2, 4, 8, 12, 16]",
+      "repeat=1 is below the gate minimum 10"
+    ],
+    "physical_reward_limit": 1.0,
+    "auto_gpu": false,
+    "gpu_lock_enabled": true,
+    "gpu_lock_held": true,
+    "gpu_physical_index": 0,
+    "gpu_lock_path": "/tmp/kernel-harness-locks/gpu0.lock",
+    "correctness_standard": "FlashMLA check_is_allclose structure: anomaly positions + elementwise (abs OR rel) + DeepGEMM calc_diff, on a poisoned output buffer",
+    "reward_standard": "rewardbench bound-aware roofline (PR2)",
+    "result_dir": "runs/glm52/post_attn_norm_router_b300_decode/20260803T001818Z-d5d916"
+  },
+  "candidate": {
+    "path": "/mnt/b300-shared/home/qinhaiyan/wwxq/kernel_candidates/post_attn_norm_router_b300/router_topk_atomic_v2/candidate.py",
+    "sha256": "d3d5d649e1c6b6d30f6cd8a44c36793855a4709f78236bfcf375e2fe0dba2b3e",
+    "is_reference_fallback": false,
+    "external": true,
+    "git": {
+      "in_repo": false,
+      "path": "/mnt/b300-shared/home/qinhaiyan/wwxq/kernel_candidates/post_attn_norm_router_b300/router_topk_atomic_v2/candidate.py"
+    }
+  },
+  "environment": {
+    "hostname": "480a8964c111",
+    "python": "3.12.13",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "git_sha": null,
+    "git_branch": null,
+    "git_dirty": false,
+    "git_status": [],
+    "cuda_visible_devices": null,
+    "torch": "2.11.0+cu130",
+    "deep_gemm": "0.1.0",
+    "sgl_kernel": "0.4.4",
+    "gpu_telemetry": {
+      "captured_utc": "2026-08-03T00:18:20Z",
+      "physical_index": null,
+      "selected": null,
+      "gpus": [
+        {
+          "index": 0,
+          "uuid": "GPU-af4c8e9c-e789-b73f-3bd7-6391511fc238",
+          "pstate": "P0",
+          "clocks.current.sm": 2032.0,
+          "clocks.current.memory": 3996.0,
+          "power.draw": 237.78,
+          "power.limit": 1100.0,
+          "temperature.gpu": 31.0
+        },
+        {
+          "index": 1,
+          "uuid": "GPU-2ea126bf-144e-9396-a0af-f4c2bb33b157",
+          "pstate": "P0",
+          "clocks.current.sm": 120.0,
+          "clocks.current.memory": 3996.0,
+          "power.draw": 178.79,
+          "power.limit": 1100.0,
+          "temperature.gpu": 31.0
+        },
+        {
+          "index": 2,
+          "uuid": "GPU-7b9bff7e-3447-92cc-d78a-611962003c18",
+          "pstate": "P0",
+          "clocks.current.sm": 120.0,
+          "clocks.current.memory": 3996.0,
+          "power.draw": 185.76,
+          "power.limit": 1100.0,
+          "temperature.gpu": 29.0
+        },
+        {
+          "index": 3,
+          "uuid": "GPU-641d4683-0cde-3eac-d141-0a6bd8fdc45c",
+          "pstate": "P0",
+          "clocks.current.sm": 120.0,
+          "clocks.current.memory": 3996.0,
+          "power.draw": 180.78,
+          "power.limit": 1100.0,
+          "temperature.gpu": 31.0
+        },
+        {
+          "index": 4,
+          "uuid": "GPU-74afacee-da31-8dfe-825f-19ebd2d8f61d",
+          "pstate": "P0",
+          "clocks.current.sm": 120.0,
+          "clocks.current.memory": 3996.0,
+          "power.draw": 181.13,
+          "power.limit": 1100.0,
+          "temperature.gpu": 28.0
+        },
+        {
+          "index": 5,
+          "uuid": "GPU-be1087c1-057f-8a15-24b7-6dd34c4a93e0",
+          "pstate": "P0",
+          "clocks.current.sm": 120.0,
+          "clocks.current.memory": 3996.0,
+          "power.draw": 182.89,
+          "power.limit": 1100.0,
+          "temperature.gpu": 31.0
+        },
+        {
+          "index": 6,
+          "uuid": "GPU-1e3fc4f4-0d3f-2f06-06c3-b43e93ae7be0",
+          "pstate": "P0",
+          "clocks.current.sm": 120.0,
+          "clocks.current.memory": 3996.0,
+          "power.draw": 180.78,
+          "power.limit": 1100.0,
+          "temperature.gpu": 29.0
+        },
+        {
+          "index": 7,
+          "uuid": "GPU-394e424f-e0ec-9fc4-748f-1c90ae834556",
+          "pstate": "P0",
+          "clocks.current.sm": 120.0,
+          "clocks.current.memory": 3996.0,
+          "power.draw": 182.77,
+          "power.limit": 1100.0,
+          "temperature.gpu": 30.0
+        }
+      ]
+    },
+    "cuda": "13.0",
+    "gpu": "NVIDIA B300 SXM6 AC",
+    "gpu_capability": "10.3",
+    "gpu_memory_gb": 287.4,
+    "gpu_count": 8,
+    "driver": "610.43.02\n610.43.02\n610.43.02\n610.43.02\n610.43.02\n610.43.02\n610.43.02\n610.43.02"
+  },
+  "cost_model": {
+    "gpu": "NVIDIA B300 Blackwell Ultra SXM",
+    "hbm_bytes_per_s": 8000000000000.0,
+    "peak_flops_fp8": 4500000000000000.0,
+    "peak_flops_bf16": 2250000000000000.0,
+    "source": "conservative dense per-GPU campaign ceilings; NVIDIA DGX B300 reports 72 PFLOPS FP8 across 8 GPUs and NVIDIA GB300 NVL72 reports 576 TB/s HBM across 72 GPUs. Scalar activation promotion is decided by paired speedup, not tensor-core MFU."
+  },
+  "per_shape": [
+    {
+      "uuid": "post_attn_norm_router_b300_decode-M1",
+      "axes": {
+        "M": 1,
+        "S": 32768
+      },
+      "correct": true,
+      "output_kind": "norm_router_tuple",
+      "output_buffer_poisoned": false,
+      "calc_diff": 0.0,
+      "max_abs_err": 0.0,
+      "max_rel_err": 0.0,
+      "abs_tol": 0.024,
+      "rel_tol": 0.015703125,
+      "diff_tol": 5e-06,
+      "elementwise_failed": 0,
+      "anomaly_ok": true,
+      "elements": 12304,
+      "cosine": 1.0,
+      "best_fit_scale": 1.0,
+      "graph_correct": true,
+      "graph_calc_diff": [
+        0.0,
+        0.0
+      ],
+      "graph_capture_pairing": "R->C,C->R",
+      "post_timing_calc_diff": 0.0,
+      "post_timing_seed": 24301,
+      "post_timing_correct": true,
+      "flops": 3223552.0,
+      "bytes_hbm": 3208256.0,
+      "compute_dtype": "bf16",
+      "candidate_us": 10.689,
+      "candidate_us_lo": 10.689,
+      "candidate_us_hi": 10.689,
+      "reference_us": 8.608,
+      "reference_us_lo": 8.608,
+      "reference_us_hi": 8.608,
+      "samples": 1,
+      "timing_attempts": [
+        {
+          "attempt": 1,
+          "repeat": 1,
+          "pairs": [
+            {
+              "pair": 0,
+              "order": "reference,candidate",
+              "candidate_us": 10.689,
+              "reference_us": 8.608,
+              "speedup": 0.805314
+            }
+          ],
+          "timing_spread": 1.0,
+          "timing_unstable": false,
+          "gpu_telemetry_before": {
+            "captured_utc": "2026-08-03T00:18:20Z",
+            "physical_index": 0,
+            "selected": {
+              "index": 0,
+              "uuid": "GPU-af4c8e9c-e789-b73f-3bd7-6391511fc238",
+              "pstate": "P0",
+              "clocks.current.sm": 2032.0,
+              "clocks.current.memory": 3996.0,
+              "power.draw": 235.26,
+              "power.limit": 1100.0,
+              "temperature.gpu": 31.0
+            }
+          },
+          "gpu_telemetry_after": {
+            "captured_utc": "2026-08-03T00:18:20Z",
+            "physical_index": 0,
+            "selected": {
+              "index": 0,
+              "uuid": "GPU-af4c8e9c-e789-b73f-3bd7-6391511fc238",
+              "pstate": "P0",
+              "clocks.current.sm": 2032.0,
+              "clocks.current.memory": 3996.0,
+              "power.draw": 237.65,
+              "power.limit": 1100.0,
+              "temperature.gpu": 31.0
+            }
+          }
+        }
+      ],
+      "timing_retry_performed": false,
+      "timing_spread": 1.0,
+      "timing_unstable": false,
+      "timing_pairs": [
+        {
+          "pair": 0,
+          "order": "reference,candidate",
+          "candidate_us": 10.689,
+          "reference_us": 8.608,
+          "speedup": 0.805314
+        }
+      ],
+      "conservative_quantile": 0.1,
+      "speedup": 0.8053,
+      "speedup_conservative": 0.8053,
+      "speedup_optimistic": 0.8053,
+      "speedup_unpaired_median": 0.8053,
+      "speedup_unpaired_conservative": 0.8053,
+      "speedup_unpaired_optimistic": 0.8053,
+      "shape_verdict": "regress",
+      "bound": "memory",
+      "arithmetic_intensity": 1.0047676993357137,
+      "ridge": 281.25,
+      "reward": 0.037518196276545984,
+      "reference_reward": 0.04658828996282529,
+      "achieved_tflops": 0.3015765740480868,
+      "achieved_gbps": 300.1455702123679,
+      "compute_util": 0.0001340340329102608,
+      "bw_util": 0.037518196276545984
+    }
+  ],
+  "aggregate": {
+    "min_speedup": 0.8053,
+    "geomean_speedup": 0.8053,
+    "min_speedup_conservative": 0.8053,
+    "best_reward": 0.0375,
+    "worst_reward": 0.0375,
+    "worst_calc_diff": 0.0,
+    "shapes_evaluated": 1,
+    "requested_shapes": 1,
+    "canonical_shapes": 6,
+    "requested_complete": true,
+    "complete_sweep": false,
+    "timing_unstable_shapes": [],
+    "invalid_shapes": [],
+    "measurement_invalid_shapes": [],
+    "shapes_won": 0,
+    "shapes_regressed": 1,
+    "shapes_neutral": 0,
+    "regressed_shapes": [
+      "post_attn_norm_router_b300_decode-M1"
+    ]
+  },
+  "verdict": {
+    "correct": true,
+    "performance_ok": false,
+    "measurement_valid": true,
+    "status": "CORRECT",
+    "exit_code": 1,
+    "terminal_state": "PROBE_ONLY_NO_VERDICT",
+    "terminal_reason": "restricted workload sweep [1]; canonical sweep is [1, 2, 4, 8, 12, 16]; repeat=1 is below the gate minimum 10"
+  }
+}

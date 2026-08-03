@@ -350,6 +350,34 @@ FUSION_OPS = {
         ),
         backend="sglang.jit_kernel.dsv4.silu_and_mul_masked_post_quant",
     ),
+    # Exact source-proven sparse-layer compute chain immediately after attention.
+    # The normalized BF16 activation is not router-private: shared and routed
+    # expert paths consume it too, so a megakernel must still materialize it.
+    # Residual and normalized BF16 are byte-exact to reject BF16-accumulation
+    # shortcuts that move the RMS reduction across an intermediate round.
+    "post_attn_norm_router_b300": dict(
+        kind="post_attn_norm_router",
+        K=HIDDEN_SIZE,
+        experts=ROUTER_EXPERTS,
+        topk=ROUTER_TOPK,
+        sweep=(1, 2, 4, 8, 12, 16),
+        S=32768,
+        deployment="B300 TP8/DP8/EP8, fixed-KV decode post-attention MoE entry",
+        required_compute_capability=(10, 3),
+        peaks=B300_PEAKS,
+        timing_mode="cuda_graph",
+        min_speedup=1.03,
+        required_outputs=(
+            "normed_bf16", "residual", "topk_weights", "topk_ids"
+        ),
+        output_kind="norm_router_tuple",
+        has_output_buffer=False,
+        production_site=("attention o_proj -> post_attention_layernorm -> "
+                         "router projection/reduction/top-k"),
+        backend=("sgl_kernel.fused_add_rmsnorm -> "
+                 "dsv3_router_gemm(M<=4)/dsv4.linear_bf16_fp32(M>4) -> "
+                 "sglang.jit_kernel.moe_fused_gate"),
+    ),
     # B300 exposes this as two repeated kernels: router_gemm_kernel followed by
     # _router_triton_kernel.  Unlike the entries above, this is a still-open
     # epilogue/consumer fusion boundary rather than an already-fused leaf.
@@ -464,6 +492,7 @@ _LABEL = {
     "indexer_k_norm_rope_store": "DSA Indexer K Norm+RoPE+Paged-Cache Store (fused region)",
     "moe_swiglu_quant": "Masked MoE SwiGLU+Packed-UE8M0 Quant (fused region)",
     "moe_swiglu_quant_b300": "B300 Masked MoE SwiGLU+Packed-UE8M0 Quant (T=8192)",
+    "post_attn_norm_router_b300": "B300 Post-Attention Add+RMSNorm -> Router+Top-K (megakernel region)",
     "router_gemm_topk": "MoE Router GEMM+Sigmoid/Correction/Top-K (fusion region)",
     "router_topk_pad_mask_b300": "B300 MoE Router Top-K+Padded-ID Mask (fusion region)",
     "router_topk_deepep_ids_b300": "B300 Router Top-K+Mask+DeepEP Int64 IDs (fusion region)",
@@ -562,13 +591,16 @@ def spec(op: str, phase: str) -> dict:
                      "indexer_k_norm_rope_store", "moe_swiglu_quant",
                      "router_gemm_topk", "router_topk_pad_mask",
                      "router_topk_deepep_ids",
-                     "moe_shared_add_norm_quant") else "fp8")
+                     "moe_shared_add_norm_quant",
+                     "post_attn_norm_router") else "fp8")
         d.update(
             sweep=list(cfg.get("sweep", d["sweep"])),
             S=int(cfg.get("S", d["S"])),
         )
         if cfg["kind"] in ("norm_quant_gemm", "q_a_norm_quant_gemm"):
             d.update(rms_eps=RMS_EPS, quant_group=QUANT_GROUP)
+        elif cfg["kind"] == "post_attn_norm_router":
+            d.update(rms_eps=RMS_EPS)
         elif cfg["kind"] in ("o_proj_quant_gemm", "v_apply_quant_o_proj"):
             d.update(quant_group=cfg["group"])
     elif fam == "gemm":
@@ -627,6 +659,8 @@ def _build_fusion(op, phase, M, S, device):
         return _build_indexer_k_norm_rope_store(cfg, phase, M, S, device)
     if kind == "moe_swiglu_quant":
         return _build_moe_swiglu_quant(cfg, M, device)
+    if kind == "post_attn_norm_router":
+        return _build_post_attn_norm_router(cfg, M, device)
     if kind == "router_gemm_topk":
         return _build_router_gemm_topk(cfg, M, device)
     if kind in ("router_topk_pad_mask", "router_topk_deepep_ids"):
@@ -935,6 +969,34 @@ def _build_router_gemm_topk(cfg, M, device):
     )
 
 
+def _build_post_attn_norm_router(cfg, M, device):
+    """Exact mutable state at the post-attention sparse-MoE entry."""
+    hidden = torch.randn(M, cfg["K"], dtype=torch.bfloat16, device=device)
+    residual = torch.randn(M, cfg["K"], dtype=torch.bfloat16, device=device)
+    norm_weight = torch.randn(cfg["K"], dtype=torch.bfloat16, device=device)
+    weight_bf16 = torch.randn(
+        cfg["experts"], cfg["K"], dtype=torch.bfloat16, device=device
+    )
+    return dict(
+        **_fusion_common(cfg),
+        hidden=hidden,
+        residual=residual,
+        norm_weight=norm_weight,
+        router_weight_bf16=weight_bf16,
+        correction_bias=(0.05 * torch.randn(
+            cfg["experts"], dtype=torch.float32, device=device)),
+        eps=RMS_EPS,
+        rows=M,
+        K=cfg["K"],
+        experts=cfg["experts"],
+        topk=cfg["topk"],
+        renormalize=True,
+        routed_scaling_factor=ROUTED_SCALING_FACTOR,
+        _hidden0=hidden.clone(),
+        _residual0=residual.clone(),
+    )
+
+
 def _build_router_topk_pad_mask(cfg, M, device):
     # Exercise an actual padded row for buckets above one.  Kernel work is the
     # same when num_valid==M, while M-1 also gates the observable -1 semantics.
@@ -1145,6 +1207,34 @@ def _reference_fusion(op: str, inputs: dict):
             inputs["down_scale_storage"], inputs["group_size"], inputs["masked_m"],
             scale_ue8m0=True, topk=inputs["topk"], transposed=True)
         return inputs["down_input"], inputs["down_scale_storage"].transpose(-1, -2)
+    if kind == "post_attn_norm_router":
+        from sgl_kernel import fused_add_rmsnorm
+        from sglang.jit_kernel.moe_fused_gate import moe_fused_gate
+
+        hidden, residual = inputs["hidden"], inputs["residual"]
+        fused_add_rmsnorm(
+            hidden, residual, inputs["norm_weight"], inputs["eps"]
+        )
+        # Exact DeepseekV2Gate.forward() dispatch on SM100/SM103.
+        if hidden.shape[0] <= 4:
+            from sglang.jit_kernel.dsv3_router_gemm import dsv3_router_gemm
+
+            logits = dsv3_router_gemm(
+                hidden, inputs["router_weight_bf16"], out_dtype=torch.float32
+            )
+        else:
+            from sglang.jit_kernel.dsv4 import linear_bf16_fp32
+
+            logits = linear_bf16_fp32(
+                hidden, inputs["router_weight_bf16"]
+            )
+        topk_weights, topk_ids = moe_fused_gate(
+            logits, inputs["correction_bias"], inputs["topk"],
+            scoring_func="sigmoid", renormalize=inputs["renormalize"],
+            routed_scaling_factor=inputs["routed_scaling_factor"],
+            apply_routed_scaling_factor_on_output=False,
+        )
+        return hidden, residual, topk_weights, topk_ids
     if kind == "router_gemm_topk":
         from sglang.jit_kernel.dsv4 import linear_bf16_fp32
         from sglang.jit_kernel.moe_fused_gate import moe_fused_gate
@@ -1413,6 +1503,42 @@ def prepare(out, kind: str, inputs: dict) -> torch.Tensor:
                 f"normed_bf16 must be contiguous for the DSA ABI; got {normed.stride()}"
             )
         return torch.cat((projected.reshape(-1).float(), normed.reshape(-1).float()))
+    if kind == "norm_router_tuple":
+        if not isinstance(out, (tuple, list)) or len(out) != 4:
+            raise ValueError(
+                "post-attention norm/router candidate must return exactly "
+                "(normed_bf16, residual, topk_weights, topk_ids)"
+            )
+        normed, residual, weights, ids = out
+        if not all(torch.is_tensor(t) for t in out):
+            raise ValueError("every post-attention norm/router output must be a tensor")
+        expected_hidden = (inputs["rows"], inputs["K"])
+        expected_route = (inputs["rows"], inputs["topk"])
+        for name, tensor in (("normed_bf16", normed), ("residual", residual)):
+            if tensor.dtype is not torch.bfloat16 or tensor.shape != expected_hidden:
+                raise ValueError(
+                    f"{name} must be BF16 {expected_hidden}; got "
+                    f"{tensor.dtype} {tuple(tensor.shape)}"
+                )
+            if not tensor.is_contiguous():
+                raise ValueError(
+                    f"{name} must be contiguous for the production ABI; "
+                    f"got stride={tensor.stride()}"
+                )
+        if weights.dtype is not torch.float32 or weights.shape != expected_route:
+            raise ValueError(
+                f"topk_weights must be FP32 {expected_route}; got "
+                f"{weights.dtype} {tuple(weights.shape)}"
+            )
+        if ids.dtype is not torch.int32 or ids.shape != expected_route:
+            raise ValueError(
+                f"topk_ids must be int32 {expected_route}; got "
+                f"{ids.dtype} {tuple(ids.shape)}"
+            )
+        return torch.cat(
+            (normed.reshape(-1).float(), residual.reshape(-1).float(),
+             weights.reshape(-1), ids.reshape(-1).float())
+        )
     if kind == "quant_gemm_tuple":
         if not isinstance(out, (tuple, list)) or len(out) != 3:
             raise ValueError(
@@ -1607,6 +1733,8 @@ def compare(ref_out, cand_out, op: str, phase: str, inputs: dict) -> dict:
     exact_bf16_mismatches = 0
     exact_fp8_mismatches = 0
     exact_scale_byte_mismatches = 0
+    exact_residual_mismatches = 0
+    exact_topk_id_mismatches = 0
     if kind == "q_a_norm_quant_tuple":
         exact_bf16_mismatches = int((ref_out[1] != cand_out[1]).sum().item())
     elif kind == "quant_gemm_tuple":
@@ -1622,6 +1750,10 @@ def compare(ref_out, cand_out, op: str, phase: str, inputs: dict) -> dict:
                 != cand_out[2].contiguous().view(torch.uint8)
             ).sum().item()
         )
+    elif kind == "norm_router_tuple":
+        exact_bf16_mismatches = int((ref_out[0] != cand_out[0]).sum().item())
+        exact_residual_mismatches = int((ref_out[1] != cand_out[1]).sum().item())
+        exact_topk_id_mismatches = int((ref_out[3] != cand_out[3]).sum().item())
     if r.shape != c.shape:
         raise ValueError(
             f"shape mismatch: reference {tuple(r.shape)} vs candidate {tuple(c.shape)}")
@@ -1636,6 +1768,13 @@ def compare(ref_out, cand_out, op: str, phase: str, inputs: dict) -> dict:
         out["x_fp8_byte_mismatches"] = exact_fp8_mismatches
         out["scale_exact"] = exact_scale_byte_mismatches == 0
         out["scale_byte_mismatches"] = exact_scale_byte_mismatches
+    elif kind == "norm_router_tuple":
+        out["normed_bf16_exact"] = exact_bf16_mismatches == 0
+        out["normed_bf16_mismatches"] = exact_bf16_mismatches
+        out["residual_exact"] = exact_residual_mismatches == 0
+        out["residual_mismatches"] = exact_residual_mismatches
+        out["topk_ids_exact"] = exact_topk_id_mismatches == 0
+        out["topk_id_mismatches"] = exact_topk_id_mismatches
 
     # ── 1. anomalies, positionally ──
     # The harness NaN-poisons the shared output buffer, so a candidate that never
@@ -1690,9 +1829,20 @@ def compare(ref_out, cand_out, op: str, phase: str, inputs: dict) -> dict:
     out["calc_diff"] = calc_diff(r, c)
 
     if exact_bf16_mismatches:
+        output_name = ("normalized BF16 MoE side output"
+                       if kind == "norm_router_tuple"
+                       else "normalized BF16 DSA side output")
         out.update(pass_=False, reason=(
-            f"normalized BF16 DSA side output differs in "
+            f"{output_name} differs in "
             f"{exact_bf16_mismatches} elements; this ABI is byte-exact"))
+        return _finish(out)
+
+    if exact_residual_mismatches or exact_topk_id_mismatches:
+        out.update(pass_=False, reason=(
+            "post-attention production ABI is not exact: "
+            f"residual mismatches={exact_residual_mismatches}, "
+            f"top-k ID mismatches={exact_topk_id_mismatches}"
+        ))
         return _finish(out)
 
     if exact_fp8_mismatches or exact_scale_byte_mismatches:
@@ -1837,6 +1987,17 @@ def cost(op: str, phase: str, M: int, S: int = DEFAULT_S):
             scale_bytes = total_m * (D // cfg["group"])
             byts = total_m * 2 * D * BF16_B + total_m * D * FP8_B + scale_bytes
             return float(total_m * D * 8), float(byts), "bf16"
+        if kind == "post_attn_norm_router":
+            K, E, topk = cfg["K"], cfg["experts"], cfg["topk"]
+            # Minimum traffic for a true combined region. The normalized BF16
+            # activation and updated residual remain observable; only the MxE
+            # FP32 logits and kernel boundaries may disappear.
+            byts = (2 * M * K * BF16_B + K * BF16_B
+                    + E * K * BF16_B + E * F32_B
+                    + 2 * M * K * BF16_B
+                    + M * topk * (F32_B + F32_B))
+            flops = 2.0 * M * K * E + float(M * K * 12 + M * E * 16)
+            return flops, float(byts), "bf16"
         if kind == "router_gemm_topk":
             K, E = cfg["K"], cfg["experts"]
             # A fully fused consumer need not materialize/read the MxE logits.
@@ -2142,6 +2303,35 @@ def problem(op: str, phase: str, device=None) -> dict:
                 "Top-k IDs are gated exactly. A faster reduced-precision projection that "
                 "changes routing is incorrect even when its logits are numerically close.",
             ]
+        elif fkind == "post_attn_norm_router":
+            expr = ("residual = bf16(hidden + residual) ; "
+                    "normed_bf16 = RMSNorm(hidden+residual in pre-round FP32)*weight ; "
+                    "BF16xBF16->FP32 router projection -> sigmoid/correction/top-8")
+            dims.update(K=s["K"], experts=s["experts"], topk=s["topk"],
+                        eps=s["rms_eps"], context_len=s["S"])
+            math_notes += [
+                "The reference is the exact source-proven sparse-layer sequence: "
+                "fused_add_rmsnorm, the production router dispatch (custom dsv3 "
+                "kernel at M<=4; nvjet/split-K above M=4), then the production "
+                "fused sigmoid/correction/top-k kernel.",
+                "Both residual and normalized BF16 are byte-exact observable outputs. "
+                "The latter feeds shared and routed expert computation, so a router-only "
+                "fusion may not keep it private or omit its store.",
+                "FlashInfer reduces RMSNorm from the unrounded FP32 hidden+residual sum "
+                "while storing a BF16 residual. Replacing that operation with BF16 GEMM "
+                "accumulation followed by a separate RMSNorm changes normalized BF16 and "
+                "is outside this contract.",
+                "Production nsys at M=16 measures the overlapped norm-through-top-k "
+                "boundary at 12.257 us p50 over 27,600 samples; individual kernel sums "
+                "must not be used as a fusion ceiling because PDL gaps are negative.",
+                "S=32768 records the real fixed-KV/global-BS128 decode lane. This region "
+                "does not itself read KV; final promotion still requires paired 8-GPU "
+                "nsys and the same unprofiled serving gate.",
+                "The Harness times this multi-kernel region through CUDA Graph replay. "
+                "Eager host launch gaps made a directly spelled identity candidate look "
+                "about 1.12x faster even though all four GPU kernels were identical; "
+                "graph replay removes that false headroom.",
+            ]
         elif fkind == "router_topk_pad_mask":
             expr = ("sigmoid + correction bias + normalized top-8 over logits[M,256] "
                     "-> set every top-k ID in rows >= num_token_non_padded to -1")
@@ -2324,16 +2514,24 @@ def problem(op: str, phase: str, device=None) -> dict:
         },
 
         "performance": {
-            "timing": "CUPTI cold-L2 device-kernel median: inputs cloned per iteration and "
-                      "L2 flushed before each, both outside the measured window; the "
-                      "first recorded inner sample is discarded",
+            "timing": (
+                "CUPTI cold-L2 CUDA Graph replay span: reference and candidate are "
+                "captured separately, mutable state is restored and L2 is flushed "
+                "before each replay outside the measured window, graph output is "
+                "correctness-checked, and the first recorded inner sample is discarded"
+                if s.get("timing_mode") == "cuda_graph" else
+                "CUPTI cold-L2 device-kernel median: inputs cloned per iteration and "
+                "L2 flushed before each, both outside the measured window; the "
+                "first recorded inner sample is discarded"
+            ),
             "why_device_time": "the reward is a hardware-utilisation ratio, so it must be "
                                "paired with device time; a per-call wall-clock timer "
                                "reports ~99us for this op's ~47us kernel, and the "
                                "difference is host dispatch stall",
             "gate": "at least one shape WINS and no shape REGRESSES",
             "shape_verdict": {
-                "win": "p10 of adjacent per-pair (reference/candidate) ratios > 1.0",
+                "win": ("p10 of adjacent per-pair (reference/candidate) ratios > "
+                        f"{float(s.get('min_speedup', 1.0))}"),
                 "regress": "p90 of adjacent per-pair (reference/candidate) ratios < 1.0",
                 "neutral": "neither — inside the paired noise band; does not veto the run",
                 "unstable": "candidate or reference timing spread remains >1.25x after "

@@ -83,6 +83,7 @@ TASKS: list[tuple[str, str, str]] = [
     # Exact B300 decode contract: E=32 and physical DeepEP slab T=8192.  This is
     # intentionally separate from the older synthetic/B200 task above.
     ("moe_swiglu_quant_b300_decode",   "moe_swiglu_quant_b300",   "decode"),
+    ("post_attn_norm_router_b300_decode", "post_attn_norm_router_b300", "decode"),
     ("router_gemm_topk_decode",        "router_gemm_topk",        "decode"),
     ("router_gemm_topk_prefill",       "router_gemm_topk",        "prefill"),
     ("router_topk_pad_mask_b300_decode", "router_topk_pad_mask_b300", "decode"),
@@ -322,6 +323,36 @@ def run(inputs: dict):
         apply_routed_scaling_factor_on_output=False,
     )
 ''',
+    "fusion_post_attn_norm_router": '''import torch
+
+from sgl_kernel import fused_add_rmsnorm
+from sglang.jit_kernel.dsv3_router_gemm import dsv3_router_gemm
+from sglang.jit_kernel.dsv4 import linear_bf16_fp32
+from sglang.jit_kernel.moe_fused_gate import moe_fused_gate
+
+
+def run(inputs: dict):
+    # Exact production starting point. A real candidate must beat this complete
+    # overlapped region while preserving both observable BF16 tensors byte-for-byte.
+    hidden, residual = inputs["hidden"], inputs["residual"]
+    fused_add_rmsnorm(
+        hidden, residual, inputs["norm_weight"], inputs["eps"])
+    if hidden.shape[0] <= 4:
+        logits = dsv3_router_gemm(
+            hidden, inputs["router_weight_bf16"], out_dtype=torch.float32)
+    else:
+        logits = linear_bf16_fp32(hidden, inputs["router_weight_bf16"])
+    topk_weights, topk_ids = moe_fused_gate(
+        logits,
+        inputs["correction_bias"],
+        inputs["topk"],
+        scoring_func="sigmoid",
+        renormalize=inputs["renormalize"],
+        routed_scaling_factor=inputs["routed_scaling_factor"],
+        apply_routed_scaling_factor_on_output=False,
+    )
+    return hidden, residual, topk_weights, topk_ids
+''',
     "fusion_router_topk_pad_mask": '''from sglang.jit_kernel.dsv4 import mask_topk_ids
 from sglang.jit_kernel.moe_fused_gate import moe_fused_gate
 
@@ -533,7 +564,7 @@ def _task_json(dirname: str, op: str, phase: str) -> str:
         "runner": "testbench/harness/evaluate_task.py",
         "deployment": s.get("deployment", "B200-DP1-TP1-EP32"),
         "performance_gate": {
-            "min_speedup": 1.0,
+            "min_speedup": float(s.get("min_speedup", 1.0)),
             "basis": "conservative",
             "detail": ("a shape WINS when reference_p10 / candidate_p90 > min_speedup "
                        "and REGRESSES when reference_p90 / candidate_p10 < 1.0. The "

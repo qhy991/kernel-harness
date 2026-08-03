@@ -1,6 +1,6 @@
 # GLM-5.2 B300 DeepEP and MoE follow-up
 
-Date: 2026-08-02
+Date: 2026-08-02 to 2026-08-03
 
 ## Decisions
 
@@ -33,6 +33,16 @@ Date: 2026-08-02
     and saves 2.944 us/layer in the producer boundary, but exposes a 3.713 us/layer
     longer readiness gap before dispatch; the fixed-KV A-B-A point estimate is a
     0.1027% regression.
+11. Use a dedicated post-attention norm/router Harness task with order-balanced
+    CUDA Graph capture. The former eager lane falsely called an identity candidate
+    a 1.1218x win; balanced graph replay correctly returns 0 wins and 0 regressions.
+12. Reject DeepGEMM BF16 residual accumulation as an o_proj/RMSNorm shortcut. It
+    reproduces the stored BF16 residual but cannot reproduce normalization of the
+    pre-round FP32 sum.
+13. Reject the first cooperative and last-CTA norm/router megakernel mechanisms.
+    Both are correct, but the cooperative boundary is 20.704 versus 8.672 us at M1,
+    and nsys measures the atomic router/top-k kernel at 6.080 us versus 4.384 us for
+    the two stock kernels.
 
 The current SGLang campaign head used for the final router serving gate is
 `1571b72db014603ebfaad6d59cbbde1740b23b3e` on
@@ -738,6 +748,75 @@ Evidence is under `serving_native/evidence/flashmla_r2a_c2_b300/`. Recipes 61-64
 keep dynamic KV ABI validation, alias-safe pipeline fill, fixed-KV A-B-A drift
 bracketing and dirty-binary recovery as four independent experiments.
 
+## Post-attention norm/router megakernel result
+
+The next compute-only dependency surface was reconstructed across all 75 sparse
+layers without crossing DeepEP:
+
+`o_proj output + residual -> fused add+RMSNorm -> BF16 router projection -> split-K reduction -> sigmoid/correction/top-8`
+
+The exact fixed-KV production trace aligns 46 complete replays on every rank, for
+27,600 sparse-layer samples. At local M=16, p50/p90 kernel durations are 4.544/4.928
+us for normalization, 4.544/4.704 us for nvjet projection, 2.944/3.168 us for its
+split-K reduction and 3.680/3.808 us for top-k. PDL produces median inter-kernel
+gaps of -0.800, -1.472 and -1.088 us, so the valid stock denominator is the complete
+12.257 us p50 boundary, not the 15.712 us sum of kernel medians.
+
+The preceding o_proj boundary was also checked across all 78 layers. Its DeepGEMM
+is 26.401 us p50 and add+RMSNorm is 4.544 us, with a -0.640 us gap and 30.368 us
+complete span. SM100 TMA reduction-add looked like a lower-risk fusion, but the
+numerical gate rejected it before timing: the BF16 residual had zero mismatches,
+while normalized BF16 differed in 20,488 of 98,304 elements with max absolute
+error 0.015625. FlashInfer reduces the unrounded FP32 sum and only separately
+stores its rounded BF16 residual, so reloading that residual loses required state.
+
+The additive Harness task `post_attn_norm_router_b300_decode` now uses the exact
+production M<=4 dsv3 / M>4 nvjet dispatch, all graph buckets 1/2/4/8/12/16, and a
+1.03x conservative threshold. It also exposed and fixed a measurement bug. The
+direct identity candidate won 6/6 eager shapes at 1.1218x geomean because Python
+launch gaps were included. Separate R->C and C->R graph-capture banks reduce the
+same identity sequence to 0 wins, 0 regressions and 6 neutral shapes at 1.0081x
+geomean; M16 is about 11.4-11.5 us, the same scale as production nsys.
+
+Two real mechanisms then passed correctness and failed latency:
+
+| mechanism, M=1 | candidate boundary | stock boundary | result |
+|---|---:|---:|---|
+| 256-CTA cooperative norm/router/top-k, two grid barriers | 20.704 us | 8.672 us | 0.4189x, reject |
+| stock norm + last-CTA atomic router/top-k | 10.689 us | 8.608 us | 0.8053x, reject |
+
+The cooperative launch did not fail because of an occupancy mistake. Runtime
+residency passed; cuobjdump reports 3,200 shared bytes and 120 registers/thread at
+M1, rising to 128 at M16. This proves only deadlock-free feasibility—the two
+whole-grid barriers still dominate a short overlapped boundary.
+
+The last-CTA version removes that barrier: every expert CTA publishes its logit,
+fences, and increments a completion counter; the final CTA runs top-k. A 100+100
+node-traced graph replay resolves the mechanism rather than timing noise:
+
+| nsys kernel median | latency |
+|---|---:|
+| stock dsv3 router GEMM | 1.824 us |
+| stock Triton router top-k | 2.560 us |
+| fused last-CTA router/top-k | 6.080 us |
+
+The fused kernel is already 1.696 us slower than the stock pair before containing
+graph effects. Expanding the producer CTA to retain 256-way sigmoid parallelism
+costs more than the deleted launch; shrinking it serializes sigmoid work. There is
+no reason to run an eight-rank serving gate for this mechanism.
+
+During these probes, three different `.cu` builds shared the same recorded
+candidate SHA because the Harness hashed only `candidate.py`. The result store now
+freezes the entrypoint plus sibling CUDA/C++/config sources before timing, hashes
+relative paths and exact bytes, persists that in-memory snapshot, and reviewer-side
+audits every file. Recipe 70 keeps that provenance fix independent from the kernel
+negative results.
+
+Evidence, the node-traced nsys report and raw Harness results are under
+`serving_native/evidence/post_attn_norm_router_b300/`. Recipes 66-71 keep the
+pre-round numerical gate, residency proof, graph-replay protocol, barrier-tail
+rejection, source-bundle provenance and last-CTA gate as separate experiments.
+
 ## Next execution order
 
 1. Keep FlashMLA r2a+c2 default-off. Reopen it only for a stronger mechanism or a
@@ -758,9 +837,12 @@ bracketing and dirty-binary recovery as four independent experiments.
    Router-DeepEP-ID now has its own negative serving result; do not repeat it
    without a mechanism that advances communication readiness rather than deleting
    work hidden under that readiness wait.
-7. Evaluate `GEMM -> fused_add_rmsnorm` only through a containing cooperative or
-   two-phase region; a conventional epilogue cannot preserve residual and reduction
-   semantics.
+7. Keep the tested post-attention megakernels closed. BF16 accumulation loses the
+   pre-round normalization state, all-resident grid barriers are too expensive, and
+   last-CTA router/top-k is slower than the stock kernel pair. Reopen only for a new
+   tensor-core/router algorithm that first beats 1.824+2.560 us in node-traced graph
+   replay, or an o_proj design that carries the exact FP32 pre-round state without
+   global barriers.
 8. Gate every new candidate on exact production fallback, proven 8-rank selection,
    byte/semantic correctness, all graph buckets, paired post-KV nsys, and the same
    32K-KV/global-BS-128 unprofiled lane.

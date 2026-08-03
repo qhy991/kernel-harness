@@ -3,7 +3,7 @@
 The task suite starts from **GLM-5.2 on B200**: 12 leaf operators plus 6 production
 fusion regions, each in prefill and decode, for 36 base synthetic/region oracle
 tasks under [`testbench/tasks/glm52/`](testbench/tasks/glm52/).  Traced production
-boundaries are additive rather than capped: the catalog currently contains 44
+boundaries are additive rather than capped: the catalog currently contains 45
 tasks after adding independently runnable B300 decode regions.  Production-ABI and
 communication workloads remain under [`serving_native/`](serving_native/).
 Optimize **one production boundary per session**. All commands run from the repo root.
@@ -21,7 +21,7 @@ here; don't copy patterns from it.
 
 ## The contract
 
-All 18 operator/region contracts are defined exactly once, in
+All 27 operator/region contracts are defined exactly once, in
 [`testbench/harness/glm52_ops.py`](testbench/harness/glm52_ops.py). A task directory
 names which problem it is and nothing else, so it has nothing it could contradict:
 
@@ -104,6 +104,11 @@ passed: nothing in it says which `__global__` to launch, with what grid, or how 
 inputs map to its arguments — `run(inputs)` is exactly that missing statement. Worked,
 measured examples of both:
 [`testbench/docs/GLM52_CANDIDATES.md`](testbench/docs/GLM52_CANDIDATES.md).
+
+After import and before timing, the Harness freezes the entrypoint plus sibling
+CUDA/C++/config sources, hashes relative paths and exact bytes, and persists that
+snapshot under `candidate_bundle/`. The entrypoint SHA alone is not sufficient
+provenance for a compiled candidate.
 
 Setup that is not the kernel — JIT compilation, autotune warmup, building a CUDA graph
 — belongs at **import time**, not inside `run()`. The harness imports your file once
@@ -275,7 +280,11 @@ catalog as one bundled workflow; per-session entries continue to own measured ru
 - Entries are append-only. Never edit or delete one; supersede it by adding a new one.
   The pre-consolidation `glm52--*` entries are **not reproducible** — see that README.
 
-## Do not edit (forbidden)
+## Do not edit during a candidate optimization session
+
+The files below are forbidden candidate shortcuts. Edit them only when the user has
+explicitly requested Harness/task maintenance, then run the structural and review
+self-tests and keep those changes separate from any claimed kernel win.
 
 - `testbench/harness/glm52_ops.py` — the operator definitions, the reference, and the
   tolerances. It is the oracle.
