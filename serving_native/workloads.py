@@ -270,8 +270,16 @@ def _add_b300_moe_decode_bucket(m: int) -> None:
         # DeepEP exports 1024 dispatch tokens/rank; the local expert-major slab
         # spans EP8 ranks, so production materializes T=1024*8=8192 rows.
         expert_slab=8192,
-        expected_m=(m * topk + experts_per_rank - 1) // experts_per_rank,
+        # Production derives the per-local-expert compile-time expectation from
+        # all EP8 senders, not from this rank's source tokens alone.
+        # Match _DeepEPDispatcherImplLowLatency exactly.  Production adds E,
+        # rather than E-1, so an exactly divisible mean keeps one extra row.
+        expected_m=(m * 8 * topk + _COMMON["experts"])
+        // _COMMON["experts"],
         valid_assignments=m * topk,
+        source_assignments=m * topk,
+        route_profile="source_balanced_proxy",
+        route_distribution="multinomial",
         group_size=128,
         topk=topk,
     )
@@ -304,8 +312,8 @@ def _add_b300_moe_decode_bucket(m: int) -> None:
             dict(**moe, gate_up=4096),
             "sglang.srt.layers.moe.moe_runner.deep_gemm._varlen_deep_gemm_silu_mul_quant",
             (
-                "Traced B300 SwiGLU+quant: stock grid is T*topk=65,536 while "
-                f"only M*topk={m * topk} assignments are live."
+                "Source-balanced B300 SwiGLU+quant proxy: stock grid is "
+                "T*topk=65,536. M*topk is not a destination-rank bound."
             ),
         ),
         (
@@ -324,6 +332,46 @@ def _add_b300_moe_decode_bucket(m: int) -> None:
             1,
             symbol,
             params,
+            notes,
+            target_hardware="NVIDIA B300 SXM6 AC",
+            required_compute_capability=(10, 3),
+            deployment_contract=dict(deployment),
+        )
+
+    swiglu_symbol = (
+        "sglang.srt.layers.moe.moe_runner.deep_gemm."
+        "_varlen_deep_gemm_silu_mul_quant"
+    )
+    observed_assignments = (m * topk * 143 + 127) // 128
+    for profile, assignments, distribution, notes in (
+        (
+            "ep_skew",
+            observed_assignments,
+            "multinomial",
+            "Observed destination-rank skew; M16 receives 143 assignments.",
+        ),
+        (
+            "ep_hotspot",
+            m * topk * 8,
+            "single_expert",
+            "EP8 route-completeness stress; one local expert receives all work.",
+        ),
+    ):
+        profile_params = {
+            **moe,
+            "gate_up": 4096,
+            "valid_assignments": assignments,
+            "route_profile": profile,
+            "route_distribution": distribution,
+        }
+        name = f"b300_moe_swiglu_quant_{profile}_decode_m{m}"
+        WORKLOADS[name] = Workload(
+            name,
+            "moe_swiglu_quant",
+            "decode",
+            1,
+            swiglu_symbol,
+            profile_params,
             notes,
             target_hardware="NVIDIA B300 SXM6 AC",
             required_compute_capability=(10, 3),

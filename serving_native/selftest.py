@@ -99,6 +99,8 @@ def main() -> int:
     for m in (1, 2, 4, 8, 12, 16):
         assert f"b300_moe_w13_grouped_decode_m{m}" in names
         assert f"b300_moe_swiglu_quant_decode_m{m}" in names
+        assert f"b300_moe_swiglu_quant_ep_skew_decode_m{m}" in names
+        assert f"b300_moe_swiglu_quant_ep_hotspot_decode_m{m}" in names
         assert f"b300_moe_w2_grouped_decode_m{m}" in names
     assert "b300_deepep_ll_dispatch_decode_m16" in names
     assert "b300_deepep_ll_combine_decode_m16" in names
@@ -121,7 +123,17 @@ def main() -> int:
     assert b300_swiglu.params["experts_per_rank"] == 32
     assert b300_swiglu.params["expert_slab"] == 8192
     assert b300_swiglu.params["valid_assignments"] == 128
+    assert b300_swiglu.params["route_profile"] == "source_balanced_proxy"
     assert b300_swiglu.deployment_contract["kv_context"] == 32768
+
+    b300_swiglu_skew = WORKLOADS["b300_moe_swiglu_quant_ep_skew_decode_m16"]
+    assert b300_swiglu_skew.params["source_assignments"] == 128
+    assert b300_swiglu_skew.params["valid_assignments"] == 143
+    b300_swiglu_hotspot = WORKLOADS[
+        "b300_moe_swiglu_quant_ep_hotspot_decode_m16"
+    ]
+    assert b300_swiglu_hotspot.params["source_assignments"] == 128
+    assert b300_swiglu_hotspot.params["valid_assignments"] == 1024
 
     b300_dispatch = WORKLOADS["b300_deepep_ll_dispatch_decode_m16"]
     assert b300_dispatch.world_size == 8
@@ -307,11 +319,23 @@ def main() -> int:
             m = workload.params["decode_m"]
             if workload.required_compute_capability == (10, 3):
                 assert m in {1, 2, 4, 8, 12, 16}
-                assert workload.params["expected_m"] == (m * 8 + 31) // 32
+                assert workload.params["expected_m"] == (
+                    m * 8 * 8 + 256
+                ) // 256
             else:
                 assert m in decode_ms
                 assert workload.params["expected_m"] == m // 4
-            assert workload.params["valid_assignments"] == m * 8
+            route_profile = workload.params.get(
+                "route_profile", "source_balanced_proxy"
+            )
+            if route_profile == "ep_skew":
+                assert workload.params["valid_assignments"] == (
+                    m * 8 * 143 + 127
+                ) // 128
+            elif route_profile == "ep_hotspot":
+                assert workload.params["valid_assignments"] == m * 8 * 8
+            else:
+                assert workload.params["valid_assignments"] == m * 8
 
     sglang_root = Path(os.environ.get("SGLANG_ROOT", "/home/qinhaiyan/sglang"))
     source_checks = {

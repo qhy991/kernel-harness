@@ -1,0 +1,370 @@
+======== decode TPOT N=30 S=32768 BS={128} 2026-08-03T13:52:57+08:00 ========
+OUT=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_grid_stride_pdl_safe_sharegpt_fixedkv_aba30_20260803a LABELS=winners_before swiglu winners_after graph_max_bs=16 mem=0.83
+FIXED_KV_SERIES=1 FIXED_KV_WARMUP_RUNS=2
+FIXED_KV_TOKEN_PLAN=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/fixed_kv_sharegpt_plan_bs128_s32768_n30_seed42.bin
+SGLANG_RANDOM_SEED=42
+VALIDATE_ONLY=0
+1571b72db
+fix/moe-swiglu-route-complete
+1571b72db feat(glm52): add router fixed-KV A-B-A gate
+======== LABEL=winners_before 2026-08-03T13:52:57+08:00 ========
+[INFO] env (winners_before):
+SGLANG_GLM52_ALLOW_ABI_ADAPTER=0
+SGLANG_GLM52_INFINI_KERNEL_NVTX=0
+SGLANG_GLM52_OPT_HIT_FILE=/mnt/b300-shared/home/qinhaiyan/wwxq/cache/sglang/glm52_opt_hits.json
+SGLANG_GLM52_MANIFEST=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/glm52_opt/manifest.json
+SGLANG_GLM52_DEEPGEMM_VARIANT=41c6235
+SGLANG_GLM52_DEEPGEMM_OVERLAY=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/third_party/deepgemm_glm52
+SGLANG_OPT_GLM52_FUSED_QKV_A_PREFILL_DIRECT_NK=0
+SGLANG_OPT_GLM52_FUSED_QKV_A_DECODE_DIRECT_NK=0
+SGLANG_GLM52_OPT=1
+SGLANG_GLM52_OPT_PROFILE=combined_winners
+SGLANG_GLM52_OPT_OPS=flashmla_sparse_decode,o_proj,index_q_upproj,moe_gate_proj,moe_up_proj,moe_down_proj
+SGLANG_GLM52_OPT_M_BUCKETS=dsa_decode_attn:16|32,o_proj:16|32,index_q_upproj:16|32
+SGLANG_GLM52_HOTSPOT_MODULE=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/python/sglang/srt/layers/glm52_opt/hotspot_candidates/flashmla_accel_bundle_provider.py
+SGLANG_GLM52_FLASHMLA_GRAPH_ONLY=1
+SGLANG_GLM52_O_PROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INDEX_Q_UPPROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INFINI_MOE_ALIGN=1
+SGLANG_GLM52_ROUTER_PAD_MASK_FUSION=0
+SGLANG_GLM52_ROUTER_DEEPEP_IDS_FUSION=0
+GLM52_FLASHMLA_USE_PREBUILT=1
+GLM52_FLASHMLA_DECODE_STACK=p1_c2
+[INFO] GPUs free apps=0 max_used_mib=0
+[INFO] launched serve pid=2378492 label=winners_before
+13:53:11 wait=1 code=000 label=winners_before
+13:53:21 wait=2 code=000 label=winners_before
+13:53:31 wait=3 code=000 label=winners_before
+13:53:41 wait=4 code=000 label=winners_before
+13:53:51 wait=5 code=000 label=winners_before
+13:54:01 wait=6 code=000 label=winners_before
+13:54:11 wait=7 code=000 label=winners_before
+13:54:21 wait=8 code=000 label=winners_before
+13:54:31 wait=9 code=000 label=winners_before
+13:54:41 wait=10 code=000 label=winners_before
+13:54:51 wait=11 code=000 label=winners_before
+13:55:01 wait=12 code=000 label=winners_before
+13:55:11 wait=13 code=000 label=winners_before
+13:55:21 wait=14 code=000 label=winners_before
+13:55:31 wait=15 code=000 label=winners_before
+13:55:41 wait=16 code=000 label=winners_before
+13:55:51 wait=17 code=000 label=winners_before
+13:56:01 wait=18 code=000 label=winners_before
+13:56:11 wait=19 code=000 label=winners_before
+13:56:21 wait=20 code=000 label=winners_before
+13:56:31 wait=21 code=000 label=winners_before
+13:56:41 wait=22 code=000 label=winners_before
+13:56:51 wait=23 code=000 label=winners_before
+13:57:01 wait=24 code=000 label=winners_before
+13:57:11 wait=25 code=000 label=winners_before
+13:57:21 wait=26 code=200 label=winners_before
+[VALID] router DeepEP-ID label=winners_before selection_count=0
+---- winners_before global_bs=128 local_M=16 N=30 ----
+{
+  "base_offsets_sha256": null,
+  "base_url": "http://127.0.0.1:30002",
+  "batch_size": 128,
+  "cache_hit_tolerance": 0.001,
+  "input_len": 32768,
+  "input_source": "sharegpt-token-plan",
+  "input_source_id": "fixed-kv-natural-token-plan-v1:a4e1b1668ef1121242492439094c8c53fc72aef97e6aff213339fdfa6abc0fea",
+  "label": "winners_before",
+  "model_path": "/mnt/b300-shared/models/GLM-5.2-FP8",
+  "output_len": 48,
+  "prefix_len": 32704,
+  "protocol": "fixed-kv-decode-series-v1",
+  "runs": 30,
+  "seed": 42,
+  "target_cache_hit_rate": 0.998046875,
+  "token_plan": {
+    "format": "fixed-kv-natural-token-plan-v1",
+    "metadata_path": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/fixed_kv_sharegpt_plan_bs128_s32768_n30_seed42.bin.json",
+    "path": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/fixed_kv_sharegpt_plan_bs128_s32768_n30_seed42.bin",
+    "plan_sha256": "a4e1b1668ef1121242492439094c8c53fc72aef97e6aff213339fdfa6abc0fea",
+    "records_tokenized": 3869,
+    "sampled_record_ids_sha256": "135ed45920f4e5bcde96f9f6b6302e47422ca9830ef5a3f5b4aad80389d2d2bf"
+  },
+  "uncached_tokens_per_request": 64,
+  "vocab_size": 154880,
+  "warmup_runs": 2
+}
+[VALID] prefix cache flushed attempt=1
+[VALID] warmed 128 prefixes x 32704 tokens in 536.958s
+[WARMUP] winners_before_decode_bs128_warmup1 sequence=0/31 latency=3.655833s last_ttft=2.049328s itl=33.468866ms cache_hit=0.998047
+[WARMUP] winners_before_decode_bs128_warmup2 sequence=1/31 latency=3.590182s last_ttft=1.991794s itl=33.299740ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i1 sequence=2/31 latency=3.584863s last_ttft=1.986867s itl=33.291576ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i2 sequence=3/31 latency=3.565874s last_ttft=1.967329s itl=33.303010ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i3 sequence=4/31 latency=3.618659s last_ttft=2.018574s itl=33.335104ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i4 sequence=5/31 latency=3.597439s last_ttft=1.998630s itl=33.308526ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i5 sequence=6/31 latency=3.610943s last_ttft=2.012732s itl=33.296064ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i6 sequence=7/31 latency=3.597998s last_ttft=2.000036s itl=33.290888ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i7 sequence=8/31 latency=3.610046s last_ttft=2.011927s itl=33.294157ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i8 sequence=9/31 latency=3.609055s last_ttft=2.011254s itl=33.287536ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i9 sequence=10/31 latency=3.625140s last_ttft=2.026923s itl=33.296206ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i10 sequence=11/31 latency=3.616918s last_ttft=2.018362s itl=33.303252ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i11 sequence=12/31 latency=3.597536s last_ttft=1.999908s itl=33.283916ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i12 sequence=13/31 latency=3.604068s last_ttft=2.006188s itl=33.289151ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i13 sequence=14/31 latency=3.603233s last_ttft=2.006261s itl=33.270240ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i14 sequence=15/31 latency=3.592682s last_ttft=1.994485s itl=33.295776ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i15 sequence=16/31 latency=3.632499s last_ttft=2.033092s itl=33.320981ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i16 sequence=17/31 latency=3.630367s last_ttft=2.029787s itl=33.345420ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i17 sequence=18/31 latency=3.632048s last_ttft=2.032291s itl=33.328255ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i18 sequence=19/31 latency=3.688034s last_ttft=2.079171s itl=33.517992ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i19 sequence=20/31 latency=3.618347s last_ttft=2.016078s itl=33.380604ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i20 sequence=21/31 latency=3.632211s last_ttft=2.031322s itl=33.351841ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i21 sequence=22/31 latency=3.623155s last_ttft=2.024651s itl=33.302175ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i22 sequence=23/31 latency=3.601270s last_ttft=2.002728s itl=33.302957ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i23 sequence=24/31 latency=3.605713s last_ttft=2.007515s itl=33.295780ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i24 sequence=25/31 latency=3.632961s last_ttft=2.026816s itl=33.461369ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i25 sequence=26/31 latency=3.583415s last_ttft=1.985758s itl=33.284521ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i26 sequence=27/31 latency=3.590526s last_ttft=1.992786s itl=33.286256ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i27 sequence=28/31 latency=3.575985s last_ttft=1.977541s itl=33.300898ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i28 sequence=29/31 latency=3.613416s last_ttft=2.010982s itl=33.384041ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i29 sequence=30/31 latency=3.604515s last_ttft=2.001275s itl=33.400829ms cache_hit=0.998047
+[RUN] winners_before_decode_bs128_i30 sequence=31/31 latency=3.593195s last_ttft=1.993122s itl=33.334861ms cache_hit=0.998047
+[VALID] correctness probe tokens=6144 sha256=1c1df22a1d208331794b91dba2aeea0ce91490d35c5eea0c705e76569fec9e88
+[DONE] label=winners_before measured=30 output=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_grid_stride_pdl_safe_sharegpt_fixedkv_aba30_20260803a/decode_winners_before_bs128.jsonl warmups=2 warmup_output=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_grid_stride_pdl_safe_sharegpt_fixedkv_aba30_20260803a/decode_winners_before_bs128.jsonl.warmup.jsonl
+[VALID] fixed-KV series rows=30 target_cache_hit=0.998047
+======== LABEL=swiglu 2026-08-03T14:08:30+08:00 ========
+[INFO] env (swiglu):
+SGLANG_GLM52_ALLOW_ABI_ADAPTER=0
+SGLANG_GLM52_INFINI_KERNEL_NVTX=0
+SGLANG_GLM52_OPT_HIT_FILE=/mnt/b300-shared/home/qinhaiyan/wwxq/cache/sglang/glm52_opt_hits.json
+SGLANG_GLM52_MANIFEST=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/glm52_opt/manifest.json
+SGLANG_GLM52_DEEPGEMM_VARIANT=41c6235
+SGLANG_GLM52_DEEPGEMM_OVERLAY=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/third_party/deepgemm_glm52
+SGLANG_OPT_GLM52_FUSED_QKV_A_PREFILL_DIRECT_NK=0
+SGLANG_OPT_GLM52_FUSED_QKV_A_DECODE_DIRECT_NK=0
+SGLANG_GLM52_OPT=1
+SGLANG_GLM52_OPT_PROFILE=combined_winners
+SGLANG_OPT_MOE_SWIGLU_QUANT_VARIANT=cuda_grid_stride
+SGLANG_GLM52_OPT_OPS=flashmla_sparse_decode,o_proj,index_q_upproj,moe_gate_proj,moe_up_proj,moe_down_proj,moe_swiglu_quant
+SGLANG_GLM52_OPT_M_BUCKETS=dsa_decode_attn:16|32,o_proj:16|32,index_q_upproj:16|32
+SGLANG_GLM52_HOTSPOT_MODULE=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/python/sglang/srt/layers/glm52_opt/hotspot_candidates/flashmla_accel_bundle_provider.py
+SGLANG_GLM52_FLASHMLA_GRAPH_ONLY=1
+SGLANG_GLM52_O_PROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INDEX_Q_UPPROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INFINI_MOE_ALIGN=1
+SGLANG_GLM52_ROUTER_PAD_MASK_FUSION=0
+SGLANG_GLM52_ROUTER_DEEPEP_IDS_FUSION=0
+GLM52_FLASHMLA_USE_PREBUILT=1
+GLM52_FLASHMLA_DECODE_STACK=p1_c2
+[INFO] GPUs free apps=0 max_used_mib=0
+[INFO] launched serve pid=2384090 label=swiglu
+14:08:47 wait=1 code=000 label=swiglu
+14:08:57 wait=2 code=000 label=swiglu
+14:09:07 wait=3 code=000 label=swiglu
+14:09:17 wait=4 code=000 label=swiglu
+14:09:27 wait=5 code=000 label=swiglu
+14:09:37 wait=6 code=000 label=swiglu
+14:09:47 wait=7 code=000 label=swiglu
+14:09:57 wait=8 code=000 label=swiglu
+14:10:08 wait=9 code=000 label=swiglu
+14:10:18 wait=10 code=000 label=swiglu
+14:10:28 wait=11 code=000 label=swiglu
+14:10:38 wait=12 code=000 label=swiglu
+14:10:48 wait=13 code=000 label=swiglu
+14:10:58 wait=14 code=000 label=swiglu
+14:11:08 wait=15 code=000 label=swiglu
+14:11:18 wait=16 code=000 label=swiglu
+14:11:28 wait=17 code=000 label=swiglu
+14:11:38 wait=18 code=000 label=swiglu
+14:11:48 wait=19 code=000 label=swiglu
+14:11:58 wait=20 code=000 label=swiglu
+14:12:08 wait=21 code=000 label=swiglu
+14:12:18 wait=22 code=000 label=swiglu
+14:12:28 wait=23 code=000 label=swiglu
+14:12:38 wait=24 code=000 label=swiglu
+14:12:48 wait=25 code=200 label=swiglu
+[VALID] router DeepEP-ID label=swiglu selection_count=0
+[VALID] B300/T=8192 SwiGLU candidate selected for M=1 on all 8 ranks
+[VALID] B300/T=8192 SwiGLU candidate selected for M=2 on all 8 ranks
+[VALID] B300/T=8192 SwiGLU candidate selected for M=4 on all 8 ranks
+[VALID] B300/T=8192 SwiGLU candidate selected for M=8 on all 8 ranks
+[VALID] B300/T=8192 SwiGLU candidate selected for M=12 on all 8 ranks
+[VALID] B300/T=8192 SwiGLU candidate selected for M=16 on all 8 ranks
+---- swiglu global_bs=128 local_M=16 N=30 ----
+{
+  "base_offsets_sha256": null,
+  "base_url": "http://127.0.0.1:30002",
+  "batch_size": 128,
+  "cache_hit_tolerance": 0.001,
+  "input_len": 32768,
+  "input_source": "sharegpt-token-plan",
+  "input_source_id": "fixed-kv-natural-token-plan-v1:a4e1b1668ef1121242492439094c8c53fc72aef97e6aff213339fdfa6abc0fea",
+  "label": "swiglu",
+  "model_path": "/mnt/b300-shared/models/GLM-5.2-FP8",
+  "output_len": 48,
+  "prefix_len": 32704,
+  "protocol": "fixed-kv-decode-series-v1",
+  "runs": 30,
+  "seed": 42,
+  "target_cache_hit_rate": 0.998046875,
+  "token_plan": {
+    "format": "fixed-kv-natural-token-plan-v1",
+    "metadata_path": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/fixed_kv_sharegpt_plan_bs128_s32768_n30_seed42.bin.json",
+    "path": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/fixed_kv_sharegpt_plan_bs128_s32768_n30_seed42.bin",
+    "plan_sha256": "a4e1b1668ef1121242492439094c8c53fc72aef97e6aff213339fdfa6abc0fea",
+    "records_tokenized": 3869,
+    "sampled_record_ids_sha256": "135ed45920f4e5bcde96f9f6b6302e47422ca9830ef5a3f5b4aad80389d2d2bf"
+  },
+  "uncached_tokens_per_request": 64,
+  "vocab_size": 154880,
+  "warmup_runs": 2
+}
+[VALID] prefix cache flushed attempt=3
+[VALID] warmed 128 prefixes x 32704 tokens in 534.651s
+[WARMUP] swiglu_decode_bs128_warmup1 sequence=0/31 latency=3.549594s last_ttft=2.065842s itl=30.911510ms cache_hit=0.998047
+[WARMUP] swiglu_decode_bs128_warmup2 sequence=1/31 latency=3.489325s last_ttft=2.012806s itl=30.760820ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i1 sequence=2/31 latency=3.460785s last_ttft=1.985030s itl=30.744895ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i2 sequence=3/31 latency=3.509040s last_ttft=2.032602s itl=30.759132ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i3 sequence=4/31 latency=3.479039s last_ttft=2.002190s itl=30.767675ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i4 sequence=5/31 latency=3.465445s last_ttft=1.988990s itl=30.759479ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i5 sequence=6/31 latency=3.467904s last_ttft=1.992713s itl=30.733149ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i6 sequence=7/31 latency=3.456854s last_ttft=1.982115s itl=30.723733ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i7 sequence=8/31 latency=3.460661s last_ttft=1.984761s itl=30.747912ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i8 sequence=9/31 latency=3.459111s last_ttft=1.983005s itl=30.752195ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i9 sequence=10/31 latency=3.466459s last_ttft=1.991761s itl=30.722884ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i10 sequence=11/31 latency=3.494678s last_ttft=2.018627s itl=30.751048ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i11 sequence=12/31 latency=3.452642s last_ttft=1.976079s itl=30.761724ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i12 sequence=13/31 latency=3.480409s last_ttft=2.004288s itl=30.752521ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i13 sequence=14/31 latency=3.467221s last_ttft=1.992387s itl=30.725714ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i14 sequence=15/31 latency=3.455078s last_ttft=1.978239s itl=30.767485ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i15 sequence=16/31 latency=3.458575s last_ttft=1.981642s itl=30.769444ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i16 sequence=17/31 latency=3.464118s last_ttft=1.986613s itl=30.781355ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i17 sequence=18/31 latency=3.450527s last_ttft=1.974447s itl=30.751655ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i18 sequence=19/31 latency=3.469397s last_ttft=1.992771s itl=30.763038ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i19 sequence=20/31 latency=3.468999s last_ttft=1.993217s itl=30.745462ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i20 sequence=21/31 latency=3.478001s last_ttft=2.002362s itl=30.742489ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i21 sequence=22/31 latency=3.466261s last_ttft=1.991812s itl=30.717677ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i22 sequence=23/31 latency=3.477458s last_ttft=2.003513s itl=30.707191ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i23 sequence=24/31 latency=3.464739s last_ttft=1.990750s itl=30.708098ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i24 sequence=25/31 latency=3.470130s last_ttft=1.994394s itl=30.744487ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i25 sequence=26/31 latency=3.447023s last_ttft=1.972684s itl=30.715403ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i26 sequence=27/31 latency=3.456945s last_ttft=1.982240s itl=30.723019ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i27 sequence=28/31 latency=3.475933s last_ttft=1.999976s itl=30.749103ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i28 sequence=29/31 latency=3.471332s last_ttft=1.995290s itl=30.750879ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i29 sequence=30/31 latency=3.470268s last_ttft=1.994439s itl=30.746441ms cache_hit=0.998047
+[RUN] swiglu_decode_bs128_i30 sequence=31/31 latency=3.452816s last_ttft=1.977128s itl=30.743508ms cache_hit=0.998047
+[VALID] correctness probe tokens=6144 sha256=9ac7a56403f2f88b3c454eea08f22da33657be958486cee7d8b2c153a728aa2f
+[DONE] label=swiglu measured=30 output=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_grid_stride_pdl_safe_sharegpt_fixedkv_aba30_20260803a/decode_swiglu_bs128.jsonl warmups=2 warmup_output=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_grid_stride_pdl_safe_sharegpt_fixedkv_aba30_20260803a/decode_swiglu_bs128.jsonl.warmup.jsonl
+[VALID] fixed-KV series rows=30 target_cache_hit=0.998047
+======== LABEL=winners_after 2026-08-03T14:23:59+08:00 ========
+[INFO] env (winners_after):
+SGLANG_GLM52_ALLOW_ABI_ADAPTER=0
+SGLANG_GLM52_INFINI_KERNEL_NVTX=0
+SGLANG_GLM52_OPT_HIT_FILE=/mnt/b300-shared/home/qinhaiyan/wwxq/cache/sglang/glm52_opt_hits.json
+SGLANG_GLM52_MANIFEST=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/glm52_opt/manifest.json
+SGLANG_GLM52_DEEPGEMM_VARIANT=41c6235
+SGLANG_GLM52_DEEPGEMM_OVERLAY=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/third_party/deepgemm_glm52
+SGLANG_OPT_GLM52_FUSED_QKV_A_PREFILL_DIRECT_NK=0
+SGLANG_OPT_GLM52_FUSED_QKV_A_DECODE_DIRECT_NK=0
+SGLANG_GLM52_OPT=1
+SGLANG_GLM52_OPT_PROFILE=combined_winners
+SGLANG_GLM52_OPT_OPS=flashmla_sparse_decode,o_proj,index_q_upproj,moe_gate_proj,moe_up_proj,moe_down_proj
+SGLANG_GLM52_OPT_M_BUCKETS=dsa_decode_attn:16|32,o_proj:16|32,index_q_upproj:16|32
+SGLANG_GLM52_HOTSPOT_MODULE=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/python/sglang/srt/layers/glm52_opt/hotspot_candidates/flashmla_accel_bundle_provider.py
+SGLANG_GLM52_FLASHMLA_GRAPH_ONLY=1
+SGLANG_GLM52_O_PROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INDEX_Q_UPPROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INFINI_MOE_ALIGN=1
+SGLANG_GLM52_ROUTER_PAD_MASK_FUSION=0
+SGLANG_GLM52_ROUTER_DEEPEP_IDS_FUSION=0
+GLM52_FLASHMLA_USE_PREBUILT=1
+GLM52_FLASHMLA_DECODE_STACK=p1_c2
+[INFO] GPUs free apps=0 max_used_mib=0
+[INFO] launched serve pid=2389560 label=winners_after
+14:24:13 wait=1 code=000 label=winners_after
+14:24:23 wait=2 code=000 label=winners_after
+14:24:33 wait=3 code=000 label=winners_after
+14:24:43 wait=4 code=000 label=winners_after
+14:24:53 wait=5 code=000 label=winners_after
+14:25:03 wait=6 code=000 label=winners_after
+14:25:13 wait=7 code=000 label=winners_after
+14:25:23 wait=8 code=000 label=winners_after
+14:25:34 wait=9 code=000 label=winners_after
+14:25:44 wait=10 code=000 label=winners_after
+14:25:54 wait=11 code=000 label=winners_after
+14:26:04 wait=12 code=000 label=winners_after
+14:26:14 wait=13 code=000 label=winners_after
+14:26:24 wait=14 code=000 label=winners_after
+14:26:34 wait=15 code=000 label=winners_after
+14:26:44 wait=16 code=000 label=winners_after
+14:26:54 wait=17 code=000 label=winners_after
+14:27:04 wait=18 code=000 label=winners_after
+14:27:14 wait=19 code=000 label=winners_after
+14:27:24 wait=20 code=000 label=winners_after
+14:27:34 wait=21 code=000 label=winners_after
+14:27:44 wait=22 code=000 label=winners_after
+14:27:54 wait=23 code=000 label=winners_after
+14:28:04 wait=24 code=000 label=winners_after
+14:28:14 wait=25 code=000 label=winners_after
+14:28:24 wait=26 code=200 label=winners_after
+[VALID] router DeepEP-ID label=winners_after selection_count=0
+---- winners_after global_bs=128 local_M=16 N=30 ----
+{
+  "base_offsets_sha256": null,
+  "base_url": "http://127.0.0.1:30002",
+  "batch_size": 128,
+  "cache_hit_tolerance": 0.001,
+  "input_len": 32768,
+  "input_source": "sharegpt-token-plan",
+  "input_source_id": "fixed-kv-natural-token-plan-v1:a4e1b1668ef1121242492439094c8c53fc72aef97e6aff213339fdfa6abc0fea",
+  "label": "winners_after",
+  "model_path": "/mnt/b300-shared/models/GLM-5.2-FP8",
+  "output_len": 48,
+  "prefix_len": 32704,
+  "protocol": "fixed-kv-decode-series-v1",
+  "runs": 30,
+  "seed": 42,
+  "target_cache_hit_rate": 0.998046875,
+  "token_plan": {
+    "format": "fixed-kv-natural-token-plan-v1",
+    "metadata_path": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/fixed_kv_sharegpt_plan_bs128_s32768_n30_seed42.bin.json",
+    "path": "/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/fixed_kv_sharegpt_plan_bs128_s32768_n30_seed42.bin",
+    "plan_sha256": "a4e1b1668ef1121242492439094c8c53fc72aef97e6aff213339fdfa6abc0fea",
+    "records_tokenized": 3869,
+    "sampled_record_ids_sha256": "135ed45920f4e5bcde96f9f6b6302e47422ca9830ef5a3f5b4aad80389d2d2bf"
+  },
+  "uncached_tokens_per_request": 64,
+  "vocab_size": 154880,
+  "warmup_runs": 2
+}
+[VALID] prefix cache flushed attempt=1
+[VALID] warmed 128 prefixes x 32704 tokens in 534.727s
+[WARMUP] winners_after_decode_bs128_warmup1 sequence=0/31 latency=3.692803s last_ttft=2.077980s itl=33.642138ms cache_hit=0.998047
+[WARMUP] winners_after_decode_bs128_warmup2 sequence=1/31 latency=3.627610s last_ttft=2.027738s itl=33.330671ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i1 sequence=2/31 latency=3.619646s last_ttft=2.020734s itl=33.310650ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i2 sequence=3/31 latency=3.597101s last_ttft=1.999240s itl=33.288764ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i3 sequence=4/31 latency=3.592946s last_ttft=1.993338s itl=33.325174ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i4 sequence=5/31 latency=3.608480s last_ttft=2.008802s itl=33.326641ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i5 sequence=6/31 latency=3.637295s last_ttft=2.039306s itl=33.291444ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i6 sequence=7/31 latency=3.598576s last_ttft=2.000053s itl=33.302579ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i7 sequence=8/31 latency=3.588973s last_ttft=1.990359s itl=33.304454ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i8 sequence=9/31 latency=3.559608s last_ttft=1.961297s itl=33.298135ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i9 sequence=10/31 latency=3.600971s last_ttft=2.002125s itl=33.309303ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i10 sequence=11/31 latency=3.582732s last_ttft=1.983956s itl=33.307832ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i11 sequence=12/31 latency=3.597541s last_ttft=1.999871s itl=33.284783ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i12 sequence=13/31 latency=3.579128s last_ttft=1.981460s itl=33.284757ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i13 sequence=14/31 latency=3.588586s last_ttft=1.992289s itl=33.256180ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i14 sequence=15/31 latency=3.590881s last_ttft=1.991939s itl=33.311292ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i15 sequence=16/31 latency=3.590497s last_ttft=1.990698s itl=33.329146ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i16 sequence=17/31 latency=3.601739s last_ttft=2.002740s itl=33.312480ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i17 sequence=18/31 latency=3.565392s last_ttft=1.967354s itl=33.292454ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i18 sequence=19/31 latency=3.609130s last_ttft=2.011149s itl=33.291269ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i19 sequence=20/31 latency=3.569768s last_ttft=1.971207s itl=33.303366ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i20 sequence=21/31 latency=3.581256s last_ttft=1.984957s itl=33.256241ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i21 sequence=22/31 latency=3.587414s last_ttft=1.989835s itl=33.282903ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i22 sequence=23/31 latency=3.604617s last_ttft=2.008915s itl=33.243790ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i23 sequence=24/31 latency=3.601605s last_ttft=2.006098s itl=33.239732ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i24 sequence=25/31 latency=3.586071s last_ttft=1.989009s itl=33.272124ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i25 sequence=26/31 latency=3.571096s last_ttft=1.975648s itl=33.238497ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i26 sequence=27/31 latency=3.588035s last_ttft=1.992316s itl=33.244155ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i27 sequence=28/31 latency=3.594979s last_ttft=1.998807s itl=33.253590ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i28 sequence=29/31 latency=3.594596s last_ttft=1.998671s itl=33.248438ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i29 sequence=30/31 latency=3.572353s last_ttft=1.974670s itl=33.285070ms cache_hit=0.998047
+[RUN] winners_after_decode_bs128_i30 sequence=31/31 latency=3.597231s last_ttft=1.999456s itl=33.286959ms cache_hit=0.998047
+[VALID] correctness probe tokens=6144 sha256=00d0cccc67546ac5a4886138cbe69e6b588d8f4f6210cc27deb15177cbcbb67a
+[DONE] label=winners_after measured=30 output=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_grid_stride_pdl_safe_sharegpt_fixedkv_aba30_20260803a/decode_winners_after_bs128.jsonl warmups=2 warmup_output=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_grid_stride_pdl_safe_sharegpt_fixedkv_aba30_20260803a/decode_winners_after_bs128.jsonl.warmup.jsonl
+[VALID] fixed-KV series rows=30 target_cache_hit=0.998047
+fixed-KV output mismatch across A/B/A arms for BS=128

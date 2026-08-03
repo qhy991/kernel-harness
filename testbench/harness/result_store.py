@@ -71,7 +71,11 @@ def _candidate_bundle_digest(files: dict[str, bytes]) -> str:
     return digest.hexdigest()
 
 
-def capture_candidate_bundle(candidate_path: Path | None) -> tuple[dict | None, dict[str, bytes]]:
+def capture_candidate_bundle(
+    candidate_path: Path | None,
+    *,
+    artifact_paths: tuple[str | Path, ...] = (),
+) -> tuple[dict | None, dict[str, bytes]]:
     """Freeze a candidate entrypoint and its sibling source files in memory.
 
     A Python entrypoint commonly compiles a sibling ``.cu`` file at import time.
@@ -104,6 +108,27 @@ def capture_candidate_bundle(candidate_path: Path | None) -> tuple[dict | None, 
     entrypoint_relative = entrypoint.relative_to(root).as_posix()
     if entrypoint_relative not in files:
         files[entrypoint_relative] = entrypoint.read_bytes()
+    external_artifacts = []
+    captured_sources = {source.resolve() for source in root.rglob("*") if source.is_file()}
+    for index, raw_path in enumerate(artifact_paths):
+        source = Path(raw_path).expanduser().resolve()
+        if source in captured_sources:
+            continue
+        if not source.is_file():
+            raise FileNotFoundError(f"candidate artifact is not a file: {source}")
+        if source.suffix.lower() not in _CANDIDATE_BUNDLE_SUFFIXES:
+            raise ValueError(f"candidate artifact has unsupported suffix: {source}")
+        size = source.stat().st_size
+        if size > _CANDIDATE_BUNDLE_MAX_FILE_BYTES:
+            raise ValueError(
+                f"candidate artifact {source} is {size} bytes; maximum bundle file "
+                f"size is {_CANDIDATE_BUNDLE_MAX_FILE_BYTES}"
+            )
+        relative = f"external/{index:03d}-{source.name}"
+        files[relative] = source.read_bytes()
+        external_artifacts.append(
+            {"bundle_path": relative, "source_path": str(source)}
+        )
     manifest = {
         "format": "relative-path+bytes-sha256-v1",
         "root": str(root),
@@ -118,6 +143,8 @@ def capture_candidate_bundle(candidate_path: Path | None) -> tuple[dict | None, 
             for relative, data in sorted(files.items())
         ],
     }
+    if external_artifacts:
+        manifest["external_artifacts"] = external_artifacts
     return manifest, files
 
 

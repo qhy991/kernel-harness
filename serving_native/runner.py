@@ -267,6 +267,15 @@ class Runtime:
         assignments = params["valid_assignments"]
         generator = self.torch.Generator(device="cpu")
         generator.manual_seed(20260722 + self._input_seed_offset)
+        if params.get("route_distribution") == "single_expert":
+            counts = self.torch.zeros(experts, dtype=self.torch.int64)
+            expert = int(
+                self.torch.randint(
+                    experts, (1,), dtype=self.torch.int64, generator=generator
+                ).item()
+            )
+            counts[expert] = assignments
+            return counts.to(device=self.device, dtype=self.torch.int32)
         expert_ids = self.torch.randint(
             experts, (assignments,), dtype=self.torch.int64, generator=generator
         )

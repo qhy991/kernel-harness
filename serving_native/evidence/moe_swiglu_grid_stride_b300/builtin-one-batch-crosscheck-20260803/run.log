@@ -1,0 +1,220 @@
+======== decode TPOT N=1 S=32768 BS={128} 2026-08-03T14:47:10+08:00 ========
+OUT=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_grid_stride_builtin_one_batch_bs128_s32768_20260803a LABELS=winners swiglu graph_max_bs=16 mem=0.83
+FIXED_KV_SERIES=0 FIXED_KV_WARMUP_RUNS=2
+FIXED_KV_TOKEN_PLAN=<deterministic-random-ids>
+SGLANG_RANDOM_SEED=42
+BUILTIN_ONE_BATCH_SERVER=1
+VALIDATE_ONLY=0
+1571b72db
+fix/moe-swiglu-route-complete
+1571b72db feat(glm52): add router fixed-KV A-B-A gate
+{"module": "sglang.benchmark.one_batch_server", "path": "/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/python/sglang/benchmark/one_batch_server.py", "sha256": "fae46de1b87447bc637dead8618c662cf59c18b9e29b5999223ffc5beb9fd139", "size_bytes": 49609}
+======== LABEL=winners 2026-08-03T14:47:23+08:00 ========
+[INFO] env (winners):
+SGLANG_GLM52_ALLOW_ABI_ADAPTER=0
+SGLANG_GLM52_INFINI_KERNEL_NVTX=0
+SGLANG_GLM52_OPT_HIT_FILE=/mnt/b300-shared/home/qinhaiyan/wwxq/cache/sglang/glm52_opt_hits.json
+SGLANG_GLM52_MANIFEST=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/glm52_opt/manifest.json
+SGLANG_GLM52_DEEPGEMM_VARIANT=41c6235
+SGLANG_GLM52_DEEPGEMM_OVERLAY=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/third_party/deepgemm_glm52
+SGLANG_OPT_GLM52_FUSED_QKV_A_PREFILL_DIRECT_NK=0
+SGLANG_OPT_GLM52_FUSED_QKV_A_DECODE_DIRECT_NK=0
+SGLANG_GLM52_OPT=1
+SGLANG_GLM52_OPT_PROFILE=combined_winners
+SGLANG_GLM52_OPT_OPS=flashmla_sparse_decode,o_proj,index_q_upproj,moe_gate_proj,moe_up_proj,moe_down_proj
+SGLANG_GLM52_OPT_M_BUCKETS=dsa_decode_attn:16|32,o_proj:16|32,index_q_upproj:16|32
+SGLANG_GLM52_HOTSPOT_MODULE=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/python/sglang/srt/layers/glm52_opt/hotspot_candidates/flashmla_accel_bundle_provider.py
+SGLANG_GLM52_FLASHMLA_GRAPH_ONLY=1
+SGLANG_GLM52_O_PROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INDEX_Q_UPPROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INFINI_MOE_ALIGN=1
+SGLANG_GLM52_ROUTER_PAD_MASK_FUSION=0
+SGLANG_GLM52_ROUTER_DEEPEP_IDS_FUSION=0
+GLM52_FLASHMLA_USE_PREBUILT=1
+GLM52_FLASHMLA_DECODE_STACK=p1_c2
+[INFO] GPUs free apps=0 max_used_mib=0
+[INFO] launched serve pid=2395447 label=winners
+14:47:38 wait=1 code=000 label=winners
+14:47:48 wait=2 code=000 label=winners
+14:47:58 wait=3 code=000 label=winners
+14:48:08 wait=4 code=000 label=winners
+14:48:18 wait=5 code=000 label=winners
+14:48:28 wait=6 code=000 label=winners
+14:48:38 wait=7 code=000 label=winners
+14:48:48 wait=8 code=000 label=winners
+14:48:58 wait=9 code=000 label=winners
+14:49:08 wait=10 code=000 label=winners
+14:49:18 wait=11 code=000 label=winners
+14:49:28 wait=12 code=000 label=winners
+14:49:38 wait=13 code=000 label=winners
+14:49:48 wait=14 code=000 label=winners
+14:49:58 wait=15 code=000 label=winners
+14:50:08 wait=16 code=000 label=winners
+14:50:18 wait=17 code=000 label=winners
+14:50:28 wait=18 code=000 label=winners
+14:50:38 wait=19 code=000 label=winners
+14:50:48 wait=20 code=000 label=winners
+14:50:58 wait=21 code=000 label=winners
+14:51:08 wait=22 code=000 label=winners
+14:51:18 wait=23 code=000 label=winners
+14:51:28 wait=24 code=000 label=winners
+14:51:38 wait=25 code=200 label=winners
+[VALID] router DeepEP-ID label=winners selection_count=0
+---- winners global_bs=128 local_M=16 N=1 ----
+[RUN] winners bs=128 i=1/1 14:51:38
+max_running_requests_per_dp=16
+dp_size=8
+skip_max_running_requests_threshold=128
+skip_token_capacity_threshold=17070592
+#Input tokens: 4194304
+#Output tokens: 6144
+Warming up cache with 99.8% hit rate (32704 tokens per request)
+Cache warmup completed
+batch size: 128
+input_len: 32768
+output_len: 48
+latency: 3.55 s
+input throughput: 2072807.36 tok/s
+output throughput: 4029.62 tok/s
+last_ttft: 2.02 s
+last generation throughput: 498.24 tok/s
+cache hit rate: 0.9980
+
+Results are saved to /mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_grid_stride_builtin_one_batch_bs128_s32768_20260803a/decode_winners_bs128.jsonl
+
+Input lens: [32768]. Output lens: [48]. Cache hit rate: 99.8%.
+|   batch size |   input len |   latency (s) |   input throughput (tok/s) |   output throughput (tok/s) | acc length   |   ITL (ms) |   input cost ($/1M) |   output cost ($/1M) |   cache hit rate |
+|--------------|-------------|---------------|----------------------------|-----------------------------|--------------|------------|---------------------|----------------------|------------------|
+|          128 |       32768 |          3.55 |                2.07281e+06 |                     4029.62 | n/a          |      31.76 |                   0 |                 0.28 |            0.998 |
+
+[VALID] winners_decode_bs128_i1 cache_hit_rate=0.9980
+======== LABEL=swiglu 2026-08-03T15:00:54+08:00 ========
+[INFO] env (swiglu):
+SGLANG_GLM52_ALLOW_ABI_ADAPTER=0
+SGLANG_GLM52_INFINI_KERNEL_NVTX=0
+SGLANG_GLM52_OPT_HIT_FILE=/mnt/b300-shared/home/qinhaiyan/wwxq/cache/sglang/glm52_opt_hits.json
+SGLANG_GLM52_MANIFEST=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/glm52_opt/manifest.json
+SGLANG_GLM52_DEEPGEMM_VARIANT=41c6235
+SGLANG_GLM52_DEEPGEMM_OVERLAY=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/third_party/deepgemm_glm52
+SGLANG_OPT_GLM52_FUSED_QKV_A_PREFILL_DIRECT_NK=0
+SGLANG_OPT_GLM52_FUSED_QKV_A_DECODE_DIRECT_NK=0
+SGLANG_GLM52_OPT=1
+SGLANG_GLM52_OPT_PROFILE=combined_winners
+SGLANG_OPT_MOE_SWIGLU_QUANT_VARIANT=cuda_grid_stride
+SGLANG_GLM52_OPT_OPS=flashmla_sparse_decode,o_proj,index_q_upproj,moe_gate_proj,moe_up_proj,moe_down_proj,moe_swiglu_quant
+SGLANG_GLM52_OPT_M_BUCKETS=dsa_decode_attn:16|32,o_proj:16|32,index_q_upproj:16|32
+SGLANG_GLM52_HOTSPOT_MODULE=/mnt/b300-shared/home/qinhaiyan/wwxq/SGLang-DGMK-route-complete/python/sglang/srt/layers/glm52_opt/hotspot_candidates/flashmla_accel_bundle_provider.py
+SGLANG_GLM52_FLASHMLA_GRAPH_ONLY=1
+SGLANG_GLM52_O_PROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INDEX_Q_UPPROJ_GRAPH_ONLY=1
+SGLANG_GLM52_INFINI_MOE_ALIGN=1
+SGLANG_GLM52_ROUTER_PAD_MASK_FUSION=0
+SGLANG_GLM52_ROUTER_DEEPEP_IDS_FUSION=0
+GLM52_FLASHMLA_USE_PREBUILT=1
+GLM52_FLASHMLA_DECODE_STACK=p1_c2
+[INFO] GPUs free apps=0 max_used_mib=0
+[INFO] launched serve pid=2400880 label=swiglu
+15:01:12 wait=1 code=000 label=swiglu
+15:01:22 wait=2 code=000 label=swiglu
+15:01:32 wait=3 code=000 label=swiglu
+15:01:42 wait=4 code=000 label=swiglu
+15:01:52 wait=5 code=000 label=swiglu
+15:02:02 wait=6 code=000 label=swiglu
+15:02:12 wait=7 code=000 label=swiglu
+15:02:22 wait=8 code=000 label=swiglu
+15:02:32 wait=9 code=000 label=swiglu
+15:02:42 wait=10 code=000 label=swiglu
+15:02:52 wait=11 code=000 label=swiglu
+15:03:02 wait=12 code=000 label=swiglu
+15:03:12 wait=13 code=000 label=swiglu
+15:03:22 wait=14 code=000 label=swiglu
+15:03:32 wait=15 code=000 label=swiglu
+15:03:42 wait=16 code=000 label=swiglu
+15:03:52 wait=17 code=000 label=swiglu
+15:04:02 wait=18 code=000 label=swiglu
+15:04:12 wait=19 code=000 label=swiglu
+15:04:22 wait=20 code=000 label=swiglu
+15:04:32 wait=21 code=000 label=swiglu
+15:04:42 wait=22 code=000 label=swiglu
+15:04:52 wait=23 code=000 label=swiglu
+15:05:02 wait=24 code=000 label=swiglu
+15:05:12 wait=25 code=000 label=swiglu
+15:05:22 wait=26 code=200 label=swiglu
+[VALID] router DeepEP-ID label=swiglu selection_count=0
+[VALID] B300/T=8192 SwiGLU candidate selected for M=1 on all 8 ranks
+[VALID] B300/T=8192 SwiGLU candidate selected for M=2 on all 8 ranks
+[VALID] B300/T=8192 SwiGLU candidate selected for M=4 on all 8 ranks
+[VALID] B300/T=8192 SwiGLU candidate selected for M=8 on all 8 ranks
+[VALID] B300/T=8192 SwiGLU candidate selected for M=12 on all 8 ranks
+[VALID] B300/T=8192 SwiGLU candidate selected for M=16 on all 8 ranks
+---- swiglu global_bs=128 local_M=16 N=1 ----
+[RUN] swiglu bs=128 i=1/1 15:05:22
+max_running_requests_per_dp=16
+dp_size=8
+skip_max_running_requests_threshold=128
+skip_token_capacity_threshold=17070592
+#Input tokens: 4194304
+#Output tokens: 6144
+Warming up cache with 99.8% hit rate (32704 tokens per request)
+Cache warmup completed
+batch size: 128
+input_len: 32768
+output_len: 48
+latency: 3.45 s
+input throughput: 2051213.33 tok/s
+output throughput: 4378.69 tok/s
+last_ttft: 2.04 s
+last generation throughput: 544.04 tok/s
+cache hit rate: 0.9980
+
+Results are saved to /mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_grid_stride_builtin_one_batch_bs128_s32768_20260803a/decode_swiglu_bs128.jsonl
+
+Input lens: [32768]. Output lens: [48]. Cache hit rate: 99.8%.
+|   batch size |   input len |   latency (s) |   input throughput (tok/s) |   output throughput (tok/s) | acc length   |   ITL (ms) |   input cost ($/1M) |   output cost ($/1M) |   cache hit rate |
+|--------------|-------------|---------------|----------------------------|-----------------------------|--------------|------------|---------------------|----------------------|------------------|
+|          128 |       32768 |          3.45 |                2.05121e+06 |                     4378.69 | n/a          |      29.23 |                   0 |                 0.25 |            0.998 |
+
+[VALID] swiglu_decode_bs128_i1 cache_hit_rate=0.9980
+# Decode TPOT summary (S=32768, out_len=48, N≈1)
+
+Measured labels, in server-start order: winners -> swiglu.
+
+| label | global_BS | n | mean ITL (ms) | median ITL (ms) | stdev | p10 | p90 | min | max |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| winners | 128 | 1 | 31.765 | 31.765 | 0.000 | 31.765 | 31.765 | 31.765 | 31.765 |
+| swiglu | 128 | 1 | 29.233 | 29.233 | 0.000 | 29.233 | 29.233 | 29.233 | 29.233 |
+
+## Comparisons against first label (winners)
+
+- **BS=128, winners vs swiglu**: 31.765 → 29.233 ms (**1.0866×**, +2.531 ms, +7.97%); mean 31.765 → 29.233 ms
+======== ALL DONE 2026-08-03T15:14:43+08:00 OUT=/mnt/b300-shared/home/qinhaiyan/wwxq/bench_results/moe_swiglu_grid_stride_builtin_one_batch_bs128_s32768_20260803a ========
+total 7.6M
+drwxrwxr-x   2 qinhaiyan qinhaiyan 4.0K Aug  3 15:14 .
+drwxr-xr-x 237 qinhaiyan qinhaiyan  20K Aug  3 14:47 ..
+-rw-rw-r--   1 qinhaiyan qinhaiyan 2.3K Aug  3 14:47 README.md
+-rw-rw-r--   1 qinhaiyan qinhaiyan 1.9K Aug  3 15:14 TPOT_SUMMARY.json
+-rw-rw-r--   1 qinhaiyan qinhaiyan  584 Aug  3 15:14 TPOT_SUMMARY.md
+-rw-rw-r--   1 qinhaiyan qinhaiyan  276 Aug  3 14:47 builtin_one_batch_server_provenance.json
+-rw-rw-r--   1 qinhaiyan qinhaiyan  307 Aug  3 15:14 decode_swiglu_bs128.jsonl
+-rw-rw-r--   1 qinhaiyan qinhaiyan  309 Aug  3 15:00 decode_winners_bs128.jsonl
+-rw-rw-r--   1 qinhaiyan qinhaiyan   94 Aug  3 14:47 git_rev.txt
+-rw-rw-r--   1 qinhaiyan qinhaiyan 3.5K Aug  3 15:14 hits_swiglu_bs128.json
+-rw-rw-r--   1 qinhaiyan qinhaiyan 3.5K Aug  3 15:00 hits_winners_bs128.json
+-rw-r--r--   1 qinhaiyan qinhaiyan 1.2K Aug  3 14:47 original_glm52_opt.env
+-rw-rw-r--   1 qinhaiyan qinhaiyan 9.6K Aug  3 15:14 run.log
+-rw-rw-r--   1 qinhaiyan qinhaiyan    8 Aug  3 15:01 serve_pid_swiglu.txt
+-rw-rw-r--   1 qinhaiyan qinhaiyan    8 Aug  3 14:47 serve_pid_winners.txt
+-rw-rw-r--   1 qinhaiyan qinhaiyan 3.8M Aug  3 15:14 serve_swiglu.log
+-rw-rw-r--   1 qinhaiyan qinhaiyan 3.8M Aug  3 15:00 serve_winners.log
+# Decode TPOT summary (S=32768, out_len=48, N≈1)
+
+Measured labels, in server-start order: winners -> swiglu.
+
+| label | global_BS | n | mean ITL (ms) | median ITL (ms) | stdev | p10 | p90 | min | max |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| winners | 128 | 1 | 31.765 | 31.765 | 0.000 | 31.765 | 31.765 | 31.765 | 31.765 |
+| swiglu | 128 | 1 | 29.233 | 29.233 | 0.000 | 29.233 | 29.233 | 29.233 | 29.233 |
+
+## Comparisons against first label (winners)
+
+- **BS=128, winners vs swiglu**: 31.765 → 29.233 ms (**1.0866×**, +2.531 ms, +7.97%); mean 31.765 → 29.233 ms

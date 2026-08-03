@@ -556,17 +556,35 @@ def check_harness_utilities() -> list[str]:
             with tempfile.TemporaryDirectory() as td:
                 td_path = Path(td)
                 result_store.RUNS_ROOT = td_path / "runs"
-                cand = td_path / "candidate.py"
+                candidate_dir = td_path / "candidate"
+                candidate_dir.mkdir()
+                cand = candidate_dir / "candidate.py"
                 cand_bytes = b"# coding: latin-1\ndef run(inputs):\n    return inputs\n# exact byte: \xff\n"
                 cand.write_bytes(cand_bytes)
-                cuda_source = td_path / "kernel.cu"
+                cuda_source = candidate_dir / "kernel.cu"
                 cuda_source.write_bytes(b"__global__ void kernel_v1() {}\n")
-                bundle_manifest, bundle_bytes = result_store.capture_candidate_bundle(cand)
+                external_dir = td_path / "external"
+                external_dir.mkdir()
+                external_source = external_dir / "producer.cuh"
+                external_source.write_bytes(b"// producer v1\n")
+                bundle_manifest, bundle_bytes = result_store.capture_candidate_bundle(
+                    cand, artifact_paths=(external_source,)
+                )
                 first_bundle_sha = bundle_manifest["sha256"]
                 cuda_source.write_bytes(b"__global__ void kernel_v2() {}\n")
-                changed_manifest, _ = result_store.capture_candidate_bundle(cand)
+                changed_manifest, _ = result_store.capture_candidate_bundle(
+                    cand, artifact_paths=(external_source,)
+                )
                 if changed_manifest["sha256"] == first_bundle_sha:
                     problems.append("candidate bundle hash ignored a changed sibling CUDA source")
+                external_source.write_bytes(b"// producer v2\n")
+                external_changed_manifest, _ = result_store.capture_candidate_bundle(
+                    cand, artifact_paths=(external_source,)
+                )
+                if external_changed_manifest["sha256"] == changed_manifest["sha256"]:
+                    problems.append("candidate bundle hash ignored a changed external artifact")
+                if "external/000-producer.cuh" not in bundle_bytes:
+                    problems.append("candidate bundle omitted a declared external artifact")
                 # Persist the exact in-memory v1 snapshot even though the live file
                 # changed before persistence.
                 result = {
@@ -588,6 +606,9 @@ def check_harness_utilities() -> list[str]:
                     problems.append("persist() did not preserve candidate.py bytes exactly")
                 if (out_dir / "candidate_bundle" / "kernel.cu").read_bytes() != bundle_bytes["kernel.cu"]:
                     problems.append("persist() did not preserve frozen sibling CUDA bytes")
+                if ((out_dir / "candidate_bundle" / "external" / "000-producer.cuh")
+                        .read_bytes() != bundle_bytes["external/000-producer.cuh"]):
+                    problems.append("persist() did not preserve frozen external artifact bytes")
                 if json.loads((out_dir / "candidate_bundle.json").read_text()) != bundle_manifest:
                     problems.append("persisted candidate bundle manifest changed")
                 persisted = json.loads((out_dir / "result.json").read_text())

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "75-trigger-pdl-after-last-stride-item",
+  "title": "Trigger PDL only at a grid-stride CTA's last item",
+  "objective": "Preserve producer-consumer ordering when one primary CTA produces multiple logical work items before a dependent kernel reads them.",
+  "preconditions": [
+    "The primary kernel uses programmatic dependent launch",
+    "A CTA can loop over more than one producer work item",
+    "The dependent kernel may read every item produced by that CTA"
+  ],
+  "steps": [
+    "Compute the complete device work total in the same count-table scan used to resolve each item",
+    "For each CTA, test whether work_id+gridDim.x is outside that total",
+    "Issue the PDL trigger immediately before the final store only for that CTA; let CTAs with no work complete through the platform's normal empty-CTA path",
+    "Run a producer-through-consumer containing-region test in addition to standalone producer correctness"
+  ],
+  "acceptance": {
+    "pass": "No dependent consumer can start while the same primary CTA still has an earlier loop iteration remaining, and production output remains exact.",
+    "reject": "Every CTA triggers after its first item even when destination work exceeds gridDim.x.",
+    "invalid": "Only standalone producer synchronization is tested, because it cannot expose an early dependent-launch race."
+  },
+  "artifacts": [
+    "last-item trigger condition",
+    "multi-wave producer correctness",
+    "producer-through-consumer output equality",
+    "containing-region nsys trace"
+  ],
+  "stop_rule": "Abort profiling as soon as a looping producer triggers on its first item; fix ordering before collecting any performance result.",
+  "origin_evidence": [
+    "The first route-complete grid-stride draft triggered PDL during each CTA's first item, which was safe only when destination work fit in one wave. Review caught the race before promotion; the trigger now occurs before each CTA's last store."
+  ]
+}

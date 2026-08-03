@@ -83,6 +83,8 @@ TASKS: list[tuple[str, str, str]] = [
     # Exact B300 decode contract: E=32 and physical DeepEP slab T=8192.  This is
     # intentionally separate from the older synthetic/B200 task above.
     ("moe_swiglu_quant_b300_decode",   "moe_swiglu_quant_b300",   "decode"),
+    ("moe_swiglu_quant_b300_ep_skew_decode", "moe_swiglu_quant_b300_ep_skew", "decode"),
+    ("moe_swiglu_quant_b300_ep_hotspot_decode", "moe_swiglu_quant_b300_ep_hotspot", "decode"),
     ("post_attn_norm_router_b300_decode", "post_attn_norm_router_b300", "decode"),
     ("router_gemm_topk_decode",        "router_gemm_topk",        "decode"),
     ("router_gemm_topk_prefill",       "router_gemm_topk",        "prefill"),

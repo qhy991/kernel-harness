@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "78-cross-check-custom-driver-with-builtin-benchmark",
+  "title": "Cross-check a custom service driver with the built-in benchmark",
+  "objective": "Separate production execution-path validity from claims that a project-local traffic driver is an upstream benchmark.",
+  "preconditions": [
+    "A custom runner adds protocol features that the built-in benchmark does not provide",
+    "Both runners can target the same already audited service configuration",
+    "The built-in benchmark module can reproduce the target batch, input length, output length and KV-hit ratio"
+  ],
+  "steps": [
+    "Resolve the built-in benchmark module from the target Python environment and persist its absolute path, byte size and SHA256",
+    "Record the exact custom orchestration, request-generator and server-launcher paths instead of calling the whole stack official",
+    "Run the built-in module directly on the same model, hardware, service flags, batch size, KV context and output length for baseline and candidate",
+    "Verify cache counters and candidate selection, then compare the direction and rough scale of the built-in result with the custom high-N result",
+    "Keep the built-in row labeled provenance cross-check when it lacks A-B-A bracketing, diverse requests or output-ID gates"
+  ],
+  "acceptance": {
+    "pass": "The exact built-in module is frozen, the workload contract and cache state match, and its diagnostic result does not contradict the custom high-N direction.",
+    "inconclusive": "The built-in single row is noisy or differs in prompt construction but the discrepancy is explained and retained.",
+    "invalid": "A copied or renamed script is called official, the module source is not hashed, or the two drivers use different service/KV contracts."
+  },
+  "artifacts": [
+    "built-in module path and SHA256",
+    "exact command line and service flags",
+    "baseline and candidate result rows",
+    "comparison note naming every protocol difference"
+  ],
+  "stop_rule": "Never replace a diverse paired promotion gate with one built-in benchmark row merely because the latter is upstream-provided.",
+  "origin_evidence": [
+    "The GLM-5.2 route-complete campaign uses a project-local fixed-KV driver for thirty paired batches and full output IDs. Its separate source cross-check invokes sglang.benchmark.one_batch_server directly, freezes module SHA256 fae46de1b87447bc637dead8618c662cf59c18b9e29b5999223ffc5beb9fd139, and observes 31.765 to 29.233 ms (-7.97%, 1.0866x), consistent with the high-N direction."
+  ]
+}

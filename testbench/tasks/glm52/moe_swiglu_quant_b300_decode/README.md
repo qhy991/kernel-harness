@@ -18,8 +18,12 @@ TASK  moe_swiglu_quant_b300/decode — B300 Masked MoE SwiGLU+Packed-UE8M0 Quant
          NOTE representation.
          NOTE B300 production keeps the physical expert slab T=8192 even at
          NOTE decode M=16. The task must not shrink it to expected_m=128.
-         NOTE For every audited decode bucket the stock wrapper launches
-         NOTE T*topk=65,536 CTAs; only M*topk routed assignments are live.
+         NOTE M*topk is source-rank work and the mean EP receive load, not a
+         NOTE destination-rank correctness bound. Every sum(masked_m) row is
+         NOTE observable.
+         NOTE The stock wrapper launches T*topk=65,536 CTAs. A bounded candidate
+         NOTE may use an M*topk CTA pool only if CTAs loop or queue until the
+         NOTE full device-side route table is drained.
 
   WORKLOAD   M in [1, 2, 4, 8, 12, 16, 32]   (every shape must pass correctness; at least one shape must win and none may regress)
 
@@ -49,6 +53,11 @@ TASK  moe_swiglu_quant_b300/decode — B300 Masked MoE SwiGLU+Packed-UE8M0 Quant
                down_input         (32, 8192, 2048)           float8_e4m3fn
                down_scale_storage (32, 4, 8192)              int32
                masked_m           (32,)                      int32
+               source_assignments 8
+               received_assignments 8
+               cta_pool           8
+               route_profile      'source_balanced_proxy'
+               ep_size            8
                expected_m         128
                expert_slab        8192
                num_real_tokens    1

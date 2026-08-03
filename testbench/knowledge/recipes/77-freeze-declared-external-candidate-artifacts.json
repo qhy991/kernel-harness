@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "77-freeze-declared-external-candidate-artifacts",
+  "title": "Freeze declared external candidate artifacts",
+  "objective": "Make a Harness bridge identify the external CUDA and dispatch sources it actually executes.",
+  "preconditions": [
+    "The measured candidate.py imports implementation files outside its own directory",
+    "Those files influence correctness or generated device code",
+    "The candidate module can enumerate the authoritative paths after import"
+  ],
+  "steps": [
+    "Expose a side-effect-free artifact_paths() function from the candidate module",
+    "Resolve and validate each declared source after candidate import but before correctness or timing",
+    "Freeze each file into the in-memory candidate bundle under a deterministic indexed path",
+    "Hash relative bundle path, byte length and exact bytes together with the bridge and sibling sources",
+    "Persist and reviewer-audit the frozen external bytes rather than rereading the live checkout"
+  ],
+  "acceptance": {
+    "pass": "Changing only one declared external source changes the bundle identity and the result contains its pre-timing bytes.",
+    "reject": "The result hashes only the bridge while an external .cu, .cuh or dispatch .py can vary.",
+    "invalid": "Artifact paths are missing, point to generated binaries, exceed the source-size limit or are captured after timing."
+  },
+  "artifacts": [
+    "artifact_paths declaration",
+    "external bundle manifest rows",
+    "combined candidate-bundle SHA256",
+    "external-source mutation self-test"
+  ],
+  "stop_rule": "Do not call an external-bridge result official until every implementation source that can change generated code is frozen in its candidate bundle.",
+  "origin_evidence": [
+    "The B300 route-complete Harness bridge initially produced an OFFICIAL result whose source bundle contained only a 565-byte Python bridge. Kernel Harness now freezes the imported swiglu_quant.py, swiglu_quant_cuda.py, candidate CUDA header and stock ABI header through artifact_paths()."
+  ]
+}

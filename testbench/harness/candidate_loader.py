@@ -104,6 +104,14 @@ def _bind(path: Path, op: str, phase: str) -> tuple[Callable, str, Path]:
         raise AttributeError(f"{path} defines no top-level run()")
     fn = (mod.run if _takes_inputs_dict(mod.run)
           else _adapt_positional(mod, ops.family(op), phase))
+    artifact_paths = ()
+    if hasattr(mod, "artifact_paths"):
+        artifact_paths = tuple(mod.artifact_paths())
+        if not all(isinstance(value, (str, Path)) for value in artifact_paths):
+            raise TypeError(f"{path}: artifact_paths() must return paths")
+    # Preserve the three-value public loader API while passing source provenance
+    # from the already-imported module to the result freezer.
+    setattr(fn, "__kernel_harness_artifact_paths__", artifact_paths)
     try:
         label = str(path.relative_to(_REPO_ROOT))
     except ValueError:

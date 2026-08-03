@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "79-bracket-labeled-subset-quality",
+  "title": "Bracket a labeled subset quality gate",
+  "objective": "Detect a repeatable answer-quality regression that leaf byte checks and unlabeled output hashes cannot classify.",
+  "preconditions": [
+    "The candidate passes leaf correctness and has an end-to-end performance signal",
+    "A small labeled dataset with an unambiguous deterministic scorer is available",
+    "Baseline and candidate can be started with the same model, service flags and random seed"
+  ],
+  "steps": [
+    "Freeze the dataset URL or path, byte size, SHA256, few-shot rows and exact scored indices before launching any arm",
+    "Pin temperature, top-p, maximum output tokens and the chat template's thinking state explicitly; fail the whole arm if any response is empty or unscorable",
+    "Run baseline-before, candidate and baseline-after from fresh service starts on the identical ordered prompts",
+    "Retain every complete response, extracted answer, gold answer, correctness bit and prompt hash rather than only the aggregate score",
+    "Compare baseline-before with baseline-after first, then identify questions that both baselines answer correctly but the candidate misses",
+    "Repeat the candidate from a fresh start when one or a few stable-baseline questions regress; compare answer vectors separately from exact response text",
+    "Keep the subset latency diagnostic and use the fixed-KV high-N protocol for performance promotion"
+  ],
+  "acceptance": {
+    "pass": "All arms are complete and the candidate has the same per-question correctness as both baseline brackets, or every candidate disagreement is already contained in measured baseline restart instability without lowering the score.",
+    "inconclusive": "The candidate shift is no larger than baseline correctness drift or a repeat does not reproduce the changed answer; expand or rerun the labeled set.",
+    "fail": "A question answered correctly by both baseline brackets becomes wrong in the candidate and the candidate-only restart reproduces that extracted answer."
+  },
+  "artifacts": [
+    "dataset and evaluator source hashes",
+    "explicit generation and thinking-state contract",
+    "per-arm full responses and answer-level scores",
+    "pairwise baseline/candidate/baseline mismatch report",
+    "candidate-only restart result for every unique stable-baseline regression"
+  ],
+  "stop_rule": "Do not promote a performance winner while a repeatable stable-baseline answer regression remains, even when synthetic leaf outputs are byte-exact.",
+  "origin_evidence": [
+    "On the GLM-5.2 B300 route-complete candidate, two baseline starts score 49/50 GSM8K with identical answer vectors while two independent candidate starts score 48/50 and reproducibly answer dataset index 37 as 0 instead of the correct 2. Exact prose varies widely within each configuration, so answer-level A/B/A plus a candidate repeat reveals what response hashes alone cannot. A separate num_threads=1 A/B/A answers index 37 correctly in every arm, localizing the observed shift to concurrent continuous-batching behavior rather than deterministic M=1 leaf math."
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "74-gate-ep-route-skew-matrix",
+  "title": "Gate an EP kernel on a route-skew matrix",
+  "objective": "Make balanced routing, observed destination skew and a bounded worst-case hotspot independent correctness and performance tasks.",
+  "preconditions": [
+    "The kernel consumes expert-major masked rows after EP dispatch",
+    "Production exposes an observed route distribution or per-rank totals",
+    "The physical expert slab can hold the declared stress cases"
+  ],
+  "steps": [
+    "Keep the historical balanced proxy as a named source_balanced_proxy task rather than silently redefining it",
+    "Add a task whose destination total matches the largest observed production rank and preserve its per-expert multinomial shape",
+    "Add a single-expert hotspot task at the maximum plausible EP receive multiplier",
+    "Sweep every captured M bucket and poison all observable FP8 and packed-metadata outputs before each candidate call",
+    "Apply an unseen post-timing seed and reject any regression independently in each route profile"
+  ],
+  "acceptance": {
+    "pass": "Balanced, observed-skew and hotspot tasks all complete their M sweep with exact packed ABI correctness and no regressed shape.",
+    "reject": "The candidate wins the balanced proxy but fails or truncates either destination-skew task.",
+    "invalid": "Stress counts exceed the physical slab or cost/reward is still calculated from source M*topk instead of destination work."
+  },
+  "artifacts": [
+    "three separately runnable task directories",
+    "route-profile metadata",
+    "poisoned exact-output results",
+    "destination-based cost model"
+  ],
+  "stop_rule": "Do not merge route profiles into one aggregate task; repair and rerun the failed profile so agents can consume each experiment independently.",
+  "origin_evidence": [
+    "Kernel Harness added separate B300 observed-skew (143 receives at M16) and EP8 hotspot (1024 receives at M16) tasks. The PDL-safe grid-stride candidate passed 7/7 shapes in each with calc_diff=0; their final frozen-source official geomean speedups were 9.1493x and 3.4216x."
+  ]
+}

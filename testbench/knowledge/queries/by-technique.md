@@ -29,6 +29,10 @@
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
 
+## device-route-complete-grid-stride-pool
+
+- `glm52--moe_swiglu_quant_b300_ep_skew_decode--b300--20260803a` [no-win] moe_swiglu_quant_b300_ep_skew/decode — For EP masked kernels, source work and destination work are different quantities: use host-known M only to size a static CTA pool, then drain the complete device route table. Leaf byte equality and stable end-to-end speed are still insufficient for promotion; retain a labeled A/B/A answer vector because a faster kernel can change continuous-batching shape evolution and reproducibly change service outputs without a deterministic single-request arithmetic error.
+
 ## direct-output-two-stage-fallback
 
 - `glm52--routed_swiglu_prefill--b200--20260715a` [win] Routed Expert SwiGLU+FP8 Quant/prefill — Contiguous SwiGLU+FP8 GLM prefill wins that write quantized payloads into provided out buffers ARE real sglang drop-ins at the dsv4/sgl_kernel launch site. If integrate fails on Float8, fix the harness compare path before abandoning the solution.
@@ -71,6 +75,10 @@
 ## fused-producer-q-b-first
 
 - `glm52--q_a_norm_quant_q_b_b300_decode--b300--20260802a` [win] q_a_norm_quant_q_b_b300/decode — For a producer that forks to multiple CUDA streams, fusion changes launch spacing as well as bytes and node count. Trace every side consumer, preserve exact physical strides and output ABIs, then audit heavy-kernel order and require an order-balanced unprofiled containing-workload win before accepting the result.
+
+## gsm8k-labeled-quality-aba
+
+- `glm52--moe_swiglu_quant_b300_ep_skew_decode--b300--20260803a` [no-win] moe_swiglu_quant_b300_ep_skew/decode — For EP masked kernels, source work and destination work are different quantities: use host-known M only to size a static CTA pool, then drain the complete device route table. Leaf byte equality and stable end-to-end speed are still insufficient for promotion; retain a labeled A/B/A answer vector because a faster kernel can change continuous-batching shape evolution and reproducibly change service outputs without a deterministic single-request arithmetic error.
 
 ## harness-integrate-active-rows-fix
 
@@ -137,6 +145,14 @@
 ## sglang-triton-w8a8-block-fp8
 
 - `glm52--o_proj_decode--b200--20260714a` [no-win] Attention O Projection/decode — For small-M B200 FP8 decode GEMMs with SGLang-packed UE8M0 scales, the production DeepGEMM wrapper is already the safe path. Python-wrapper bypasses do not improve CUPTI device-kernel timing, and alternate APIs either need different scale layouts or fail to beat both M=16 and M=32.
+
+## sharegpt-fixed-kv-aba30
+
+- `glm52--moe_swiglu_quant_b300_ep_skew_decode--b300--20260803a` [no-win] moe_swiglu_quant_b300_ep_skew/decode — For EP masked kernels, source work and destination work are different quantities: use host-known M only to size a static CTA pool, then drain the complete device route table. Leaf byte equality and stable end-to-end speed are still insufficient for promotion; retain a labeled A/B/A answer vector because a faster kernel can change continuous-batching shape evolution and reproducibly change service outputs without a deterministic single-request arithmetic error.
+
+## source-mtopk-nonlooping-grid
+
+- `glm52--moe_swiglu_quant_b300_ep_skew_decode--b300--20260803a` [no-win] moe_swiglu_quant_b300_ep_skew/decode — For EP masked kernels, source work and destination work are different quantities: use host-known M only to size a static CTA pool, then drain the complete device route table. Leaf byte equality and stable end-to-end speed are still insufficient for promotion; retain a labeled A/B/A answer vector because a faster kernel can change continuous-batching shape evolution and reproducibly change service outputs without a deterministic single-request arithmetic error.
 
 ## triton-direct-active-row-kernel
 

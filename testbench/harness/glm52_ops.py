@@ -323,9 +323,9 @@ FUSION_OPS = {
         backend="sglang.jit_kernel.dsv4.silu_and_mul_masked_post_quant",
     ),
     # Do not fold this into the synthetic/B200 task above.  The production B300
-    # trace has a physically much larger DeepEP slab even though only M*topk rows
-    # are live.  Preserving T=8192 is exactly what exposes the stock kernel's
-    # 65,536-CTA launch and makes valid-CTA candidates measurable.
+    # trace has a physically much larger DeepEP slab.  This first task preserves
+    # the historical source-balanced proxy; the additive tasks below model the
+    # destination-rank skew that source M*topk cannot bound.
     "moe_swiglu_quant_b300": dict(
         kind="moe_swiglu_quant",
         E=32,
@@ -333,6 +333,10 @@ FUSION_OPS = {
         group=QUANT_GROUP,
         topk=EXPERTS_PER_TOK,
         expert_slab=8192,
+        ep_size=8,
+        route_profile="source_balanced_proxy",
+        route_total_ratio=(1, 1),
+        route_distribution="multinomial",
         # The paired B300 trace observes steady-state M16 plus one DP0 tail
         # iteration that contracts to M1.  The intervening values are the
         # server's real CUDA-graph buckets and share the identical physical ABI.
@@ -347,6 +351,62 @@ FUSION_OPS = {
         production_site=(
             "B300 DeepEP-LL masked W13 [32,8192,4096] -> SwiGLU -> "
             "packed-UE8M0 FP8 W2 input"
+        ),
+        backend="sglang.jit_kernel.dsv4.silu_and_mul_masked_post_quant",
+    ),
+    # Same ABI and host graph buckets, but M=16 produces 143 received rows: the
+    # largest destination total captured by the route-normalized EP8 diagnostic.
+    # A candidate that treats the 128-CTA pool as a correctness bound fails this
+    # task even when it passed the source-balanced proxy above.
+    "moe_swiglu_quant_b300_ep_skew": dict(
+        kind="moe_swiglu_quant",
+        E=32,
+        intermediate=MOE_INTERMEDIATE_SIZE,
+        group=QUANT_GROUP,
+        topk=EXPERTS_PER_TOK,
+        expert_slab=8192,
+        ep_size=8,
+        route_profile="observed_destination_skew",
+        route_total_ratio=(143, 128),
+        route_distribution="multinomial",
+        sweep=(1, 2, 4, 8, 12, 16, 32),
+        S=32768,
+        deployment="B300 TP8/DP8/EP8, observed destination-rank route skew",
+        required_compute_capability=(10, 3),
+        peaks=B300_PEAKS,
+        required_outputs=("down_input_fp8", "packed_ue8m0_scale"),
+        output_kind="masked_quant",
+        has_output_buffer=True,
+        production_site=(
+            "B300 DeepEP-LL destination-rank masked W13 [32,8192,4096] -> "
+            "SwiGLU -> packed-UE8M0 FP8 W2 input"
+        ),
+        backend="sglang.jit_kernel.dsv4.silu_and_mul_masked_post_quant",
+    ),
+    # Correctness stress: all assignments from EP8 land on one local expert.
+    # The physical CTA pool remains M*topk while valid work is 8*M*topk.
+    "moe_swiglu_quant_b300_ep_hotspot": dict(
+        kind="moe_swiglu_quant",
+        E=32,
+        intermediate=MOE_INTERMEDIATE_SIZE,
+        group=QUANT_GROUP,
+        topk=EXPERTS_PER_TOK,
+        expert_slab=8192,
+        ep_size=8,
+        route_profile="ep8_single_expert_hotspot",
+        route_total_ratio=(8, 1),
+        route_distribution="single_expert",
+        sweep=(1, 2, 4, 8, 12, 16, 32),
+        S=32768,
+        deployment="B300 TP8/DP8/EP8, route-completeness stress",
+        required_compute_capability=(10, 3),
+        peaks=B300_PEAKS,
+        required_outputs=("down_input_fp8", "packed_ue8m0_scale"),
+        output_kind="masked_quant",
+        has_output_buffer=True,
+        production_site=(
+            "B300 DeepEP-LL worst destination hotspot [32,8192,4096] -> "
+            "SwiGLU -> packed-UE8M0 FP8 W2 input"
         ),
         backend="sglang.jit_kernel.dsv4.silu_and_mul_masked_post_quant",
     ),
@@ -492,6 +552,8 @@ _LABEL = {
     "indexer_k_norm_rope_store": "DSA Indexer K Norm+RoPE+Paged-Cache Store (fused region)",
     "moe_swiglu_quant": "Masked MoE SwiGLU+Packed-UE8M0 Quant (fused region)",
     "moe_swiglu_quant_b300": "B300 Masked MoE SwiGLU+Packed-UE8M0 Quant (T=8192)",
+    "moe_swiglu_quant_b300_ep_skew": "B300 Masked MoE SwiGLU Quant (observed EP receive skew)",
+    "moe_swiglu_quant_b300_ep_hotspot": "B300 Masked MoE SwiGLU Quant (EP8 hotspot stress)",
     "post_attn_norm_router_b300": "B300 Post-Attention Add+RMSNorm -> Router+Top-K (megakernel region)",
     "router_gemm_topk": "MoE Router GEMM+Sigmoid/Correction/Top-K (fusion region)",
     "router_topk_pad_mask_b300": "B300 MoE Router Top-K+Padded-ID Mask (fusion region)",
@@ -909,17 +971,36 @@ def _build_indexer_k_norm_rope_store(cfg, phase, M, S, device):
     )
 
 
-def _masked_counts(M, experts=N_EXPERT, topk=EXPERTS_PER_TOK):
-    total_m = M * topk
+def _masked_counts(
+    M,
+    experts=N_EXPERT,
+    topk=EXPERTS_PER_TOK,
+    *,
+    route_total_ratio=(1, 1),
+    route_distribution="multinomial",
+):
+    numerator, denominator = route_total_ratio
+    total_m = (M * topk * numerator + denominator - 1) // denominator
     counts = [0] * experts
-    for _ in range(total_m):
-        counts[random.randint(0, experts - 1)] += 1
+    if route_distribution == "multinomial":
+        for _ in range(total_m):
+            counts[random.randint(0, experts - 1)] += 1
+    elif route_distribution == "single_expert":
+        counts[random.randint(0, experts - 1)] = total_m
+    else:
+        raise ValueError(f"unknown route distribution {route_distribution!r}")
     expected_m = _round128(max((total_m + experts - 1) // experts, max(counts)))
     return counts, expected_m
 
 
 def _build_moe_swiglu_quant(cfg, M, device):
-    counts, expected_m = _masked_counts(M, cfg["E"], cfg["topk"])
+    counts, expected_m = _masked_counts(
+        M,
+        cfg["E"],
+        cfg["topk"],
+        route_total_ratio=cfg.get("route_total_ratio", (1, 1)),
+        route_distribution=cfg.get("route_distribution", "multinomial"),
+    )
     expert_slab = int(cfg.get("expert_slab", expected_m))
     if expert_slab < max(counts):
         raise ValueError(
@@ -941,6 +1022,11 @@ def _build_moe_swiglu_quant(cfg, M, device):
         down_input=down_input,
         down_scale_storage=down_scale_storage,
         masked_m=torch.tensor(counts, dtype=torch.int32, device=device),
+        source_assignments=M * cfg["topk"],
+        received_assignments=sum(counts),
+        cta_pool=M * cfg["topk"],
+        route_profile=cfg.get("route_profile", "source_balanced_proxy"),
+        ep_size=cfg.get("ep_size", 1),
         expected_m=expected_m,
         expert_slab=expert_slab,
         num_real_tokens=M,
@@ -1982,7 +2068,13 @@ def cost(op: str, phase: str, M: int, S: int = DEFAULT_S):
             # LayerNorm plus RoPE and per-row absmax/quantization.
             return float(M * (10 * D + 6 * R)), float(byts), "bf16"
         if kind == "moe_swiglu_quant":
-            total_m = M * cfg["topk"]
+            # Cost the destination-rank work declared by the task.  M*topk is
+            # only one source rank's assignments (and the EP mean); route skew
+            # can make sum(masked_m) larger without changing the CTA pool.
+            numerator, denominator = cfg.get("route_total_ratio", (1, 1))
+            total_m = (
+                M * cfg["topk"] * numerator + denominator - 1
+            ) // denominator
             D = cfg["intermediate"]
             scale_bytes = total_m * (D // cfg["group"])
             byts = total_m * 2 * D * BF16_B + total_m * D * FP8_B + scale_bytes
@@ -2276,9 +2368,15 @@ def problem(op: str, phase: str, device=None) -> dict:
             dims.update(E=s["E"], intermediate=s["intermediate"], group=s["group"],
                         topk=s["topk"])
             if "expert_slab" in s:
+                numerator, denominator = s.get("route_total_ratio", (1, 1))
                 dims.update(
                     physical_expert_slab=s["expert_slab"],
-                    live_rows="M*topk",
+                    source_assignments="M*topk",
+                    received_assignments=(
+                        f"ceil(M*topk*{numerator}/{denominator})"
+                    ),
+                    cta_pool="M*topk",
+                    route_profile=s.get("route_profile"),
                     stock_grid_x=s["expert_slab"] * s["topk"],
                 )
             math_notes += [
@@ -2290,8 +2388,11 @@ def problem(op: str, phase: str, device=None) -> dict:
                 math_notes += [
                     "B300 production keeps the physical expert slab T=8192 even at "
                     "decode M=16. The task must not shrink it to expected_m=128.",
-                    "For every audited decode bucket the stock wrapper launches "
-                    "T*topk=65,536 CTAs; only M*topk routed assignments are live.",
+                    "M*topk is source-rank work and the mean EP receive load, not a "
+                    "destination-rank correctness bound. Every sum(masked_m) row is observable.",
+                    "The stock wrapper launches T*topk=65,536 CTAs. A bounded candidate "
+                    "may use an M*topk CTA pool only if CTAs loop or queue until the full "
+                    "device-side route table is drained.",
                 ]
         elif fkind == "router_gemm_topk":
             expr = ("BF16xBF16->FP32 GLM router projection hidden[M,6144] @ weight[256,6144].T "

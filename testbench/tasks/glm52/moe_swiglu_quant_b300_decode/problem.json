@@ -24,7 +24,10 @@
       "group": 128,
       "topk": 8,
       "physical_expert_slab": 8192,
-      "live_rows": "M*topk",
+      "source_assignments": "M*topk",
+      "received_assignments": "ceil(M*topk*1/1)",
+      "cta_pool": "M*topk",
+      "route_profile": "source_balanced_proxy",
       "stock_grid_x": 65536
     },
     "notes": [
@@ -33,7 +36,8 @@
       "Only masked_m[e] rows per expert are observable; padded slab rows are poison.",
       "Packed UE8M0 bytes are part of the downstream DeepGEMM ABI and are gated, not treated as an interchangeable float-scale representation.",
       "B300 production keeps the physical expert slab T=8192 even at decode M=16. The task must not shrink it to expected_m=128.",
-      "For every audited decode bucket the stock wrapper launches T*topk=65,536 CTAs; only M*topk routed assignments are live."
+      "M*topk is source-rank work and the mean EP receive load, not a destination-rank correctness bound. Every sum(masked_m) row is observable.",
+      "The stock wrapper launches T*topk=65,536 CTAs. A bounded candidate may use an M*topk CTA pool only if CTAs loop or queue until the full device-side route table is drained."
     ]
   },
   "workload": {
@@ -108,6 +112,26 @@
             32
           ],
           "dtype": "int32"
+        },
+        {
+          "name": "source_assignments",
+          "value": 8
+        },
+        {
+          "name": "received_assignments",
+          "value": 8
+        },
+        {
+          "name": "cta_pool",
+          "value": 8
+        },
+        {
+          "name": "route_profile",
+          "value": "source_balanced_proxy"
+        },
+        {
+          "name": "ep_size",
+          "value": 8
         },
         {
           "name": "expected_m",

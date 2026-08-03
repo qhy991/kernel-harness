@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "73-drain-device-work-with-static-cta-pool",
+  "title": "Drain device-owned work with a graph-static CTA pool",
+  "objective": "Reduce padded launch overhead without a host synchronization by making a fixed CUDA-graph grid loop over the complete device-side work table.",
+  "preconditions": [
+    "The true work count is device-owned and can vary after graph capture",
+    "A host-known graph bucket supplies a useful but non-authoritative CTA pool",
+    "Each work item can be mapped deterministically from a device count table"
+  ],
+  "steps": [
+    "Keep the host launch grid fixed to the captured bucket and explicitly document that it is a throughput choice rather than a correctness bound",
+    "Assign initial work_id=blockIdx.x and advance by gridDim.x after each completed item",
+    "Resolve every work ID against the current device count table and terminate only when the ID is outside its total prefix sum",
+    "Compare every active output byte against the padded stock implementation for totals below, equal to and several multiples above the CTA pool"
+  ],
+  "acceptance": {
+    "pass": "The same captured launch drains all device work for underload, balanced, skewed and multi-wave totals without a host read or graph recapture.",
+    "reject": "Any device-visible work item is skipped, duplicated, or requires copying the count table to the host.",
+    "invalid": "Only totals less than or equal to gridDim.x are tested."
+  },
+  "artifacts": [
+    "grid-stride work mapping",
+    "device prefix-sum termination proof",
+    "underload and multi-wave exact-output cases",
+    "CUDA-graph selection evidence"
+  ],
+  "stop_rule": "Do not tune CTA-pool size until one unchanged pool has passed exact correctness for a destination total at least eight times larger than that pool.",
+  "origin_evidence": [
+    "The corrected B300 Task-25 kernel keeps the M16 pool at 128 CTAs but drains 143, 256 and 1024 destination assignments. Direct B300 comparison found zero FP8-code and packed-UE8M0-byte mismatches in all four cases."
+  ]
+}

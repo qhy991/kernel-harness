@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "76-require-diverse-fixed-kv-output-gate",
+  "title": "Require diverse fixed-KV batches and exact output tokens",
+  "objective": "Prevent one cached prompt batch or one expert subset from deciding an end-to-end decode promotion.",
+  "preconditions": [
+    "The candidate has already passed leaf and containing-region correctness",
+    "Production performance depends on a fixed nonzero KV context",
+    "The service can run deterministic greedy generation and expose cache-hit counters"
+  ],
+  "steps": [
+    "Build one deterministic 32K-class natural-token base prefix per request and vary a unique uncached suffix for at least twenty measured batch invocations",
+    "Use identical ordered prompt-set IDs across baseline-before, candidate and baseline-after service launches",
+    "Verify the requested KV hit ratio around every measured invocation and exclude declared warmups",
+    "After timing, run one untimed greedy probe, retain every request's output token IDs, and compare every position across all three arms",
+    "If hashes differ, classify baseline-before versus baseline-after first and emit token-level pairwise differences; never attribute a mismatch to the candidate from aggregate hashes alone",
+    "Report the paired A-B-A effect, baseline drift, positive-pair fraction and bootstrap confidence interval"
+  ],
+  "acceptance": {
+    "pass": "At least twenty distinct prompt batches meet the fixed-KV contract, all untimed probe token IDs match exactly, and the candidate beats both baseline brackets beyond drift with a confidence interval excluding zero.",
+    "inconclusive": "Outputs match but the performance interval crosses zero or the effect is no larger than baseline drift.",
+    "invalid": "One prompt set is repeated, cache state differs, output IDs are not compared, or either baseline bracket is missing."
+  },
+  "artifacts": [
+    "ordered prompt-set hashes",
+    "natural-token plan and source-record hashes",
+    "per-invocation cache-hit deltas and ITL rows",
+    "full output IDs, per-request digests and pairwise mismatch report",
+    "A-B-A bootstrap report"
+  ],
+  "stop_rule": "Do not promote a candidate from a single request-level row; first complete the declared diverse prompt series and exact output-token gate.",
+  "origin_evidence": [
+    "The invalid valid-CTA campaign reported about 14.7% TPOT improvement from only one result row in each launch order, while every test batch forced source-balanced routing. The corrected protocol uses thirty distinct ShareGPT-derived fixed-KV prompt batches per arm and an additional 128x48-token equality probe with full-ID diagnostics."
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "kind": "atomic_experiment_recipe",
+  "id": "72-separate-source-and-destination-route-work",
+  "title": "Separate source assignments from destination-rank work",
+  "objective": "Prevent an EP kernel from treating one source rank's M*topk assignments as a correctness bound on sum(masked_m) after all-to-all routing.",
+  "preconditions": [
+    "The operator runs after expert-parallel dispatch",
+    "A device-side per-expert count or route table defines consumer-visible rows",
+    "The host launch bucket is derived from local source tokens"
+  ],
+  "steps": [
+    "Name and record source_assignments=M*topk, destination_assignments=sum(masked_m), CTA pool size and EP size as separate quantities",
+    "Collect at least one real multi-rank route distribution and verify whether any destination total exceeds the source value",
+    "Trace every launch bound back to the quantity it actually bounds; reject aliases such as valid_tokens when they can mean either source or destination work",
+    "Construct a correctness case whose destination total is greater than the source total while preserving the production physical buffer ABI"
+  ],
+  "acceptance": {
+    "pass": "Every consumer-visible destination row is produced when sum(masked_m)>M*topk and the result records both quantities independently.",
+    "reject": "The implementation clamps, truncates or launches one non-looping work item for each source assignment.",
+    "invalid": "The test forces sum(masked_m)=M*topk or observes only one source rank before EP exchange."
+  },
+  "artifacts": [
+    "source and destination assignment totals",
+    "per-rank route distribution",
+    "adversarial output comparison",
+    "launch-bound dependency note"
+  ],
+  "stop_rule": "Do not interpret a reduced-grid speedup until destination-rank route completeness passes with sum(masked_m) strictly above the CTA-pool size.",
+  "origin_evidence": [
+    "The first B300 MoE SwiGLU candidate launched 128 non-looping CTAs from local M16*topk8. A real EP8 route diagnostic observed destination totals [143,124,114,137,133,126,114,133], proving that 128 was only the mean; the 143-row rank could be truncated."
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "id": "glm52--moe_swiglu_quant_b300_ep_skew_decode--b300--20260803a",
+  "date": "2026-08-03",
+  "model": "glm52",
+  "task": "glm52/moe_swiglu_quant_b300_ep_skew_decode",
+  "op": "moe_swiglu_quant_b300_ep_skew",
+  "family": "fusion",
+  "phase": "decode",
+  "shapes": {
+    "experts": 32,
+    "physical_expert_slab": 8192,
+    "gate_up": 4096,
+    "topk": 8,
+    "source_M_sweep": [1, 2, 4, 8, 12, 16, 32],
+    "observed_destination_work_at_M16": 143,
+    "single_expert_destination_work_at_M16": 1024
+  },
+  "hardware": {
+    "gpu": "NVIDIA B300 SXM6 AC",
+    "sm": "sm_103"
+  },
+  "stack": {
+    "sglang_commit": "d129f6b",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "candidate_sha256": "fee5ac76b2d6282b0ec69a694d0cee783edacb4be019829a0d7be9573ec05a16"
+  },
+  "baseline_kernel": "sglang.jit_kernel.dsv4.silu_and_mul_masked_post_quant with a physical expert-slab launch grid",
+  "bottleneck": {
+    "kind": "launch-overhead",
+    "evidence": "Stock launches 8192*8=65,536 CTAs per rank for a decode activation whose device route table contains about 128 assignments. The production EP-skew observation is [143,124,114,137,133,126,114,133], proving destination work can exceed source M*topk. Paired nsys measures activation 42.304 to 3.776 us and the W13-to-W2 containing region 194.849 to 155.489 us."
+  },
+  "approaches": [
+    {
+      "technique": "source-mtopk-nonlooping-grid",
+      "summary": "Launch one stock-body CTA for each source-rank M*topk assignment and return after one destination row.",
+      "outcome": "incorrect",
+      "geomean_speedup": null,
+      "why": "Source M*topk is an average after EP exchange, not a per-destination upper bound. At M16 a rank received 143 assignments but the old candidate launched only 128 nonlooping CTAs, leaving 15 valid rows unwritten. This supersedes the 20260802a valid-CTA lesson without mutating the append-only entry."
+    },
+    {
+      "technique": "device-route-complete-grid-stride-pool",
+      "summary": "Launch a graph-static M*topk CTA pool and let each CTA drain work_id += gridDim.x until the device-side sum(masked_m) route table is complete; trigger PDL only at the CTA's final logical item.",
+      "outcome": "partial",
+      "geomean_speedup": 9.1493,
+      "why": "The observed-skew generated task wins 7/7 shapes with 9.1493x geomean and 8.4163x minimum conservative speedup; the single-expert hotspot wins 7/7 at 3.4216x. FP8 values and packed scale bytes are exact for 128, 143, 256 and 1024 destination rows, but production promotion remains gated separately."
+    },
+    {
+      "technique": "sharegpt-fixed-kv-aba30",
+      "summary": "Measure thirty paired natural-token batches at S32768, global BS128 and 0.998046875 cache hit against baseline-before and baseline-after.",
+      "outcome": "partial",
+      "geomean_speedup": 1.0829,
+      "why": "Median ITL is 33.302566 to 30.747176 to 33.290016 ms, a 7.6559% midpoint reduction with paired bootstrap CI excluding zero. Full output IDs fail exact equality, although candidate distance is within baseline self-drift, so performance is diagnostic rather than promotable."
+    },
+    {
+      "technique": "gsm8k-labeled-quality-aba",
+      "summary": "Freeze fifty scored GSM8K questions and compare retained answers across baseline-candidate-baseline plus a fresh candidate repeat.",
+      "outcome": "incorrect",
+      "geomean_speedup": null,
+      "why": "Both baselines score 49/50 with identical answer vectors; both candidate starts score 48/50 and reproducibly change index 37 from correct answer 2 to 0. A num_threads=1 A/B/A answers 2 in every arm, so the shift depends on concurrent continuous batching rather than deterministic M1 leaf arithmetic, but the requested small-workload metric is not identical."
+    }
+  ],
+  "result": {
+    "status": "no-win",
+    "geomean_speedup": 9.1493,
+    "min_speedup_conservative": 8.4163,
+    "repeat": 10,
+    "integrate": "fail",
+    "shapes_won": 7,
+    "shapes_regressed": 0
+  },
+  "lesson": "For EP masked kernels, source work and destination work are different quantities: use host-known M only to size a static CTA pool, then drain the complete device route table. Leaf byte equality and stable end-to-end speed are still insufficient for promotion; retain a labeled A/B/A answer vector because a faster kernel can change continuous-batching shape evolution and reproducibly change service outputs without a deterministic single-request arithmetic error.",
+  "transfers_to": [
+    "masked MoE activation and quantization kernels after expert-parallel exchange",
+    "CUDA Graph kernels that need a static launch with dynamic device-owned work",
+    "PDL producer kernels whose CTAs process multiple logical items",
+    "serving optimizations that can change continuous-batching admission and tail shapes"
+  ],
+  "caveats": [
+    "The candidate remains explicit opt-in and is not part of combined_winners.",
+    "The 7.6559% result applies to B300-M2 TP8/DP8/EP8, S32768, global BS128 and 48 output tokens; it is not a general model speedup.",
+    "Fifty GSM8K questions are too few to estimate a population accuracy delta, but the exact requested metric differs and the one-question candidate-associated answer is repeatable under fifty concurrent requests.",
+    "The single-request isolation passes, so the labeled difference must not be misreported as proof of wrong grid-stride leaf math or a PDL memory race."
+  ],
+  "agent": "codex"
+}

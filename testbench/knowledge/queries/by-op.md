@@ -37,6 +37,10 @@
 
 - `glm52--moe_swiglu_quant_b300_decode--b300--20260802a` [win] moe_swiglu_quant_b300/decode — For masked expert-major kernels, preserve physical capacity in the ABI but size launch work from an independently proven live-token bound. Gate the optimization on the exact hardware/slab/semantic contract and keep the stock body and fallback authoritative.
 
+## moe_swiglu_quant_b300_ep_skew
+
+- `glm52--moe_swiglu_quant_b300_ep_skew_decode--b300--20260803a` [no-win] moe_swiglu_quant_b300_ep_skew/decode — For EP masked kernels, source work and destination work are different quantities: use host-known M only to size a static CTA pool, then drain the complete device route table. Leaf byte equality and stable end-to-end speed are still insufficient for promotion; retain a labeled A/B/A answer vector because a faster kernel can change continuous-batching shape evolution and reproducibly change service outputs without a deterministic single-request arithmetic error.
+
 ## q_a_norm_quant_q_b_b300
 
 - `glm52--q_a_norm_quant_q_b_b300_decode--b300--20260802a` [win] q_a_norm_quant_q_b_b300/decode — For a producer that forks to multiple CUDA streams, fusion changes launch spacing as well as bytes and node count. Trace every side consumer, preserve exact physical strides and output ABIs, then audit heavy-kernel order and require an order-balanced unprofiled containing-workload win before accepting the result.

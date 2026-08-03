@@ -1,5 +1,5 @@
 {
-  "generated_from_entries": 16,
+  "generated_from_entries": 17,
   "mistakes": [
     {
       "class": "launch-overhead::integration-empty-expert-diagnosis",
@@ -328,6 +328,44 @@
       "recurring": false
     },
     {
+      "class": "launch-overhead::source-mtopk-nonlooping-grid",
+      "bottleneck": "launch-overhead",
+      "technique": "source-mtopk-nonlooping-grid",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_swiglu_quant_b300_ep_skew"
+      ],
+      "outcomes": [
+        "incorrect"
+      ],
+      "whys": [
+        "Source M*topk is an average after EP exchange, not a per-destination upper bound. At M16 a rank received 143 assignments but the old candidate launched only 128 nonlooping CTAs, leaving 15 valid rows unwritten. This supersedes the 20260802a valid-CTA lesson without mutating the append-only entry."
+      ],
+      "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
+      "class": "launch-overhead::gsm8k-labeled-quality-aba",
+      "bottleneck": "launch-overhead",
+      "technique": "gsm8k-labeled-quality-aba",
+      "count": 1,
+      "distinct_entries": 1,
+      "ops": [
+        "moe_swiglu_quant_b300_ep_skew"
+      ],
+      "outcomes": [
+        "incorrect"
+      ],
+      "whys": [
+        "Both baselines score 49/50 with identical answer vectors; both candidate starts score 48/50 and reproducibly change index 37 from correct answer 2 to 0. A num_threads=1 A/B/A answers 2 in every arm, so the shift depends on concurrent continuous batching rather than deterministic M1 leaf arithmetic, but the requested small-workload metric is not identical."
+      ],
+      "suggested_owner": "typed-boundary|diagnostic",
+      "promoted": false,
+      "recurring": false
+    },
+    {
       "class": "kernel-count::unscaled-three-input-megakernel",
       "bottleneck": "kernel-count",
       "technique": "unscaled-three-input-megakernel",
@@ -487,6 +525,16 @@
       "median_geomean": 1.0611
     },
     {
+      "class": "launch-overhead::sharegpt-fixed-kv-aba30",
+      "bottleneck": "launch-overhead",
+      "technique": "sharegpt-fixed-kv-aba30",
+      "count": 1,
+      "ops": [
+        "moe_swiglu_quant_b300_ep_skew"
+      ],
+      "median_geomean": 1.0829
+    },
+    {
       "class": "launch-overhead::production-jit-router-gemm-small-m",
       "bottleneck": "launch-overhead",
       "technique": "production-jit-router-gemm-small-m",
@@ -525,6 +573,16 @@
         "Routed Expert Gate+Up NVFP4"
       ],
       "median_geomean": 1.0171
+    },
+    {
+      "class": "launch-overhead::device-route-complete-grid-stride-pool",
+      "bottleneck": "launch-overhead",
+      "technique": "device-route-complete-grid-stride-pool",
+      "count": 1,
+      "ops": [
+        "moe_swiglu_quant_b300_ep_skew"
+      ],
+      "median_geomean": 9.1493
     },
     {
       "class": "kernel-count::scaled-three-input-register-staged-megakernel",

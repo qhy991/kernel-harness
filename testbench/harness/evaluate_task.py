@@ -411,7 +411,10 @@ def evaluate(task_dir: Path, args) -> tuple[dict, int]:
     RH.check_monkey_patch()
     cand_sha = result_store.sha256_file(cand_path) if cand_path else None
     cand_bundle_manifest, cand_bundle_bytes = result_store.capture_candidate_bundle(
-        cand_path
+        cand_path,
+        artifact_paths=getattr(
+            cand_fn, "__kernel_harness_artifact_paths__", ()
+        ),
     )
     # The run record must name the exact bytes that ran, not where we hoped they were.
 
